@@ -28,10 +28,11 @@ describe("CPS 2022 table", () => {
       "25-34": { highSchoolOrLess: 14774, someCollege: 6960, associate: 4533, bachelor: 12734, graduate: 5584 },
       "35-44": { highSchoolOrLess: 14345, someCollege: 5860, associate: 4415, bachelor: 11181, graduate: 7387 },
       "45-54": { highSchoolOrLess: 14464, someCollege: 5297, associate: 4272, bachelor: 9692, graduate: 6405 },
-      "55+": { highSchoolOrLess: 17180, someCollege: 6130, associate: 4894, bachelor: 8899, graduate: 5073 },
+      "55-64": { highSchoolOrLess: 17180, someCollege: 6130, associate: 4894, bachelor: 8899, graduate: 5073 },
+      "65+": { highSchoolOrLess: 0, someCollege: 0, associate: 0, bachelor: 0, graduate: 0 },
     });
     const totals = Object.values(counts).map((c) => Object.values(c).reduce((s, x) => s + x, 0));
-    expect(totals).toEqual([28980, 44585, 43188, 40130, 42176]);
+    expect(totals).toEqual([28980, 44585, 43188, 40130, 42176, 0]);
     const weights = cellWeights(counts);
     expect(weights).toHaveLength(US_AGE_BANDS.length * EDUCATION_LEVELS.length);
     expect(weights.reduce((s, c) => s + c.weight, 0)).toBeCloseTo(1, 12);
@@ -82,5 +83,20 @@ describe("CPS 2022 table", () => {
     for (const label of labels) expect(EDUCATION_LEVELS).toContain(categoryFor(label));
     expect(new Set(labels.map(categoryFor))).toEqual(new Set(EDUCATION_LEVELS));
     expect(() => categoryFor("Some other degree")).toThrow(/unknown/);
+  });
+});
+
+describe("age bands", () => {
+  it("keeps 65 and over apart from 55–64 and gives it no US weight", async () => {
+    const { ageBandFor } = await import("./calibration.ts");
+    expect(ageBandFor(55)).toBe("55-64");
+    expect(ageBandFor(64)).toBe("55-64");
+    expect(ageBandFor(65)).toBe("65+");
+    expect(ageBandFor(74)).toBe("65+");
+    const weights = cellWeights(educationByAge(sheet));
+    const older = weights.filter((c) => c.band === "65+");
+    expect(older).toHaveLength(EDUCATION_LEVELS.length);
+    expect(older.every((c) => c.weight === 0)).toBe(true);
+    expect(US_AGE_BANDS.find((b) => b.id === "55-64")?.ageMax).toBe(64);
   });
 });

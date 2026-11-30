@@ -23,8 +23,9 @@ export const EDUCATION_LEVELS = ["highSchoolOrLess", "someCollege", "associate",
 export type EducationLevel = (typeof EDUCATION_LEVELS)[number];
 
 /**
- * Age bands of the latent regression. The calibration sample's oldest band is
- * open (55 and over); in the US population it is taken as 55–64.
+ * Age bands of the latent regression. The calibration sample runs to 74, but
+ * the US target is 18–64, so 65 and over is a band of its own: it is fitted
+ * (so those subjects do not pull the 55–64 coefficient) and gets no US weight.
  */
 export interface UsAgeBand {
   id: string;
@@ -32,7 +33,7 @@ export interface UsAgeBand {
   ageMin: number;
   /** Highest age in the calibration sample, or null for an open band. */
   ageMax: number | null;
-  /** CPS row labels summed for this band. */
+  /** CPS row labels summed for this band; empty for a band outside the US target (weight 0). */
   cpsRows: readonly string[];
 }
 
@@ -41,7 +42,8 @@ export const US_AGE_BANDS: readonly UsAgeBand[] = [
   { id: "25-34", ageMin: 25, ageMax: 34, cpsRows: ["25 to 29 years", "30 to 34 years"] },
   { id: "35-44", ageMin: 35, ageMax: 44, cpsRows: ["35 to 39 years", "40 to 44 years"] },
   { id: "45-54", ageMin: 45, ageMax: 54, cpsRows: ["45 to 49 years", "50 to 54 years"] },
-  { id: "55+", ageMin: 55, ageMax: null, cpsRows: ["55 to 59 years", "60 to 64 years"] },
+  { id: "55-64", ageMin: 55, ageMax: 64, cpsRows: ["55 to 59 years", "60 to 64 years"] },
+  { id: "65+", ageMin: 65, ageMax: null, cpsRows: [] },
 ];
 
 /** Every CPS attainment column label (as in the file, footnote digits included) and its category. */

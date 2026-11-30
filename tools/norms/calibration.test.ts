@@ -54,7 +54,7 @@ describe("calibration sample", () => {
   it("leaves subjects without an age or with no education answer out of the regression", () => {
     const { index, design } = regressionDesign(kept);
     expect(index).toHaveLength(1494);
-    expect(design.every((row) => row.length === 9 && row[0] === 1)).toBe(true);
+    expect(design.every((row) => row.length === 10 && row[0] === 1)).toBe(true);
   });
 
   it("scale check", () => {

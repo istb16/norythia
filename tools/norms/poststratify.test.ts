@@ -13,8 +13,8 @@ describe("usMoments", () => {
     const beta = designRow("18-24", "highSchoolOrLess").map(() => 0);
     beta[0] = 0.1;
     beta[1] = -0.2;
-    beta[7] = 0.3;
-    expect(designRow("25-34", "bachelor")).toEqual([1, 1, 0, 0, 0, 0, 0, 1, 0]);
+    beta[8] = 0.3;
+    expect(designRow("25-34", "bachelor")).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 1, 0]);
     const weights: CellWeight[] = [
       { band: "18-24", level: "highSchoolOrLess", weight: 0.4 }, // μ_c = 0.1
       { band: "18-24", level: "bachelor", weight: 0.1 }, // 0.4

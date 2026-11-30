@@ -45,6 +45,7 @@ Information on confidentiality protection, sampling error, nonsampling error, an
 | 35〜44 歳 | 13〜14 行目（35 to 39、40 to 44 years）の和 |
 | 45〜54 歳 | 15〜16 行目（45 to 49、50 to 54 years）の和 |
 | 55〜64 歳 | 17〜18 行目（55 to 59、60 to 64 years）の和 |
+| 65 歳以上 | 使わない（重み 0）。較正の標本の 65 歳以上は別の年齢層として当てはめ、55〜64 歳の係数に混ぜない |
 
 - 学歴は次の 5 区分にまとめる。どの見出しも、ちょうど 1 つの区分に入る。
 
