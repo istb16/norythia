@@ -160,7 +160,7 @@ UI の配色はライトとダークの 2 テーマです。コントラスト�
 
 ### 文言チェック
 
-カタログ、`result-texts.v1.json`、ページのメタ情報、`README.md`、`docs/` のすべてに、同じ規則を 1 つだけ適用します。判定は `src/i18n/claims.ts` の `findUnnegatedTerms` が行います。
+カタログ、`result-texts.v1.json`、ページのメタ情報、`README.md`・`README.ja.md`、`docs/` のすべてに、同じ規則を 1 つだけ適用します。判定は `src/i18n/claims.ts` の `findUnnegatedTerms` が行います。
 
 **照合のしかた**
 

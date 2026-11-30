@@ -71,11 +71,13 @@ describe("repo claims", () => {
     }
     expect(pageTexts.length).toBeGreaterThan(4);
 
-    const docs = readdirSync(new URL("../docs/", import.meta.url))
-      .filter((f) => f.endsWith(".md"))
-      .map((f) => `docs/${f}`);
+    // External datasets keep their original wording and licenses, so they are not checked.
+    const docs = readdirSync(new URL("../docs/", import.meta.url), { recursive: true })
+      .map((f) => `docs/${String(f).replace(/\\/g, "/")}`)
+      .filter((f) => f.endsWith(".md") && !f.startsWith("docs/reference/datasets/"));
+    expect(docs).toContain("docs/design/brand-design.md");
     expect(docs.length).toBeGreaterThan(0);
-    const files: [string, string][] = ["README.md", ...docs].map((f) => [f, readRootFile(f)]);
+    const files: [string, string][] = ["README.md", "README.ja.md", ...docs].map((f) => [f, readRootFile(f)]);
 
     const hits = [...pageTexts, ...files].flatMap(([name, text]) => unnegated(name, text));
     expect(hits).toEqual([]);

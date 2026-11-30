@@ -8,7 +8,7 @@ function readRootFile(name: string): string {
 
 const workflow = readRootFile(".github/workflows/ci.yml");
 const configTs = readRootFile("src/config.ts");
-const readme = readRootFile("README.md");
+const deployment = readRootFile("docs/development/deployment.md");
 
 /**
  * The line the deploy guard requires in `src/config.ts`, for an expected site URL.
@@ -50,7 +50,7 @@ describe("workflow", () => {
     expect(workflow).not.toMatch(/:\s*write\b/);
   });
 
-  it("actions are pinned to the SHAs in the README", () => {
+  it("actions are pinned to the SHAs in docs/development/deployment.md", () => {
     const uses = [...workflow.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+?)@(\S+)(?:\s+#\s*(\S+))?\s*$/gm)].map((m) => ({
       action: m[1] ?? "",
       sha: m[2] ?? "",
@@ -60,14 +60,14 @@ describe("workflow", () => {
     expect(workflow.match(/\buses:/g)).toHaveLength(uses.length);
 
     const table = new Map<string, { tag: string; sha: string }>();
-    for (const m of readme.matchAll(/^\|\s*`([\w.-]+\/[\w.-]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*$/gm)) {
+    for (const m of deployment.matchAll(/^\|\s*`([\w.-]+\/[\w.-]+)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*$/gm)) {
       const [, action, tag, sha] = m;
       if (action && tag && sha) table.set(action, { tag, sha });
     }
 
     for (const u of uses) {
       expect(u.sha, `${u.action} must be pinned to a full commit SHA`).toMatch(/^[0-9a-f]{40}$/);
-      expect(table.get(u.action), `${u.action} in the README table`).toEqual({ tag: u.tag, sha: u.sha });
+      expect(table.get(u.action), `${u.action} in the docs/development/deployment.md table`).toEqual({ tag: u.tag, sha: u.sha });
     }
     expect([...table.keys()].sort()).toEqual([...new Set(uses.map((u) => u.action))].sort());
   });
