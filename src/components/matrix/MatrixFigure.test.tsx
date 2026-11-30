@@ -94,13 +94,23 @@ describe("MatrixFigure", () => {
       }
     }
   });
+
+  it("draws xs figures at their lattice positions", () => {
+    const item = items.find((i) => i.cells[0]?.layers.some((l) => l.size === "xs"));
+    const layer = item?.cells[0]?.layers[0];
+    if (!item || !layer) throw new Error("no multi-element item");
+    const { container } = render(<CellFigure cell={{ layers: [layer] }} />);
+    const group = container.querySelector("svg > g");
+    expect(group?.getAttribute("transform")).toBe(`translate(${12.5 * (1 + layer.x)} ${12.5 * (1 + layer.y)})`);
+    expect(group?.querySelectorAll("circle, rect, polygon")).toHaveLength(1);
+  });
 });
 
 describe("OptionGrid", () => {
   it("digits choose by display position, report the bank index, and Enter confirms", () => {
     const item = items[0];
     if (!item) throw new Error("no items");
-    const order = [5, 2, 7, 0, 1, 3, 6, 4];
+    const order = [2, 0, 3, 1];
     const onChange = vi.fn();
     const onConfirm = vi.fn();
 
@@ -118,7 +128,7 @@ describe("OptionGrid", () => {
     );
 
     const radios = screen.getAllByRole("radio");
-    expect(radios).toHaveLength(8);
+    expect(radios).toHaveLength(4);
     expect(screen.getByRole("radio", { name: "Option 1" })).toBe(radios[0]);
     expect(screen.getByRole("group", { name: "Options" })).toBeTruthy();
 
@@ -126,19 +136,19 @@ describe("OptionGrid", () => {
     expect(onConfirm).not.toHaveBeenCalled();
 
     fireEvent.keyDown(document.body, { key: "3" });
-    expect(onChange).toHaveBeenLastCalledWith(7);
-    fireEvent.keyDown(document.body, { key: "9" });
+    expect(onChange).toHaveBeenLastCalledWith(3);
+    for (const key of ["0", "5", "8", "9"]) fireEvent.keyDown(document.body, { key });
     expect(onChange).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("radio", { name: "Option 1" }));
-    expect(onChange).toHaveBeenLastCalledWith(5);
+    expect(onChange).toHaveBeenLastCalledWith(2);
 
     rerender(
       <I18nProvider initialLocale="en">
         <OptionGrid
           options={item.options}
           order={order}
-          value={7}
+          value={3}
           onChange={onChange}
           onConfirm={onConfirm}
           name="answer"

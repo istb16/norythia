@@ -1,35 +1,45 @@
 import {
+  OPTION_COUNT,
   SCHEMA_VERSION,
   type Cell,
+  type DistractorType,
   type FigureLayer,
   type Item,
   type ItemsFile,
-  type Layer,
   type Manifest,
   type PracticeFile,
   type PracticeItem,
-  type RuleId,
+  type Structure,
 } from "../../src/core/data/schemas.ts";
-import { makeOptions } from "./distractors.ts";
 import {
-  applyDistribution,
-  applyOverlay,
-  applyProgression,
-  emptyGrid,
-  type Grid,
-  type GridCell,
-} from "./rules.ts";
-import { ITEM_SPECS, PRACTICE_SPECS, type Fill, type ItemSpec, type RuleSpec } from "./specs.ts";
+  DATASET_ID,
+  GUESSING,
+  PARAMETER_DOI,
+  cloneMean,
+  licenseNotice,
+  readStats,
+  templates,
+  type Template,
+} from "./dataset.ts";
+import { makeOptions } from "./distractors.ts";
+import { PRACTICE_SPECS } from "./specs.ts";
+import {
+  MATRIX_CELLS,
+  buildElements,
+  shuffle,
+  type AxisOverrides,
+  type ElementValue,
+  type Fill,
+} from "./structure.ts";
 
 /** Shared by every file in `public/data/`; bump it whenever any of them changes. */
-export const DATA_VERSION = "2026.11.30-1";
+export const DATA_VERSION = "2026.11.30-2";
 
 export const FILE_NAMES: Manifest["files"] = {
   items: "items.v1.json",
   practice: "practice.v1.json",
   model: "model.v1.json",
   scale: "scale.v1.json",
-  resultTexts: "result-texts.v1.json",
 };
 
 /** Tone is a function of fill, so colour never carries information on its own. */
@@ -37,27 +47,6 @@ export const TONE_BY_FILL: Record<Fill, FigureLayer["tone"]> = {
   outline: "ink",
   hatch: "accent",
   solid: "warm",
-};
-
-/** Figures sit in the centre slot of the cell. */
-const FIGURE_SLOT = 4;
-
-/** Provisional parameters; replaced after calibration. */
-export const PROVISIONAL_A = 1.0;
-export const B_MIN = -2.0;
-export const B_MAX = 2.0;
-export const PRACTICE_B = -2.0;
-
-/** Rough per-rule weight used only to order items within the same rule count. */
-const RULE_WEIGHT: Record<RuleId, number> = {
-  "progression-size": 1,
-  "progression-count": 1,
-  "distribution-shape": 1.5,
-  "distribution-fill": 1.5,
-  "progression-rotation": 2,
-  "overlay-or": 2,
-  "overlay-and": 2.5,
-  "overlay-xor": 3,
 };
 
 export function mulberry32(seed: number): () => number {
@@ -71,93 +60,121 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-export function ruleId(rule: RuleSpec): RuleId {
-  switch (rule.kind) {
-    case "overlay":
-      return `overlay-${rule.op}`;
-    case "progression":
-      return `progression-${rule.attr}`;
-    case "distribution":
-      return `distribution-${rule.attr}`;
-  }
+/** Seed of a scored item, derived from its template number. */
+export function templateSeed(template: number): number {
+  return 120_000 + template;
 }
 
-export function buildGrid(spec: ItemSpec, rand: () => number): Grid {
-  let grid = emptyGrid(spec.base);
-  for (const rule of spec.rules) {
-    switch (rule.kind) {
-      case "progression":
-        grid = applyProgression(grid, rule);
-        break;
-      case "distribution":
-        grid = applyDistribution(grid, rule);
-        break;
-      case "overlay":
-        grid = applyOverlay(grid, rule, rand);
-        break;
-    }
-  }
-  return grid;
+/** Seeds of the answer-position decks. */
+const DECK_SEED: Record<DistractorType, number> = { md: 6401, pd: 6402 };
+
+/** Templates in ascending order alternate: even index MD, odd index PD. */
+export function distractorFor(index: number): DistractorType {
+  return index % 2 === 0 ? "md" : "pd";
 }
 
-export function toCell(cell: GridCell): Cell {
-  const layers: Layer[] = [];
-  if (cell.figure) {
-    const { shape, count, rotation, size, fill } = cell.figure;
-    layers.push({ shape, count, rotation, size, fill, tone: TONE_BY_FILL[fill], slot: FIGURE_SLOT });
+/**
+ * Answer positions for the items of one distractor type: each position
+ * 0..OPTION_COUNT-1 equally often, in a seeded order.
+ */
+export function answerDeck(type: DistractorType, length: number): number[] {
+  if (length % OPTION_COUNT !== 0) {
+    throw new Error(`${length} items cannot balance ${OPTION_COUNT} answer positions`);
   }
-  if (cell.segments) {
-    layers.push({ segments: [...cell.segments] });
-  }
-  return { layers };
+  const deck = Array.from({ length }, (_, i) => i % OPTION_COUNT);
+  return shuffle(deck, mulberry32(DECK_SEED[type]));
 }
 
-function generateItem(spec: ItemSpec, b: number): Item {
-  const rand = mulberry32(spec.seed);
-  const grid = buildGrid(spec, rand);
-  const answer = grid[8];
-  if (!answer) throw new Error(`${spec.id}: empty grid`);
-  const { options, answerIndex } = makeOptions(answer, grid, spec, rand);
+function toLayer(value: ElementValue): FigureLayer {
+  const { shape, size, fill, x, y } = value;
+  return { shape, size, fill, tone: TONE_BY_FILL[fill], x, y };
+}
+
+function toCell(values: readonly ElementValue[]): Cell {
+  return { layers: values.map(toLayer) };
+}
+
+export interface ItemInput {
+  id: string;
+  structure: Structure;
+  seed: number;
+  distractor: DistractorType;
+  answerIndex: number;
+  axes?: AxisOverrides;
+}
+
+export type Matrix = Pick<Item, "id" | "structure" | "cells" | "options" | "answerIndex">;
+
+/** Draws one item: 8 cells, and 4 options with the answer at `answerIndex`. */
+export function generateItem(input: ItemInput): Matrix {
+  const rand = mulberry32(input.seed);
+  const elements = buildElements(input.structure, rand, input.axes);
+  const cellValues = (c: number) => elements.map((e) => e.cells[c] as ElementValue);
+  const target = cellValues(MATRIX_CELLS - 1);
+  const options = makeOptions(input.distractor, input.answerIndex, target, elements, rand);
   return {
-    id: spec.id,
-    rules: spec.rules.map(ruleId),
-    cells: grid.slice(0, 8).map(toCell),
+    id: input.id,
+    structure: input.structure,
+    cells: Array.from({ length: MATRIX_CELLS - 1 }, (_, c) => toCell(cellValues(c))),
     options: options.map(toCell),
-    answerIndex,
-    a: PROVISIONAL_A,
-    b,
-    provisional: true,
+    answerIndex: input.answerIndex,
   };
 }
 
-/** Rule count first, then rule weight: a rough ordering by expected difficulty. */
-function difficultyScore(spec: ItemSpec): number {
-  return spec.rules.length * 10 + spec.rules.reduce((sum, r) => sum + RULE_WEIGHT[ruleId(r)], 0);
+export function itemId(template: number): string {
+  return `t${String(template).padStart(2, "0")}`;
 }
 
-/** Spreads b evenly over [B_MIN, B_MAX] following the difficulty order (ties by id). */
-export function provisionalB(specs: readonly ItemSpec[]): Map<string, number> {
-  const ordered = [...specs].sort(
-    (x, y) => difficultyScore(x) - difficultyScore(y) || x.id.localeCompare(y.id),
-  );
-  const last = Math.max(ordered.length - 1, 1);
-  return new Map(
-    ordered.map((spec, rank) => [
-      spec.id,
-      Math.round((B_MIN + ((B_MAX - B_MIN) * rank) / last) * 100) / 100,
-    ]),
-  );
+function scoredItems(list: readonly Template[]): Item[] {
+  const stats = readStats();
+  const counts = { md: 0, pd: 0 };
+  list.forEach((_, i) => (counts[distractorFor(i)] += 1));
+  const decks = { md: answerDeck("md", counts.md), pd: answerDeck("pd", counts.pd) };
+  const dealt = { md: 0, pd: 0 };
+
+  return list.map(({ template, elements }, index) => {
+    const distractor = distractorFor(index);
+    const answerIndex = decks[distractor][dealt[distractor]];
+    dealt[distractor] += 1;
+    if (answerIndex === undefined) throw new Error("answer deck ran out");
+    const { a, b, cloneIds } = cloneMean(template, distractor, stats);
+    const matrix = generateItem({
+      id: itemId(template),
+      structure: { elements },
+      seed: templateSeed(template),
+      distractor,
+      answerIndex,
+    });
+    return {
+      ...matrix,
+      source: { template, distractor, cloneIds },
+      a,
+      b,
+      c: GUESSING,
+      provisional: true,
+    };
+  });
 }
 
 export function generateBank(): { items: ItemsFile; practice: PracticeFile } {
-  const bValues = provisionalB(ITEM_SPECS);
-  const items = ITEM_SPECS.map((spec) => generateItem(spec, bValues.get(spec.id) ?? 0));
+  const items = scoredItems(templates());
   const practiceItems: PracticeItem[] = PRACTICE_SPECS.map((spec) => ({
-    ...generateItem(spec, PRACTICE_B),
+    ...generateItem(spec),
     explainKey: spec.explainKey,
   }));
   return {
-    items: { schemaVersion: SCHEMA_VERSION, dataVersion: DATA_VERSION, items },
+    items: {
+      schemaVersion: SCHEMA_VERSION,
+      dataVersion: DATA_VERSION,
+      parameterSource: {
+        dataset: DATASET_ID,
+        doi: PARAMETER_DOI,
+        model: "3PL",
+        applied: "approximate",
+        license: licenseNotice(),
+      },
+      items,
+    },
     practice: { schemaVersion: SCHEMA_VERSION, dataVersion: DATA_VERSION, items: practiceItems },
   };
 }

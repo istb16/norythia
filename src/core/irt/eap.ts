@@ -1,5 +1,5 @@
 import { logP, logQ } from "./model.ts";
-import type { CatConfig, ScoredResponse } from "./types.ts";
+import type { QuadratureConfig, ScoredResponse } from "./types.ts";
 
 export interface Estimate {
   /** Posterior mean (EAP). */
@@ -19,7 +19,7 @@ const Z_95 = 1.96;
  * as a weighted mean of the ends, so a symmetric range gives exactly mirrored
  * nodes.
  */
-export function makeGrid(quadrature: CatConfig["quadrature"]): number[] {
+export function makeGrid(quadrature: QuadratureConfig["quadrature"]): number[] {
   const { min, max, points } = quadrature;
   if (!Number.isInteger(points) || points < 2 || !(min < max)) {
     throw new RangeError("invalid quadrature");
@@ -48,7 +48,7 @@ export function posterior(grid: readonly number[], responses: readonly ScoredRes
   const logWeights = grid.map((theta) => {
     let sum = -0.5 * theta * theta;
     for (const r of sorted) {
-      sum += r.correct ? logP(theta, r.a, r.b) : logQ(theta, r.a, r.b);
+      sum += r.correct ? logP(theta, r.a, r.b, r.c) : logQ(theta, r.a, r.b, r.c);
     }
     return sum;
   });

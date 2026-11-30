@@ -1,6 +1,5 @@
 import { Page } from "../components/layout/Page.tsx";
 import type { LoadedData } from "../core/data/load.ts";
-import { cutpointsOf } from "../core/session/engine.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
 import { useT, type FormatVars, type MessageKey } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
@@ -13,33 +12,30 @@ const METHOD_SECTIONS = [
   ["model", "model"],
   ["estimation", "estimation"],
   ["interval", "estimation"],
-  ["selection", "selection"],
-  ["stopping", null],
+  ["order", null],
   ["timing", null],
-  ["band", null],
+  ["reference", "parameters"],
   ["notScored", null],
   ["status", null],
 ] as const satisfies readonly (readonly [string, SourceStep | null])[];
 
 /**
  * Placeholder values for the `method.*` text, all taken from the loaded
- * model, scale and item bank so the explanation cannot drift from the data.
+ * model and item bank so the explanation cannot drift from the data.
  */
-export function methodVars(data: Pick<LoadedData, "model" | "scale" | "items">): FormatVars {
-  const { quadrature, selection, stopping, timing } = data.model;
-  const cuts = cutpointsOf(data.scale);
+export function methodVars(data: Pick<LoadedData, "model" | "items">): FormatVars {
+  const { quadrature, form, timing } = data.model;
+  // Every item of the bank shares one guessing value; list them all if not.
+  const guesses = [...new Set(data.items.items.map((item) => item.c))].sort((x, y) => x - y);
   return {
-    minItems: stopping.minItems,
-    maxItems: stopping.maxItems,
-    seTarget: stopping.seTarget.toFixed(2),
     itemSeconds: timing.itemSeconds,
+    warningSeconds: timing.warningSeconds,
     gridMin: quadrature.min,
     gridMax: quadrature.max,
     gridPoints: quadrature.points,
-    topK: selection.topK,
-    maxSameRule: selection.maxSameRule,
     bankSize: data.items.items.length,
-    ...Object.fromEntries(cuts.map((c, i) => [`c${i + 1}`, String(c)])),
+    blockSize: form.blockSize,
+    guess: guesses.map(String).join(", "),
   };
 }
 

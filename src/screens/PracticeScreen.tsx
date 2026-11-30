@@ -3,6 +3,7 @@ import { Page } from "../components/layout/Page.tsx";
 import { MatrixFigure } from "../components/matrix/MatrixFigure.tsx";
 import { OptionGrid } from "../components/matrix/OptionGrid.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { formLength } from "../core/session/engine.ts";
 import { useT } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -72,7 +73,7 @@ export function PracticeScreen() {
         <div className={shared.actions}>
           {isLast ? (
             <>
-              <p className={shared.muted}>{t("practice.toTestNote", { itemSeconds })}</p>
+              <p className={shared.muted}>{t("practice.toTestNote", { itemSeconds, count: formLength(data) })}</p>
               <Button onClick={() => navigate("/test")}>{t("practice.toTest")}</Button>
             </>
           ) : (

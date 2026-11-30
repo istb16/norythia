@@ -24,6 +24,9 @@ describe("PracticeScreen", () => {
     const [p1, p2] = data.practice.items;
     if (!p1 || !p2) throw new Error("practice items missing");
 
+    // Four options, like the test.
+    expect(screen.getAllByRole("radio")).toHaveLength(4);
+
     // Item 1: answer correctly.
     fireEvent.click(screen.getByRole("radio", { name: `Option ${p1.answerIndex + 1}` }));
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
@@ -33,13 +36,14 @@ describe("PracticeScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next practice item" }));
 
     // Item 2: answer incorrectly.
-    const wrong = (p2.answerIndex + 1) % 8;
+    const wrong = (p2.answerIndex + 1) % p2.options.length;
     fireEvent.click(screen.getByRole("radio", { name: `Option ${wrong + 1}` }));
     fireEvent.click(screen.getByRole("button", { name: "Answer" }));
     expect(container.querySelector(`[data-feedback="${p2.id}"]`)?.textContent).toBe(
       `The answer is option ${p2.answerIndex + 1}.` + en["practice.explain.p2"],
     );
     expect(screen.getByRole("button", { name: "Start the test" })).toBeTruthy();
+    expect(screen.getByText("The test has 64 items, each with a limit of 30 seconds.")).toBeTruthy();
 
     // No timer at any point.
     expect(container.querySelector("progress")).toBeNull();

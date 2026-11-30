@@ -5,7 +5,6 @@ import itemsJson from "../../public/data/items.v1.json";
 import manifestJson from "../../public/data/manifest.json";
 import modelJson from "../../public/data/model.v1.json";
 import practiceJson from "../../public/data/practice.v1.json";
-import resultTextsJson from "../../public/data/result-texts.v1.json";
 import scaleJson from "../../public/data/scale.v1.json";
 import type { LoadedData } from "../core/data/load.ts";
 import {
@@ -13,7 +12,6 @@ import {
   ManifestSchema,
   ModelSchema,
   PracticeFileSchema,
-  ResultTextsSchema,
   ScaleSchema,
 } from "../core/data/schemas.ts";
 import { answer, isFinished, startSession, type Session } from "../core/session/engine.ts";
@@ -30,7 +28,6 @@ export function shippedData(): LoadedData {
     practice: v.parse(PracticeFileSchema, practiceJson),
     model: v.parse(ModelSchema, modelJson),
     scale: v.parse(ScaleSchema, scaleJson),
-    resultTexts: v.parse(ResultTextsSchema, resultTextsJson),
   };
 }
 

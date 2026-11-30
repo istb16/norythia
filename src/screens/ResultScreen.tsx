@@ -4,7 +4,7 @@ import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
 import { computeResult } from "../core/session/engine.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
-import { useLocale, useT } from "../i18n/index.ts";
+import { useT } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import { formatBound, formatTheta } from "./format.ts";
@@ -13,7 +13,6 @@ import shared from "./screen.module.css";
 
 export function ResultScreen() {
   const t = useT();
-  const [locale] = useLocale();
   const { data, session, deleteAll } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
@@ -30,7 +29,6 @@ export function ResultScreen() {
   const text = edited ?? generated;
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
-  const bandText = data.resultTexts.bands.find((b) => b.band === result.band);
 
   return (
     <Page title={t("result.title")}>
@@ -42,23 +40,11 @@ export function ResultScreen() {
           {theta}
         </p>
         <p>{t("result.interval", { lo: formatBound(result.lo), hi: formatBound(result.hi) })}</p>
-        <p>
-          {result.bandLo === result.bandHi
-            ? t("result.band", { band: result.band })
-            : t("result.bandSpan", { from: result.bandLo, to: result.bandHi })}
-        </p>
-        <p className={shared.muted}>{t("result.bandNote")}</p>
         <p className={shared.muted}>{t("result.itemCount", { count: result.itemCount })}</p>
+        <p className={shared.muted} data-reference-note>
+          {t("result.referenceNote")}
+        </p>
       </section>
-
-      {bandText && (
-        <section className={shared.section} aria-labelledby="result-band">
-          <h2 id="result-band" className={shared.sectionTitle}>
-            {bandText.heading[locale]}
-          </h2>
-          <p>{bandText.body[locale]}</p>
-        </section>
-      )}
 
       <p className={shared.notice}>{t("result.retention")}</p>
 

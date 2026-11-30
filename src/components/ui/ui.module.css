@@ -66,6 +66,15 @@
   accent-color: var(--color-primary);
 }
 
+/* The warning is carried by the text and the rule; the colour only repeats it. */
+.timerWarning {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 4px solid var(--color-accent);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
 .dialog {
   max-width: min(480px, calc(100vw - 32px));
   padding: 24px;

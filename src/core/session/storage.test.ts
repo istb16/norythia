@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
-import scaleJson from "../../../public/data/scale.v1.json";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
-import { ItemsFileSchema, ManifestSchema, ModelSchema, ScaleSchema } from "../data/schemas.ts";
-import { answer, startSession, type Session, type SessionData, type SessionResponse } from "./engine.ts";
+import { ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
+import { answer, sessionForm, startSession, type Session, type SessionData, type SessionResponse } from "./engine.ts";
+import { formOrder } from "./form.ts";
 import {
   PREFS_KEY,
   SESSION_KEY,
@@ -25,7 +25,6 @@ const DATA: SessionData = {
   manifest: v.parse(ManifestSchema, manifestJson),
   items: v.parse(ItemsFileSchema, itemsJson),
   model: v.parse(ModelSchema, modelJson),
-  scale: v.parse(ScaleSchema, scaleJson),
 };
 
 const NOW = Date.UTC(2026, 10, 30, 12);
@@ -55,39 +54,38 @@ class MemoryStorage implements Storage {
 let store: MemoryStorage;
 
 function inProgress(): Session {
-  let s = startSession(DATA, 31, NOW);
+  let s = startSession(DATA, SEED, NOW);
   for (let i = 0; i < 3; i++) s = answer(s, DATA, 0, 2000);
   return s;
 }
 
-function finished(): Session {
-  return { ...inProgress(), status: "finished", currentItemId: null };
+const SEED = 31;
+const FORM = formOrder(DATA.items.items, SEED, DATA.model.form.blockSize);
+const TOTAL = DATA.items.items.length;
+
+/** Correct answers to the first `count` items of `ids`. */
+function correctAnswers(ids: readonly string[], count: number): SessionResponse[] {
+  const bank = new Map(DATA.items.items.map((item) => [item.id, item]));
+  return ids.slice(0, count).map((id) => {
+    const item = bank.get(id);
+    if (!item) throw new Error(`unknown item ${id}`);
+    return { itemId: id, optionIndex: item.answerIndex, correct: true, rtMs: 1000, timedOut: false };
+  });
 }
 
-/** A finished session with `count` correct answers to the first bank items. */
-function finishedWith(count: number): Session {
-  const bank = DATA.items.items;
-  if (bank.length <= count) throw new Error("bank too small for the fixture");
+/** A session with `count` correct answers that follow the form. */
+function onForm(count: number, status: Session["status"] = count === TOTAL ? "finished" : "in-progress"): Session {
   return {
-    ...inProgress(),
+    ...startSession(DATA, SEED, NOW),
     updatedAt: NOW,
-    status: "finished",
-    currentItemId: null,
-    responses: bank.slice(0, count).map((item) => ({
-      itemId: item.id,
-      optionIndex: item.answerIndex,
-      correct: true,
-      rtMs: 1000,
-      timedOut: false,
-    })),
+    status,
+    responses: correctAnswers(FORM, count),
+    currentItemId: status === "finished" ? null : (FORM[count] ?? null),
   };
 }
 
-/** A bank item `finishedWith` never uses. */
-function unusedItemId(): string {
-  const last = DATA.items.items.at(-1);
-  if (!last) throw new Error("empty bank");
-  return last.id;
+function finished(): Session {
+  return onForm(TOTAL);
 }
 
 function writeRaw(session: unknown): void {
@@ -186,12 +184,13 @@ describe("storage", () => {
 
   it("peek", () => {
     expect(peekSession()).toBeNull();
-    const s = inProgress();
+    const s = { ...inProgress(), currentElapsedMs: 2500 };
     saveSession(s, NOW);
     expect(peekSession()).toEqual({
       seed: s.seed,
       dataVersion: s.dataVersion,
       status: "in-progress",
+      currentElapsedMs: 2500,
       responseCount: 3,
     });
     store.setItem(SESSION_KEY, "{not json");
@@ -214,7 +213,7 @@ describe("storage", () => {
     const bad: unknown[] = [
       { ...base, responses: [{ ...first, itemId: "zz99" }, second] },
       { ...base, responses: [first, { ...second, itemId: first.itemId }] },
-      { ...base, responses: [{ ...first, optionIndex: 8, correct: false }, second] },
+      { ...base, responses: [{ ...first, optionIndex: 4, correct: false }, second] },
       { ...base, currentItemId: first.itemId },
       { ...base, currentElapsedMs: -1 },
       { ...base, currentElapsedMs: Number.NaN },
@@ -238,17 +237,15 @@ describe("storage", () => {
       itemId: answered.itemId,
       optionIndex: null,
       correct: false,
-      rtMs: 120_000,
+      rtMs: DATA.model.timing.itemSeconds * 1000,
       timedOut: true,
     };
     const withFirst = (r: SessionResponse): Session => ({ ...base, responses: [r, ...base.responses.slice(1)] });
+    const unusedItemId = FORM[TOTAL - 1];
+    if (unusedItemId === undefined) throw new Error("empty form");
 
     // Each fixture differs from a valid session in exactly one respect.
-    const valid: Session[] = [
-      base,
-      withFirst(timedOut),
-      finishedWith(DATA.model.stopping.maxItems),
-    ];
+    const valid: Session[] = [base, withFirst(timedOut), onForm(0), onForm(TOTAL - 1), finished()];
     for (const s of valid) expect(checkAgainstBank(s, DATA)).toBe(true);
 
     const bad: [string, Session][] = [
@@ -260,9 +257,17 @@ describe("storage", () => {
       ["negative option", withFirst({ ...answered, optionIndex: -1, correct: false })],
       ["negative rt", withFirst({ ...answered, rtMs: -1 })],
       ["NaN rt", withFirst({ ...answered, rtMs: Number.NaN })],
-      ["too many responses", finishedWith(DATA.model.stopping.maxItems + 1)],
-      ["finished with a current item", { ...finishedWith(DATA.model.stopping.maxItems), currentItemId: unusedItemId() }],
+      ["option out of range", withFirst({ ...answered, optionIndex: 4, correct: false })],
+      ["too many responses", { ...finished(), responses: [...finished().responses, ...correctAnswers(FORM, 1)] }],
+      ["finished with a current item", { ...finished(), currentItemId: unusedItemId }],
+      ["finished early", onForm(TOTAL - 1, "finished")],
+      ["finished with nothing answered", onForm(0, "finished")],
+      ["in progress with every item answered", { ...onForm(TOTAL), status: "in-progress", currentItemId: unusedItemId }],
       ["in progress without a current item", { ...base, currentItemId: null }],
+      ["current item not next in the form", { ...base, currentItemId: FORM[base.responses.length + 1] ?? null }],
+      ["current item already answered", { ...base, currentItemId: FORM[0] ?? null }],
+      ["responses out of order", { ...onForm(3), responses: correctAnswers([FORM[1], FORM[0], FORM[2]].map(String), 3) }],
+      ["responses from another seed's form", { ...onForm(3), seed: SEED + 1 }],
       ["unknown current item", { ...base, currentItemId: "zz99" }],
       ["negative seed", { ...base, seed: -1 }],
       ["NaN seed", { ...base, seed: Number.NaN }],
@@ -273,11 +278,38 @@ describe("storage", () => {
       expect(checkAgainstBank(s, DATA), name).toBe(false);
     }
 
+    // A bank whose size is not a multiple of the block size cannot form a
+    // session; the check reports a mismatch instead of throwing.
+    const unformable: SessionData = { ...DATA, model: { ...DATA.model, form: { blockSize: 6 } } };
+    expect(TOTAL % 6).not.toBe(0);
+    expect(() => sessionForm(unformable, SEED)).toThrow();
+    expect(checkAgainstBank(onForm(0), unformable)).toBe(false);
+    writeRaw(onForm(0));
+    expect(loadSession(NOW, unformable)).toBeNull();
+    expect(store.getItem(SESSION_KEY)).toBeNull();
+
     // Through storage the bad ones are discarded (JSON turns NaN into null,
     // which the shape check rejects, so those cases also fail to load).
     for (const [name, s] of bad) {
       writeRaw(s);
       expect(loadSession(NOW, DATA), name).toBeNull();
+      expect(store.getItem(SESSION_KEY), name).toBeNull();
+    }
+  });
+
+  it("old dataVersion and old result discarded", () => {
+    // The data version shipped with the provisional 24-item bank.
+    const previous = "2026.11.30-1";
+    expect(previous).not.toBe(DATA.manifest.dataVersion);
+    const cases: [string, Session][] = [
+      ["in progress", { ...inProgress(), dataVersion: previous }],
+      ["finished", { ...finished(), dataVersion: previous }],
+    ];
+    for (const [name, s] of cases) {
+      saveSession(s, NOW);
+      const reasons: DiscardReason[] = [];
+      expect(loadSession(NOW + 1, DATA, (r) => reasons.push(r)), name).toBeNull();
+      expect(reasons, name).toEqual(["mismatch"]);
       expect(store.getItem(SESSION_KEY), name).toBeNull();
     }
   });

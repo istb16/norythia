@@ -29,6 +29,12 @@ export function ResultDetailsScreen() {
         </h2>
         <p>{t("details.interval.body")}</p>
       </section>
+      <section className={shared.section} aria-labelledby="details-reference">
+        <h2 id="details-reference" className={shared.sectionTitle}>
+          {t("details.reference.heading")}
+        </h2>
+        <p>{t("details.reference.body")}</p>
+      </section>
       <section className={shared.section} aria-labelledby="details-rt">
         <h2 id="details-rt" className={shared.sectionTitle}>
           {t("details.rt.heading")}

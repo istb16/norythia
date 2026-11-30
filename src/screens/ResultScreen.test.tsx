@@ -2,10 +2,11 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SITE_URL } from "../config.ts";
-import type { LoadedData } from "../core/data/load.ts";
 import { computeResult } from "../core/session/engine.ts";
 import { en } from "../i18n/messages/en.ts";
-import { formatTheta } from "./format.ts";
+import { ja as jaMessages } from "../i18n/messages/ja.ts";
+import { formatBound, formatTheta } from "./format.ts";
+import { ResultDetailsScreen } from "./ResultDetailsScreen.tsx";
 import { ResultScreen } from "./ResultScreen.tsx";
 import { finishedSession, renderScreen, shippedData } from "./testing.tsx";
 
@@ -90,54 +91,42 @@ describe("ResultScreen", () => {
     expect(screen.getByRole("link", { name: en["result.details"] }).getAttribute("href")).toBe("/result/details");
   });
 
-  // `finishedSession` (seed 12345, always position 0) ends at θ −1.99 with
-  // the interval −3.03 to −0.95, which spans bands 1 and 2.
-  it("interval spanning two bands", () => {
+  it("shows θ, the interval and the reference line, and no band", () => {
     const data = shippedData();
     const session = finishedSession(data);
     const result = computeResult(session, data);
-    expect([result.band, result.bandLo, result.bandHi]).toEqual([1, 1, 2]);
-    const band1 = data.resultTexts.bands.find((b) => b.band === 1);
-    if (!band1) throw new Error("no text for band 1");
+    expect(result.itemCount).toBe(data.items.items.length);
+    expect(Object.keys(result).filter((key) => key.startsWith("band"))).toEqual([]);
+    const lo = formatBound(result.lo);
+    const hi = formatBound(result.hi);
 
-    renderScreen(<ResultScreen />, { path: "/result", data, session });
-    expect(screen.getByText("-1.99")).toBeTruthy();
-    expect(screen.getByText("Approx. 95% interval: -3.03 to -0.95")).toBeTruthy();
-    expect(screen.getByText("Provisional band: 1 to 2 (the interval spans more than one band)")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: band1.heading.en })).toBeTruthy();
-    expect(screen.getByText(band1.body.en)).toBeTruthy();
+    const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session });
+    expect(screen.getByText(formatTheta(result.theta))).toBeTruthy();
+    expect(screen.getByText(`Approx. 95% interval: ${lo} to ${hi}`)).toBeTruthy();
+    expect(screen.getByText(`Items answered: ${data.items.items.length}`)).toBeTruthy();
+    expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
+    expect(container.textContent).not.toMatch(/band/i);
+    // Only the score and share sections have headings.
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      en["result.scoreLabel"],
+      en["result.share.heading"],
+    ]);
     cleanup();
 
-    renderScreen(<ResultScreen />, { path: "/result", data, session, locale: "ja" });
-    expect(screen.getByText("約 95% 区間: -3.03 〜 -0.95")).toBeTruthy();
-    expect(screen.getByText("暫定段階: 1〜2（区間が複数の段階にまたがります）")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: band1.heading.ja })).toBeTruthy();
-    expect(screen.getByText(band1.body.ja)).toBeTruthy();
+    const ja = renderScreen(<ResultScreen />, { path: "/result", data, session, locale: "ja" });
+    expect(screen.getByText(`約 95% 区間: ${lo} 〜 ${hi}`)).toBeTruthy();
+    expect(screen.getByText(jaMessages["result.referenceNote"])).toBeTruthy();
+    expect(ja.container.textContent).not.toContain("段階");
   });
+});
 
-  it("interval inside one band", () => {
-    const shipped = shippedData();
-    // Band 1 widened to θ < −0.5, so the same interval sits inside it.
-    const data: LoadedData = {
-      ...shipped,
-      scale: {
-        ...shipped.scale,
-        bands: [
-          { band: 1, min: null, max: -0.5 },
-          { band: 2, min: -0.5, max: 0 },
-          { band: 3, min: 0, max: 0.5 },
-          { band: 4, min: 0.5, max: 1.5 },
-          { band: 5, min: 1.5, max: null },
-        ],
-      },
-    };
+describe("ResultDetailsScreen", () => {
+  it("has the reference-group section", () => {
+    const data = shippedData();
     const session = finishedSession(data);
-    const result = computeResult(session, data);
-    expect([result.band, result.bandLo, result.bandHi]).toEqual([1, 1, 1]);
-
-    renderScreen(<ResultScreen />, { path: "/result", data, session });
-    expect(screen.getByText("Approx. 95% interval: -3.03 to -0.95")).toBeTruthy();
-    expect(screen.getByText("Provisional band: 1")).toBeTruthy();
-    expect(screen.queryByText(/spans more than one band/)).toBeNull();
+    renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session });
+    expect(screen.getByRole("heading", { level: 2, name: en["details.reference.heading"] })).toBeTruthy();
+    expect(screen.getByText(en["details.reference.body"])).toBeTruthy();
+    expect(screen.getByText(en["details.theta.body"])).toBeTruthy();
   });
 });

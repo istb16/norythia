@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { optionOrder } from "../core/session/engine.ts";
+import { formLength, optionOrder } from "../core/session/engine.ts";
 import { SESSION_KEY, loadSession, saveSession } from "../core/session/storage.ts";
 import { en } from "../i18n/messages/en.ts";
 import { navigate, useRoute } from "../router/router.tsx";
 import { TestScreen } from "./TestScreen.tsx";
 import { renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
+import { SAVE_INTERVAL_MS } from "./useItemTimer.ts";
 
 /** Shows the test only on `/test`, as the app's routes do. */
 function OnlyOnTest() {
@@ -34,20 +35,40 @@ function heading() {
   return screen.getByRole("heading", { level: 1 });
 }
 
+/** The seconds shown as remaining on the timer. */
+function remainingShown(): number {
+  const text = screen.getByText(/^\d+ seconds left$/).textContent ?? "";
+  return Number.parseInt(text, 10);
+}
+
 describe("TestScreen", () => {
   it("keyboard", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
     expect(heading().textContent).toBe("Item 1");
+    expect(screen.getByText(`Item 1 of ${data.items.items.length}`)).toBeTruthy();
+    expect(screen.getByText("Item 1 of 64")).toBeTruthy();
+    expect(screen.getByText("Press 1 to 4 to choose an option and Enter to answer.")).toBeTruthy();
+    expect(screen.getAllByRole("radio")).toHaveLength(4);
     const firstId = session.currentItemId ?? "";
 
     fireEvent.keyDown(document.body, { key: "3" });
     const chosen = optionOrder(session.seed, firstId)[2];
     expect((screen.getByRole("radio", { name: "Option 3" }) as HTMLInputElement).checked).toBe(true);
 
+    // Digits beyond the option count are ignored.
+    for (const key of ["5", "6", "7", "8", "9"]) {
+      fireEvent.keyDown(document.body, { key });
+    }
+    expect((screen.getByRole("radio", { name: "Option 3" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.keyDown(document.body, { key: "4" });
+    expect((screen.getByRole("radio", { name: "Option 4" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.keyDown(document.body, { key: "3" });
+
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(heading().textContent).toBe("Item 2");
+    expect(screen.getByText("Item 2 of 64")).toBeTruthy();
     expect(document.activeElement).toBe(heading());
     const stored = storedSession();
     expect(stored?.responses).toHaveLength(1);
@@ -63,16 +84,21 @@ describe("TestScreen", () => {
     const session = savedSession(data);
     const first = renderScreen(<TestScreen />, { path: "/test", data, session });
 
-    advance(5000);
-    expect(storedSession()?.currentElapsedMs).toBe(5000);
+    expect(SAVE_INTERVAL_MS).toBe(2000);
+    advance(1999);
+    expect(storedSession()?.currentElapsedMs).toBe(0);
+    advance(1);
+    expect(storedSession()?.currentElapsedMs).toBe(2000);
+    advance(2000);
+    expect(storedSession()?.currentElapsedMs).toBe(4000);
     first.unmount();
 
     const resumed = loadSession(Date.now(), data);
-    expect(resumed?.currentElapsedMs).toBe(5000);
+    expect(resumed?.currentElapsedMs).toBe(4000);
     renderScreen(<TestScreen />, { path: "/test", data, session: resumed });
-    expect(screen.getByText("115 seconds left")).toBeTruthy();
+    expect(screen.getByText("26 seconds left")).toBeTruthy();
 
-    advance(114_750);
+    advance(25_750);
     expect(heading().textContent).toBe("Item 1");
     expect(storedSession()?.responses).toHaveLength(0);
 
@@ -87,40 +113,68 @@ describe("TestScreen", () => {
     });
     expect(heading().textContent).toBe("Item 2");
     expect(screen.getByText(en["test.timedOut"])).toBeTruthy();
-    expect(screen.getByText("120 seconds left")).toBeTruthy();
+    expect(screen.getByText("30 seconds left")).toBeTruthy();
   });
 
   it("pagehide", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
-    advance(3000);
+    advance(1500);
     expect(storedSession()?.currentElapsedMs).toBe(0);
     act(() => {
       window.dispatchEvent(new Event("pagehide"));
     });
-    expect(storedSession()?.currentElapsedMs).toBe(3000);
+    expect(storedSession()?.currentElapsedMs).toBe(1500);
   });
 
-  it("announcements", () => {
+  it("warns once at the warning time", () => {
     const data = shippedData();
     const session = savedSession(data);
     const { container } = renderScreen(<TestScreen />, { path: "/test", data, session });
     const region = () => container.querySelector('[data-live="timer"]');
+    const warning = () => screen.queryByText(en["test.timer.warning"]);
     expect(region()?.getAttribute("aria-live")).toBe("polite");
 
+    const warnAt = data.model.timing.warningSeconds;
+    expect(warnAt).toBe(25);
     const changes: number[] = [];
     let last = region()?.textContent ?? "";
     expect(last).toBe("");
-    for (let second = 1; second < 120; second++) {
+    for (let second = 1; second < data.model.timing.itemSeconds; second++) {
       advance(1000);
       const text = region()?.textContent ?? "";
-      if (second < 90) expect(text).toBe("");
+      if (second < warnAt) {
+        expect(text).toBe("");
+        expect(warning(), String(second)).toBeNull();
+      } else {
+        expect(warning(), String(second)).not.toBeNull();
+      }
       if (text !== last) changes.push(second);
       last = text;
     }
-    expect(changes).toEqual([90, 110]);
-    expect(last).toBe("10 seconds left.");
+    expect(changes).toEqual([25]);
+    expect(last).toBe("5 seconds left.");
+    // The warning is text, outside the live region.
+    expect(region()?.contains(warning())).toBe(false);
+  });
+
+  it("resumes after the warning time without announcing again", () => {
+    const data = shippedData();
+    const fresh = savedSession(data);
+    saveSession({ ...fresh, currentElapsedMs: 26_000 }, Date.now());
+    const resumed = loadSession(Date.now(), data);
+    expect(resumed?.currentElapsedMs).toBe(26_000);
+
+    const { container } = renderScreen(<TestScreen />, { path: "/test", data, session: resumed });
+    const region = () => container.querySelector('[data-live="timer"]')?.textContent;
+    expect(screen.getByText(en["test.timer.warning"])).toBeTruthy();
+    expect(region()).toBe("5 seconds left.");
+    for (let i = 0; i < 3; i++) {
+      advance(1000);
+      expect(region()).toBe("5 seconds left.");
+    }
+    expect(heading().textContent).toBe("Item 1");
   });
 
   it("save failure", () => {
@@ -161,6 +215,36 @@ describe("TestScreen", () => {
     expect(heading().textContent).toBe("Item 2");
   });
 
+  it("follows another tab that is further into the same item", () => {
+    const data = shippedData();
+    const session = savedSession(data);
+    const first = renderScreen(<TestScreen />, { path: "/test", data, session });
+    advance(5000);
+    expect(remainingShown()).toBe(25);
+
+    // Another tab saved 20 s for the same item.
+    const stored = storedSession();
+    if (!stored) throw new Error("no stored session");
+    saveSession({ ...stored, currentElapsedMs: 20_000 }, Date.now());
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: SESSION_KEY }));
+    });
+    advance(250);
+    expect(remainingShown()).toBeLessThanOrEqual(10);
+    expect(heading().textContent).toBe("Item 1");
+
+    // The next autosave does not write less than the other tab did.
+    advance(SAVE_INTERVAL_MS);
+    expect(storedSession()?.currentElapsedMs).toBeGreaterThanOrEqual(20_000);
+    first.unmount();
+
+    // A reload starts from at least that time.
+    const resumed = loadSession(Date.now(), data);
+    expect(resumed?.currentElapsedMs).toBeGreaterThanOrEqual(20_000);
+    renderScreen(<TestScreen />, { path: "/test", data, session: resumed });
+    expect(remainingShown()).toBeLessThanOrEqual(10);
+  });
+
   it("an answer after the deadline is recorded as a timeout", () => {
     const data = shippedData();
     const session = savedSession(data);
@@ -190,6 +274,7 @@ describe("TestScreen", () => {
   it("timing out every item goes to /complete, and pagehide after expiry saves nothing", () => {
     const data = shippedData();
     const limit = data.model.timing.itemSeconds * 1000;
+    const total = formLength(data);
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
 
@@ -207,12 +292,12 @@ describe("TestScreen", () => {
     while (window.location.pathname === "/test") {
       advance(limit);
       items += 1;
-      expect(items).toBeLessThanOrEqual(data.model.stopping.maxItems);
+      expect(items).toBeLessThanOrEqual(total);
     }
     expect(window.location.pathname).toBe("/complete");
     const done = storedSession();
     expect(done?.status).toBe("finished");
-    expect(done?.responses).toHaveLength(data.model.stopping.maxItems);
+    expect(done?.responses).toHaveLength(total);
     expect(done?.responses.every((r) => r.timedOut && !r.correct && r.optionIndex === null)).toBe(true);
 
     const snapshot = localStorage.getItem(SESSION_KEY);
@@ -228,16 +313,16 @@ describe("TestScreen", () => {
     const session = savedSession(data);
     renderScreen(<OnlyOnTest />, { path: "/test", data, session });
 
-    advance(3000);
+    advance(1500);
     expect(storedSession()?.currentElapsedMs).toBe(0);
     act(() => navigate("/about"));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-    expect(storedSession()?.currentElapsedMs).toBe(3000);
+    expect(storedSession()?.currentElapsedMs).toBe(1500);
 
     // The clock does not run while away, and resumes from the saved time.
     advance(30_000);
     act(() => navigate("/test"));
-    expect(screen.getByText("117 seconds left")).toBeTruthy();
+    expect(screen.getByText("29 seconds left")).toBeTruthy();
 
     // An answered item is not saved again when leaving right after.
     fireEvent.keyDown(document.body, { key: "1" });
@@ -245,7 +330,7 @@ describe("TestScreen", () => {
     act(() => navigate("/about"));
     const stored = storedSession();
     expect(stored?.responses).toHaveLength(1);
-    expect(stored?.responses[0]?.rtMs).toBe(3000);
+    expect(stored?.responses[0]?.rtMs).toBe(1500);
     expect(stored?.currentItemId).not.toBe(session.currentItemId);
     expect(stored?.currentElapsedMs).toBe(0);
   });
@@ -254,11 +339,15 @@ describe("TestScreen", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
-    for (let i = 0; i < data.model.stopping.maxItems; i++) {
+    const total = formLength(data);
+    expect(total).toBe(64);
+    for (let i = 0; i < total; i++) {
       fireEvent.keyDown(document.body, { key: "1" });
       fireEvent.keyDown(document.body, { key: "Enter" });
     }
     expect(window.location.pathname).toBe("/complete");
-    expect(storedSession()?.status).toBe("finished");
+    const stored = storedSession();
+    expect(stored?.status).toBe("finished");
+    expect(stored?.responses).toHaveLength(total);
   });
 });

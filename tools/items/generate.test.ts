@@ -4,53 +4,49 @@ import { describe, expect, it } from "vitest";
 import {
   ItemsFileSchema,
   ManifestSchema,
+  OPTION_COUNT,
   PracticeFileSchema,
-  RULES,
-  SIZES,
-  isFigureLayer,
   type Cell,
+  type ElementCodes,
   type FigureLayer,
-  type Item,
-  type RuleId,
+  type Structure,
 } from "../../src/core/data/schemas.ts";
-import { DATA_VERSION, TONE_BY_FILL, generateBank, generateManifest } from "./generate.ts";
+import { en } from "../../src/i18n/messages/en.ts";
+import { ja } from "../../src/i18n/messages/ja.ts";
+import { DATASET_DIR, readStats, templates } from "./dataset.ts";
+import {
+  DATA_VERSION,
+  TONE_BY_FILL,
+  answerDeck,
+  distractorFor,
+  generateBank,
+  generateItem,
+  generateManifest,
+  itemId,
+  templateSeed,
+  type Matrix,
+} from "./generate.ts";
 
 function readData(name: string): unknown {
   return JSON.parse(readFileSync(new URL(`../../public/data/${name}`, import.meta.url), "utf8"));
 }
 
 const bank = generateBank();
-const allItems: Item[] = [...bank.items.items, ...bank.practice.items];
+const items = bank.items.items;
+const practice = bank.practice.items;
 
-function figureOf(cell: Cell): FigureLayer | undefined {
-  return cell.layers.find(isFigureLayer);
-}
-
-function segmentsOf(cell: Cell): number[] | undefined {
-  for (const layer of cell.layers) {
-    if (!isFigureLayer(layer)) return layer.segments;
-  }
-  return undefined;
-}
-
-const PERIOD: Record<FigureLayer["shape"], number> = {
-  circle: 45,
-  square: 90,
-  cross: 90,
-  triangle: 360,
-  arrow: 360,
-};
-
-/** What a cell looks like with colour removed. */
-function colourlessKey(cell: Cell): string {
-  return JSON.stringify(
-    cell.layers.map((layer) => {
-      if (!isFigureLayer(layer)) return { segments: layer.segments };
-      const { shape, count, rotation, size, fill, slot } = layer;
-      return { shape, count, rotation: rotation % PERIOD[shape], size, fill, slot };
+/** Every template drawn with both distractor types (128 items). */
+const variants: Matrix[] = templates().flatMap(({ template, elements }) =>
+  (["md", "pd"] as const).map((distractor) =>
+    generateItem({
+      id: `${itemId(template)}-${distractor}`,
+      structure: { elements },
+      seed: templateSeed(template),
+      distractor,
+      answerIndex: template % OPTION_COUNT,
     }),
-  );
-}
+  ),
+);
 
 const ROWS = [
   [0, 1, 2],
@@ -63,79 +59,70 @@ const COLS = [
   [2, 5, 8],
 ];
 
-function constantStep(grid: Cell[], value: (f: FigureLayer) => number, modulo?: number): boolean {
-  const diff = (x: number, y: number) => (modulo ? (y - x + modulo) % modulo : y - x);
-  const steps = ROWS.map((row) => {
-    const [a, b, c] = row.map((i) => value(figureOf(grid[i] as Cell) as FigureLayer)) as [number, number, number];
-    return diff(a, b) === diff(b, c) ? diff(a, b) : NaN;
-  });
-  return steps.every((s) => s === steps[0] && s !== 0 && !Number.isNaN(s));
+const distinct = (values: readonly string[]) => new Set(values).size;
+const lines = (values: readonly string[], index: number[][]) => index.map((l) => l.map((i) => values[i] ?? ""));
+
+/** Code 0: one value. */
+function constant(values: string[]): boolean {
+  return distinct(values) === 1;
 }
 
-function latinSquare(grid: Cell[], value: (f: FigureLayer) => string): boolean {
-  const values = grid.map((cell) => value(figureOf(cell) as FigureLayer));
-  const expected = [...new Set(values.slice(0, 3))].sort().join();
-  return [...ROWS, ...COLS].every((line) => {
-    const got = line.map((i) => values[i] ?? "");
-    return new Set(got).size === 3 && [...got].sort().join() === expected;
-  });
+/** Code 1: three values, constant along one axis and all different along the other. */
+function oneAxis(values: string[]): boolean {
+  if (distinct(values) !== 3) return false;
+  const follows = (constantLines: number[][], varyingLines: number[][]) =>
+    lines(values, constantLines).every((l) => distinct(l) === 1) &&
+    lines(values, varyingLines).every((l) => distinct(l) === 3);
+  return follows(COLS, ROWS) || follows(ROWS, COLS);
 }
 
-function overlayHolds(grid: Cell[], op: "xor" | "and" | "or"): boolean {
-  return ROWS.every(([i, j, k]) => {
-    const a = new Set(segmentsOf(grid[i as number] as Cell));
-    const b = new Set(segmentsOf(grid[j as number] as Cell));
-    const c = segmentsOf(grid[k as number] as Cell) ?? [];
-    const expected = [0, 1, 2, 3, 4, 5, 6, 7].filter((s) =>
-      op === "or" ? a.has(s) || b.has(s) : op === "and" ? a.has(s) && b.has(s) : a.has(s) !== b.has(s),
-    );
-    return expected.join() === c.join();
-  });
+/** Code 2: every row and every column is a permutation of the same three values. */
+function latin(values: string[]): boolean {
+  return distinct(values) === 3 && lines(values, [...ROWS, ...COLS]).every((l) => distinct(l) === 3);
 }
 
-function ruleHolds(grid: Cell[], rule: RuleId): boolean {
-  switch (rule) {
-    case "progression-count":
-      return constantStep(grid, (f) => f.count);
-    case "progression-size":
-      return constantStep(grid, (f) => SIZES.indexOf(f.size));
-    case "progression-rotation":
-      return constantStep(grid, (f) => f.rotation, 360);
-    case "distribution-shape":
-      return latinSquare(grid, (f) => f.shape);
-    case "distribution-fill":
-      return latinSquare(grid, (f) => f.fill);
-    case "overlay-xor":
-      return overlayHolds(grid, "xor");
-    case "overlay-and":
-      return overlayHolds(grid, "and");
-    case "overlay-or":
-      return overlayHolds(grid, "or");
-  }
+function holds(code: number, values: string[]): boolean {
+  return code === 0 ? constant(values) : code === 1 ? oneAxis(values) : latin(values);
 }
 
-const ATTR_OF_RULE: Partial<Record<RuleId, keyof FigureLayer>> = {
-  "progression-count": "count",
-  "progression-size": "size",
-  "progression-rotation": "rotation",
-  "distribution-shape": "shape",
-  "distribution-fill": "fill",
+type Prop = (layer: FigureLayer) => string;
+const PROPS: Record<keyof ElementCodes, Prop> = {
+  color: (l) => l.fill,
+  shape: (l) => l.shape,
+  size: (l) => l.size,
+  posRow: (l) => String(l.y),
+  posCol: (l) => String(l.x),
+  posTri: (l) => `${l.x},${l.y}`,
 };
 
-/** Every rule holds and every attribute no rule governs stays the same. */
-function gridConsistent(grid: Cell[], rules: RuleId[]): boolean {
-  if (!rules.every((rule) => ruleHolds(grid, rule))) return false;
-  const governed = new Set(rules.map((r) => ATTR_OF_RULE[r]));
-  const free = (["shape", "count", "rotation", "size", "fill", "slot"] as const).filter(
-    (attr) => !governed.has(attr),
-  );
-  const first = grid[0] as Cell;
-  return grid.every(
-    (cell) =>
-      cell.layers.length === first.layers.length &&
-      free.every((attr) => figureOf(cell)?.[attr] === figureOf(first)?.[attr]),
-  );
+/** Every element and attribute of the structure holds over the 9 cells. */
+function satisfies(structure: Structure, cells: readonly Cell[]): boolean {
+  return structure.elements.every((codes, e) => {
+    const layers = cells.map((cell) => cell.layers[e]);
+    if (layers.some((l) => l === undefined) || cells.some((c) => c.layers.length !== structure.elements.length)) {
+      return false;
+    }
+    const attrs = (Object.keys(PROPS) as (keyof ElementCodes)[]).filter((attr) =>
+      codes.posTri !== 0 ? attr !== "posRow" && attr !== "posCol" : attr !== "posTri",
+    );
+    return attrs.every((attr) => holds(codes[attr], layers.map((l) => PROPS[attr](l as FigureLayer))));
+  });
 }
+
+/** (element, property) pairs in which two figures differ; x and y count as one position. */
+function differences(a: Cell, b: Cell): string[] {
+  return a.layers.flatMap((la, e) => {
+    const lb = b.layers[e] as FigureLayer;
+    const out: string[] = [];
+    if (la.shape !== lb.shape) out.push(`${e}:shape`);
+    if (la.size !== lb.size) out.push(`${e}:size`);
+    if (la.fill !== lb.fill) out.push(`${e}:fill`);
+    if (la.x !== lb.x || la.y !== lb.y) out.push(`${e}:pos`);
+    return out;
+  });
+}
+
+const allMatrices: Matrix[] = [...items, ...practice];
 
 describe("generated item bank", () => {
   it("matches the committed files", () => {
@@ -145,66 +132,173 @@ describe("generated item bank", () => {
   });
 
   it("passes the schemas", () => {
-    expect(v.safeParse(ItemsFileSchema, bank.items).success).toBe(true);
-    expect(v.safeParse(PracticeFileSchema, bank.practice).success).toBe(true);
-    expect(v.safeParse(ManifestSchema, generateManifest()).success).toBe(true);
+    expect(v.safeParse(ItemsFileSchema, bank.items).issues).toBeUndefined();
+    expect(v.safeParse(PracticeFileSchema, bank.practice).issues).toBeUndefined();
+    expect(v.safeParse(ManifestSchema, generateManifest()).issues).toBeUndefined();
+    expect(generateManifest().files).not.toHaveProperty("resultTexts");
   });
 
-  it("has the planned shape", () => {
-    const { items } = bank.items;
-    expect(items).toHaveLength(24);
-    expect(new Set(items.map((i) => i.id)).size).toBe(24);
+  it("has one item per template, alternating MD and PD", () => {
     expect(bank.items.dataVersion).toBe(DATA_VERSION);
-    expect(new Set(items.flatMap((i) => i.rules))).toEqual(new Set(RULES));
-    expect(new Set(items.map((i) => i.rules.length))).toEqual(new Set([1, 2, 3]));
-    for (const item of allItems) {
-      expect(item.a).toBe(1);
+    expect(items).toHaveLength(64);
+    const numbers = items.map((i) => i.source.template);
+    expect(new Set(numbers).size).toBe(64);
+    expect(numbers).toEqual([...numbers].sort((x, y) => x - y));
+    expect(new Set(items.map((i) => i.id)).size).toBe(64);
+
+    const stats = readStats();
+    items.forEach((item, index) => {
+      expect(item.source.distractor).toBe(distractorFor(index));
+      expect(item.source.distractor).toBe(index % 2 === 0 ? "md" : "pd");
+      expect(item.c).toBe(0.25);
       expect(item.provisional).toBe(true);
-    }
-    const bs = items.map((i) => i.b);
-    expect(Math.min(...bs)).toBe(-2);
-    expect(Math.max(...bs)).toBe(2);
-    expect(new Set(bs).size).toBe(24);
-    // More rules never make an item easier.
-    for (const x of items) {
-      for (const y of items) {
-        if (x.rules.length < y.rules.length) expect(x.b).toBeLessThan(y.b);
-      }
-    }
-    expect(bank.practice.items.map((p) => [p.id, p.explainKey])).toEqual([
-      ["p1", "practice.explain.p1"],
-      ["p2", "practice.explain.p2"],
-    ]);
+      const rows = stats
+        .filter((r) => r.template === item.source.template && r.distractor === item.source.distractor)
+        .map((r) => r.itemId);
+      expect(item.source.cloneIds).toEqual(rows);
+      expect(rows).toHaveLength(3);
+    });
+    expect(items.filter((i) => i.source.distractor === "md")).toHaveLength(32);
+    expect(items.filter((i) => i.source.distractor === "pd")).toHaveLength(32);
   });
 
-  it("spreads the answer position", () => {
-    const positions = new Set(bank.items.items.map((i) => i.answerIndex));
-    expect(positions.size).toBeGreaterThanOrEqual(5);
-  });
-
-  it.each(allItems.map((item) => [item.id, item] as const))("%s has exactly one correct option", (_, item) => {
-    const answer = item.options[item.answerIndex] as Cell;
-    expect(gridConsistent([...item.cells, answer], item.rules)).toBe(true);
-    item.options.forEach((option, index) => {
-      if (index === item.answerIndex) return;
-      expect(gridConsistent([...item.cells, option], item.rules), `option ${index}`).toBe(false);
+  it("ships the dataset's licence notice verbatim", () => {
+    const notice = readFileSync(new URL("NOTICE.md", DATASET_DIR), "utf8").replace(/\r\n/g, "\n");
+    const noticeLines = notice.split("\n");
+    const open = noticeLines.indexOf("```");
+    const close = noticeLines.indexOf("```", open + 1);
+    expect(open).toBeGreaterThanOrEqual(0);
+    expect(close).toBeGreaterThan(open);
+    const fenced = noticeLines.slice(open + 1, close).join("\n");
+    const { parameterSource } = bank.items;
+    expect(parameterSource.license).toBe(fenced);
+    expect(parameterSource.license).toContain("Copyright (c) 2019-2022 Daw Lab");
+    expect(parameterSource.license).toContain("Permission is hereby granted");
+    expect(parameterSource).toMatchObject({
+      dataset: "ds-001",
+      doi: "10.3758/s13428-023-02067-8",
+      model: "3PL",
+      applied: "approximate",
     });
   });
 
-  it("derives tone from fill and stays distinguishable without colour", () => {
-    for (const item of allItems) {
-      for (const cell of [...item.cells, ...item.options]) {
-        for (const layer of cell.layers) {
-          if (isFigureLayer(layer)) expect(layer.tone).toBe(TONE_BY_FILL[layer.fill]);
-        }
+  it.each(allMatrices.map((m) => [m.id, m] as const))("%s honours its structure", (_, item) => {
+    const answer = item.options[item.answerIndex] as Cell;
+    expect(satisfies(item.structure, [...item.cells, answer])).toBe(true);
+  });
+
+  it("honours every structure with both distractor types", () => {
+    for (const item of variants) {
+      const answer = item.options[item.answerIndex] as Cell;
+      expect(satisfies(item.structure, [...item.cells, answer]), item.id).toBe(true);
+    }
+  });
+
+  it("has exactly one correct option and distinct options", () => {
+    for (const item of [...allMatrices, ...variants]) {
+      item.options.forEach((option, index) => {
+        expect(satisfies(item.structure, [...item.cells, option]), `${item.id} option ${index}`).toBe(
+          index === item.answerIndex,
+        );
+      });
+      expect(new Set(item.options.map((o) => JSON.stringify(o))).size, item.id).toBe(OPTION_COUNT);
+    }
+  });
+
+  it("builds MD and PD distractors as defined", () => {
+    const typed = [
+      ...items.map((i) => [i, i.source.distractor] as const),
+      ...variants.map((i) => [i, i.id.endsWith("-md") ? "md" : "pd"] as const),
+    ];
+    for (const [item, type] of typed) {
+      const target = item.options[item.answerIndex] as Cell;
+      const distractors = item.options.filter((_, i) => i !== item.answerIndex);
+      if (type === "md") {
+        for (const d of distractors) expect(differences(d, target), item.id).toHaveLength(1);
+        continue;
       }
-      const optionKeys = item.options.map(colourlessKey);
-      expect(new Set(optionKeys).size, item.id).toBe(item.options.length);
-      for (const row of [item.cells.slice(0, 3), item.cells.slice(3, 6)]) {
-        const keys = row.map(colourlessKey);
-        const fullKeys = row.map((c) => JSON.stringify(c));
-        expect(new Set(keys).size, item.id).toBe(new Set(fullKeys).size);
+      for (const d of distractors) expect(differences(d, target).length, item.id).toBeGreaterThan(0);
+      // Each varied value appears in exactly two of the four options.
+      let varied = 0;
+      target.layers.forEach((_, e) => {
+        for (const prop of ["shape", "size", "fill", "x", "y"] as const) {
+          const values = item.options.map((o) => String((o.layers[e] as FigureLayer)[prop]));
+          if (distinct(values) === 1) continue;
+          varied += 1;
+          for (const value of new Set(values)) {
+            expect(values.filter((x) => x === value), `${item.id} ${e}:${prop}`).toHaveLength(2);
+          }
+        }
+      });
+      expect(varied, item.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("balances the answer position", () => {
+    for (let index = 0; index < OPTION_COUNT; index += 1) {
+      expect(items.filter((i) => i.answerIndex === index)).toHaveLength(16);
+      for (const type of ["md", "pd"] as const) {
+        expect(items.filter((i) => i.source.distractor === type && i.answerIndex === index)).toHaveLength(8);
       }
     }
+    expect(answerDeck("md", 32)).toEqual(answerDeck("md", 32));
+    expect(answerDeck("md", 32)).not.toEqual(answerDeck("pd", 32));
+    expect(() => answerDeck("md", 30)).toThrow();
+  });
+
+  it("derives tone from fill in every cell and option", () => {
+    for (const item of [...variants, ...allMatrices]) {
+      for (const cell of [...item.cells, ...item.options]) {
+        for (const layer of cell.layers) expect(layer.tone, item.id).toBe(TONE_BY_FILL[layer.fill]);
+      }
+    }
+  });
+
+  it("builds the practice items from their own structures", () => {
+    expect(practice.map((p) => [p.id, p.explainKey])).toEqual([
+      ["p1", "practice.explain.p1"],
+      ["p2", "practice.explain.p2"],
+    ]);
+    const scored = new Set(items.map((i) => JSON.stringify(i.structure)));
+    for (const p of practice) {
+      expect(scored.has(JSON.stringify(p.structure)), p.id).toBe(false);
+      expect(p).not.toHaveProperty("a");
+      expect(p).not.toHaveProperty("source");
+      expect(ja).toHaveProperty([p.explainKey]);
+      expect(en).toHaveProperty([p.explainKey]);
+    }
+
+    const values = (id: string, prop: Prop) => {
+      const p = practice.find((x) => x.id === id);
+      if (!p) throw new Error(`${id} missing`);
+      return [...p.cells, p.options[p.answerIndex] as Cell].map((c) => prop(c.layers[0] as FigureLayer));
+    };
+    const changesAcross = (vals: string[]) =>
+      lines(vals, ROWS).every((l) => distinct(l) === 3) && lines(vals, COLS).every((l) => distinct(l) === 1);
+    const changesDown = (vals: string[]) =>
+      lines(vals, COLS).every((l) => distinct(l) === 3) && lines(vals, ROWS).every((l) => distinct(l) === 1);
+
+    expect(changesAcross(values("p1", PROPS.shape))).toBe(true);
+    expect(constant(values("p1", PROPS.color))).toBe(true);
+    expect(changesAcross(values("p2", PROPS.shape))).toBe(true);
+    expect(changesDown(values("p2", PROPS.color))).toBe(true);
+  });
+
+  it("keeps the expected precision over the whole form", () => {
+    const P = (theta: number, a: number, b: number, c: number) => c + (1 - c) / (1 + Math.exp(-a * (theta - b)));
+    const se = (theta: number) => {
+      let sum = 0;
+      for (const { a, b, c } of items) {
+        const h = 1e-5;
+        const slope = (P(theta + h, a, b, c) - P(theta - h, a, b, c)) / (2 * h);
+        const p = P(theta, a, b, c);
+        sum += (slope * slope) / (p * (1 - p));
+      }
+      return 1 / Math.sqrt(1 + sum);
+    };
+    // Frozen from the generated bank; refresh when the parameters change on purpose.
+    expect(se(-2)).toBeCloseTo(0.508928133, 6);
+    expect(se(0)).toBeCloseTo(0.297049538, 6);
+    expect(se(2)).toBeCloseTo(0.341554639, 6);
   });
 });

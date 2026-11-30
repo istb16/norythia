@@ -1,12 +1,11 @@
 import { useT } from "../../i18n/index.ts";
 import styles from "./ui.module.css";
 
-/** Remaining seconds at which screen readers are told the time. */
-export const ANNOUNCE_AT_SECONDS = [30, 10] as const;
-
 export type TimerProps = {
   readonly limitMs: number;
   readonly elapsedMs: number;
+  /** Elapsed time from which the warning is shown and announced. */
+  readonly warnAfterMs: number;
 };
 
 export function remainingSeconds(limitMs: number, elapsedMs: number): number {
@@ -14,24 +13,21 @@ export function remainingSeconds(limitMs: number, elapsedMs: number): number {
 }
 
 /**
- * The announcement for the live region: empty until 30 s remain, then the
- * 30 s message until 10 s remain, then the 10 s message. The region changes
- * only at those two moments, so a screen reader is not interrupted every
- * second.
+ * The announcement for the live region: empty before `warnAfterMs`, then the
+ * seconds left at the warning (`limitMs − warnAfterMs`). The value does not
+ * change after that, so a screen reader hears it once and is not interrupted
+ * every second, even when the item resumes after the warning point.
  */
-export function announcementSeconds(remaining: number): number | null {
-  let result: number | null = null;
-  for (const at of ANNOUNCE_AT_SECONDS) {
-    if (remaining <= at) result = at;
-  }
-  return result;
+export function announcementSeconds(limitMs: number, warnAfterMs: number, elapsedMs: number): number | null {
+  if (elapsedMs < warnAfterMs) return null;
+  return remainingSeconds(limitMs, warnAfterMs);
 }
 
-/** Remaining time on a native `<progress>`, with a polite live region. */
-export function Timer({ limitMs, elapsedMs }: TimerProps) {
+/** Remaining time on a native `<progress>`, a text warning and a polite live region. */
+export function Timer({ limitMs, elapsedMs, warnAfterMs }: TimerProps) {
   const t = useT();
   const remaining = remainingSeconds(limitMs, elapsedMs);
-  const announce = announcementSeconds(remaining);
+  const announce = announcementSeconds(limitMs, warnAfterMs, elapsedMs);
   const limitSeconds = Math.ceil(limitMs / 1000);
   return (
     <div className={styles.meter}>
@@ -45,6 +41,11 @@ export function Timer({ limitMs, elapsedMs }: TimerProps) {
         value={remaining}
         max={limitSeconds}
       />
+      {announce !== null && (
+        <p className={styles.timerWarning} data-timer-warning>
+          {t("test.timer.warning")}
+        </p>
+      )}
       <div className={styles.visuallyHidden} aria-live="polite" aria-atomic="true" data-live="timer">
         {announce === null ? "" : t("test.timer.announce", { seconds: announce })}
       </div>

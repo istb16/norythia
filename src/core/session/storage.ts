@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { RESULT_TTL_MS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
 import { OPTION_COUNT, SCHEMA_VERSION } from "../data/schemas.ts";
-import { itemLimitMs, type Session, type SessionData } from "./engine.ts";
+import { itemLimitMs, sessionForm, type Session, type SessionData } from "./engine.ts";
 
 export const SESSION_KEY = `${STORAGE_PREFIX}session.v1`;
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
@@ -101,19 +101,33 @@ function isNonNegative(n: number): boolean {
   return Number.isFinite(n) && n >= 0;
 }
 
-/** True when the session is consistent with the loaded item bank and model. */
+/** The fixed form of the session, or null when the bank cannot form one. */
+function formOf(session: Session, data: SessionData): string[] | null {
+  try {
+    return sessionForm(data, session.seed);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when the session is consistent with the loaded item bank and model: the
+ * responses follow the session's fixed form in order, a finished session has
+ * answered every item, and an unfinished one shows the next item of the form.
+ */
 export function checkAgainstBank(session: Session, data: SessionData): boolean {
   if (session.dataVersion !== data.manifest.dataVersion) return false;
   if (!isNonNegative(session.seed)) return false;
   if (!isNonNegative(session.currentElapsedMs) || session.currentElapsedMs > itemLimitMs(data)) return false;
-  if (session.responses.length > data.model.stopping.maxItems) return false;
+  const total = data.items.items.length;
+  if (session.responses.length > total) return false;
+  const form = formOf(session, data);
+  if (form === null) return false;
 
   const bank = new Map(data.items.items.map((item) => [item.id, item]));
-  const answered = new Set<string>();
-  for (const r of session.responses) {
+  for (const [i, r] of session.responses.entries()) {
     const item = bank.get(r.itemId);
-    if (!item || answered.has(r.itemId)) return false;
-    answered.add(r.itemId);
+    if (!item || r.itemId !== form[i]) return false;
     if (!isNonNegative(r.rtMs)) return false;
     if (r.timedOut) {
       if (r.optionIndex !== null || r.correct) return false;
@@ -124,9 +138,11 @@ export function checkAgainstBank(session: Session, data: SessionData): boolean {
     }
   }
 
-  if (session.status === "finished") return session.currentItemId === null;
-  const current = session.currentItemId;
-  return current !== null && bank.has(current) && !answered.has(current);
+  if (session.status === "finished") {
+    return session.responses.length === total && session.currentItemId === null;
+  }
+  const next = form[session.responses.length];
+  return session.responses.length < total && next !== undefined && session.currentItemId === next;
 }
 
 /**
@@ -163,7 +179,7 @@ export function loadSession(
 }
 
 /** What another tab may have left in storage, as far as a stale-write check needs it. */
-export type StoredSessionHead = Pick<Session, "seed" | "dataVersion" | "status"> & {
+export type StoredSessionHead = Pick<Session, "seed" | "dataVersion" | "status" | "currentElapsedMs"> & {
   readonly responseCount: number;
 };
 
@@ -185,6 +201,7 @@ export function peekSession(): StoredSessionHead | null | undefined {
     seed: session.seed,
     dataVersion: session.dataVersion,
     status: session.status,
+    currentElapsedMs: session.currentElapsedMs,
     responseCount: session.responses.length,
   };
 }

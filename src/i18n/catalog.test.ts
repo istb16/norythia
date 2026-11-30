@@ -8,10 +8,9 @@ const METHOD_KEYS = [
   "method.model",
   "method.estimation",
   "method.interval",
-  "method.selection",
-  "method.stopping",
+  "method.order",
   "method.timing",
-  "method.band",
+  "method.reference",
   "method.notScored",
   "method.status",
 ];
@@ -25,23 +24,34 @@ const REQUIRED_KEYS = [
   "sources.empty",
   ...SOURCE_STEPS.map((step) => `sources.usage.${step}`),
   ...METHOD_KEYS,
+  "sources.section.order",
+  "sources.section.reference",
+  "details.reference.heading",
+  "details.reference.body",
+  "result.referenceNote",
+  "test.timer.warning",
+];
+
+/** Keys of the removed band, item-selection and stopping texts. */
+const REMOVED_KEYS = [
+  "result.band",
+  "result.bandSpan",
+  "result.bandNote",
+  "sources.section.band",
+  "sources.section.selection",
+  "sources.section.stopping",
+  "sources.usage.selection",
 ];
 
 const METHOD_PLACEHOLDERS = [
-  "minItems",
-  "maxItems",
-  "seTarget",
   "itemSeconds",
+  "warningSeconds",
   "gridMin",
   "gridMax",
   "gridPoints",
-  "topK",
-  "maxSameRule",
   "bankSize",
-  "c1",
-  "c2",
-  "c3",
-  "c4",
+  "blockSize",
+  "guess",
 ];
 
 const catalogs = { ja, en } as const;
@@ -59,6 +69,11 @@ describe("catalogs", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const key of REQUIRED_KEYS) {
         expect(Object.hasOwn(catalog, key), `${name}: ${key}`).toBe(true);
+      }
+    }
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of REMOVED_KEYS) {
+        expect(Object.hasOwn(catalog, key), `${name}: ${key}`).toBe(false);
       }
     }
     const methodKeys = Object.keys(ja).filter((k) => k.startsWith("method."));
@@ -79,7 +94,7 @@ describe("catalogs", () => {
       for (const key of METHOD_KEYS) {
         const text = catalog[key as keyof typeof ja]
           .replace(/\{\w+\}/g, "")
-          .replaceAll("2PL", "")
+          .replaceAll("3PL", "")
           .replaceAll("N(0,1)", "")
           .replace(/\b95(?=%)/g, "");
         expect(text, `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
@@ -89,9 +104,8 @@ describe("catalogs", () => {
 
   it("uses the fixed source usage sentences", () => {
     expect(ja["sources.usage.construct"]).toBe("測定対象の定義にあたり参考にしました。");
-    expect(en["sources.usage.selection"]).toBe(
-      "Referenced when designing the item-selection procedure.",
-    );
+    expect(ja["sources.usage.items"]).toBe("問題の設計にあたり参考にしました。");
+    expect(en["sources.usage.items"]).toBe("Referenced when designing the items.");
     expect(en["sources.empty"]).toBe("No materials are listed yet.");
   });
 

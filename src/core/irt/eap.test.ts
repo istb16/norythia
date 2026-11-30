@@ -5,8 +5,8 @@ import type { ScoredResponse } from "./types.ts";
 
 const GRID = makeGrid({ min: -4, max: 4, points: 81 });
 
-function resp(itemId: string, b: number, correct: boolean, a = 1): ScoredResponse {
-  return { itemId, a, b, correct };
+function resp(itemId: string, b: number, correct: boolean, a = 1, c = 0): ScoredResponse {
+  return { itemId, a, b, c, correct };
 }
 
 /** Composite Simpson's rule on [lo, hi] with `nodes` (odd) nodes. */
@@ -31,7 +31,7 @@ function normalExpectation(f: (x: number) => number): number {
 function referenceEap(responses: readonly ScoredResponse[]): { mean: number; sd: number } {
   const likelihood = (x: number) =>
     responses.reduce((acc, r) => {
-      const p = logistic(r.a * (x - r.b));
+      const p = r.c + (1 - r.c) * logistic(r.a * (x - r.b));
       return acc * (r.correct ? p : 1 - p);
     }, 1);
   const z = normalExpectation(likelihood);
@@ -86,8 +86,8 @@ describe("eap", () => {
     const responses = [
       resp("i07", 1.2, true, 1.4),
       resp("i02", -0.4, false, 0.8),
-      resp("i15", 0.3, true),
-      resp("i11", -1.9, true, 2.1),
+      resp("i15", 0.3, true, 1, 0.25),
+      resp("i11", -1.9, true, 2.1, 0.25),
       resp("i04", 0.9, false, 1.1),
     ];
     const reference = estimateEap(GRID, responses);
@@ -126,6 +126,43 @@ describe("eap", () => {
       expect(Math.abs(est.theta - ref.mean)).toBeLessThan(1e-3);
       expect(Math.abs(est.se - ref.sd)).toBeLessThan(1e-3);
     }
+  });
+
+  it("3PL posterior", () => {
+    const pattern = [
+      resp("i01", -1.2, true, 1.4, 0.25),
+      resp("i02", -0.3, true, 0.9, 0.25),
+      resp("i03", 0.4, false, 1.1, 0.25),
+      resp("i04", 0.9, true, 1.6, 0.25),
+      resp("i05", 1.7, false, 0.8, 0.25),
+    ];
+
+    // Literal computed once by a standalone script that sums the same
+    // 81-point grid with the 3PL written out by hand.
+    const est = estimateEap(GRID, pattern);
+    expect(Math.abs(est.theta - 0.1171164243061422)).toBeLessThan(1e-6);
+    expect(Math.abs(est.se - 0.8225149857016044)).toBeLessThan(1e-6);
+
+    // Guessing changes the estimate.
+    const twoPl = estimateEap(GRID, pattern.map((r) => ({ ...r, c: 0 })));
+    expect(Math.abs(est.theta - twoPl.theta)).toBeGreaterThan(0.01);
+
+    const patterns: ScoredResponse[][] = [
+      pattern,
+      [resp("i01", 0, true, 1, 0.25)],
+      [resp("i01", -1, false, 1.2, 0.25), resp("i02", 0.5, true, 1.5, 0.2), resp("i03", 1, false, 0.7, 0.25)],
+      Array.from({ length: 16 }, (_, i) => resp(`i${i}`, -2 + (4 * i) / 15, i % 3 !== 0, 1.2, 0.25)),
+    ];
+    for (const responses of patterns) {
+      const e = estimateEap(GRID, responses);
+      const ref = referenceEap(responses);
+      expect(Math.abs(e.theta - ref.mean)).toBeLessThan(1e-3);
+      expect(Math.abs(e.se - ref.sd)).toBeLessThan(1e-3);
+    }
+
+    const reversed = estimateEap(GRID, [...pattern].reverse());
+    expect(Object.is(reversed.theta, est.theta)).toBe(true);
+    expect(Object.is(reversed.se, est.se)).toBe(true);
   });
 
   it("interval", () => {

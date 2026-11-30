@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SITE_URL } from "../src/config.ts";
-import { findTerms, findUnnegatedTerms } from "../src/i18n/claims.ts";
+import { findUnnegatedTerms } from "../src/i18n/claims.ts";
 import { en } from "../src/i18n/messages/en.ts";
 import { ja } from "../src/i18n/messages/ja.ts";
 
@@ -11,16 +11,6 @@ function readRootFile(name: string): string {
 
 function readJson(name: string): unknown {
   return JSON.parse(readRootFile(name));
-}
-
-/** Every string value in a JSON tree, with its path. */
-function stringsOf(value: unknown, path = "$"): [path: string, text: string][] {
-  if (typeof value === "string") return [[path, value]];
-  if (Array.isArray(value)) return value.flatMap((v, i) => stringsOf(v, `${path}[${i}]`));
-  if (value !== null && typeof value === "object") {
-    return Object.entries(value).flatMap(([k, v]) => stringsOf(v, `${path}.${k}`));
-  }
-  return [];
 }
 
 const indexHtml = readRootFile("index.html");
@@ -54,13 +44,6 @@ function unnegated(name: string, text: string): string[] {
 }
 
 describe("repo claims", () => {
-  it("result texts", () => {
-    const hits = stringsOf(readJson("public/data/result-texts.v1.json")).flatMap(([path, text]) =>
-      findTerms(text).map((hit) => `${path}: ${hit.match}`),
-    );
-    expect(hits).toEqual([]);
-  });
-
   it("pages and docs", () => {
     const title = /<title>([\s\S]*?)<\/title>/.exec(indexHtml)?.[1];
     expect(title).toBeTruthy();

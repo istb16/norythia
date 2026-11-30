@@ -1,152 +1,131 @@
-import { FILLS, OPTION_COUNT, SEGMENT_COUNT, SHAPES, SIZES } from "../../src/core/data/schemas.ts";
-import { COUNT_VALUES, ROTATION_STEP, combineSegments, type Grid, type GridCell } from "./rules.ts";
-import type { BaseFigure, ItemSpec, Shape } from "./specs.ts";
+import { OPTION_COUNT, type DistractorType } from "../../src/core/data/schemas.ts";
+import { footprintPoints, type Point } from "./layout.ts";
+import { shuffle, type BuiltElement, type ElementValue } from "./structure.ts";
 
-type Attr = "count" | "rotation" | "size" | "shape" | "fill" | "segments";
-type Mutation = (cell: GridCell) => GridCell | null;
+/** The values of every element in one cell or option, element by element. */
+export type Figure = ElementValue[];
 
-/** Rotation period of each shape for rotations in multiples of 45°. */
-const ROTATION_PERIOD: Record<Shape, number> = {
-  circle: ROTATION_STEP,
-  square: 90,
-  cross: 90,
-  triangle: 360,
-  arrow: 360,
-};
+export type ChangeAttr = "color" | "shape" | "size" | "posRow" | "posCol" | "posTri";
+
+/** An (element, attribute) pair a distractor may change, with its replacement values. */
+export interface Pair {
+  element: number;
+  attr: ChangeAttr;
+  /** The attribute follows a rule (code 1 or 2). */
+  governed: boolean;
+  alternatives: ReadonlyArray<Partial<ElementValue>>;
+}
+
+const samePoint = (p: Point, x: number, y: number) => p[0] === x && p[1] === y;
+
+/** Every pair the target can change, governed ones first, each group shuffled. */
+export function changePairs(elements: readonly BuiltElement[], target: Figure, rand: () => number): Pair[] {
+  const pairs: Pair[] = [];
+  elements.forEach((element, e) => {
+    const now = target[e];
+    if (!now) throw new Error(`element ${e + 1} missing from the target`);
+    const { codes, choices, footprint } = element;
+    const add = (attr: ChangeAttr, alternatives: Array<Partial<ElementValue>>) => {
+      if (alternatives.length > 0) pairs.push({ element: e, attr, governed: codes[attr] !== 0, alternatives });
+    };
+    add("color", choices.color.filter((f) => f !== now.fill).map((fill) => ({ fill })));
+    add("shape", choices.shape.filter((s) => s !== now.shape).map((shape) => ({ shape })));
+    add("size", choices.size.filter((s) => s !== now.size).map((size) => ({ size })));
+    // Positions stay inside the element's own footprint, so figures never collide.
+    switch (footprint.kind) {
+      case "vertical":
+        add("posRow", footprint.ys.filter((y) => y !== now.y).map((y) => ({ y })));
+        break;
+      case "horizontal":
+        add("posCol", footprint.xs.filter((x) => x !== now.x).map((x) => ({ x })));
+        break;
+      case "block":
+        add("posRow", footprint.ys.filter((y) => y !== now.y).map((y) => ({ y })));
+        add("posCol", footprint.xs.filter((x) => x !== now.x).map((x) => ({ x })));
+        break;
+      case "triangle":
+        add(
+          "posTri",
+          footprintPoints(footprint)
+            .filter((p) => !samePoint(p, now.x, now.y))
+            .map(([x, y]) => ({ x, y })),
+        );
+        break;
+      case "point":
+        break;
+    }
+  });
+  const governed = shuffle(
+    pairs.filter((p) => p.governed),
+    rand,
+  );
+  const free = shuffle(
+    pairs.filter((p) => !p.governed),
+    rand,
+  );
+  return [...governed, ...free];
+}
+
+function apply(target: Figure, pair: Pair, alternative: Partial<ElementValue>): Figure {
+  return target.map((value, e) => (e === pair.element ? { ...value, ...alternative } : value));
+}
+
+const keyOf = (figure: Figure) => JSON.stringify(figure);
 
 /**
- * Key of what a cell looks like without colour: tone is left out and
- * rotations that look the same are folded together.
+ * MD: three distractors that each differ from the target in exactly one
+ * pair, using different pairs while there are enough of them.
  */
-export function canonicalKey(cell: GridCell): string {
-  const parts: string[] = [];
-  if (cell.figure) {
-    const { shape, count, rotation, size, fill } = cell.figure;
-    parts.push(`${shape}/${count}/${rotation % ROTATION_PERIOD[shape]}/${size}/${fill}`);
+export function makeMd(target: Figure, pairs: readonly Pair[], rand: () => number): Figure[] {
+  const candidates = pairs.map((pair) => ({ pair, alternatives: shuffle(pair.alternatives, rand) }));
+  const seen = new Set([keyOf(target)]);
+  const out: Figure[] = [];
+  // First one change per pair in order, then further values of the same pairs.
+  const rounds = Math.max(0, ...candidates.map((c) => c.alternatives.length));
+  for (let round = 0; round < rounds && out.length < OPTION_COUNT - 1; round += 1) {
+    for (const { pair, alternatives } of candidates) {
+      const alternative = alternatives[round];
+      if (!alternative || out.length === OPTION_COUNT - 1) continue;
+      const figure = apply(target, pair, alternative);
+      if (seen.has(keyOf(figure))) continue;
+      seen.add(keyOf(figure));
+      out.push(figure);
+    }
   }
-  if (cell.segments) {
-    parts.push(`seg:${[...cell.segments].sort((a, b) => a - b).join(",")}`);
-  }
-  return parts.join("|");
-}
-
-function figureMutations(attr: Exclude<Attr, "segments">): Mutation[] {
-  const set =
-    (update: (f: BaseFigure) => Partial<BaseFigure> | null): Mutation =>
-    (cell) => {
-      if (!cell.figure) return null;
-      const changed = update(cell.figure);
-      return changed ? { ...cell, figure: { ...cell.figure, ...changed } } : null;
-    };
-  switch (attr) {
-    case "count":
-      return [-1, 1].map((d) =>
-        set((f) => {
-          const count = f.count + d;
-          return (COUNT_VALUES as readonly number[]).includes(count) ? { count } : null;
-        }),
-      );
-    case "rotation":
-      return [-2, -1, 1, 2].map((d) =>
-        set((f) => ({ rotation: (f.rotation + d * ROTATION_STEP + 360) % 360 })),
-      );
-    case "size":
-      return SIZES.map((size) => set((f) => (f.size === size ? null : { size })));
-    case "shape":
-      return SHAPES.map((shape) => set((f) => (f.shape === shape ? null : { shape })));
-    case "fill":
-      return FILLS.map((fill) => set((f) => (f.fill === fill ? null : { fill })));
-  }
-}
-
-function segmentMutations(grid: Grid, spec: ItemSpec): Mutation[] {
-  const toggles: Mutation[] = Array.from({ length: SEGMENT_COUNT }, (_, s) => (cell) => {
-    if (!cell.segments) return null;
-    const segments = cell.segments.includes(s)
-      ? cell.segments.filter((x) => x !== s)
-      : [...cell.segments, s].sort((a, b) => a - b);
-    return segments.length > 0 ? { ...cell, segments } : null;
-  });
-  // Plausible wrong answers: the other operators and the two inputs of the last row.
-  const left = grid[6]?.segments ?? [];
-  const middle = grid[7]?.segments ?? [];
-  const ruled = spec.rules.find((r) => r.kind === "overlay");
-  const alternatives = (["or", "and", "xor"] as const)
-    .filter((op) => op !== ruled?.op)
-    .map((op) => combineSegments(op, left, middle));
-  const replacements: Mutation[] = [...alternatives, left, middle].map(
-    (segments) => (cell) => (cell.segments && segments.length > 0 ? { ...cell, segments } : null),
-  );
-  return [...replacements, ...toggles];
-}
-
-function ruledAttrs(spec: ItemSpec): Attr[] {
-  return spec.rules.map((r) => (r.kind === "overlay" ? "segments" : r.attr));
-}
-
-function shuffle<T>(list: T[], rand: () => number): T[] {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j] as T, out[i] as T];
-  }
+  if (out.length < OPTION_COUNT - 1) throw new Error(`only ${out.length} MD distractors`);
   return out;
 }
 
 /**
- * Builds the options: the answer plus seven distractors that each differ from
- * it in a way that is visible without colour. Distractors that break one of
- * the item's rules come first; others fill up the set when needed.
+ * PD: two pairs A and B crossed, giving A′, B′ and A′B′. Every value of A and
+ * B then appears in exactly two of the four options, so the target is not
+ * the most common combination.
  */
+export function makePd(target: Figure, pairs: readonly Pair[], rand: () => number): Figure[] {
+  const [first, second] = pairs;
+  if (!first || !second) throw new Error("PD needs two pairs");
+  const a = shuffle(first.alternatives, rand)[0];
+  const b = shuffle(second.alternatives, rand)[0];
+  if (!a || !b) throw new Error("PD pair without alternatives");
+  const aOnly = apply(target, first, a);
+  return [aOnly, apply(target, second, b), apply(aOnly, second, b)];
+}
+
+/** The four options with the target at `answerIndex` and the distractors in seeded order. */
 export function makeOptions(
-  answer: GridCell,
-  grid: Grid,
-  spec: ItemSpec,
+  type: DistractorType,
+  answerIndex: number,
+  target: Figure,
+  elements: readonly BuiltElement[],
   rand: () => number,
-): { options: GridCell[]; answerIndex: number } {
-  const ruled = ruledAttrs(spec);
-  const mutationsFor = (attr: Attr): Mutation[] =>
-    attr === "segments" ? segmentMutations(grid, spec) : figureMutations(attr);
-
-  const figureAttrs: Attr[] = ["count", "size", "shape", "fill"];
-  if (answer.figure && ROTATION_PERIOD[answer.figure.shape] === 360) {
-    figureAttrs.push("rotation");
+): Figure[] {
+  if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= OPTION_COUNT) {
+    throw new Error(`answer index ${answerIndex} out of range`);
   }
-  const unruled = answer.figure ? figureAttrs.filter((a) => !ruled.includes(a)) : [];
-
-  const singles = shuffle(ruled.flatMap(mutationsFor), rand);
-  const others = shuffle(unruled.flatMap(mutationsFor), rand);
-  const doubles = shuffle(
-    ruled.flatMap((first, i) =>
-      ruled.slice(i + 1).flatMap((second) =>
-        mutationsFor(first).flatMap((m1) =>
-          mutationsFor(second).map((m2): Mutation => (cell) => {
-            const once = m1(cell);
-            return once ? m2(once) : null;
-          }),
-        ),
-      ),
-    ),
-    rand,
-  );
-
-  const seen = new Set([canonicalKey(answer)]);
-  const distractors: GridCell[] = [];
-  for (const mutate of [...singles, ...doubles, ...others]) {
-    if (distractors.length === OPTION_COUNT - 1) break;
-    const candidate = mutate(answer);
-    if (!candidate) continue;
-    const key = canonicalKey(candidate);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    distractors.push(candidate);
-  }
-  if (distractors.length < OPTION_COUNT - 1) {
-    throw new Error(`${spec.id}: only ${distractors.length} distinct distractors`);
-  }
-
-  const answerIndex = Math.floor(rand() * OPTION_COUNT);
+  const pairs = changePairs(elements, target, rand);
+  const distractors = shuffle(type === "md" ? makeMd(target, pairs, rand) : makePd(target, pairs, rand), rand);
   const options = [...distractors];
-  options.splice(answerIndex, 0, answer);
-  return { options, answerIndex };
+  options.splice(answerIndex, 0, target);
+  if (new Set(options.map(keyOf)).size !== OPTION_COUNT) throw new Error("options are not distinct");
+  return options;
 }

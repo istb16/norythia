@@ -1,8 +1,7 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.11.30-1",
+  "dataVersion": "2026.11.30-2",
   "quadrature": { "min": -4, "max": 4, "points": 81 },
-  "selection": { "topK": 3, "maxSameRule": 2 },
-  "stopping": { "minItems": 10, "maxItems": 16, "seTarget": 0.4 },
-  "timing": { "itemSeconds": 120 }
+  "form": { "blockSize": 8 },
+  "timing": { "itemSeconds": 30, "warningSeconds": 25 }
 }

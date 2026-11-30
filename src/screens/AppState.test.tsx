@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answer, startSession } from "../core/session/engine.ts";
-import { SESSION_KEY, saveSession } from "../core/session/storage.ts";
-import { useAppState } from "./AppState.tsx";
+import { answer, itemLimitMs, startSession, type Session } from "../core/session/engine.ts";
+import { SESSION_KEY, loadSession, saveSession } from "../core/session/storage.ts";
+import { useAppState, type CommitResult } from "./AppState.tsx";
 import { TestScreen } from "./TestScreen.tsx";
 import { renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
 
 beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers();
+  lastCommit = null;
 });
 afterEach(() => {
   cleanup();
@@ -58,6 +59,39 @@ function BeginThenTest() {
       <TestScreen />
     </>
   );
+}
+
+let lastCommit: CommitResult | null = null;
+
+/**
+ * Commits the current session with a given elapsed time, as the timer's
+ * autosave does, or answers the current item. The result is kept in `lastCommit`.
+ */
+function CommitElapsed() {
+  const { data, session, commitSession } = useAppState();
+  const commit = (next: (current: Session) => Session) => {
+    if (session) lastCommit = commitSession(next(session));
+  };
+  return (
+    <>
+      <button type="button" onClick={() => commit((s) => ({ ...s, currentElapsedMs: 5000 }))}>
+        Commit 5 s
+      </button>
+      <button type="button" onClick={() => commit((s) => ({ ...s, currentElapsedMs: 22_000 }))}>
+        Commit 22 s
+      </button>
+      <button type="button" onClick={() => commit((s) => answer(s, data, 0, 1000))}>
+        Answer
+      </button>
+      <output>{session?.currentElapsedMs}</output>
+    </>
+  );
+}
+
+/** Writes a stored session as raw JSON, so values JSON cannot express (such as 1e999) can be used. */
+function writeRawSession(session: Session, currentElapsedMs: string) {
+  const json = JSON.stringify({ ...session, updatedAt: Date.now(), currentElapsedMs: 0 });
+  localStorage.setItem(SESSION_KEY, json.replace('"currentElapsedMs":0', `"currentElapsedMs":${currentElapsedMs}`));
 }
 
 describe("AppState across tabs", () => {
@@ -151,12 +185,15 @@ describe("AppState across tabs", () => {
     const session = savedSession(data, 2);
     renderScreen(<TestScreen />, { path: "/test", data, session });
 
-    const other = startSession(data, 3, Date.now());
+    // Another seed whose form starts with the same item.
+    let otherSeed = 3;
+    while (startSession(data, otherSeed, Date.now()).currentItemId !== session.currentItemId) otherSeed++;
+    const other = startSession(data, otherSeed, Date.now());
     expect(other.currentItemId).toBe(session.currentItemId);
     saveSession(other, Date.now());
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(storedSession()?.seed).toBe(3);
+    expect(storedSession()?.seed).toBe(otherSeed);
     expect(storedSession()?.responses).toHaveLength(0);
     expect(heading()).toBe("Item 1");
 
@@ -192,5 +229,69 @@ describe("AppState across tabs", () => {
     advance(5000);
     expect(storedSession()?.seed).toBe(7);
     expect(storedSession()?.currentElapsedMs).toBe(10_000);
+  });
+
+  it("elapsed time on an item never rolls back", () => {
+    const data = shippedData();
+    const session = savedSession(data);
+    renderScreen(<CommitElapsed />, { path: "/test", data, session });
+
+    // Another tab has saved 20 s for the same item; this tab has not heard yet.
+    saveSession({ ...session, currentElapsedMs: 20_000 }, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Commit 5 s" }));
+    expect(storedSession()?.currentElapsedMs).toBe(20_000);
+    expect(screen.getByRole("status").textContent).toBe("20000");
+
+    fireEvent.click(screen.getByRole("button", { name: "Commit 22 s" }));
+    expect(lastCommit).toBe("saved");
+    expect(storedSession()?.currentElapsedMs).toBe(22_000);
+    expect(screen.getByRole("status").textContent).toBe("22000");
+  });
+
+  it("time saved for the previous item is not carried to the next one", () => {
+    const data = shippedData();
+    const session = savedSession(data);
+    renderScreen(<CommitElapsed />, { path: "/test", data, session });
+
+    // Storage holds the same item with more time; this tab answers it.
+    saveSession({ ...session, currentElapsedMs: 20_000 }, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    expect(lastCommit).toBe("saved");
+    expect(storedSession()?.responses).toHaveLength(1);
+    expect(storedSession()?.currentElapsedMs).toBe(0);
+    expect(screen.getByRole("status").textContent).toBe("0");
+  });
+
+  it("time saved by another session is not carried over", () => {
+    const data = shippedData();
+    const session = savedSession(data, 1);
+    renderScreen(<CommitElapsed />, { path: "/test", data, session });
+
+    // Another seed whose form starts with the same item, with more time on it.
+    let otherSeed = 2;
+    while (otherSeed < 500 && startSession(data, otherSeed, Date.now()).currentItemId !== session.currentItemId) {
+      otherSeed++;
+    }
+    if (otherSeed >= 500) throw new Error("no seed found whose form starts with the same item");
+    saveSession({ ...startSession(data, otherSeed, Date.now()), currentElapsedMs: 20_000 }, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Commit 5 s" }));
+    expect(lastCommit).toBe("stale");
+    expect(storedSession()?.seed).toBe(otherSeed);
+    expect(storedSession()?.currentElapsedMs).toBe(20_000);
+  });
+
+  it.each<[string, string, (data: ReturnType<typeof shippedData>) => number]>([
+    ["above the item limit is capped", "99000", (data) => itemLimitMs(data)],
+    ["that is not finite is ignored", "1e999", () => 5000],
+  ])("a stored elapsed time %s, so the session stays loadable", (_, raw, expected) => {
+    const data = shippedData();
+    const session = savedSession(data);
+    renderScreen(<CommitElapsed />, { path: "/test", data, session });
+
+    writeRawSession(session, raw);
+    fireEvent.click(screen.getByRole("button", { name: "Commit 5 s" }));
+    expect(lastCommit).toBe("saved");
+    expect(storedSession()?.currentElapsedMs).toBe(expected(data));
+    expect(loadSession(Date.now(), data)).not.toBeNull();
   });
 });
