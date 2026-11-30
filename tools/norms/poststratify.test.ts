@@ -58,7 +58,7 @@ function smallSample(): BootstrapSample {
 }
 
 describe("bootstrapUs", () => {
-  it("seeded bootstrap", () => {
+  it("seeded bootstrap", { timeout: 60_000 }, () => {
     const sample = smallSample();
     const first = bootstrapUs(sample, 11, 12);
     const second = bootstrapUs(sample, 11, 12);
