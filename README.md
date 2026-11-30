@@ -142,9 +142,10 @@ npm run gen:items
 デプロイは `.github/workflows/ci.yml` の `deploy` ジョブが行います。`verify`（型検査、Lint、テスト、ビルド）が成功し、`main` への push で、かつフォークでない場合だけ動きます。
 
 1. Firebase プロジェクトを作り、Hosting を有効にします。`.firebaserc` はリポジトリに含めず、プロジェクト ID はシークレットで渡します。
-2. Google Cloud でデプロイ用のサービスアカウントを作り、次の 2 つのロールだけを付けます。JSON キーを発行します。
+2. Google Cloud でデプロイ用のサービスアカウントを作り、次の 3 つのロールだけを付けます。JSON キーを発行します。
    - **Firebase Hosting 管理者**（`roles/firebasehosting.admin`）: デプロイに必要
    - **API キー閲覧者**（`roles/serviceusage.apiKeysViewer`）: CLI でのデプロイに必要（`action-hosting-deploy` の `docs/service-account.md`）
+   - **Service Usage ユーザー**（`roles/serviceusage.serviceUsageConsumer`）: Firebase CLI がプロジェクトを指定して API を呼ぶのに必要（`serviceusage.services.use`）。上の資料には載っていないが、付けないと「Caller does not have required permission to use project」の 403 でデプロイが失敗する
    - 同じ資料にある Firebase Authentication 管理者と Cloud Run 閲覧者は、プレビューチャネルや Cloud Run へのリライトを使わないので付けません。
 3. GitHub のリポジトリ設定で、環境 `production` を作ります。
    - 必須のレビュー担当者を設定するか、デプロイできるブランチを `main` に限定して、環境を保護してください。設定しないまま最初のデプロイが走ると、環境は保護なしで作られます。
