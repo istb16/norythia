@@ -11,13 +11,13 @@ const configTs = readRootFile("src/config.ts");
 const readme = readRootFile("README.md");
 
 /**
- * The line the deploy guard requires in `src/config.ts`, for a project id.
+ * The line the deploy guard requires in `src/config.ts`, for an expected site URL.
  * Mirrors `grep -qxF "<pattern>" src/config.ts` in the workflow.
  */
-function guardLine(projectId: string): string {
+function guardLine(expected: string): string {
   const match = /grep -qxF "((?:[^"\\]|\\.)*)" src\/config\.ts/.exec(workflow);
   if (!match?.[1]) throw new Error("SITE_URL guard not found in ci.yml");
-  return match[1].replace(/\\(.)/g, "$1").split("${FIREBASE_PROJECT_ID}").join(projectId);
+  return match[1].replace(/\\(.)/g, "$1").split("${expected}").join(expected);
 }
 
 /** `grep -qxF`: some whole line equals the pattern. A trailing CR is part of the line, as in grep. */
@@ -27,21 +27,23 @@ function grepWholeLine(text: string, pattern: string): boolean {
 
 describe("workflow", () => {
   it("SITE_URL guard", () => {
-    const projectId = /^https:\/\/([a-z0-9-]+)\.web\.app$/.exec(SITE_URL)?.[1];
-    expect(projectId, "SITE_URL must be https://<project>.web.app").toBeTruthy();
-    if (!projectId) return;
+    // Without the `production` variable SITE_URL, the guard expects the Hosting default domain.
+    expect(workflow).toContain("EXPECTED_SITE_URL: ${{ vars.SITE_URL }}");
+    expect(workflow).toContain('expected="${EXPECTED_SITE_URL:-https://${FIREBASE_PROJECT_ID}.web.app}"');
+    expect(SITE_URL).toMatch(/^https:\/\/[a-z0-9.-]+$/);
 
-    // The guard passes for the project SITE_URL names, and only that one.
-    expect(grepWholeLine(configTs, guardLine(projectId))).toBe(true);
-    expect(grepWholeLine(configTs, guardLine(`${projectId}-other`))).toBe(false);
+    // The guard passes for the URL SITE_URL holds, and only that one.
+    expect(grepWholeLine(configTs, guardLine(SITE_URL))).toBe(true);
+    expect(grepWholeLine(configTs, guardLine("https://elsewhere.example"))).toBe(false);
 
     // A matching URL elsewhere in the file does not satisfy it.
+    const other = "https://other.example";
     const decoy = [
-      `// "https://${projectId}-other.web.app"`,
-      `export const OTHER = "https://${projectId}-other.web.app";`,
-      `export const SITE_URL = "https://elsewhere.web.app";`,
+      `// "${other}"`,
+      `export const OTHER = "${other}";`,
+      `export const SITE_URL = "https://elsewhere.example";`,
     ].join("\n");
-    expect(grepWholeLine(decoy, guardLine(`${projectId}-other`))).toBe(false);
+    expect(grepWholeLine(decoy, guardLine(other))).toBe(false);
   });
 
   it("least privilege", () => {
