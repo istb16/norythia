@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StartScreen } from "./StartScreen.tsx";
-import { renderScreen, storedSession } from "./testing.tsx";
+import { renderScreen, shippedData, storedSession } from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -43,7 +43,18 @@ describe("StartScreen", () => {
     expect(
       screen.getByText("You answer all 64 items in an order set when you begin, and you cannot go back to an earlier item."),
     ).toBeTruthy();
-    expect(screen.getByText("It takes about 20 to 35 minutes.")).toBeTruthy();
+    expect(
+      screen.getByText("Answering the test takes at most 32 minutes, plus time for the practice and instructions."),
+    ).toBeTruthy();
     expect(screen.queryByText(/based on your answers/)).toBeNull();
+  });
+
+  it("computes the answering time from the loaded limit and item count", () => {
+    const data = shippedData();
+    const slower = { ...data, model: { ...data.model, timing: { ...data.model.timing, itemSeconds: 45 } } };
+    renderScreen(<StartScreen />, { path: "/start", data: slower });
+    // 64 items × 45 s = 48 min.
+    expect(screen.getByText(/at most 48 minutes/)).toBeTruthy();
+    expect(screen.queryByText(/at most 32 minutes/)).toBeNull();
   });
 });

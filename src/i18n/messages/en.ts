@@ -115,7 +115,7 @@ export const en: Record<MessageKey, string> = {
   "start.notice.vision":
     "The test requires vision because you answer by looking at figures, but it never requires telling colours apart.",
   "start.notice.screenReader": "The test cannot be taken with a screen reader.",
-  "start.notice.duration": "It takes about 20 to 35 minutes.",
+  "start.notice.duration": "Answering the test takes at most {maxMinutes} minutes, plus time for the practice and instructions.",
   "start.notice.timing":
     "Each item has a limit of {itemSeconds} seconds, and an item that runs out of time counts as incorrect.",
   "start.notice.order":
