@@ -360,7 +360,7 @@ norms: {
 - 文面はテキストエリアで編集できます。文字数は重み付きで数え（CJK は 2、URL は 23）、280 を超えると投稿ボタンを無効にします。
 - `buildIntentUrl` は `https://x.com/intent/tweet?text=` に `encodeURIComponent(text)` をつなげて返します。文面は `text` パラメータ 1 つにまとめるので、編集した内容がそのまま投稿されます。
 - リンクは `<a target="_blank" rel="noopener noreferrer">` です。
-- サイトの URL は `src/config.ts` の定数 `SITE_URL` 1 つだけです。初期値 `https://norythia.web.app` は Firebase プロジェクトができるまでの仮の値で、デプロイのジョブは `https://<FIREBASE_PROJECT_ID>.web.app` と一致しない限りデプロイしません。
+- サイトの URL は `src/config.ts` の定数 `SITE_URL` 1 つだけです。今の値は Firebase プロジェクト `norythia-2453c` の既定のドメイン `https://norythia-2453c.web.app` で、最終的にはカスタムドメイン `https://norythia.tk3.biz` に移します。デプロイのジョブは、`SITE_URL` が期待する URL（環境 `production` の変数 `SITE_URL`、なければ `https://<FIREBASE_PROJECT_ID>.web.app`）と一致しない限りデプロイしません。
 
 ### OGP
 

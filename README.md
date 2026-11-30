@@ -119,20 +119,33 @@ npm run gen:items
 
 版番号は [Semantic Versioning](https://semver.org/lang/ja/) に従い、変更は [`CHANGELOG.md`](./CHANGELOG.md) に書きためます。手順は [`AGENTS.md`](./AGENTS.md#リリース) にあります。
 
-## デプロイ前に `SITE_URL` を変更する
+## サイトの URL（`SITE_URL`）
 
 `src/config.ts` の `SITE_URL` は、共有テキストと `index.html` の `og:url` に使うサイトの URL です。
 
-- 初期値 `https://norythia.web.app` は、Firebase プロジェクトができるまでの仮の値です。
-- 最初のデプロイの前に、実際のホスト `https://<プロジェクト ID>.web.app` に書き換えてください。`index.html` の `og:url` も同じ値にします（テストで一致を確認します）。
-- **デプロイのガード**: deploy ジョブは、`src/config.ts` に `"https://${FIREBASE_PROJECT_ID}.web.app"` が含まれていない場合に失敗します。シークレットが空の場合も失敗します。自分のものでないホストへのリンクが投稿されるのを防ぐためです。
+- 今の値は Firebase プロジェクト `norythia-2453c` の既定のドメイン `https://norythia-2453c.web.app` です。
+- 最終的にはカスタムドメイン `https://norythia.tk3.biz` に移します（下の「カスタムドメインに移す」）。
+- 値を変えるときは、`index.html` の `og:url` も同じ値にします（テストで一致を確認します）。
+- **デプロイのガード**: deploy ジョブは、`src/config.ts` に `export const SITE_URL = "<期待する URL>";` の行がなければ失敗します。期待する URL は、環境 `production` の変数 `SITE_URL` があればその値、なければ `https://<FIREBASE_PROJECT_ID>.web.app` です。プロジェクト ID のシークレットが空の場合や、期待する URL がパスを含むなど `https://<ホスト>` の形でない場合も失敗します。自分のものでないホストへのリンクが投稿されるのを防ぐためです。
+
+### カスタムドメインに移す
+
+1. Firebase コンソールの Hosting で「カスタムドメインを追加」を選び、`norythia.tk3.biz` を登録します。
+2. 表示された DNS レコードを `tk3.biz` の DNS に追加し、Firebase 側で証明書が発行されて「接続済み」になるまで待ちます（`https://norythia.tk3.biz` が開けることを確かめる）。
+3. 環境 `production` に変数を設定します: `gh variable set SITE_URL --env production --repo istb16/norythia --body https://norythia.tk3.biz`
+4. ブランチを切り、`src/config.ts` の `SITE_URL` と `index.html` の `og:url` を `https://norythia.tk3.biz` に変えて PR を作り、マージします。
+   - 手順 3 と 4 の間に `main` へ push すると、ガードでデプロイが止まります（変数と `SITE_URL` が食い違うため）。続けて行ってください。
+5. 移したあとも `https://norythia-2453c.web.app` は同じ内容を配信し続けます。
 
 ## デプロイの設定
 
 デプロイは `.github/workflows/ci.yml` の `deploy` ジョブが行います。`verify`（型検査、Lint、テスト、ビルド）が成功し、`main` への push で、かつフォークでない場合だけ動きます。
 
 1. Firebase プロジェクトを作り、Hosting を有効にします。`.firebaserc` はリポジトリに含めず、プロジェクト ID はシークレットで渡します。
-2. Google Cloud でデプロイ用のサービスアカウントを作り、**Firebase Hosting 管理者（Firebase Hosting Admin）のロールだけ**を付けます。JSON キーを発行します。
+2. Google Cloud でデプロイ用のサービスアカウントを作り、次の 2 つのロールだけを付けます。JSON キーを発行します。
+   - **Firebase Hosting 管理者**（`roles/firebasehosting.admin`）: デプロイに必要
+   - **API キー閲覧者**（`roles/serviceusage.apiKeysViewer`）: CLI でのデプロイに必要（`action-hosting-deploy` の `docs/service-account.md`）
+   - 同じ資料にある Firebase Authentication 管理者と Cloud Run 閲覧者は、プレビューチャネルや Cloud Run へのリライトを使わないので付けません。
 3. GitHub のリポジトリ設定で、環境 `production` を作ります。
    - 必須のレビュー担当者を設定するか、デプロイできるブランチを `main` に限定して、環境を保護してください。設定しないまま最初のデプロイが走ると、環境は保護なしで作られます。
 4. 環境 `production` に、次の 2 つのシークレットを登録します（リポジトリ全体のシークレットではなく、環境のシークレットにします）。
@@ -142,11 +155,12 @@ npm run gen:items
    | `FIREBASE_PROJECT_ID` | Firebase のプロジェクト ID |
    | `FIREBASE_SERVICE_ACCOUNT` | 手順 2 のサービスアカウントの JSON キー（全文） |
 
-5. `SITE_URL` と `og:url` を実際のホストに書き換えてから `main` に push します。
+5. `SITE_URL` と `og:url` がプロジェクトのホストと一致していることを確かめてから `main` に push します。
 
-### 初回の push について
+### 設定の状況
 
-最初に `main` へ push した時点では、上の 2 つのシークレットが未登録で、`SITE_URL` も仮の値のままなので、`deploy` ジョブは失敗します。これは想定どおりの動きです。設定を終えてから再実行してください。`verify` ジョブはシークレットなしで成功します。
+- 2026-11-30 に、環境 `production`（デプロイできるブランチは `main` だけ）と、2 つのシークレットを設定しました。
+- それより前の `main` への push では、シークレットが未登録だったため `deploy` ジョブが失敗しています。`verify` ジョブはシークレットなしで成功します。
 
 ### アクションの固定
 

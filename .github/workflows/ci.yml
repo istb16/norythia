@@ -45,16 +45,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check SITE_URL matches the Firebase project
+      - name: Check SITE_URL matches the site we deploy to
         env:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          # Optional environment variable on `production`: the public site URL
+          # (e.g. a custom domain). Unset means the Hosting default domain.
+          EXPECTED_SITE_URL: ${{ vars.SITE_URL }}
         run: |
           if [ -z "$FIREBASE_PROJECT_ID" ]; then
             echo "::error::FIREBASE_PROJECT_ID is not set on the production environment."
             exit 1
           fi
-          if ! grep -qxF "export const SITE_URL = \"https://${FIREBASE_PROJECT_ID}.web.app\";" src/config.ts; then
-            echo "::error::SITE_URL in src/config.ts does not match https://${FIREBASE_PROJECT_ID}.web.app"
+          expected="${EXPECTED_SITE_URL:-https://${FIREBASE_PROJECT_ID}.web.app}"
+          if ! printf '%s\n' "$expected" | grep -qxE 'https://[a-z0-9.-]+'; then
+            echo "::error::The expected site URL is not a bare https origin: $expected"
+            exit 1
+          fi
+          if ! grep -qxF "export const SITE_URL = \"${expected}\";" src/config.ts; then
+            echo "::error::SITE_URL in src/config.ts does not match $expected"
             exit 1
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
