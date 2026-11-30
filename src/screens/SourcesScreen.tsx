@@ -3,6 +3,7 @@ import type { LoadedData } from "../core/data/load.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
 import { useT, type FormatVars, type MessageKey } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
+import { formatDecimal } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./SourcesScreen.module.css";
 
@@ -17,17 +18,23 @@ const METHOD_SECTIONS = [
   ["reference", "parameters"],
   ["notScored", null],
   ["status", null],
+  ["norms", "norms"],
+  ["normsLimits", null],
 ] as const satisfies readonly (readonly [string, SourceStep | null])[];
+
+/** Sections shown only when the scale file carries estimated norms. */
+const NORM_SECTIONS: ReadonlySet<string> = new Set(["norms", "normsLimits"]);
 
 /**
  * Placeholder values for the `method.*` text, all taken from the loaded
- * model and item bank so the explanation cannot drift from the data.
+ * model, item bank and scale so the explanation cannot drift from the data.
+ * The norm values are present only when the scale carries norms.
  */
-export function methodVars(data: Pick<LoadedData, "model" | "items">): FormatVars {
+export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">): FormatVars {
   const { quadrature, form, timing } = data.model;
   // Every item of the bank shares one guessing value; list them all if not.
   const guesses = [...new Set(data.items.items.map((item) => item.c))].sort((x, y) => x - y);
-  return {
+  const base = {
     itemSeconds: timing.itemSeconds,
     warningSeconds: timing.warningSeconds,
     gridMin: quadrature.min,
@@ -36,6 +43,36 @@ export function methodVars(data: Pick<LoadedData, "model" | "items">): FormatVar
     bankSize: data.items.items.length,
     blockSize: form.blockSize,
     guess: guesses.map(String).join(", "),
+  };
+  const norms = data.scale.norms;
+  if (!norms) return base;
+  const { calibration, us, bridge, selectionAllowance } = norms.chain;
+  return {
+    ...base,
+    popAgeMin: norms.population.ageMin,
+    popAgeMax: norms.population.ageMax,
+    iqMean: norms.scores.iq.mean,
+    iqSd: norms.scores.iq.sd,
+    devMean: norms.scores.deviation.mean,
+    devSd: norms.scores.deviation.sd,
+    calRecruited: calibration.recruited,
+    calExcluded: calibration.excluded,
+    calN: calibration.n,
+    calMean: formatDecimal(calibration.marginalMean),
+    calSd: formatDecimal(calibration.marginalSd),
+    usYear: us.year,
+    usAgeMin: us.ageMin,
+    usAgeMax: us.ageMax,
+    usMean: formatDecimal(us.mean),
+    usSd: formatDecimal(us.sd),
+    bridgeYear: bridge.year,
+    gap: formatDecimal(bridge.gap.mean),
+    gapDomainSd: formatDecimal(bridge.gap.domainSd),
+    sdRatio: formatDecimal(bridge.sdRatio.mean),
+    sdRatioDomainSd: formatDecimal(bridge.sdRatio.domainSd),
+    allowance: formatDecimal(selectionAllowance),
+    zMin: norms.display.zMin,
+    zMax: norms.display.zMax,
   };
 }
 
@@ -72,6 +109,9 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const t = useT();
   const { data } = useAppState();
   const vars = methodVars(data);
+  const norms = data.scale.norms;
+  const hasNorms = norms !== null;
+  const sections = METHOD_SECTIONS.filter(([section]) => hasNorms || !NORM_SECTIONS.has(section));
 
   return (
     <Page title={t("sources.title")}>
@@ -99,8 +139,8 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
           {t("sources.method.heading")}
         </h2>
         <p>{t("sources.method.intro")}</p>
-        <p className={shared.notice}>{t("disclaimer.noIq")}</p>
-        {METHOD_SECTIONS.map(([section, step]) => {
+        {hasNorms && <p className={shared.notice}>{t("disclaimer.estimate")}</p>}
+        {sections.map(([section, step]) => {
           const heading: MessageKey = `sources.section.${section}`;
           const body: MessageKey = `method.${section}`;
           const related = step === null ? [] : sourcesForStep(step, sources);
@@ -110,6 +150,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
                 {t(heading)}
               </h3>
               <p>{t(body, vars)}</p>
+              {section === "norms" && norms && <p data-attribution>{norms.attribution}</p>}
               {related.length > 0 && (
                 <p className={shared.muted}>
                   {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}

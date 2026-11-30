@@ -1,4 +1,5 @@
-import { CATALOGS, type MessageKey } from "../i18n/index.ts";
+import type { ScorePoint } from "../core/norms/norms.ts";
+import { CATALOGS, type MessageKey, type Translate } from "../i18n/index.ts";
 
 /** θ with a sign and 2 decimals ("+0.25", "-1.10", "0.00"). Rounding happens only here. */
 export function formatTheta(theta: number): string {
@@ -9,6 +10,26 @@ export function formatTheta(theta: number): string {
 
 /** Interval bound with 2 decimals, signed like `formatTheta`. */
 export const formatBound = formatTheta;
+
+/** A data value with a fixed number of decimals (2 by default), for explanatory text. */
+export function formatDecimal(value: number, digits = 2): string {
+  const fixed = value.toFixed(digits);
+  return Number(fixed) === 0 ? (0).toFixed(digits) : fixed;
+}
+
+/** An estimated score as an integer ("115", "-3"; never "-0"). */
+export function formatScore(value: number): string {
+  const rounded = Math.round(value);
+  return String(rounded === 0 ? 0 : rounded);
+}
+
+/** An estimated score, with the bound text ("145 or above") when it sits at a display bound. */
+export function formatScoreBound(point: ScorePoint, t: Translate): string {
+  const value = formatScore(point.value);
+  if (point.bound === "atOrAbove") return t("norm.result.atOrAbove", { value });
+  if (point.bound === "atOrBelow") return t("norm.result.atOrBelow", { value });
+  return value;
+}
 
 /** Milliseconds as seconds with one decimal. */
 export function formatSeconds(ms: number): string {

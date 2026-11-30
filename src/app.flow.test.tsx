@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App.tsx";
 import { formLength, startSession } from "./core/session/engine.ts";
+import { format } from "./i18n/index.ts";
+import { en } from "./i18n/messages/en.ts";
 import { PREFS_KEY } from "./core/session/storage.ts";
 import { finishedSession, shippedData, storedSession } from "./screens/testing.tsx";
 
@@ -81,6 +83,19 @@ describe("app flow", () => {
     fireEvent.click(main().getByRole("link", { name: "View result" }));
     expect(window.location.pathname).toBe("/result");
     expect(main().getByRole("heading", { level: 1, name: "Result" })).toBeTruthy();
+
+    // The result carries the estimate block, computed from the shipped norms.
+    const norms = data.scale.norms;
+    if (!norms) throw new Error("the shipped scale has norms");
+    expect(
+      main().getByRole("heading", {
+        level: 2,
+        name: format(en["norm.result.heading"], { ageMin: norms.population.ageMin, ageMax: norms.population.ageMax }),
+      }),
+    ).toBeTruthy();
+    expect(main().getByText(en["norm.result.iq"])).toBeTruthy();
+    expect(main().getByText(en["norm.result.deviation"])).toBeTruthy();
+    expect(main().getByRole("combobox", { name: en["norm.age.label"] })).toBeTruthy();
 
     fireEvent.click(main().getByRole("button", { name: "Delete saved data" }));
     fireEvent.click(main().getByRole("button", { name: "Delete" }));

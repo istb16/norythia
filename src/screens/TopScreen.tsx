@@ -8,7 +8,7 @@ import styles from "./TopScreen.module.css";
 
 export function TopScreen() {
   const t = useT();
-  const { session, discardSession, sessionDiscarded } = useAppState();
+  const { data, session, discardSession, sessionDiscarded } = useAppState();
   const inProgress = session?.status === "in-progress";
   const finished = session?.status === "finished";
 
@@ -16,6 +16,14 @@ export function TopScreen() {
     <Page title={t("top.title")} documentTitle={t("app.tagline")}>
       <p className={styles.catch}>{t("top.catch")}</p>
       <p>{t("top.intro")}</p>
+      {data.scale.norms && (
+        <p data-norm-note>
+          {t("norm.top.note")}{" "}
+          <Link to="/sources" className={shared.textLink}>
+            {t("norm.top.link")}
+          </Link>
+        </p>
+      )}
 
       {sessionDiscarded && (
         <p className={shared.notice} role="status">

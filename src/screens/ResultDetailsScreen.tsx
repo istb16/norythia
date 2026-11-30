@@ -1,12 +1,16 @@
 import { useMemo } from "react";
 import { Page } from "../components/layout/Page.tsx";
+import { sensitivity } from "../core/norms/norms.ts";
 import { computeResult } from "../core/session/engine.ts";
-import { useT } from "../i18n/index.ts";
+import { useT, type FormatVars, type MessageKey } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { formatSeconds } from "./format.ts";
+import { formatDecimal, formatScoreBound, formatSeconds } from "./format.ts";
 import styles from "./ResultDetailsScreen.module.css";
 import shared from "./screen.module.css";
+
+/** The sections about the estimated values, in display order. */
+const NORM_SECTIONS = ["what", "chain", "assumptions", "limits", "population", "sensitivity"] as const;
 
 export function ResultDetailsScreen() {
   const t = useT();
@@ -14,6 +18,26 @@ export function ResultDetailsScreen() {
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   if (!session || !result) return null;
   const timedOutCount = session.responses.filter((r) => r.timedOut).length;
+
+  const norms = data.scale.norms;
+  let normVars: FormatVars = {};
+  if (norms) {
+    const shifted = sensitivity(result, norms);
+    normVars = {
+      ageMin: norms.population.ageMin,
+      ageMax: norms.population.ageMax,
+      iqMean: norms.scores.iq.mean,
+      iqSd: norms.scores.iq.sd,
+      devMean: norms.scores.deviation.mean,
+      devSd: norms.scores.deviation.sd,
+      usAgeMin: norms.chain.us.ageMin,
+      usAgeMax: norms.chain.us.ageMax,
+      year: norms.chain.bridge.year,
+      allowance: formatDecimal(shifted.allowance),
+      ifLower: formatScoreBound(shifted.usMeanLower.iq.value, t),
+      ifHigher: formatScoreBound(shifted.usMeanHigher.iq.value, t),
+    };
+  }
 
   return (
     <Page title={t("details.title")}>
@@ -35,6 +59,25 @@ export function ResultDetailsScreen() {
         </h2>
         <p>{t("details.reference.body")}</p>
       </section>
+      {norms && <p className={shared.notice}>{t("disclaimer.estimate")}</p>}
+      {norms &&
+        NORM_SECTIONS.map((section) => {
+          const heading: MessageKey = `norm.details.${section}.heading`;
+          const body: MessageKey = `norm.details.${section}.body`;
+          return (
+            <section
+              key={section}
+              className={shared.section}
+              aria-labelledby={`details-norm-${section}`}
+              data-norm-details={section}
+            >
+              <h2 id={`details-norm-${section}`} className={shared.sectionTitle}>
+                {t(heading)}
+              </h2>
+              <p>{t(body, normVars)}</p>
+            </section>
+          );
+        })}
       <section className={shared.section} aria-labelledby="details-rt">
         <h2 id="details-rt" className={shared.sectionTitle}>
           {t("details.rt.heading")}

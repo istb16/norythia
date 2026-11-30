@@ -18,9 +18,14 @@ const LIGHT_RANGES: readonly (readonly [number, number])[] = [
   [0x2032, 0x2037],
 ];
 
-/** `"{line}\n{url} #NORYTHIA"`. The line is the translated text; no score unless the caller put one in it. */
-export function buildShareText(line: string, url: string = SITE_URL): string {
-  return `${line}\n${url} ${HASHTAG}`;
+/**
+ * `"{line}\n{url} #NORYTHIA"`, or `"{line}\n{second}\n{url} #NORYTHIA"` with a
+ * second line. Both lines are translated text; no score unless the caller put
+ * one in them.
+ */
+export function buildShareText(line: string, second: string | null = null, url: string = SITE_URL): string {
+  const lines = second === null ? [line] : [line, second];
+  return `${lines.join("\n")}\n${url} ${HASHTAG}`;
 }
 
 function charWeight(codePoint: number): number {

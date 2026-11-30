@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateEap, makeGrid, posterior } from "./eap.ts";
+import { Z_95, estimateEap, logLikelihood, makeGrid, posterior } from "./eap.ts";
 import { logistic } from "./model.ts";
 import type { ScoredResponse } from "./types.ts";
 
@@ -165,9 +165,39 @@ describe("eap", () => {
     expect(Object.is(reversed.se, est.se)).toBe(true);
   });
 
+  it("likelihood has no prior", () => {
+    expect(logLikelihood(GRID, [])).toEqual(GRID.map(() => 0));
+    const one = logLikelihood(GRID, [resp("i01", 0.4, true, 1.3, 0.25)]);
+    GRID.forEach((theta, i) => {
+      expect(one[i]).toBeCloseTo(Math.log(0.25 + 0.75 * logistic(1.3 * (theta - 0.4))), 12);
+    });
+  });
+
+  it("posterior unchanged", () => {
+    const patterns: ScoredResponse[][] = [
+      [],
+      [resp("i01", 0.5, true)],
+      [
+        resp("i07", 1.2, true, 1.4),
+        resp("i02", -0.4, false, 0.8),
+        resp("i15", 0.3, true, 1, 0.25),
+        resp("i11", -1.9, true, 2.1, 0.25),
+      ],
+    ];
+    for (const responses of patterns) {
+      const ll = logLikelihood(GRID, responses);
+      const logWeights = GRID.map((theta, i) => (ll[i] ?? NaN) - 0.5 * theta * theta);
+      const peak = Math.max(...logWeights);
+      const raw = logWeights.map((lw) => Math.exp(lw - peak));
+      const total = raw.reduce((acc, w) => acc + w, 0);
+      expect(posterior(GRID, responses)).toEqual(raw.map((w) => w / total));
+    }
+  });
+
   it("interval", () => {
     const responses = [resp("i01", -0.5, true), resp("i02", 0.5, false), resp("i03", 0, true)];
     const est = estimateEap(GRID, responses);
+    expect(Z_95).toBe(1.96);
     expect(est.lo).toBe(Math.max(-4, est.theta - 1.96 * est.se));
     expect(est.hi).toBe(Math.min(4, est.theta + 1.96 * est.se));
     expect(est.lo).toBeGreaterThan(-4);

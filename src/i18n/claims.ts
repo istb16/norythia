@@ -7,6 +7,10 @@ import { ja } from "./messages/ja.ts";
  * A term passes only when it is negated inside its own sentence: an English
  * negation within the 40 characters before it, or a Japanese negation within
  * the 40 characters after it.
+ *
+ * `IQ` and `偏差値` (QUALIFIABLE_TERMS) also pass as a labelled estimate: directly
+ * preceded by 推定 / "estimated" and with 参考値 / "reference value" / "a reference only"
+ * in the same sentence.
  */
 export type Term = { readonly label: string; readonly pattern: RegExp };
 
@@ -29,6 +33,13 @@ const NEGATION_WINDOW = 40;
 const EN_NEGATION = /\b(?:not|never|no)\b/i;
 const JA_NEGATIONS = ["ではなく", "ありません", "しない", "行わない", "禁止"];
 const SENTENCE_END = /[.?!。\n]/;
+
+/** Terms that may also pass as a labelled estimate instead of being negated. */
+export const QUALIFIABLE_TERMS: readonly string[] = ["IQ", "偏差値"];
+
+const JA_QUALIFIER = /推定 ?$/;
+const EN_QUALIFIER = /\bestimated\s+$/i;
+const REFERENCE_LABEL = /参考値|\breference values?\b|\ba reference only\b/i;
 
 /** Catalog keys under which a term may appear (and must still be negated). */
 export const DISCLAIMER_KEYS: readonly string[] = Object.keys(ja).filter((key) =>
@@ -76,6 +87,33 @@ export function findUnnegatedTerms(text: string): TermHit[] {
   return findTerms(text).filter((hit) => !isNegated(text, hit));
 }
 
+/**
+ * True when a qualifiable term is directly preceded by the qualifier and its
+ * own sentence carries the reference label. Context from other sentences does
+ * not count.
+ */
+export function isEstimateQualified(text: string, hit: TermHit): boolean {
+  if (!QUALIFIABLE_TERMS.includes(hit.term)) {
+    return false;
+  }
+  const [start, end] = sentenceBounds(text, hit.index, hit.match.length);
+  const before = text.slice(start, hit.index);
+  if (!JA_QUALIFIER.test(before) && !EN_QUALIFIER.test(before)) {
+    return false;
+  }
+  return REFERENCE_LABEL.test(text.slice(start, end));
+}
+
+/** Occurrences that are neither negated nor a labelled estimate. */
+export function findUnqualifiedTerms(text: string): TermHit[] {
+  return findTerms(text).filter((hit) => !isNegated(text, hit) && !isEstimateQualified(text, hit));
+}
+
+/** Catalog keys where the labelled estimate may appear. */
+export function isEstimateKey(key: string): boolean {
+  return key.startsWith("norm.") || key.startsWith("method.norms") || key.startsWith("disclaimer.");
+}
+
 export type CatalogViolation = {
   readonly key: string;
   readonly term: string;
@@ -83,16 +121,19 @@ export type CatalogViolation = {
 };
 
 /**
- * Checks catalog-like `[key, text]` entries: outside `DISCLAIMER_KEYS` no term
- * may appear at all; inside, every term must pass the negation rule.
+ * Checks catalog-like `[key, text]` entries in two scopes:
+ * - estimate keys (`isEstimateKey`: `norm.*`, `method.norms*`, `disclaimer.*`):
+ *   every term must be negated, or, for `QUALIFIABLE_TERMS`, a labelled
+ *   estimate; a bare term fails;
+ * - everywhere else no term may appear at all, qualified or negated.
  */
 export function findCatalogViolations(
   entries: Iterable<readonly [key: string, text: string]>,
 ): CatalogViolation[] {
   const violations: CatalogViolation[] = [];
   for (const [key, text] of entries) {
-    if (DISCLAIMER_KEYS.includes(key)) {
-      for (const hit of findUnnegatedTerms(text)) {
+    if (isEstimateKey(key)) {
+      for (const hit of findUnqualifiedTerms(text)) {
         violations.push({ key, term: hit.term, reason: "not-negated" });
       }
     } else {

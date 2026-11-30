@@ -12,7 +12,8 @@ export interface Estimate {
   hi: number;
 }
 
-const Z_95 = 1.96;
+/** Normal quantile used for every approx. 95% interval. */
+export const Z_95 = 1.96;
 
 /**
  * Equally spaced quadrature nodes from `min` to `max`. Each node is computed
@@ -39,19 +40,25 @@ function byItemId(x: ScoredResponse, y: ScoredResponse): number {
 }
 
 /**
- * Normalised posterior weights on `grid` under an N(0, 1) prior. Responses are
- * summed in item-id order so the result does not depend on administration
- * order.
+ * Log-likelihood of `responses` at each node of `grid`, without any prior.
+ * Responses are summed in item-id order so the result does not depend on
+ * administration order. No responses give a flat (all-zero) likelihood.
  */
-export function posterior(grid: readonly number[], responses: readonly ScoredResponse[]): number[] {
+export function logLikelihood(grid: readonly number[], responses: readonly ScoredResponse[]): number[] {
   const sorted = [...responses].sort(byItemId);
-  const logWeights = grid.map((theta) => {
-    let sum = -0.5 * theta * theta;
+  return grid.map((theta) => {
+    let sum = 0;
     for (const r of sorted) {
       sum += r.correct ? logP(theta, r.a, r.b, r.c) : logQ(theta, r.a, r.b, r.c);
     }
     return sum;
   });
+}
+
+/** Normalised posterior weights on `grid`: the likelihood times an N(0, 1) prior. */
+export function posterior(grid: readonly number[], responses: readonly ScoredResponse[]): number[] {
+  const likelihood = logLikelihood(grid, responses);
+  const logWeights = grid.map((theta, i) => (likelihood[i] ?? 0) - 0.5 * theta * theta);
   const peak = Math.max(...logWeights);
   const weights = logWeights.map((lw) => Math.exp(lw - peak));
   const total = weights.reduce((acc, w) => acc + w, 0);

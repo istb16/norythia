@@ -221,12 +221,139 @@ export type Model = v.InferOutput<typeof ModelSchema>;
 
 // Scale
 
-/** θ is reported on its own scale; `norms` stays null until norms exist. */
+const Finite = v.pipe(v.number(), v.finite());
+const Positive = v.pipe(v.number(), v.finite(), v.gtValue(0));
+const NonNegative = v.pipe(v.number(), v.finite(), v.minValue(0));
+const Age = Integer(0, 130);
+const Count = Integer(0, 100_000_000);
+const Year = Integer(1900, 2100);
+const DatasetId = v.pipe(v.string(), v.regex(/^ds-\d{3}$/));
+
+/**
+ * A reference group on the θ scale: its mean and SD, the standard error of the
+ * mean, the standard error of ln(SD), and the correlation of those two errors.
+ */
+const normGroupEntries = {
+  mean: Finite,
+  sd: Positive,
+  meanSe: NonNegative,
+  sdRelSe: NonNegative,
+  corr: v.pipe(v.number(), v.finite(), v.minValue(-1), v.maxValue(1)),
+};
+export const NormGroupSchema = v.strictObject(normGroupEntries);
+export type NormGroup = v.InferOutput<typeof NormGroupSchema>;
+
+export const AgeGroupSchema = v.pipe(
+  v.strictObject({
+    id: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
+    ageMin: Age,
+    ageMax: Age,
+    ...normGroupEntries,
+  }),
+  v.check((g) => g.ageMin <= g.ageMax, "ageMin must not exceed ageMax"),
+);
+export type AgeGroup = v.InferOutput<typeof AgeGroupSchema>;
+
+const ScoreDefinitionSchema = v.strictObject({ mean: Finite, sd: Positive });
+
+const BridgeSummarySchema = v.strictObject({ mean: Finite, domainSd: NonNegative, se: NonNegative });
+
+const CalibrationChainSchema = v.pipe(
+  v.strictObject({
+    dataset: DatasetId,
+    recruited: Count,
+    excluded: Count,
+    n: Count,
+    marginalMean: Finite,
+    marginalSd: Positive,
+  }),
+  v.check((c) => c.recruited - c.excluded === c.n, "n must equal recruited minus excluded"),
+);
+
+const UsChainSchema = v.pipe(
+  v.strictObject({
+    dataset: DatasetId,
+    year: Year,
+    ageMin: Age,
+    ageMax: Age,
+    ...normGroupEntries,
+  }),
+  v.check((u) => u.ageMin < u.ageMax, "ageMin must be below ageMax"),
+);
+
+const BridgeChainSchema = v.strictObject({
+  dataset: DatasetId,
+  year: Year,
+  domains: v.pipe(
+    v.array(v.strictObject({ id: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)), gap: Finite, sdRatio: Positive })),
+    v.minLength(1),
+    v.check((list) => new Set(list.map((d) => d.id)).size === list.length, "domain ids must be unique"),
+  ),
+  gap: BridgeSummarySchema,
+  sdRatio: v.strictObject({ mean: Positive, domainSd: NonNegative, se: NonNegative }),
+});
+
+/**
+ * Age bands must be listed from youngest to oldest, follow each other without
+ * gaps or overlaps, and together span exactly the population's age range.
+ */
+export function ageBandsCoverPopulation(
+  population: { ageMin: number; ageMax: number },
+  bands: readonly { ageMin: number; ageMax: number }[],
+): boolean {
+  if (bands.length === 0) return false;
+  if (bands[0]?.ageMin !== population.ageMin) return false;
+  if (bands[bands.length - 1]?.ageMax !== population.ageMax) return false;
+  return bands.every((band, i) => i === 0 || band.ageMin === (bands[i - 1]?.ageMax ?? NaN) + 1);
+}
+
+/**
+ * Estimated reference values relative to an adult population. All means and
+ * SDs are in θ units; `scores` turns z into the displayed scores.
+ */
+export const NormsSchema = v.pipe(
+  v.strictObject({
+    status: v.literal("estimated"),
+    population: v.pipe(
+      v.strictObject({ country: v.literal("JP"), ageMin: Age, ageMax: Age }),
+      v.check((p) => p.ageMin < p.ageMax, "ageMin must be below ageMax"),
+    ),
+    scores: v.strictObject({ iq: ScoreDefinitionSchema, deviation: ScoreDefinitionSchema }),
+    display: v.pipe(
+      v.strictObject({ zMin: Finite, zMax: Finite }),
+      v.check((d) => d.zMin < d.zMax, "zMin must be below zMax"),
+    ),
+    overall: NormGroupSchema,
+    ageGroups: v.pipe(
+      v.array(AgeGroupSchema),
+      v.minLength(1),
+      v.check((list) => new Set(list.map((g) => g.id)).size === list.length, "age group ids must be unique"),
+    ),
+    chain: v.strictObject({
+      calibration: CalibrationChainSchema,
+      us: UsChainSchema,
+      bridge: BridgeChainSchema,
+      selectionAllowance: NonNegative,
+    }),
+    attribution: v.pipe(v.string(), v.minLength(1)),
+  }),
+  v.check(
+    (n) => ageBandsCoverPopulation(n.population, n.ageGroups),
+    "age groups must be ordered, contiguous and span the population",
+  ),
+);
+export type Norms = v.InferOutput<typeof NormsSchema>;
+
+/**
+ * θ is reported on its own scale; `normed` stays false because nothing is
+ * standardised. `norms` holds estimated reference values, or null when none
+ * are shipped.
+ */
 export const ScaleSchema = v.strictObject({
   ...Versioned,
   type: v.literal("theta"),
   normed: v.literal(false),
-  norms: v.null(),
+  norms: v.nullable(NormsSchema),
 });
 export type Scale = v.InferOutput<typeof ScaleSchema>;
 

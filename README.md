@@ -11,9 +11,9 @@ No sign-up is required. Open the site in a browser and start the test right afte
 ## What this service does not claim
 
 - This service is not an IQ test.
-- It does not compute or display an IQ score.
-- It is not intended for medical or clinical use, and it does not provide a diagnosis.
-- Item parameters are approximate values from a calibration with US adults recruited online, applied to NORYTHIA's own drawings. Their equivalence has not been verified and the scale has not been standardized. Percentiles and T-scores are not shown either.
+- Next to θ, it shows only an estimated IQ (reference value) and an estimated deviation score (reference value) relative to Japanese adults, each with an interval and a link to how it is calculated. They are estimates combined from public data, not values measured by an intelligence test, and they are not guaranteed.
+- It is not intended for medical or clinical use, and it does not provide a diagnosis. The estimates are not clinical, diagnostic or certified values.
+- Item parameters are approximate values from a calibration with US adults recruited online, applied to NORYTHIA's own drawings. Their equivalence has not been verified and the scale has not been standardized. Percentiles are not shown.
 - A result is a rough guide from a single measurement. It says nothing about a person's worth, and it does not rank people.
 
 ## Features
@@ -22,6 +22,7 @@ No sign-up is required. Open the site in a browser and start the test right afte
 - A fixed form: everyone answers all 64 items, in an order set when each session starts
 - EAP estimation with 3PL item response theory, computed in the browser
 - Results shown as "NORYTHIA Gf θ (provisional)" with an approximately 95% interval and a statement about the reference group behind the item parameters
+- An estimated IQ (reference value) and an estimated deviation score (reference value) relative to Japanese adults aged 16 to 65, with approximately 95% intervals, an optional age group that is never stored or sent, and the method and assumptions on the details page and `/sources`
 - A references and method page (`/sources`)
 - A link for posting to X (the text is editable; including the score is optional and off by default)
 - Pause and resume (localStorage: progress is deleted after 24 hours, results after 1 hour), and deletion of saved data
