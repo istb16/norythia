@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** How often the elapsed time is written to storage. */
-export const SAVE_INTERVAL_MS = 5000;
+export const SAVE_INTERVAL_MS = 2000;
 
 /** How often the display is refreshed. */
 const TICK_MS = 250;
 
 export type ItemTimerOptions = {
   readonly limitMs: number;
-  /** Time already spent on this item (from a resumed session). Read once on mount. */
-  readonly initialElapsedMs: number;
-  /** Persists the elapsed time; called every 5 s, on `pagehide` and on unmount. */
+  /**
+   * Time already spent on this item as the session holds it now. The timer
+   * starts from it and moves up to it whenever it rises above the timer's own
+   * time (for example when another tab saved more); it never moves down.
+   */
+  readonly savedElapsedMs: number;
+  /** Persists the elapsed time; called every 2 s, on `pagehide` and on unmount. */
   readonly onSave: (elapsedMs: number) => void;
   /** Called once when the limit is reached. */
   readonly onExpire: () => void;
@@ -30,13 +34,13 @@ export type ItemTimer = {
 
 /**
  * The per-item clock. It runs from the saved elapsed time, so a reload
- * continues where it stopped. It runs only while mounted: while the page is
- * closed or another route is shown the clock does not run. Mount one per item
- * (key the component by item id).
+ * continues where it stopped, and it never runs behind a higher saved time.
+ * It runs only while mounted: while the page is closed or another route is
+ * shown the clock does not run. Mount one per item (key the component by item id).
  */
-export function useItemTimer({ limitMs, initialElapsedMs, onSave, onExpire }: ItemTimerOptions): ItemTimer {
-  const [baseMs] = useState(initialElapsedMs);
-  const [elapsedMs, setElapsedMs] = useState(Math.min(baseMs, limitMs));
+export function useItemTimer({ limitMs, savedElapsedMs, onSave, onExpire }: ItemTimerOptions): ItemTimer {
+  const baseMs = useRef(savedElapsedMs);
+  const [elapsedMs, setElapsedMs] = useState(Math.min(savedElapsedMs, limitMs));
   const startedAt = useRef<number | null>(null);
   const finished = useRef(false);
   const onSaveRef = useRef(onSave);
@@ -50,8 +54,8 @@ export function useItemTimer({ limitMs, initialElapsedMs, onSave, onExpire }: It
   const getElapsed = useCallback(() => {
     const at = startedAt.current;
     const running = at === null ? 0 : Date.now() - at;
-    return Math.min(limitMs, baseMs + running);
-  }, [baseMs, limitMs]);
+    return Math.min(limitMs, baseMs.current + running);
+  }, [limitMs]);
 
   const finish = useCallback(() => {
     if (finished.current) return null;
@@ -87,6 +91,15 @@ export function useItemTimer({ limitMs, initialElapsedMs, onSave, onExpire }: It
       save();
     };
   }, [getElapsed, limitMs]);
+
+  // Another tab may have spent longer on this item. Rebase upward only, so
+  // the time spent never goes backwards.
+  useEffect(() => {
+    if (finished.current || savedElapsedMs <= getElapsed()) return;
+    baseMs.current = savedElapsedMs;
+    startedAt.current = Date.now();
+    setElapsedMs(Math.min(savedElapsedMs, limitMs));
+  }, [savedElapsedMs, getElapsed, limitMs]);
 
   return { elapsedMs, getElapsed, finish };
 }

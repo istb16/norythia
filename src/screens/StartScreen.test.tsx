@@ -37,8 +37,13 @@ describe("StartScreen", () => {
     expect(window.location.pathname).toBe("/practice");
   });
 
-  it("shows the item limit from the model", () => {
+  it("shows the item limit, the item count and the fixed order", () => {
     renderScreen(<StartScreen />, { path: "/start" });
-    expect(screen.getByText(/120 seconds/)).toBeTruthy();
+    expect(screen.getByText(/limit of 30 seconds/)).toBeTruthy();
+    expect(
+      screen.getByText("You answer all 64 items in an order set when you begin, and you cannot go back to an earlier item."),
+    ).toBeTruthy();
+    expect(screen.getByText("It takes about 20 to 35 minutes.")).toBeTruthy();
+    expect(screen.queryByText(/based on your answers/)).toBeNull();
   });
 });

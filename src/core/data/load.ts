@@ -8,7 +8,6 @@ import {
   type Manifest,
   type Model,
   type PracticeFile,
-  type ResultTexts,
   type Scale,
 } from "./schemas.ts";
 
@@ -35,7 +34,6 @@ export interface LoadedData {
   practice: PracticeFile;
   model: Model;
   scale: Scale;
-  resultTexts: ResultTexts;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -102,7 +100,8 @@ async function loadFile<K extends DataFileKey>(
 /**
  * Fetches the manifest and every data file it lists, and validates them.
  * Throws `DataLoadError` on non-JSON responses, unsafe file names, version
- * mismatches and schema failures.
+ * mismatches and schema failures, including a bank whose size is not a
+ * multiple of the form's block size.
  */
 export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   const rawManifest = await fetchJson(fetchImpl, MANIFEST_FILE);
@@ -117,12 +116,21 @@ export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   }
   const manifest = parse(ManifestSchema, MANIFEST_FILE, rawManifest);
 
-  const [items, practice, model, scale, resultTexts] = await Promise.all([
+  const [items, practice, model, scale] = await Promise.all([
     loadFile(fetchImpl, manifest, "items"),
     loadFile(fetchImpl, manifest, "practice"),
     loadFile(fetchImpl, manifest, "model"),
     loadFile(fetchImpl, manifest, "scale"),
-    loadFile(fetchImpl, manifest, "resultTexts"),
   ]);
-  return { manifest, items, practice, model, scale, resultTexts };
+
+  // The fixed form cuts the bank into blocks, so this spans two files.
+  const { blockSize } = model.form;
+  if (items.items.length % blockSize !== 0) {
+    throw new DataLoadError(
+      "schema",
+      manifest.files.items,
+      `${items.items.length} items is not a multiple of the block size ${blockSize} in ${manifest.files.model}`,
+    );
+  }
+  return { manifest, items, practice, model, scale };
 }

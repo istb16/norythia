@@ -30,7 +30,7 @@ export const en: Record<MessageKey, string> = {
   "footer.privacy": "Privacy and terms",
 
   "disclaimer.main":
-    "NORYTHIA is not an IQ test and is not a medical or clinical diagnostic tool. Item parameters are provisional and the scale is not normed.",
+    "NORYTHIA is not an IQ test and is not a medical or clinical diagnostic tool. Item parameters are approximate values from a calibration in another group, and the scale is not normed.",
   "disclaimer.noIq": "NORYTHIA does not compute an IQ and never reports an IQ value.",
 
   "notice.sessionDiscarded":
@@ -55,10 +55,10 @@ export const en: Record<MessageKey, string> = {
     "NORYTHIA measures fluid reasoning (Gf): the ability to find a rule in a problem you have not seen before and apply it to reach an answer. It uses figural matrix items.",
   "about.how.heading": "How it works",
   "about.how.body":
-    "The test is adaptive: each next item is chosen based on your answers so far. The result is an ability estimate together with an interval that shows its uncertainty.",
+    "Everyone answers the same set of items, in an order drawn for each session so that every stretch of the test runs from easier to harder items. The result is an ability estimate together with an interval that shows its uncertainty.",
   "about.limits.heading": "Limitations",
   "about.limits.body":
-    "Item parameters are provisional and the scale is not normed. The result is a guide relative to the difficulty of the item bank, not a comparison with any population.",
+    "The item parameters come from a calibration of the original items with US adults recruited online, and are applied approximately to NORYTHIA's own drawings. Whether the two are equally difficult has not been verified, and the scale is not normed, so the result is not a comparison with any population.",
   "about.sourcesLink": "Sources and method in detail",
 
   "sources.title": "Sources and method",
@@ -68,12 +68,12 @@ export const en: Record<MessageKey, string> = {
   "sources.list.intro":
     "For each material, only the bibliographic details and the part of NORYTHIA it was referenced for are listed.",
   "sources.usage.construct": "Referenced when defining what NORYTHIA measures.",
-  "sources.usage.items": "Referenced when designing the rule types of our original items.",
+  "sources.usage.items": "Referenced when designing the items.",
   "sources.usage.model": "Referenced when choosing the response model.",
   "sources.usage.estimation": "Referenced when designing the ability-estimation method.",
-  "sources.usage.selection": "Referenced when designing the item-selection procedure.",
+  "sources.usage.parameters": "Referenced for the item structures and parameters.",
   "sources.note":
-    "No items, text or data from these materials are reproduced. All NORYTHIA items are original.",
+    "No images or text from these materials are reproduced. The item structures and parameters are derived from the MIT-licensed dataset published with one of them, and every figure is drawn by NORYTHIA.",
   "sources.empty": "No materials are listed yet.",
   "sources.doi": "DOI: {doi}",
   "sources.link": "Publisher page",
@@ -85,44 +85,41 @@ export const en: Record<MessageKey, string> = {
   "sources.section.model": "Response model",
   "sources.section.estimation": "Ability estimation",
   "sources.section.interval": "Standard error and interval",
-  "sources.section.selection": "Item selection",
-  "sources.section.stopping": "When the test ends",
+  "sources.section.order": "Order of the items",
   "sources.section.timing": "Time limit",
-  "sources.section.band": "Provisional band",
+  "sources.section.reference": "Item parameters and the reference group",
   "sources.section.notScored": "What is not scored",
   "sources.section.status": "Status of parameters and scale",
 
   "method.items":
-    "Each item is an original figural matrix generated from rules. The rules are step-by-step changes in count, rotation or size, the same set of figures rearranged in each row, overlays of figures, and combinations of these. You choose the option that completes the missing cell. The item bank currently holds {bankSize} items.",
+    "Each item is a figural matrix that NORYTHIA draws itself from the structure of an item in the MaRs-IB item bank: which of the colour, shape, size and position of each figure change along the rows and the columns. Colour always changes together with the fill pattern, so telling colours apart is never needed. You choose the option that completes the missing cell. The item bank currently holds {bankSize} items.",
   "method.model":
-    "Responses are modelled with the 2PL (logistic) model. Each item has a discrimination a and a difficulty b. The probability that a person with ability θ answers the item correctly is exactly one half when θ equals b, and it rises as θ goes above b. The parameter a sets how steeply that probability changes with θ.",
+    "Responses are modelled with the 3PL (logistic) model. Each item has a discrimination a, a difficulty b and a guessing value c, which is fixed at {guess}, the chance of picking the correct option at random. The probability that a person with ability θ answers the item correctly never falls below c, and it rises as θ goes above b. The parameter a sets how steeply that probability changes with θ.",
   "method.estimation":
     "Ability θ is estimated as the EAP, the mean of the posterior distribution. A standard normal prior N(0,1) is placed on a grid of {gridPoints} equally spaced points from θ = {gridMin} to {gridMax}, and the likelihoods of all responses are multiplied on that grid to give the posterior. The estimate is the posterior mean. The order of the responses does not affect the result.",
   "method.interval":
     "The standard error is the standard deviation of the posterior. The interval shown with the result is an approximate 95% interval derived from the estimate and the standard error under a normal approximation, clipped so that it stays within the grid range ({gridMin} to {gridMax}).",
-  "method.selection":
-    "The next item is chosen among the unused items that give the most information at the current estimate. So that the same items do not always appear, one item is picked at random from the top {topK} by information. Items with the same primary rule are given at most {maxSameRule} times in a row, unless no other item is available.",
-  "method.stopping":
-    "At least {minItems} items are given. After that, the test ends when the standard error reaches {seTarget} or below, or when {maxItems} items have been given. With the current provisional parameters the standard error rarely falls to that target, so the test normally runs to {maxItems} items.",
+  "method.order":
+    "Everyone answers all {bankSize} items, and the answers do not change which items follow. The items, sorted by difficulty b, are divided into {blockSize} groups of equal size. The test runs in blocks of {blockSize} items: each block takes one item from every group and shows them from easier to harder. Which items share a block is drawn at random for each session, so every stretch of the test covers the whole range of difficulty. You cannot go back to an earlier item.",
   "method.timing":
-    "Each item has a limit of {itemSeconds} seconds. An item left unanswered when the time runs out counts as incorrect. The clock pauses while the tab is closed, so timing is only loosely standardised.",
-  "method.band":
-    "The provisional band is set by dividing the estimate at the cutpoints {c1}, {c2}, {c3} and {c4}. A value exactly at a cutpoint belongs to the higher band. When the interval spans more than one band, the span is shown. Bands are relative to the difficulty of the item bank, not to other people.",
+    "Each item has a limit of {itemSeconds} seconds. After {warningSeconds} seconds a written warning appears and is announced once to screen readers. An item left unanswered when the time runs out counts as incorrect. The clock pauses while the tab is closed, so timing is only loosely standardised.",
+  "method.reference":
+    "The values of a and b come from a published calibration of the original items with US adults recruited online. For each structure, NORYTHIA uses the mean over the original items with the same structure and the same kind of wrong options, and applies it approximately to its own drawings. Whether NORYTHIA's items are as difficult as the originals has not been verified, and the scale is not normed, so θ is not a comparison with that group or any other.",
   "method.notScored":
     "The response time for each item is recorded and shown for reference on the details screen, but it is not used in the score, because device and input delays vary and there is no calibrated model for response times. Practice answers are neither recorded nor scored.",
   "method.status":
-    "All item parameters are provisional and have not yet been calibrated with real response data. The scale is not normed, so no percentile or other population comparison is shown.",
+    "All item parameters are approximate and have not been calibrated with responses to NORYTHIA's own items. The scale is not normed, so no percentile or other population comparison is shown.",
 
   "start.title": "Before you begin",
   "start.intro": "Please read the following before you start.",
   "start.notice.vision":
     "The test requires vision because you answer by looking at figures, but it never requires telling colours apart.",
   "start.notice.screenReader": "The test cannot be taken with a screen reader.",
-  "start.notice.duration": "It typically takes about 15 minutes and up to about 35 minutes.",
+  "start.notice.duration": "It takes about 20 to 35 minutes.",
   "start.notice.timing":
     "Each item has a limit of {itemSeconds} seconds, and an item that runs out of time counts as incorrect.",
-  "start.notice.adaptive":
-    "Each next item is chosen based on your answers, so you cannot go back to an earlier item.",
+  "start.notice.order":
+    "You answer all {count} items in an order set when you begin, and you cannot go back to an earlier item.",
   "start.notice.retention":
     "Unfinished progress stays in this browser for 24 hours and a finished result for 1 hour. On a shared device, delete them when you are done.",
   "start.notice.logs":
@@ -141,25 +138,26 @@ export const en: Record<MessageKey, string> = {
   "practice.correct": "Correct.",
   "practice.incorrect": "The answer is option {answer}.",
   "practice.explain.p1":
-    "In each row, the figures change from left to right by a fixed rule. Check the rule in the first two rows and apply it to the third row to find the missing figure.",
+    "In every row, the shape changes from left to right in the same way. Check how it changes in the first two rows and apply the same change to the third row to find the missing figure.",
   "practice.explain.p2":
     "In this item, rules work along the columns as well as the rows. Check a column as well as a row, and choose the figure that fits both.",
   "practice.next": "Next practice item",
   "practice.toTest": "Start the test",
-  "practice.toTestNote": "In the test, each item has a limit of {itemSeconds} seconds.",
+  "practice.toTestNote": "The test has {count} items, each with a limit of {itemSeconds} seconds.",
 
   "test.title": "Test",
   "test.heading": "Item {current}",
-  "test.progress": "Item {current} of up to {max}",
+  "test.progress": "Item {current} of {max}",
   "test.progressLabel": "Progress",
   "test.matrixLabel": "Item {current} figure: 3 rows and 3 columns, with the bottom-right cell empty.",
   "test.optionsLegend": "Options",
   "test.option": "Option {n}",
   "test.submit": "Submit answer",
-  "test.keyboardHint": "Press 1 to 8 to choose an option and Enter to answer.",
+  "test.keyboardHint": "Press 1 to {count} to choose an option and Enter to answer.",
   "test.timer.label": "Time remaining",
   "test.timer.remaining": "{seconds} seconds left",
   "test.timer.announce": "{seconds} seconds left.",
+  "test.timer.warning": "Time is almost up.",
   "test.timedOut": "Time ran out, so the previous item was recorded as incorrect.",
   "test.saveFailed":
     "Progress cannot be saved in this browser. If you close or reload the page, you will not be able to continue where you left off.",
@@ -175,10 +173,9 @@ export const en: Record<MessageKey, string> = {
   "result.title": "Result",
   "result.scoreLabel": "NORYTHIA Gf θ (provisional)",
   "result.interval": "Approx. 95% interval: {lo} to {hi}",
-  "result.band": "Provisional band: {band}",
-  "result.bandSpan": "Provisional band: {from} to {to} (the interval spans more than one band)",
-  "result.bandNote": "Bands are a guide relative to the difficulty of the item bank, not a comparison with other people.",
   "result.itemCount": "Items answered: {count}",
+  "result.referenceNote":
+    "θ uses item parameters from a calibration with US adults recruited online, applied approximately. They have not been verified for NORYTHIA's items, and the scale is not normed.",
   "result.retention":
     "This result is kept on this device for 1 hour and then removed. If you want to keep it, please note it down.",
   "result.details": "Detailed explanation",
@@ -194,10 +191,13 @@ export const en: Record<MessageKey, string> = {
   "details.title": "Detailed explanation",
   "details.theta.heading": "About θ",
   "details.theta.body":
-    "θ is an estimate on a scale anchored to the difficulty of this item bank. A higher value means you were estimated to be more likely to answer harder items correctly.",
+    "θ is an estimate on the scale of the item parameters. A higher value means you were estimated to be more likely to answer harder items correctly. The parameters come from another group and are applied approximately, so θ is not a comparison with other people.",
   "details.interval.heading": "About the interval",
   "details.interval.body":
     "The interval shows the uncertainty of the estimate. Because the number of items is limited, the interval has a certain width.",
+  "details.reference.heading": "About the reference group",
+  "details.reference.body":
+    "The item parameters come from a calibration of the original MaRs-IB items with adults living in the United States, recruited online. NORYTHIA draws its own figures from the same structures and uses those parameters as an approximation. Whether the two sets of items are equally difficult has not been verified, and the scale is not normed, so θ is not a comparison with that group or any other.",
   "details.rt.heading": "Response time (not scored)",
   "details.rt.median": "Median response time: {seconds} seconds",
   "details.rt.note": "Response time is shown for reference only and is not used in the score.",

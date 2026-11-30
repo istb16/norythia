@@ -1,5 +1,5 @@
 /** Steps of NORYTHIA's method that a referenced material can support. */
-export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "selection"] as const;
+export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "parameters"] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
 
@@ -51,13 +51,23 @@ export const SOURCES: readonly SourceEntry[] = [
     usedFor: ["estimation"],
   },
   {
-    id: "kingsbury1989",
-    authors: "Kingsbury, G. G., & Zara, A. R.",
-    year: 1989,
-    title: "Procedures for selecting items for computerized adaptive tests",
-    venue: "Applied Measurement in Education, 2(4), 359–375",
-    doi: "10.1207/s15324818ame0204_6",
-    usedFor: ["selection"],
+    id: "chierchia2019",
+    authors: "Chierchia, G., Fuhrmann, D., Knoll, L. J., Pi-Sunyer, B. P., Sakhardande, A. L., & Blakemore, S.-J.",
+    year: 2019,
+    title:
+      "The matrix reasoning item bank (MaRs-IB): novel, open-access abstract reasoning items for adolescents and adults",
+    venue: "Royal Society Open Science, 6(10), 190232",
+    doi: "10.1098/rsos.190232",
+    usedFor: ["items"],
+  },
+  {
+    id: "zorowitz2023",
+    authors: "Zorowitz, S., Chierchia, G., Blakemore, S.-J., & Daw, N. D.",
+    year: 2023,
+    title: "An item response theory analysis of the Matrix Reasoning Item Bank (MaRs-IB)",
+    venue: "Behavior Research Methods, 56(3), 1104–1122",
+    doi: "10.3758/s13428-023-02067-8",
+    usedFor: ["items", "model", "parameters"],
   },
 ];
 

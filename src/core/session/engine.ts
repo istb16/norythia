@@ -1,13 +1,12 @@
 import type { LoadedData } from "../data/load.ts";
-import { OPTION_COUNT, SCHEMA_VERSION, type Item, type Scale } from "../data/schemas.ts";
+import { OPTION_COUNT, SCHEMA_VERSION, type Item } from "../data/schemas.ts";
 import { estimateEap, makeGrid, type Estimate } from "../irt/eap.ts";
 import { rngFor, shuffled } from "../irt/rng.ts";
-import { selectNextItem } from "../irt/select.ts";
-import { shouldStop } from "../irt/stop.ts";
 import type { ScoredResponse } from "../irt/types.ts";
+import { formOrder } from "./form.ts";
 
 /** The parts of the loaded data a session needs. `LoadedData` satisfies it. */
-export type SessionData = Pick<LoadedData, "manifest" | "items" | "model" | "scale">;
+export type SessionData = Pick<LoadedData, "manifest" | "items" | "model">;
 
 export interface SessionResponse {
   itemId: string;
@@ -36,11 +35,6 @@ export interface Session {
 }
 
 export interface SessionResult extends Estimate {
-  /** Provisional band 1–5 of the point estimate. */
-  band: number;
-  /** Bands of the interval ends; equal to `band` when the interval sits in one band. */
-  bandLo: number;
-  bandHi: number;
   itemCount: number;
   correctCount: number;
   /** Median response time of answered (not timed-out) items; not scored. */
@@ -50,6 +44,16 @@ export interface SessionResult extends Estimate {
 /** Item time limit in milliseconds. */
 export function itemLimitMs(data: Pick<SessionData, "model">): number {
   return data.model.timing.itemSeconds * 1000;
+}
+
+/** Number of items in the fixed form: every item of the bank. */
+export function formLength(data: Pick<SessionData, "items">): number {
+  return data.items.items.length;
+}
+
+/** The item ids of the session's fixed form, in order. */
+export function sessionForm(data: Pick<SessionData, "items" | "model">, seed: number): string[] {
+  return formOrder(data.items.items, seed, data.model.form.blockSize);
 }
 
 /** A random 32-bit seed for a new session. */
@@ -68,7 +72,7 @@ function scored(data: SessionData, responses: readonly SessionResponse[]): Score
   const out: ScoredResponse[] = [];
   for (const r of responses) {
     const item = itemById(data, r.itemId);
-    if (item) out.push({ itemId: item.id, a: item.a, b: item.b, correct: r.correct });
+    if (item) out.push({ itemId: item.id, a: item.a, b: item.b, c: item.c, correct: r.correct });
   }
   return out;
 }
@@ -78,20 +82,12 @@ function estimate(data: SessionData, responses: readonly SessionResponse[]): Est
 }
 
 /**
- * The item for step `responses.length`, or null when the test stops. The
- * generator depends only on the seed and the step, so a reload reproduces the
- * same choice.
+ * The first unanswered item of the session's fixed form, or null once every
+ * item is answered. The order depends only on the seed, so a reload reproduces it.
  */
 function nextItemId(data: SessionData, seed: number, responses: readonly SessionResponse[]): string | null {
-  const administered = responses.map((r) => r.itemId);
-  let theta = 0;
-  if (responses.length > 0) {
-    const est = estimate(data, responses);
-    if (shouldStop(responses.length, est.se, data.model)) return null;
-    theta = est.theta;
-  }
-  const next = selectNextItem(data.items.items, administered, theta, data.model, rngFor(seed, `step:${responses.length}`));
-  return next?.id ?? null;
+  const answered = new Set(responses.map((r) => r.itemId));
+  return sessionForm(data, seed).find((id) => !answered.has(id)) ?? null;
 }
 
 export function startSession(data: SessionData, seed: number, now: number): Session {
@@ -171,23 +167,6 @@ export function timeout(session: Session, data: SessionData): Session {
   });
 }
 
-/**
- * Band 1..cutpoints.length+1. Each cutpoint belongs to the higher band, so
- * with −1.5/−0.5/0.5/1.5, θ = −1.5 is band 2 and θ = 1.5 is band 5.
- */
-export function bandOf(theta: number, cutpoints: readonly number[]): number {
-  let band = 1;
-  for (const cut of cutpoints) {
-    if (theta >= cut) band++;
-  }
-  return band;
-}
-
-/** Lower bounds of bands 2..5 from the scale file. */
-export function cutpointsOf(scale: Scale): number[] {
-  return scale.bands.flatMap((b) => (b.min === null ? [] : [b.min]));
-}
-
 function median(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((x, y) => x - y);
@@ -198,13 +177,8 @@ function median(values: readonly number[]): number | null {
 
 /** Recomputes the result from the stored responses. */
 export function computeResult(session: Session, data: SessionData): SessionResult {
-  const est = estimate(data, session.responses);
-  const cuts = cutpointsOf(data.scale);
   return {
-    ...est,
-    band: bandOf(est.theta, cuts),
-    bandLo: bandOf(est.lo, cuts),
-    bandHi: bandOf(est.hi, cuts),
+    ...estimate(data, session.responses),
     itemCount: session.responses.length,
     correctCount: session.responses.filter((r) => r.correct).length,
     medianRtMs: median(session.responses.filter((r) => !r.timedOut).map((r) => r.rtMs)),

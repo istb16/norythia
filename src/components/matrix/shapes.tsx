@@ -1,11 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  isFigureLayer,
-  TONES,
-  type FigureLayer,
-  type Layer,
-  type SegmentLayer,
-} from "../../core/data/schemas.ts";
+import { TONES, type FigureLayer, type Layer } from "../../core/data/schemas.ts";
 import styles from "./matrix.module.css";
 
 /**
@@ -19,39 +13,46 @@ type Tone = FigureLayer["tone"];
 type Shape = FigureLayer["shape"];
 
 const STROKE_WIDTH = 3;
-const SEGMENT_STROKE_WIDTH = 4;
 
-/** Radius of a single figure for each size. */
-const RADIUS: Record<FigureLayer["size"], number> = { s: 13, m: 19, l: 25 };
+/** Radius of a figure for each size. `xs` fits the 4×4 grid of multi-element items. */
+const RADIUS: Record<FigureLayer["size"], number> = { xs: 10, s: 13, m: 19, l: 25 };
 
-/** Several copies are drawn smaller and spread around the anchor. */
-const MULTI_SCALE = 0.55;
-const MULTI_SPREAD = 0.6;
+/** Lattice step: coordinates 0..6 put centres at 12.5, 25, …, 87.5. */
+const LATTICE_STEP = CELL_SIZE / 8;
 
-/** Offsets for 1 to 4 copies, in units of the spread distance. */
-const ARRANGEMENT: Readonly<Record<number, ReadonlyArray<readonly [number, number]>>> = {
-  1: [[0, 0]],
-  2: [
-    [-1, 0],
-    [1, 0],
-  ],
-  3: [
-    [0, -1],
-    [-1, 0.8],
-    [1, 0.8],
-  ],
-  4: [
-    [-1, -1],
-    [1, -1],
-    [-1, 1],
-    [1, 1],
-  ],
-};
+function latticeCentre(n: number): number {
+  return LATTICE_STEP * (1 + n);
+}
 
-/** Slot centres on a 3×3 grid inside the cell; slot 4 is the centre. */
-function slotCentre(slot: number): [number, number] {
-  const step = CELL_SIZE / 4;
-  return [step * (1 + (slot % 3)), step * (1 + Math.floor(slot / 3))];
+/** Centre of a figure and the radius it covers, stroke included. */
+export interface FigureBounds {
+  readonly cx: number;
+  readonly cy: number;
+  readonly r: number;
+}
+
+export function figureBounds(layer: FigureLayer): FigureBounds {
+  return {
+    cx: latticeCentre(layer.x),
+    cy: latticeCentre(layer.y),
+    r: RADIUS[layer.size] + STROKE_WIDTH / 2,
+  };
+}
+
+/**
+ * Width of the narrowest part of a figure's interior (cross arm, arrow shaft,
+ * triangle's inscribed circle), with the outline taken off both sides.
+ */
+export function narrowestInside(layer: FigureLayer): number {
+  const r = RADIUS[layer.size];
+  const widths: Record<Shape, number> = {
+    circle: 2 * r,
+    square: 2 * r * SQUARE_HALF,
+    triangle: r, // diameter of the inscribed circle (inradius r / 2)
+    cross: 2 * r * CROSS_ARM,
+    arrow: 2 * r * ARROW_SHAFT,
+  };
+  return widths[layer.shape] - STROKE_WIDTH;
 }
 
 /** Rounds so that markup does not depend on floating-point noise. */
@@ -69,7 +70,7 @@ const TRIANGLE = [
   [-0.866, 0.5],
 ] as const;
 
-const CROSS_ARM = 0.3;
+const CROSS_ARM = 0.4;
 const CROSS = [
   [-CROSS_ARM, -1],
   [CROSS_ARM, -1],
@@ -85,14 +86,16 @@ const CROSS = [
   [-CROSS_ARM, -CROSS_ARM],
 ] as const;
 
-/** Points up at rotation 0. */
+const ARROW_SHAFT = 0.35;
+
+/** Points up. */
 const ARROW = [
   [0, -1],
   [0.7, -0.1],
-  [0.25, -0.1],
-  [0.25, 1],
-  [-0.25, 1],
-  [-0.25, -0.1],
+  [ARROW_SHAFT, -0.1],
+  [ARROW_SHAFT, 1],
+  [-ARROW_SHAFT, 1],
+  [-ARROW_SHAFT, -0.1],
   [-0.7, -0.1],
 ] as const;
 
@@ -173,7 +176,7 @@ function paintFor(layer: FigureLayer, hatch: HatchIds): ShapePaint {
   }
 }
 
-const HATCH_SPACING = 6;
+export const HATCH_SPACING = 4;
 
 /** Diagonal hatch patterns for every tone. Place once inside each `<svg>`. */
 export function HatchDefs({ ids }: { readonly ids: HatchIds }) {
@@ -203,58 +206,16 @@ export function HatchDefs({ ids }: { readonly ids: HatchIds }) {
   );
 }
 
-/**
- * Eight line segments on a fixed frame: 0 top, 1 right, 2 bottom, 3 left,
- * 4 and 5 the diagonals, 6 the vertical and 7 the horizontal midline.
- */
-const FRAME_MIN = 20;
-const FRAME_MAX = 80;
-const FRAME_MID = 50;
-export const SEGMENT_LINES: ReadonlyArray<readonly [number, number, number, number]> = [
-  [FRAME_MIN, FRAME_MIN, FRAME_MAX, FRAME_MIN],
-  [FRAME_MAX, FRAME_MIN, FRAME_MAX, FRAME_MAX],
-  [FRAME_MIN, FRAME_MAX, FRAME_MAX, FRAME_MAX],
-  [FRAME_MIN, FRAME_MIN, FRAME_MIN, FRAME_MAX],
-  [FRAME_MIN, FRAME_MIN, FRAME_MAX, FRAME_MAX],
-  [FRAME_MAX, FRAME_MIN, FRAME_MIN, FRAME_MAX],
-  [FRAME_MID, FRAME_MIN, FRAME_MID, FRAME_MAX],
-  [FRAME_MIN, FRAME_MID, FRAME_MAX, FRAME_MID],
-];
-
-function renderSegments(layer: SegmentLayer, key: string | number): ReactNode {
-  return (
-    <g key={key} className={styles.strokeInk} strokeWidth={SEGMENT_STROKE_WIDTH} strokeLinecap="round">
-      {layer.segments.map((index) => {
-        const line = SEGMENT_LINES[index];
-        if (!line) return null;
-        const [x1, y1, x2, y2] = line;
-        return <line key={index} x1={x1} y1={y1} x2={x2} y2={y2} />;
-      })}
-    </g>
-  );
-}
-
 function renderFigure(layer: FigureLayer, key: string | number, hatch: HatchIds): ReactNode {
-  const [cx, cy] = slotCentre(layer.slot);
-  const single = layer.count === 1;
-  const r = RADIUS[layer.size] * (single ? 1 : MULTI_SCALE);
-  const spread = RADIUS[layer.size] * MULTI_SPREAD;
-  const paint = paintFor(layer, hatch);
+  const { cx, cy } = figureBounds(layer);
   return (
-    <g key={key}>
-      {(ARRANGEMENT[layer.count] ?? []).map(([dx, dy], i) => (
-        <g
-          key={i}
-          transform={`translate(${n(cx + dx * spread)} ${n(cy + dy * spread)}) rotate(${layer.rotation})`}
-        >
-          {shapeElement(layer.shape, r, paint)}
-        </g>
-      ))}
+    <g key={key} transform={`translate(${n(cx)} ${n(cy)})`}>
+      {shapeElement(layer.shape, RADIUS[layer.size], paintFor(layer, hatch))}
     </g>
   );
 }
 
-/** Draws one layer of a cell. `hatch` names the patterns from `HatchDefs`. */
+/** Draws one layer (one figure) of a cell. `hatch` names the patterns from `HatchDefs`. */
 export function renderLayer(layer: Layer, key: string | number, hatch: HatchIds): ReactNode {
-  return isFigureLayer(layer) ? renderFigure(layer, key, hatch) : renderSegments(layer, key);
+  return renderFigure(layer, key, hatch);
 }

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { LoadedData } from "../core/data/load.ts";
-import type { Session } from "../core/session/engine.ts";
+import { itemLimitMs, type Session } from "../core/session/engine.ts";
 import { SESSION_KEY, clearAll, loadSession, peekSession, saveSession } from "../core/session/storage.ts";
 
 /**
@@ -23,7 +23,9 @@ type AppStateValue = {
    * Saves a later state of the current session. Refuses (`stale`) when the
    * current session is gone, belongs to another seed, or storage already holds
    * a later state of it, so a tab never resurrects deleted answers or rolls
-   * back another tab's progress.
+   * back another tab's progress. For the same answer count it writes the
+   * larger of its own and the stored elapsed time (the stored one capped at
+   * the item limit).
    */
   readonly commitSession: (next: Session) => CommitResult;
   /** Removes the session (keeps the language preference). */
@@ -113,12 +115,28 @@ export function AppStateProvider({
         resync();
         return "stale";
       }
+      // Another tab on the same item may have saved more time than this tab's
+      // clock shows; time spent on an item never goes backwards. The stored
+      // value is only shape-checked, so it is capped at the item limit rather
+      // than copied as is (an out-of-range value would get the session discarded).
+      const storedElapsed =
+        stored !== null &&
+        stored !== undefined &&
+        sameSession(stored, next) &&
+        stored.responseCount === next.responses.length &&
+        Number.isFinite(stored.currentElapsedMs)
+          ? Math.min(stored.currentElapsedMs, itemLimitMs(data))
+          : null;
+      const toSave =
+        storedElapsed !== null && storedElapsed > next.currentElapsedMs
+          ? { ...next, currentElapsedMs: storedElapsed }
+          : next;
       const now = Date.now();
-      const saved = saveSession(next, now);
-      adopt({ ...next, updatedAt: now }, persistedRef.current || saved, saved);
+      const saved = saveSession(toSave, now);
+      adopt({ ...toSave, updatedAt: now }, persistedRef.current || saved, saved);
       return saved ? "saved" : "failed";
     },
-    [adopt, resync],
+    [adopt, data, resync],
   );
 
   const discardSession = useCallback(() => {

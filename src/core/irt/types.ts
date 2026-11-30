@@ -1,9 +1,10 @@
-/** Item parameters the CAT core needs. `rules[0]` is the primary rule. */
+/** Item parameters the scoring core needs. */
 export interface ItemParams {
   id: string;
   a: number;
   b: number;
-  rules: readonly string[];
+  /** Lower asymptote (guessing). */
+  c: number;
 }
 
 /** A scored response with the parameters of the item it answers. */
@@ -11,14 +12,13 @@ export interface ScoredResponse {
   itemId: string;
   a: number;
   b: number;
+  c: number;
   correct: boolean;
 }
 
 /** The measurement constants from `model.v1.json` that the core uses. */
-export interface CatConfig {
+export interface QuadratureConfig {
   quadrature: { min: number; max: number; points: number };
-  selection: { topK: number; maxSameRule: number };
-  stopping: { minItems: number; maxItems: number; seTarget: number };
 }
 
 /** A generator of uniform numbers in [0, 1). */

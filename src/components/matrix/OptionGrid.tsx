@@ -33,9 +33,10 @@ function ownsKeys(target: EventTarget | null): boolean {
 }
 
 /**
- * The answer options as a native radio group, so arrow keys work. Digits 1–8
- * choose the option at that display position and Enter confirms. The value
- * reported is always the bank index, never the display position.
+ * The answer options as a native radio group, so arrow keys work. A digit
+ * from 1 to the number of options chooses the option at that display
+ * position and Enter confirms. The value reported is always the bank index,
+ * never the display position.
  */
 export function OptionGrid({
   options,
@@ -54,8 +55,9 @@ export function OptionGrid({
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       if (ownsKeys(event.target)) return;
-      if (/^[1-9]$/.test(event.key)) {
-        const optionIndex = display[Number(event.key) - 1];
+      const position = /^[1-9]$/.test(event.key) ? Number(event.key) : 0;
+      if (position >= 1 && position <= display.length) {
+        const optionIndex = display[position - 1];
         if (optionIndex === undefined) return;
         event.preventDefault();
         onChange(optionIndex);

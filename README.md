@@ -6,21 +6,22 @@ NORYTHIA is a cognitive measurement service for adults that measures fluid reaso
 
 **Website: [https://norythia.tk3.biz](https://norythia.tk3.biz)**
 
-No sign-up is required. Open the site in a browser and start the test right after a couple of practice items (it usually takes about 15 minutes). Results are shown as a score with an interval, together with an explanation of what it means and where its limits are. The references and how the score is calculated are on the site's "[References and method](https://norythia.tk3.biz/sources)" page.
+No sign-up is required. Open the site in a browser and start the test right after a couple of practice items (it takes about 20 to 35 minutes). Results are shown as a score with an interval, together with an explanation of what it means and where its limits are. The references and how the score is calculated are on the site's "[References and method](https://norythia.tk3.biz/sources)" page.
 
 ## What this service does not claim
 
 - This service is not an IQ test.
 - It does not compute or display an IQ score.
 - It is not intended for medical or clinical use, and it does not provide a diagnosis.
-- Item parameters are provisional and have not been standardized. Percentiles and T-scores are not shown either.
+- Item parameters are approximate values from a calibration with US adults recruited online, applied to NORYTHIA's own drawings. Their equivalence has not been verified and the scale has not been standardized. Percentiles and T-scores are not shown either.
 - A result is a rough guide from a single measurement. It says nothing about a person's worth, and it does not rank people.
 
 ## Features
 
-- Original figural matrix items generated from rules (24 test items, 2 practice items)
-- Adaptive item selection and EAP estimation with 2PL item response theory, computed in the browser
-- Results shown as "NORYTHIA Gf θ (provisional)" with an approximately 95% interval and a provisional 5-level band
+- 64 figural matrix items built from the calibrated item structures of the MIT-licensed MaRs-IB dataset and drawn by NORYTHIA's own renderer (4 options, 30 seconds each), plus 2 practice items
+- A fixed form: everyone answers all 64 items, in an order set when each session starts
+- EAP estimation with 3PL item response theory, computed in the browser
+- Results shown as "NORYTHIA Gf θ (provisional)" with an approximately 95% interval and a statement about the reference group behind the item parameters
 - A references and method page (`/sources`)
 - A link for posting to X (the text is editable; including the score is optional and off by default)
 - Pause and resume (localStorage: progress is deleted after 24 hours, results after 1 hour), and deletion of saved data

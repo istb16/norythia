@@ -3,14 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
-import scaleJson from "../../../public/data/scale.v1.json";
-import { ItemsFileSchema, ManifestSchema, ModelSchema, ScaleSchema } from "../data/schemas.ts";
+import { ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
+import { logistic } from "../irt/model.ts";
 import {
   answer,
-  bandOf,
   computeResult,
   currentItem,
-  cutpointsOf,
+  formLength,
   isFinished,
   optionOrder,
   startSession,
@@ -18,13 +17,13 @@ import {
   type Session,
   type SessionData,
 } from "./engine.ts";
+import { formOrder } from "./form.ts";
 import { loadSession, saveSession } from "./storage.ts";
 
 const DATA: SessionData = {
   manifest: v.parse(ManifestSchema, manifestJson),
   items: v.parse(ItemsFileSchema, itemsJson),
   model: v.parse(ModelSchema, modelJson),
-  scale: v.parse(ScaleSchema, scaleJson),
 };
 
 const NOW = Date.UTC(2026, 10, 30, 12);
@@ -75,6 +74,35 @@ function runToEnd(session: Session): Session {
   return s;
 }
 
+/** Composite Simpson's rule on [lo, hi] with `nodes` (odd) nodes. */
+function simpson(f: (x: number) => number, lo: number, hi: number, nodes: number): number {
+  const n = nodes - 1;
+  const h = (hi - lo) / n;
+  let sum = f(lo) + f(hi);
+  for (let i = 1; i < n; i++) {
+    sum += (i % 2 === 1 ? 4 : 2) * f(lo + i * h);
+  }
+  return (sum * h) / 3;
+}
+
+/** Posterior mean and SD under N(0, 1), by Simpson integration independent of the EAP grid. */
+function referenceEap(session: Session, data: SessionData): { mean: number; sd: number } {
+  const bank = new Map(data.items.items.map((item) => [item.id, item]));
+  const likelihood = (x: number) =>
+    session.responses.reduce((acc, r) => {
+      const item = bank.get(r.itemId);
+      if (!item) throw new Error("unknown item");
+      const p = item.c + (1 - item.c) * logistic(item.a * (x - item.b));
+      return acc * (r.correct ? p : 1 - p);
+    }, 1);
+  const expect0 = (f: (x: number) => number) =>
+    simpson((x) => (f(x) * Math.exp(-0.5 * x * x)) / Math.sqrt(2 * Math.PI), -8, 8, 4001);
+  const z = expect0(likelihood);
+  const mean = expect0((x) => x * likelihood(x)) / z;
+  const second = expect0((x) => x * x * likelihood(x)) / z;
+  return { mean, sd: Math.sqrt(second - mean * mean) };
+}
+
 describe("engine", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", new MemoryStorage());
@@ -83,43 +111,67 @@ describe("engine", () => {
     vi.unstubAllGlobals();
   });
 
-  it("full run deterministic", () => {
-    const done = runToEnd(startSession(DATA, 12345, NOW));
-    const again = runToEnd(startSession(DATA, 12345, NOW));
-    expect(again).toEqual(done);
+  it("fixed form", () => {
+    const seed = 12345;
+    const form = formOrder(DATA.items.items, seed, DATA.model.form.blockSize);
+    expect(formLength(DATA)).toBe(64);
+    expect(form).toHaveLength(formLength(DATA));
 
-    expect(done.responses.map((r) => r.itemId)).toEqual([
-      "i12", "i14", "i19", "i13", "i18", "i16", "i20", "i17",
-      "i21", "i22", "i15", "i11", "i23", "i24", "i09", "i05",
-    ]);
-    expect(done.responses.map((r) => r.correct)).toEqual(done.responses.map((_, i) => scripted(i)));
-    expect(done.currentItemId).toBeNull();
-    const result = computeResult(done, DATA);
-    expect(result.itemCount).toBe(16);
-    expect(result.theta).toBeCloseTo(1.2185879564, 9);
-    expect(result.se).toBeCloseTo(0.4907989122, 9);
+    const start = startSession(DATA, seed, NOW);
+    expect(start.status).toBe("in-progress");
+    expect(start.currentItemId).toBe(form[0]);
+
+    let s = start;
+    for (let i = 0; i < formLength(DATA); i++) {
+      expect(isFinished(s)).toBe(false);
+      expect(s.currentItemId).toBe(form[i]);
+      s = step(s);
+    }
+    expect(isFinished(s)).toBe(true);
+    expect(s.currentItemId).toBeNull();
+    expect(s.responses.map((r) => r.itemId)).toEqual(form);
+    expect(s.responses.map((r) => r.correct)).toEqual(s.responses.map((_, i) => scripted(i)));
+    expect(runToEnd(startSession(DATA, seed, NOW))).toEqual(s);
+
+    const result = computeResult(s, DATA);
+    expect(result.itemCount).toBe(64);
+    expect(result.correctCount).toBe(s.responses.filter((r) => r.correct).length);
+    for (const key of ["band", "bandLo", "bandHi"]) expect(result).not.toHaveProperty(key);
   });
 
-  it("shuffled key", () => {
+  it("guessing reaches the estimate", () => {
+    const done = runToEnd(startSession(DATA, 12345, NOW));
+    const result = computeResult(done, DATA);
+    // Frozen from `referenceEap` (Simpson, 4001 nodes on [−8, 8]) with the shipped c = 0.25.
+    expect(Math.abs(result.theta - 0.17816758856)).toBeLessThan(1e-6);
+    expect(Math.abs(result.se - 0.34014086683)).toBeLessThan(1e-6);
+    const ref = referenceEap(done, DATA);
+    expect(Math.abs(result.theta - ref.mean)).toBeLessThan(1e-6);
+    expect(Math.abs(result.se - ref.sd)).toBeLessThan(1e-6);
+
+    // The same responses scored without guessing give a clearly different estimate.
+    expect(DATA.items.items.every((item) => item.c > 0)).toBe(true);
+    const noGuessing: SessionData = {
+      ...DATA,
+      items: { ...DATA.items, items: DATA.items.items.map((item) => ({ ...item, c: 0 })) },
+    };
+    expect(Math.abs(computeResult(done, noGuessing).theta - result.theta)).toBeGreaterThan(0.01);
+  });
+
+  it("optionOrder", () => {
     for (const seed of [1, 2, 3, 99, 0xffffffff]) {
       const start = startSession(DATA, seed, NOW);
       const item = currentItem(start, DATA);
       if (!item) throw new Error("no first item");
       const order = optionOrder(seed, item.id);
-      expect([...order].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+      expect([...order].sort()).toEqual([0, 1, 2, 3]);
       expect(optionOrder(seed, item.id)).toEqual(order);
 
       for (let p = 0; p < order.length; p++) {
         const r = answer(start, DATA, p, 500).responses[0];
         expect(r?.optionIndex).toBe(order[p]);
-        if (order[p] === item.answerIndex) {
-          expect(r?.correct).toBe(true);
-          expect(r?.optionIndex).toBe(item.answerIndex);
-        } else {
-          expect(r?.correct).toBe(false);
-        }
+        expect(r?.correct).toBe(order[p] === item.answerIndex);
       }
-      expect(order.filter((i) => i === item.answerIndex)).toHaveLength(1);
     }
   });
 
@@ -136,29 +188,8 @@ describe("engine", () => {
     expect(loaded.currentItemId).toBe(s.currentItemId);
     expect(loaded.currentElapsedMs).toBe(4321);
 
-    const answered = new Set(loaded.responses.map((r) => r.itemId));
-    expect(answered.has(loaded.currentItemId ?? "")).toBe(false);
-
     const finished = runToEnd(loaded);
-    const ids = finished.responses.map((r) => r.itemId);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(uninterrupted.responses.map((r) => r.itemId));
-  });
-
-  it("bands", () => {
-    const cuts = cutpointsOf(DATA.scale);
-    expect(cuts).toEqual([-1.5, -0.5, 0.5, 1.5]);
-    cuts.forEach((cut, i) => {
-      expect(bandOf(cut, cuts)).toBe(i + 2);
-      expect(bandOf(cut - 1e-9, cuts)).toBe(i + 1);
-      expect(bandOf(cut + 1e-9, cuts)).toBe(i + 2);
-    });
-    expect([bandOf(-0.6, cuts), bandOf(0.6, cuts)]).toEqual([2, 4]);
-
-    const result = computeResult(startSession(DATA, 1, NOW), DATA);
-    expect(result.band).toBe(bandOf(result.theta, cuts));
-    expect(result.bandLo).toBe(bandOf(result.lo, cuts));
-    expect(result.bandHi).toBe(bandOf(result.hi, cuts));
+    expect(finished.responses.map((r) => r.itemId)).toEqual(uninterrupted.responses.map((r) => r.itemId));
   });
 
   it("recompute equals live", () => {
@@ -177,43 +208,18 @@ describe("engine", () => {
     expect(after.responses).toEqual([
       { itemId, optionIndex: null, correct: false, rtMs: DATA.model.timing.itemSeconds * 1000, timedOut: true },
     ]);
-    expect(after.currentItemId).not.toBe(itemId);
+    expect(after.currentItemId).toBe(formOrder(DATA.items.items, 5, DATA.model.form.blockSize)[1]);
     expect(after.currentElapsedMs).toBe(0);
   });
 
   it("unchanged when there is nothing to answer", () => {
     const s = startSession(DATA, 9, NOW);
-    expect(answer(s, DATA, 8, 0)).toBe(s);
+    expect(answer(s, DATA, 4, 0)).toBe(s);
     expect(answer(s, DATA, -1, 0)).toBe(s);
 
     const done = runToEnd(s);
     expect(isFinished(done)).toBe(true);
     expect(answer(done, DATA, 0, 0)).toBe(done);
     expect(timeout(done, DATA)).toBe(done);
-  });
-
-  it("stops early once the SE target is met", () => {
-    const { minItems, maxItems } = DATA.model.stopping;
-    expect(minItems).toBeLessThan(maxItems);
-    const lenient: SessionData = {
-      ...DATA,
-      model: { ...DATA.model, stopping: { ...DATA.model.stopping, seTarget: 10 } },
-    };
-
-    let s = startSession(lenient, 12345, NOW);
-    while (!isFinished(s)) {
-      expect(s.responses.length).toBeLessThan(minItems);
-      const item = currentItem(s, lenient);
-      if (!item) throw new Error("no current item");
-      s = answer(s, lenient, optionOrder(s.seed, item.id).indexOf(item.answerIndex), 1000);
-    }
-    expect(s.responses).toHaveLength(minItems);
-    expect(s.currentItemId).toBeNull();
-    expect(computeResult(s, lenient).itemCount).toBe(minItems);
-
-    // With the shipped target the same run continues past the minimum.
-    let shipped = startSession(DATA, 12345, NOW);
-    for (let i = 0; i < minItems; i++) shipped = step(shipped);
-    expect(isFinished(shipped)).toBe(false);
   });
 });

@@ -26,6 +26,11 @@ describe("TestScreen in a real browser", () => {
 
     await userEvent.keyboard("3");
     expect((screen.getByRole("radio", { name: "Option 3" }) as HTMLInputElement).checked).toBe(true);
+    // Only 1 to 4 select; a digit past the option count changes nothing.
+    await userEvent.keyboard("5");
+    expect((screen.getByRole("radio", { name: "Option 3" }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.keyboard("4");
+    expect((screen.getByRole("radio", { name: "Option 4" }) as HTMLInputElement).checked).toBe(true);
 
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => heading().textContent).toBe("Item 2");
@@ -48,6 +53,15 @@ describe("TestScreen in a real browser", () => {
       const r = svg.getBoundingClientRect();
       expect(r.width).toBeGreaterThan(0);
       expect(r.height).toBeGreaterThan(0);
+    }
+
+    const options = screen.getAllByRole("radio");
+    expect(options).toHaveLength(4);
+    for (const radio of options) {
+      const figure = radio.closest("label")?.querySelector("svg");
+      const r = figure?.getBoundingClientRect();
+      expect(r?.width ?? 0).toBeGreaterThan(0);
+      expect(r?.height ?? 0).toBeGreaterThan(0);
     }
   });
 });

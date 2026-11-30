@@ -3,7 +3,6 @@ import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import practiceJson from "../../../public/data/practice.v1.json";
-import resultTextsJson from "../../../public/data/result-texts.v1.json";
 import scaleJson from "../../../public/data/scale.v1.json";
 import { DataLoadError, loadAllData, type DataLoadErrorReason, type FetchLike } from "./load.ts";
 
@@ -17,7 +16,6 @@ function bundled(): Record<string, unknown> {
     "/data/practice.v1.json": practiceJson,
     "/data/model.v1.json": modelJson,
     "/data/scale.v1.json": scaleJson,
-    "/data/result-texts.v1.json": resultTextsJson,
   });
 }
 
@@ -56,11 +54,12 @@ describe("loadAllData", () => {
   it("loads and validates every bundled file without the HTTP cache", async () => {
     const requests: [string, RequestInit | undefined][] = [];
     const data = await loadAllData(fakeFetch(bundled(), requests));
-    expect(data.items.items).toHaveLength(24);
+    expect(data.items.items).toHaveLength(64);
     expect(data.practice.items.map((p) => p.id)).toEqual(["p1", "p2"]);
-    expect(data.model.stopping.maxItems).toBe(16);
-    expect(data.scale.bands).toHaveLength(5);
-    expect(data.resultTexts.bands).toHaveLength(5);
+    expect(data.model.form.blockSize).toBe(8);
+    expect(data.scale.norms).toBeNull();
+    expect(data).not.toHaveProperty("resultTexts");
+    expect(data.manifest.files).not.toHaveProperty("resultTexts");
     expect(requests.map(([url]) => url).sort()).toEqual(Object.keys(bundled()).sort());
     for (const [, init] of requests) {
       expect(init?.cache).toBe("no-cache");
@@ -123,5 +122,20 @@ describe("loadAllData", () => {
     (files["/data/model.v1.json"] as typeof modelJson).timing.itemSeconds = -1;
     const error = await expectReason(fakeFetch(files), "schema");
     expect(error.file).toBe("model.v1.json");
+  });
+
+  it.each([
+    ["a block size that does not divide the bank", (files: Record<string, unknown>) => {
+      (files["/data/model.v1.json"] as typeof modelJson).form.blockSize = 6;
+    }],
+    ["a bank that is not a multiple of the block size", (files: Record<string, unknown>) => {
+      (files["/data/items.v1.json"] as typeof itemsJson).items.pop();
+    }],
+  ])("rejects %s", async (_, mutate) => {
+    const files = bundled();
+    mutate(files);
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("items.v1.json");
+    expect(error.message).toMatch(/block size/);
   });
 });

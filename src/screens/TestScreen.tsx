@@ -6,7 +6,15 @@ import { Button } from "../components/ui/Button.tsx";
 import { Progress } from "../components/ui/Progress.tsx";
 import { Timer } from "../components/ui/Timer.tsx";
 import type { Item } from "../core/data/schemas.ts";
-import { answer, currentItem, itemLimitMs, optionOrder, timeout, type Session } from "../core/session/engine.ts";
+import {
+  answer,
+  currentItem,
+  formLength,
+  itemLimitMs,
+  optionOrder,
+  timeout,
+  type Session,
+} from "../core/session/engine.ts";
 import { useT } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -32,7 +40,7 @@ export function TestScreen() {
   }
 
   const current = session.responses.length + 1;
-  const maxItems = data.model.stopping.maxItems;
+  const maxItems = formLength(data);
 
   return (
     <Page title={t("test.heading", { current })} documentTitle={t("test.title")} focusKey={item.id}>
@@ -58,6 +66,7 @@ export function TestScreen() {
         session={session}
         current={current}
         limitMs={itemLimitMs(data)}
+        warnAfterMs={data.model.timing.warningSeconds * 1000}
         onAnswer={(position, rtMs) => {
           setTimedOut(false);
           save(answer(session, data, position, rtMs));
@@ -79,18 +88,19 @@ type TestItemProps = {
   readonly session: Session;
   readonly current: number;
   readonly limitMs: number;
+  readonly warnAfterMs: number;
   /** `position` is the display position of the chosen option. */
   readonly onAnswer: (position: number, rtMs: number) => void;
   readonly onExpire: () => void;
   readonly onSaveElapsed: (elapsedMs: number) => void;
 };
 
-function TestItem({ item, session, current, limitMs, onAnswer, onExpire, onSaveElapsed }: TestItemProps) {
+function TestItem({ item, session, current, limitMs, warnAfterMs, onAnswer, onExpire, onSaveElapsed }: TestItemProps) {
   const t = useT();
   const [selected, setSelected] = useState<number | null>(null);
   const { elapsedMs, finish } = useItemTimer({
     limitMs,
-    initialElapsedMs: session.currentElapsedMs,
+    savedElapsedMs: session.currentElapsedMs,
     onSave: onSaveElapsed,
     onExpire,
   });
@@ -112,7 +122,7 @@ function TestItem({ item, session, current, limitMs, onAnswer, onExpire, onSaveE
 
   return (
     <div className={styles.item}>
-      <Timer limitMs={limitMs} elapsedMs={elapsedMs} />
+      <Timer limitMs={limitMs} elapsedMs={elapsedMs} warnAfterMs={warnAfterMs} />
       {figure}
       <OptionGrid
         name={`answer-${item.id}`}
@@ -122,7 +132,7 @@ function TestItem({ item, session, current, limitMs, onAnswer, onExpire, onSaveE
         onChange={setSelected}
         onConfirm={confirm}
       />
-      <p className={shared.muted}>{t("test.keyboardHint")}</p>
+      <p className={shared.muted}>{t("test.keyboardHint", { count: item.options.length })}</p>
       <div className={shared.actions}>
         <Button disabled={selected === null} onClick={confirm}>
           {t("test.submit")}

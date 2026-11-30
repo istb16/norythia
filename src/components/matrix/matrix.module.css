@@ -75,11 +75,19 @@
   font-weight: 600;
 }
 
+/* One row of four options, or 2×2 when the screen is narrow. */
 .optionList {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   max-width: 480px;
+}
+
+@media (max-width: 30rem) {
+  .optionList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 280px;
+  }
 }
 
 .option {

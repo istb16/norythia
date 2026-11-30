@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App.tsx";
-import { startSession } from "./core/session/engine.ts";
+import { formLength, startSession } from "./core/session/engine.ts";
 import { PREFS_KEY } from "./core/session/storage.ts";
 import { finishedSession, shippedData, storedSession } from "./screens/testing.tsx";
 
@@ -70,11 +70,11 @@ describe("app flow", () => {
       fireEvent.click(main().getByRole("radio", { name: "Option 1" }));
       fireEvent.click(main().getByRole("button", { name: "Submit answer" }));
       answered += 1;
-      expect(answered).toBeLessThanOrEqual(data.model.stopping.maxItems);
+      expect(answered).toBeLessThanOrEqual(formLength(data));
     }
-    expect(answered).toBe(16);
+    expect(answered).toBe(64);
     expect(storedSession()?.status).toBe("finished");
-    expect(storedSession()?.responses).toHaveLength(16);
+    expect(storedSession()?.responses).toHaveLength(formLength(data));
 
     // Complete → result → delete.
     expect(window.location.pathname).toBe("/complete");

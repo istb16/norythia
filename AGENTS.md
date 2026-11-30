@@ -44,9 +44,9 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 - Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（項目ジェネレーター、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
 - `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
-- 測定に使う数値（問題数、SE の目標、制限時間、格子、区切り点など）の正は `public/data/model.v1.json` と `scale.v1.json`。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
+- 測定に使う数値（ブロックの大きさ、制限時間と警告の時点、格子など）の正は `public/data/model.v1.json` と `scale.v1.json`。問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
 - `public/data/` のファイルはすべて `schemaVersion` と `dataVersion` を持ち、読み込み時に valibot で検証し、`manifest.json` と版がそろわなければ拒否する。項目や形式を変えたら `dataVersion`（`tools/items/generate.ts` の `DATA_VERSION`）を上げる。版が違う保存済みセッションは破棄される。
-- `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。手で直さず `tools/items/specs.ts` などを直して再生成し、生成物もコミットする（一致はテストで確かめている）。
+- `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。本番の 64 問は `docs/reference/datasets/ds-001` の構造コードと 3PL のパラメータ（`b = β/α`）から作り、ds-001 の著作権表示と許諾表示を `items.v1.json` の `parameterSource.license` に写す。練習問題は `tools/items/specs.ts` にある。手で直さず `tools/items/` を直して再生成し、生成物もコミットする（一致はテストで確かめている）。
 - 保存は localStorage だけ（キーは `norythia.` で始まる）。途中のセッションは 24 時間、結果は 1 時間で期限切れになり、起動時に削除する（`src/config.ts`）。
 - 文言は `src/i18n/messages/ja.ts`（`MessageKey` の定義元）と `en.ts` に置き、キーとプレースホルダーを両言語でそろえる。
 - 色は `src/styles/tokens.css` の変数から取り、コンポーネントに色の値を直に書かない。課題の図形の色（`--item-*`）は明暗どちらでも同じ値にする（刺激をテーマで変えない）。ダークモードは `prefers-color-scheme` に従い、切り替えボタンは置かない。

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
-import { newSeed, startSession } from "../core/session/engine.ts";
+import { formLength, newSeed, startSession } from "../core/session/engine.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -14,7 +14,7 @@ const NOTICES = [
   "start.notice.screenReader",
   "start.notice.duration",
   "start.notice.timing",
-  "start.notice.adaptive",
+  "start.notice.order",
   "start.notice.retention",
   "start.notice.logs",
 ] as const satisfies readonly MessageKey[];
@@ -31,6 +31,7 @@ export function StartScreen() {
     local: false,
   });
   const ready = CONSENTS.every((c) => checked[c]);
+  const noticeVars = { itemSeconds: data.model.timing.itemSeconds, count: formLength(data) };
 
   function begin() {
     if (!ready) return;
@@ -43,7 +44,7 @@ export function StartScreen() {
       <p>{t("start.intro")}</p>
       <ul className={shared.list}>
         {NOTICES.map((key) => (
-          <li key={key}>{t(key, { itemSeconds: data.model.timing.itemSeconds })}</li>
+          <li key={key}>{t(key, noticeVars)}</li>
         ))}
       </ul>
       <fieldset className={styles.consent}>
