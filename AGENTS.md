@@ -34,6 +34,8 @@ npm run test:browser   # 実ブラウザテスト（Playwright の Chromium。�
 npm run test:all       # 単体テスト + 実ブラウザテスト
 npm run build          # 本番ビルド（dist/）
 npm run gen:items      # public/data/ の項目ファイルを再生成
+npm run gen:norms      # public/data/scale.v1.json を ds-004・ds-005・ds-006 から再生成
+npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIAAC の個票から作り直す（ローカルだけ。個票はコミットしない）
 ```
 
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
@@ -41,12 +43,15 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 
 ## アーキテクチャ
 
-- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（項目ジェネレーター、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
-- `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
+- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 日本の成人を基準にした推定値のジェネレーターと PIAAC の集計、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
+- `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から日本の成人を基準にした推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
-- 測定に使う数値（ブロックの大きさ、制限時間と警告の時点、格子など）の正は `public/data/model.v1.json` と `scale.v1.json`。問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
+- 測定に使う数値（ブロックの大きさ、制限時間と警告の時点、格子、日本の成人を基準にした推定値の平均・標準偏差・誤差、表示の上限と下限など）の正は `public/data/model.v1.json` と `scale.v1.json`。問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
 - `public/data/` のファイルはすべて `schemaVersion` と `dataVersion` を持ち、読み込み時に valibot で検証し、`manifest.json` と版がそろわなければ拒否する。項目や形式を変えたら `dataVersion`（`tools/items/generate.ts` の `DATA_VERSION`）を上げる。版が違う保存済みセッションは破棄される。
 - `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。本番の 64 問は `docs/reference/datasets/ds-001` の構造コードと 3PL のパラメータ（`b = β/α`）から作り、ds-001 の著作権表示と許諾表示を `items.v1.json` の `parameterSource.license` に写す。練習問題は `tools/items/specs.ts` にある。手で直さず `tools/items/` を直して再生成し、生成物もコミットする（一致はテストで確かめている）。
+- `scale.v1.json` は `npm run gen:norms`（`tools/norms/`）の生成物。ds-004（較正の回答）、ds-005（米国の人口統計）、ds-006（PIAAC の自前の集計）から、日本の成人 16〜65 歳を基準にした推定値の値を計算する。手順と仮定は `docs/reference/research-notes.md`。`normed` は `false` のまま（標準化していない）。`norms` が `null` のときは推定値の表示を隠す。
+- `model.v1.json` は手書き。`DATA_VERSION` を上げたら、`gen:items` と `gen:norms` の両方を実行し、`model.v1.json` の `dataVersion` を手でそろえる。
+- ds-006 の `piaac-aggregates.json` は `npm run gen:piaac` の生成物で、PIAAC の個票をローカルで読んで作る。個票（`prgjpnp2.csv`・`prgusap2.csv`）とその行単位の抜き出しはコミットしない。CI は個票を持たないので、`gen:piaac` は実行しない（集計値の検査だけをする）。
 - 保存は localStorage だけ（キーは `norythia.` で始まる）。途中のセッションは 24 時間、結果は 1 時間で期限切れになり、起動時に削除する（`src/config.ts`）。
 - 文言は `src/i18n/messages/ja.ts`（`MessageKey` の定義元）と `en.ts` に置き、キーとプレースホルダーを両言語でそろえる。
 - 色は `src/styles/tokens.css` の変数から取り、コンポーネントに色の値を直に書かない。課題の図形の色（`--item-*`）は明暗どちらでも同じ値にする（刺激をテーマで変えない）。ダークモードは `prefers-color-scheme` に従い、切り替えボタンは置かない。
@@ -54,7 +59,7 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 
 ## 特に守ること
 
-- **IQ・医療・臨床・診断を名乗らない。** 標準化と妥当性の検証が済むまで、結果を IQ・百分位・偏差値として示さない。文言は `docs/design/brand-design.md` の「文言チェック」に従い、対象の語は否定の文脈（免責文）でだけ使う。カタログ、結果の文面、`index.html` のメタ情報、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く）はテストで検査している。
+- **IQ テストや、医療・臨床・診断の道具を名乗ることは禁止。** 標準化と妥当性の検証は済んでいない。θ のほかに示してよいのは、日本の成人を基準にした推定 IQ（参考値）と推定偏差値（参考値）だけで、必ず区間と算出方法への導線（結果の詳細と `/sources`）を添える。臨床・診断に使える値や、認定された値として示すことは禁止し、百分位も示さない。文言は `docs/design/brand-design.md` の「文言チェック」に従い、対象の語は否定の文脈と、上の 2 つの「推定 …（参考値）」の表記でだけ使う。カタログ、結果の文面、`index.html` のメタ情報、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く）はテストで検査している。
 - **知能を人の価値や優劣と結び付けない。** 順位や優越を表す言葉を使わない。
 - **回答や結果を外部に送らない。** 外部 API やアナリティクスを足さない。足す必要があるときは、無料枠・利用条件・CORS・API キーの公開可否・止まったときの代替を `docs/design/implementation-design.md` に整理してから提案する。
 - **`/sources` に載せるのは、書誌情報を一次情報（DOI、Crossref、出版社のページ）で確かめた資料だけ。** 載せるのは書誌情報と、決まった「どの工程で参考にしたか」の文だけで、資料の中身は書かない（中身に触れるのは `docs/reference/research-notes.md` だけ）。ICAR は利用条件が合わないので載せない（テストで拒否する）。既存の検査の問題を転載しない。
@@ -101,6 +106,7 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 - コードと資料は MIT（`LICENSE`）。「NORYTHIA」の名前とロゴはライセンスの対象外。
 - 外部のデータは `docs/reference/datasets/ds-<番号>/` に置き、必ず `NOTICE.md`（内容、出典、取得日、元の著作権表示とライセンスの全文、使うときの注意）を添える。決まりは `docs/reference/datasets/README.md`。
 - 元の著作権表示や出典を消さない。ライセンスが分からないもの、再配布が許されていないもの、画像やソフトウェアは置かない（数値が必要なら自分たちで集計し、出典を書く）。
+- 元のファイルを置かずに自前の集計値だけを置くとき（ds-006 の PIAAC など）は、`docs/reference/datasets/README.md` の「元のファイルを保存しないデータの自前の集計」に従う。集計値は `tools/` のツールで作り直せるようにし、`NOTICE.md` に取得元・取得日・実行したコマンド・利用条件のページの URL と確認日・求められるクレジットと免責の文（原文のまま）を書く。利用条件で集計値の公開が許されると確かめられないものは置かない。元のファイルとその行単位の抜き出しはコミットしない。
 - 外部の問題の画像は使わない。問題は構造データを元に、自前の描画で作る。
 - 使ったデータは `/sources`（`src/core/sources/sources.ts`）にも載せる。書誌情報は DOI・Crossref などの一次情報で確かめてから載せる。
 

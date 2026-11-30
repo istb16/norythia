@@ -3,8 +3,9 @@
  * must provide the same keys with the same `{placeholder}` names.
  *
  * Wording rules: the terms checked in `../claims.ts` may appear only under
- * `disclaimer.*`. `method.*` text never contains a literal number; every value
- * comes from a placeholder filled from the loaded data.
+ * `norm.*`, `method.norms*` and `disclaimer.*` (see `isEstimateKey`), negated
+ * or as a labelled estimate. `method.*` text never contains a literal number;
+ * every value comes from a placeholder filled from the loaded data.
  */
 export const ja = {
   "app.name": "NORYTHIA",
@@ -35,8 +36,9 @@ export const ja = {
   "footer.privacy": "プライバシーと利用条件",
 
   "disclaimer.main":
-    "本サービスは IQ テストではなく、医療・臨床上の診断を目的とするものでもありません。項目パラメータは別の集団での較正から借りた近似値で、標準化は行われていません。",
-  "disclaimer.noIq": "NORYTHIA は IQ を算出しないため、IQ の値は表示しない設計です。",
+    "本サービスは IQ テストではなく、医療・臨床上の診断を目的とするものでもありません。項目パラメータは別の集団での較正から借りた近似値で、尺度は標準化されていません。日本の成人を基準にした値は、公開データから求めた推定値（参考値）としてだけ示します。",
+  "disclaimer.estimate":
+    "日本の成人を基準にした推定 IQ（参考値）と推定偏差値（参考値）は、公開データをつなげて求めた推定値で、保証はありません。知能検査で測った値ではなく、医療・臨床上の診断に使えるものでもありません。",
 
   "notice.sessionDiscarded":
     "保存されていた進行状況は、問題データの更新などにより使えなくなったため削除しました。",
@@ -54,6 +56,10 @@ export const ja = {
   "top.result.heading": "前回の結果があります",
   "top.result.view": "結果を見る",
 
+  "norm.top.note":
+    "結果には、θ に加えて、日本の成人を基準にした推定 IQ（参考値）と推定偏差値（参考値）を区間と一緒に示します。公開データからの推定で、保証はありません。",
+  "norm.top.link": "推定値の求め方",
+
   "about.title": "測定について",
   "about.what.heading": "何を測るか",
   "about.what.body":
@@ -63,7 +69,7 @@ export const ja = {
     "全員が同じ問題に回答します。出題順は測定ごとに決め、どの区間も易しい問題から難しい問題へ進むように並べます。結果は能力の推定値と、その不確かさを示す区間で表します。",
   "about.limits.heading": "限界",
   "about.limits.body":
-    "項目パラメータは、オンラインで募集した米国の成人による元の問題の較正から取り、NORYTHIA 独自の描画に近似として当てはめています。両者の難しさが同じかどうかは確かめておらず、尺度も標準化されていないため、結果は特定の集団との比較ではありません。",
+    "項目パラメータは、オンラインで募集した米国の成人による元の問題の較正から取り、NORYTHIA 独自の描画に近似として当てはめています。両者の難しさが同じかどうかは確かめておらず、尺度も標準化されていません。日本の成人を基準にした値は、公開データをつなげて求めた推定値を参考値として添えるだけで、保証はありません。",
   "about.sourcesLink": "参照資料と測定方法の詳細",
 
   "sources.title": "参照資料と測定方法",
@@ -77,6 +83,7 @@ export const ja = {
   "sources.usage.model": "回答モデルの選定にあたり参考にしました。",
   "sources.usage.estimation": "能力推定方法の設計にあたり参考にしました。",
   "sources.usage.parameters": "問題の構造と項目パラメータにあたり参考にしました。",
+  "sources.usage.norms": "日本の成人を基準にした推定値の算出にあたり参考にしました。",
   "sources.note":
     "これらの資料に含まれる画像や文章は転載していません。問題の構造と項目パラメータは、資料の一つとともに公開された MIT ライセンスのデータから導いたもので、図形はすべて NORYTHIA が描画しています。",
   "sources.empty": "掲載している資料はまだありません。",
@@ -84,7 +91,7 @@ export const ja = {
   "sources.link": "資料のページ",
   "sources.method.heading": "スコアの計算方法",
   "sources.method.intro":
-    "結果として表示する「NORYTHIA Gf θ（暫定）」の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
+    "結果として表示する「NORYTHIA Gf θ（暫定）」と、日本の成人を基準にした推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
   "sources.method.related": "参考にした資料: {ids}",
   "sources.section.items": "問題",
   "sources.section.model": "回答モデル",
@@ -95,6 +102,8 @@ export const ja = {
   "sources.section.reference": "項目パラメータと基準にした集団",
   "sources.section.notScored": "採点に使わないもの",
   "sources.section.status": "パラメータと尺度の状態",
+  "sources.section.norms": "日本の成人を基準にした推定値",
+  "sources.section.normsLimits": "推定値の仮定と限界",
 
   "method.items":
     "問題は、MaRs-IB という問題集の問題の構造（各図形の色・形・大きさ・位置のどれが行や列に沿って変わるか）を元に、NORYTHIA が独自に描画した図形の行列課題です。色は必ず塗り方と一緒に変わるため、色の違いを見分ける必要はありません。欠けたマスに入る図形を選択肢から選びます。現在の問題数は {bankSize} 問です。",
@@ -109,11 +118,15 @@ export const ja = {
   "method.timing":
     "各問題の制限時間は {itemSeconds} 秒です。{warningSeconds} 秒を過ぎると文字で警告を表示し、画面読み上げソフトにも一度だけ伝えます。時間内に回答しなかった問題は不正答として扱います。タブを閉じている間は時間が止まるため、時間条件の統一は厳密ではありません。",
   "method.reference":
-    "a と b の値は、オンラインで募集した米国の成人による、元の問題の較正の公表値から取っています。構造ごとに、構造と誤答の作り方が同じ元の問題の平均を使い、NORYTHIA 独自の描画に近似として当てはめています。NORYTHIA の問題が元の問題と同じ難しさかどうかは確かめておらず、尺度も標準化していないため、θ はその集団や他の集団との比較ではありません。",
+    "a と b の値は、オンラインで募集した米国の成人による、元の問題の較正の公表値から取っています。構造ごとに、構造と誤答の作り方が同じ元の問題の平均を使い、NORYTHIA 独自の描画に近似として当てはめています。NORYTHIA の問題が元の問題と同じ難しさかどうかは確かめておらず、尺度も標準化していないため、θ そのものはその集団や他の集団との比較ではありません。日本の成人を基準にした推定値は、この集団の θ の分布を出発点にして別に求めています。",
   "method.notScored":
     "各問題の回答時間は記録し、詳細画面に参考として表示しますが、スコアには使いません。端末や入力の遅れに差があり、回答時間を扱う較正済みのモデルもないためです。練習問題の回答も記録・採点しません。",
   "method.status":
-    "項目パラメータはすべて近似値で、NORYTHIA の問題への回答による較正はまだ行っていません。尺度は標準化されておらず、百分位などの集団との比較は示しません。",
+    "項目パラメータはすべて近似値で、NORYTHIA の問題への回答による較正はまだ行っていません。尺度は標準化されておらず、百分位は示しません。日本の成人を基準にした値は、公開データから求めた推定値（参考値）としてだけ、区間と一緒に示します。",
+  "method.norms":
+    "推定 IQ（参考値）と推定偏差値（参考値）は、θ を日本の成人（{popAgeMin}〜{popAgeMax} 歳）の分布の中の位置 z に換算し、それぞれ {iqMean} + {iqSd}z、{devMean} + {devSd}z で表した参考値です。換算に使う分布は、公開データを次の順につなげて求めています。まず、項目パラメータの較正に使われた米国のオンライン標本（{calRecruited} 人から、元の論文と同じ基準で {calExcluded} 人を除いた {calN} 人）の回答から、θ の分布を推定します（平均 {calMean}、標準偏差 {calSd}）。空欄の回答は不正答として扱います。次に、年齢と学歴による θ の違いを推定し、米国の {usYear} 年の人口統計（{usAgeMin}〜{usAgeMax} 歳）の年齢と学歴の構成で重み付けして、米国の成人の平均 {usMean} と標準偏差 {usSd} を求めます。最後に、成人の能力に関する国際調査 PIAAC（{bridgeYear} 年）の読解力・数的思考力・問題解決能力の三つの領域について、日本と米国の平均の差（米国の標準偏差を単位として、三つの領域の平均 {gap}、領域の間の標準偏差 {gapDomainSd}）、標準偏差の比（平均 {sdRatio}、領域の間の標準偏差 {sdRatioDomainSd}）と、日本の年齢層ごとの位置を求め、これが行列推理にも当てはまると仮定して、日本の成人全体と年齢層ごとの平均と標準偏差を求めます。区間は約 95% の区間で、θ の標準誤差に加えて、各段階の推定の誤差、三つの領域の間の違い、較正標本の選ばれ方による偏りの余裕（θ の単位で {allowance}）を含みます。z が {zMin} 以下または {zMax} 以上のときは、その境界の値に「以下」「以上」を付けて示します。",
+  "method.normsLimits":
+    "これらの値は推定値で、保証はありません。知能検査で測った値ではなく、標準化も行っていません。PIAAC は行列推理を測っていないため、日米の差や年齢による違いが行列推理にも同じように当てはまるかは確かめられていません。NORYTHIA の問題と元の問題の難しさが同じかどうかも確かめていません。調査に回答した人の偏りは、回答率の違いも含めて補正しきれていません。米国の人口統計は {usAgeMin}〜{usAgeMax} 歳で、日本の対象（{popAgeMin}〜{popAgeMax} 歳）と年齢の範囲が少し違います。θ は事前分布の影響で較正標本の平均の側に少し引き寄せられた推定値で、この換算ではその補正をしていません。較正標本の選ばれ方による偏りは向きが分からないため、中心は動かさず、余裕として区間を広げるだけにしています。",
 
   "start.title": "測定を始める前に",
   "start.intro": "次の内容を確認してから始めてください。",
@@ -178,7 +191,7 @@ export const ja = {
   "result.interval": "約 95% 区間: {lo} 〜 {hi}",
   "result.itemCount": "回答した問題数: {count}",
   "result.referenceNote":
-    "θ は、オンラインで募集した米国の成人による較正の項目パラメータを近似的に当てはめて求めています。NORYTHIA の問題での同等性は確かめておらず、尺度も標準化していません。",
+    "θ は、オンラインで募集した米国の成人による較正の項目パラメータを近似的に当てはめて求めています。NORYTHIA の問題での同等性は確かめておらず、尺度も標準化していません。日本の成人を基準にした値は、別に推定値（参考値）として示します。",
   "result.retention":
     "この結果はこの端末に 1 時間保存され、その後は削除されます。残しておきたい場合は書き留めてください。",
   "result.details": "結果の詳しい説明",
@@ -191,22 +204,60 @@ export const ja = {
   "result.share.line": "NORYTHIA で図形の推理課題に取り組みました。",
   "result.share.lineWithTheta": "NORYTHIA で図形の推理課題に取り組みました。Gf θ（暫定）: {theta}",
 
+  "norm.result.heading": "日本の成人（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）",
+  "norm.result.iq": "推定 IQ（参考値）",
+  "norm.result.deviation": "推定偏差値（参考値）",
+  "norm.result.interval": "約 95% 区間: {lo} 〜 {hi}",
+  "norm.result.note":
+    "公開データをつなげて求めた推定値で、保証はありません。知能検査で測った値ではありません。",
+  "norm.result.ageRow": "{ageMin}〜{ageMax} 歳の日本の成人を基準にした推定値（参考値）",
+  "norm.result.atOrAbove": "{value} 以上",
+  "norm.result.atOrBelow": "{value} 以下",
+  "norm.age.label": "年齢層（任意）",
+  "norm.age.none": "指定しない",
+  "norm.age.option": "{ageMin}〜{ageMax} 歳",
+  "norm.age.hint":
+    "選んだ年齢層は保存も送信もしません。{ageMax} 歳より上の方に当てはまる年齢層はないため、成人全体を基準にした値を参考にしてください。",
+  "norm.share.include": "日本の成人を基準にした推定 IQ（参考値）を含める",
+  "norm.share.line":
+    "日本の成人（{ageMin}〜{ageMax} 歳）基準の推定 IQ（参考値）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "norm.share.scope": "年齢層を選んでいても、共有する文には成人全体を基準にした値を入れます。",
+
   "details.title": "結果の詳しい説明",
   "details.theta.heading": "θ について",
   "details.theta.body":
-    "θ は、項目パラメータの尺度上での推定値です。値が高いほど、より難しい問題に正答しやすいと推定されたことを表します。パラメータは別の集団から取って近似的に当てはめたもので、θ は他の人との比較ではありません。",
+    "θ は、項目パラメータの尺度上での推定値です。値が高いほど、より難しい問題に正答しやすいと推定されたことを表します。パラメータは別の集団から取って近似的に当てはめたもので、θ そのものは他の人との比較ではありません。日本の成人を基準にした位置は、公開データから求めた推定値（参考値）として別に示しています。",
   "details.interval.heading": "区間について",
   "details.interval.body":
     "区間は推定の不確かさを表します。問題数が限られているため、区間にはある程度の幅があります。",
   "details.reference.heading": "基準にした集団について",
   "details.reference.body":
-    "項目パラメータは、オンラインで募集した米国在住の成人による、MaRs-IB の元の問題の較正から取っています。NORYTHIA は同じ構造から独自に図形を描き、そのパラメータを近似として使っています。両者の問題の難しさが同じかどうかは確かめておらず、尺度も標準化していないため、θ はその集団や他の集団との比較ではありません。",
+    "項目パラメータは、オンラインで募集した米国在住の成人による、MaRs-IB の元の問題の較正から取っています。NORYTHIA は同じ構造から独自に図形を描き、そのパラメータを近似として使っています。両者の問題の難しさが同じかどうかは確かめておらず、尺度も標準化していないため、θ そのものはその集団や他の集団との比較ではありません。日本の成人を基準にした推定値（参考値）は、この集団の θ の分布を出発点にして求めています。",
   "details.rt.heading": "回答時間（採点対象外）",
   "details.rt.median": "回答時間の中央値: {seconds} 秒",
   "details.rt.note": "回答時間は参考として表示しており、スコアには使っていません。",
   "details.timedOut": "時間切れの問題: {count} 問",
   "details.sourcesLink": "計算方法と参照資料",
   "details.back": "結果に戻る",
+
+  "norm.details.what.heading": "推定 IQ（参考値）と推定偏差値（参考値）について",
+  "norm.details.what.body":
+    "どちらも、あなたの θ が日本の成人（{ageMin}〜{ageMax} 歳）の分布のどのあたりにあたるかを、公開データから推定して表した参考値です。推定 IQ（参考値）は平均 {iqMean}、標準偏差 {iqSd}、推定偏差値（参考値）は平均 {devMean}、標準偏差 {devSd} の尺度で表します。知能検査で測った値ではなく、標準化もしていません。",
+  "norm.details.chain.heading": "求め方の流れ",
+  "norm.details.chain.body":
+    "θ の尺度は、項目パラメータの較正に使われた米国のオンライン標本のものです。この標本の年齢と学歴の構成を米国の人口統計に合わせて米国の成人の分布を求め、成人の能力に関する国際調査 PIAAC で見られる日本と米国の差と標準偏差の比を当てはめて、日本の成人の分布を求めています。計算の詳細は計算方法のページに載せています。",
+  "norm.details.assumptions.heading": "置いている仮定",
+  "norm.details.assumptions.body":
+    "PIAAC は読解力・数的思考力・問題解決能力を測る調査で、行列推理は測っていません。この三つの領域で見られる日本と米国の平均の差、標準偏差の比、年齢層ごとの位置が、行列推理にも当てはまると仮定しています。三つの領域の平均を中心に使い、領域の間の違いは区間の幅に含めています。",
+  "norm.details.limits.heading": "限界",
+  "norm.details.limits.body":
+    "調査に回答した人の偏りは、回答率の違いも含めて補正しきれていません。NORYTHIA の問題と元の問題の難しさが同じかどうかは確かめていません。θ は事前分布の影響で較正標本の平均の側に少し引き寄せられた推定値で、その補正はしていません。米国の人口統計は {usAgeMin}〜{usAgeMax} 歳で、日本の対象（{ageMin}〜{ageMax} 歳）と年齢の範囲が少し違います。",
+  "norm.details.population.heading": "基準にした集団",
+  "norm.details.population.body":
+    "基準は、PIAAC（{year} 年）の日本の調査対象と同じ、日本に住む {ageMin}〜{ageMax} 歳の成人です。{ageMax} 歳より上の方は、成人全体を基準にした値を参考にしてください。",
+  "norm.details.sensitivity.heading": "前提を変えたときの値",
+  "norm.details.sensitivity.body":
+    "較正標本の選ばれ方による偏りは分かっていないため、θ の単位で {allowance} の余裕を区間に含めています。この余裕は検証された値ではなく、偏りの向きも分かりません。仮に米国の成人の平均が {allowance} 低かったとすると、成人全体を基準にしたあなたの推定 IQ（参考値）は {ifLower}、{allowance} 高かったとすると {ifHigher} になります。",
 
   "privacy.title": "プライバシーと利用条件",
   "privacy.local.heading": "処理の場所",

@@ -19,7 +19,7 @@ function Probe() {
   const [locale, setLocale] = useLocale();
   return (
     <div>
-      <p>{t("disclaimer.noIq")}</p>
+      <p>{t("disclaimer.main")}</p>
       <button type="button" onClick={() => setLocale(locale === "ja" ? "en" : "ja")}>
         toggle
       </button>
@@ -45,13 +45,21 @@ describe("format and lang", () => {
       </I18nProvider>,
     );
     expect(document.documentElement.lang).toBe("ja");
-    expect(screen.getByText(/IQ を算出しない/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "本サービスは IQ テストではなく、医療・臨床上の診断を目的とするものでもありません。項目パラメータは別の集団での較正から借りた近似値で、尺度は標準化されていません。日本の成人を基準にした値は、公開データから求めた推定値（参考値）としてだけ示します。",
+      ),
+    ).toBeTruthy();
 
     act(() => {
       screen.getByRole("button", { name: "toggle" }).click();
     });
     expect(document.documentElement.lang).toBe("en");
-    expect(screen.getByText("NORYTHIA does not compute an IQ and never reports an IQ value.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "NORYTHIA is not an IQ test and is not a medical or clinical diagnostic tool. Item parameters are approximate values from a calibration in another group, and the scale is not normed. Values relative to Japanese adults are shown only as estimates (reference values) derived from public data.",
+      ),
+    ).toBeTruthy();
     expect(JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null")).toEqual({ locale: "en" });
   });
 

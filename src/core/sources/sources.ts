@@ -1,5 +1,5 @@
 /** Steps of NORYTHIA's method that a referenced material can support. */
-export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "parameters"] as const;
+export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "parameters", "norms"] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
 
@@ -67,7 +67,26 @@ export const SOURCES: readonly SourceEntry[] = [
     title: "An item response theory analysis of the Matrix Reasoning Item Bank (MaRs-IB)",
     venue: "Behavior Research Methods, 56(3), 1104–1122",
     doi: "10.3758/s13428-023-02067-8",
-    usedFor: ["items", "model", "parameters"],
+    usedFor: ["items", "model", "parameters", "norms"],
+  },
+  {
+    id: "oecd2024",
+    authors: "OECD",
+    year: 2024,
+    title: "Do Adults Have the Skills They Need to Thrive in a Changing World?",
+    venue: "OECD Skills Studies, OECD Publishing",
+    doi: "10.1787/b263dc5d-en",
+    usedFor: ["norms"],
+  },
+  {
+    id: "census2022",
+    authors: "U.S. Census Bureau",
+    year: 2022,
+    title:
+      "Table 1. Educational Attainment of the Population 18 Years and Over, by Age, Sex, Race, and Hispanic Origin: 2022",
+    venue: "Current Population Survey, 2022 Annual Social and Economic Supplement (CPS ASEC)",
+    url: "https://www2.census.gov/programs-surveys/demo/tables/educational-attainment/2022/cps-detailed-tables/table-1-1.xlsx",
+    usedFor: ["norms"],
   },
 ];
 

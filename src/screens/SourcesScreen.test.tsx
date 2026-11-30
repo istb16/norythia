@@ -2,6 +2,7 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LoadedData } from "../core/data/load.ts";
+import { normsFixture } from "../core/norms/testing.ts";
 import type { SourceEntry } from "../core/sources/sources.ts";
 import { en } from "../i18n/messages/en.ts";
 import { methodVars, SourcesScreen } from "./SourcesScreen.tsx";
@@ -20,6 +21,11 @@ const METHOD_KEYS = [
   "notScored",
   "status",
 ] as const;
+
+/** Sections about the estimated values, shown only when the scale has norms. */
+const NORM_METHOD_KEYS = ["norms", "normsLimits"] as const;
+
+const ALL_METHOD_KEYS = [...METHOD_KEYS, ...NORM_METHOD_KEYS];
 
 const FIXTURE: readonly SourceEntry[] = [
   {
@@ -96,7 +102,7 @@ describe("SourcesScreen", () => {
     const { container } = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources" });
     expect(screen.getByText(en["sources.empty"])).toBeTruthy();
     expect(container.querySelectorAll("[data-source]")).toHaveLength(0);
-    expect(container.querySelectorAll("[data-method]")).toHaveLength(METHOD_KEYS.length);
+    expect(container.querySelectorAll("[data-method]")).toHaveLength(ALL_METHOD_KEYS.length);
   });
 
   it("method from config", () => {
@@ -119,7 +125,7 @@ describe("SourcesScreen", () => {
     expect(all).not.toContain("0.25");
     expect(all).not.toMatch(/\{\w+\}/);
 
-    expect(methodVars(data)).toEqual({
+    expect(methodVars({ ...data, scale: { ...data.scale, norms: null } })).toEqual({
       itemSeconds: 45,
       warningSeconds: 37,
       gridMin: data.model.quadrature.min,
@@ -145,14 +151,14 @@ describe("SourcesScreen", () => {
 
   it("statements", () => {
     const { container } = renderScreen(<SourcesScreen />, { path: "/sources" });
-    expect(screen.getByText(en["disclaimer.noIq"])).toBeTruthy();
+    expect(screen.getByText(en["disclaimer.estimate"])).toBeTruthy();
     expect(screen.getByText(en["sources.note"])).toBeTruthy();
-    for (const key of METHOD_KEYS) {
+    for (const key of ALL_METHOD_KEYS) {
       const section = container.querySelector(`[data-method="${key}"]`);
       expect(section, key).not.toBeNull();
       expect(methodText(container, key).length, key).toBeGreaterThan(0);
     }
-    expect(container.querySelectorAll("[data-method]")).toHaveLength(METHOD_KEYS.length);
+    expect(container.querySelectorAll("[data-method]")).toHaveLength(ALL_METHOD_KEYS.length);
     // The removed band, selection and stopping sections are gone.
     for (const key of ["band", "selection", "stopping"]) {
       expect(container.querySelector(`[data-method="${key}"]`), key).toBeNull();
@@ -177,5 +183,64 @@ describe("SourcesScreen", () => {
     );
     expect(container.querySelector('[data-source="kingsbury1989"]')).toBeNull();
     expect(container.querySelector('[data-method="reference"]')?.textContent).toContain("zorowitz2023");
+
+    // The norms step cites the calibration, the CPS table and the PIAAC report.
+    expect(zorowitz?.textContent).toContain(en["sources.usage.norms"]);
+    for (const id of ["zorowitz2023", "oecd2024", "census2022"]) {
+      expect(container.querySelector('[data-method="norms"]')?.textContent, id).toContain(id);
+    }
+  });
+
+  it("fills the estimate sections from the norms in the scale file", () => {
+    const data = shippedData();
+    const norms = normsFixture();
+    const withFixture: LoadedData = { ...data, scale: { ...data.scale, norms } };
+    const { container } = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources", data: withFixture });
+
+    const text = methodText(container, "norms");
+    const limits = methodText(container, "normsLimits");
+    expect(text).not.toMatch(/\{\w+\}/);
+    expect(limits).not.toMatch(/\{\w+\}/);
+    // Values from the fixture, not from the shipped file.
+    expect(text).toContain(`(${norms.chain.calibration.n} people: ${norms.chain.calibration.recruited} recruited`);
+    expect(text).toContain(`${norms.chain.calibration.excluded} were excluded`);
+    expect(text).toContain("a mean of 0.01 and an SD of 0.98");
+    expect(text).toContain("a US adult mean of -0.10 and an SD of 1.03");
+    expect(text).toContain("mean over the three domains 0.54, SD across domains 0.05");
+    expect(text).toContain("the ratio of the SDs (mean 0.77, SD across domains ");
+    expect(text).toContain("(0.30 in θ units)");
+    expect(text).toContain(`${norms.scores.iq.mean} + ${norms.scores.iq.sd}z`);
+    expect(text).toContain(`at or below ${norms.display.zMin} or at or above ${norms.display.zMax}`);
+    expect(limits).toContain(`ages ${norms.chain.us.ageMin} to ${norms.chain.us.ageMax}`);
+    // The dataset credit and disclaimer from the scale file are shown as plain text.
+    expect(container.querySelector('[data-method="norms"] [data-attribution]')?.textContent).toBe(norms.attribution);
+    expect(methodVars(withFixture)).toMatchObject({
+      popAgeMin: 16,
+      popAgeMax: 65,
+      usYear: 2022,
+      bridgeYear: 2023,
+      allowance: "0.30",
+    });
+  });
+
+  it("hides the estimate sections and their disclaimer without norms", () => {
+    const data = shippedData();
+    const bare: LoadedData = { ...data, scale: { ...data.scale, norms: null } };
+    const { container } = renderScreen(<SourcesScreen />, { path: "/sources", data: bare });
+    for (const key of NORM_METHOD_KEYS) {
+      expect(container.querySelector(`[data-method="${key}"]`), key).toBeNull();
+    }
+    expect(container.querySelectorAll("[data-method]")).toHaveLength(METHOD_KEYS.length);
+    expect(screen.queryByText(en["disclaimer.estimate"])).toBeNull();
+    expect(container.querySelector("[data-attribution]")).toBeNull();
+  });
+
+  it("shows the shipped attribution", () => {
+    const { container, data } = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources" });
+    const attribution = data.scale.norms?.attribution ?? "";
+    expect(attribution.length).toBeGreaterThan(0);
+    expect(attribution).toContain("not official OECD statistics");
+    expect(attribution).toContain("OECD (2024)");
+    expect(container.querySelector("[data-attribution]")?.textContent).toBe(attribution);
   });
 });

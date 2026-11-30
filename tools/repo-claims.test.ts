@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SITE_URL } from "../src/config.ts";
-import { findUnnegatedTerms } from "../src/i18n/claims.ts";
+import { findUnqualifiedTerms } from "../src/i18n/claims.ts";
 import { en } from "../src/i18n/messages/en.ts";
 import { ja } from "../src/i18n/messages/ja.ts";
 
@@ -37,13 +37,18 @@ function metaTags(html: string): Record<string, string>[] {
 }
 
 function unnegated(name: string, text: string): string[] {
-  return findUnnegatedTerms(text).map((hit) => {
+  return findUnqualifiedTerms(text).map((hit) => {
     const line = text.slice(0, hit.index).split("\n").length;
     return `${name}:${line} ${hit.match}`;
   });
 }
 
 describe("repo claims", () => {
+  it("fixture", () => {
+    expect(unnegated("fixture.md", "ok\n推定 IQ（参考値）です\n結果は IQ 130 です")).toEqual(["fixture.md:3 IQ"]);
+    expect(unnegated("fixture.md", "推定 IQ 130 です")).toEqual(["fixture.md:1 IQ"]);
+  });
+
   it("pages and docs", () => {
     const title = /<title>([\s\S]*?)<\/title>/.exec(indexHtml)?.[1];
     expect(title).toBeTruthy();
@@ -60,7 +65,10 @@ describe("repo claims", () => {
       .filter((f) => f.endsWith(".md") && !f.startsWith("docs/reference/datasets/"));
     expect(docs).toContain("docs/design/brand-design.md");
     expect(docs.length).toBeGreaterThan(0);
-    const files: [string, string][] = ["README.md", "README.ja.md", ...docs].map((f) => [f, readRootFile(f)]);
+    const files: [string, string][] = ["AGENTS.md", "README.md", "README.ja.md", ...docs].map((f) => [
+      f,
+      readRootFile(f),
+    ]);
 
     const hits = [...pageTexts, ...files].flatMap(([name, text]) => unnegated(name, text));
     expect(hits).toEqual([]);

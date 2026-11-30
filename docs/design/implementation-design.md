@@ -4,6 +4,7 @@ NORYTHIA の MVP の実装設計です。React + TypeScript + Vite で作る、�
 
 - 測定対象は流動性推理（Gf）です。問題は、MaRs-IB の較正済みの問題構造（`docs/reference/datasets/ds-001`）を元に NORYTHIA が自前で描画した図形行列 64 問です。全員が同じ 64 問に、測定ごとに決まる固定の順序で回答し、ブラウザ内の 3PL 項目反応理論（IRT）で採点します。
 - 項目パラメータは元の問題の較正値を近似として当てはめた暫定値で、NORYTHIA の描画での同等性は確かめておらず、尺度は標準化していません。
+- θ の横に、日本の成人（16〜65 歳）を基準にした推定 IQ（参考値）と推定偏差値（参考値）を区間つきで示します。値は公開データ（較正の回答、米国の人口統計、PIAAC）を `tools/norms/` でつないで推定したもので、計算は `scale.v1.json` に入れて配り、ブラウザでは θ からの換算だけを行います。
 - 外部 API、サーバー側の処理、Service Worker、アクセス解析はありません。
 
 ## 1. 構成とレイアウト
@@ -26,6 +27,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  ├─ core/              React と DOM に依存しない純粋なロジック
 │  │  ├─ irt/            モデル、EAP、乱数
 │  │  ├─ data/           valibot スキーマとデータローダー
+│  │  ├─ norms/          θ から日本の成人を基準にした推定値への換算
 │  │  ├─ session/        固定の出題順、セッションの進行と localStorage
 │  │  ├─ share/          共有テキストと投稿 URL
 │  │  └─ sources/        参照資料の一覧（型付き定数）
@@ -36,6 +38,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  └─ styles/            デザイントークンとグローバル CSS
 ├─ tools/                開発用の Node コード（バンドルしない）
 │  ├─ items/             項目ジェネレーター
+│  ├─ norms/             scale.v1.json のジェネレーターと PIAAC の集計
 │  └─ *.test.ts          ファイルを node:fs で読むリポジトリ単位のテスト
 └─ docs/                 資料（分け方は docs/README.md）
    ├─ design/            設計（この資料、ブランド設計）
@@ -50,7 +53,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 ## 2. アーキテクチャ
 
-- **純粋なコア**（`src/core/`）: `irt/`、`session/`、`share/`、`data/`、`sources/`。React と DOM を使いません。
+- **純粋なコア**（`src/core/`）: `irt/`、`norms/`、`session/`、`share/`、`data/`、`sources/`。React と DOM を使いません。
 - **UI**（`src/`）: `router/`、`screens/`、`components/`、`i18n/`、`styles/`。
 - データとカタログの文字列はテキストとしてだけ描画します。
 - インラインの `style` 属性と `dangerouslySetInnerHTML` は ESLint のエラーにします（CSP の `style-src 'self'` を保つため）。タイマーや進捗のような動的な大きさは、ネイティブの `<progress>` か SVG の属性で表します。
@@ -97,7 +100,15 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - **`/test`**: 固定の順序で 64 問すべてに回答します。前の問題には戻れません。進み具合は「n 問目（全 64 問）」と表示し、全問数は項目バンクの大きさから取ります。
 - **`/complete`**: 「共有の端末ですか。今すぐ削除できます」という案内と削除ボタンを表示します。
 - **`/result`**: θ、約 95% 区間、回答した問題数と、基準にした集団についての 1 行（`result.referenceNote`）を表示します。結果がこの端末に 1 時間保存されることも表示します。共有の操作もここにあります。
+  - θ の次に、同じ重みの 2 つ目の区画（見出しは `norm.result.heading`、「日本の成人（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）」）を置きます。推定 IQ（参考値）と推定偏差値（参考値）を整数で、それぞれ約 95% 区間とともに示します。
+  - 区画には、公開データからの推定で保証はなく、知能検査で測った値ではないという 1 文（`norm.result.note`）と、`/result/details` へのリンクを添えます。
+  - z が `display.zMin` 以下か `display.zMax` 以上のときは、値の代わりに境界の文（「〜以上」「〜以下」。`norm.result.atOrAbove`・`atOrBelow`）を示します。境界の値もデータから計算します。
+  - **年齢層（任意）**: ネイティブの `<select>`（ラベル「年齢層（任意）」、初期値「指定しない」、選択肢は `scale.v1.json` の 5 つの年齢層）を置きます。選ぶと、その年齢層を基準にした行が `aria-live="polite"` の領域に加わります。選択は `useState` にだけ置き、保存も送信もしません。そのことと、範囲より上の年齢の人に当たる年齢層はないことをヒント（`norm.age.hint`）で示します。
+  - `scale.v1.json` の `norms` が `null` のときは、この区画を表示しません。
 - **`/result/details`**: θ と区間の意味、項目パラメータの出どころと基準にした集団（`details.reference.*`）、反応時間の中央値（採点しない参考値）を説明し、`/sources` へリンクします。
+  - 推定値について、次の節を置きます（`norm.details.*`）: 2 つの値が何か（`what`）、推定のつながり（`chain`）、仮定（`assumptions`。PIAAC の 3 領域での日米の差・標準偏差の比・年齢による違いが行列推理にも当てはまること）、限界（`limits`。調査の回答率、問題の同等性を確かめていないこと、EAP の縮み、18〜64 歳と 16〜65 歳の違い）、母集団（`population`）、感度（`sensitivity`）。
+  - 感度の節は、米国の平均を −δ と +δ ずらしたときの全体の推定 IQ（参考値）を、`sensitivity()`（`src/core/norms/norms.ts`）でデータから計算して示します。δ は検証していない幅として説明し、どちらの向きにずれているかは主張しません。
+- **`/`（トップ）**: 推定値を示すことを伝える短い段落（`norm.top.note`）と `/sources` へのリンク（`norm.top.link`）を置きます。
 - **`/about`**: 短い概要だけを載せ、詳しい測定方法は `/sources` へ案内します。
 - **`/sources`**: フッター、`/about`、`/result/details` からリンクします。
 - 画面を移動すると、フォーカスを画面の `<h1 tabindex="-1">` に移し、`document.title` を更新します。
@@ -120,6 +131,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `model` | 回答モデルの選定にあたり参考にしました。 | Referenced when choosing the response model. |
 | `estimation` | 能力推定方法の設計にあたり参考にしました。 | Referenced when designing the ability-estimation method. |
 | `parameters` | 問題の構造と項目パラメータにあたり参考にしました。 | Referenced for the item structures and parameters. |
+| `norms` | 日本の成人を基準にした推定値の算出にあたり参考にしました。 | Referenced when deriving the estimated values relative to Japanese adults. |
 
 - 項目ごとの自由記述欄はありません。そのため、このページが資料の内容を説明・要約することは構造上できません。資料の内容についての議論は `docs/reference/research-notes.md` にだけ書きます。
 - 一覧の下に固定の注記（`sources.note`）を置き、これらの資料の画像や文章を転載していないこと、問題の構造と項目パラメータは資料の一つとともに公開された MIT ライセンスのデータ（ds-001）から導いたこと、図形はすべて NORYTHIA が描画していることを示します。
@@ -130,8 +142,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 ### 第 2 部: スコアの計算方法
 
-- このページは「NORYTHIA Gf θ（暫定）」の計算方法を説明します。
-- あわせて `disclaimer.noIq` を表示し、NORYTHIA が IQ を算出しないこと、その値を表示しないことを明示します。
+- このページは「NORYTHIA Gf θ（暫定）」と、日本の成人を基準にした推定値の計算方法を説明します。
+- あわせて `disclaimer.estimate` を表示し、推定 IQ（参考値）と推定偏差値（参考値）が公開データからの推定で、知能検査で測った値ではなく、保証もないことを明示します（以前の `disclaimer.noIq` は削除）。
 - 説明文はカタログの `method.*` に、節ごとに 1 キーで置きます（ja と en）。
 
 | キー | 説明する内容 |
@@ -142,12 +154,14 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `method.interval` | 事後標準偏差としての SE と、おおよその 95% 区間 |
 | `method.order` | 全員が全問に回答する固定の形式と、困難度で層に分けたブロックによる出題順 |
 | `method.timing` | 1 問ごとの制限時間、警告の時点、時間切れを不正解とすること |
-| `method.reference` | 項目パラメータの出どころ（オンラインで募集した米国の成人による較正）、近似として当てはめていること、同等性を確かめていないこと、標準化していないこと |
+| `method.reference` | 項目パラメータの出どころ（オンラインで募集した米国の成人による較正）、近似として当てはめていること、同等性を確かめていないこと、標準化していないこと、推定値は参考値として別に示すこと |
 | `method.notScored` | 反応時間と練習問題は採点しないこと |
-| `method.status` | パラメータが近似値で、尺度を標準化していないこと |
+| `method.status` | パラメータが近似値で、尺度を標準化していないこと、推定値は参考値であること |
+| `method.norms` | 推定 IQ（参考値）と推定偏差値（参考値）の算出の流れ: 較正の標本の除外の基準と人数、能力の分布の確認、年齢と学歴による補正で米国の成人（CPS の年と年齢の範囲）に合わせること、PIAAC の 3 領域の平均による日米の差と標準偏差の比、日本の年齢層の位置、区間の作り方と選択の偏りの幅 δ |
+| `method.normsLimits` | 推定値の限界: PIAAC は行列推理を測っていないこと、問題の同等性を確かめていないこと、EAP の縮みを補正していないこと、年齢の範囲の違い、δ は検証していない幅であること、標準化ではないこと |
 
-- 説明文の数値はすべてプレースホルダーで、読み込んだデータから埋めます: `{itemSeconds}`、`{warningSeconds}`、`{gridMin}`、`{gridMax}`、`{gridPoints}`、`{bankSize}`、`{blockSize}`、`{guess}`（項目バンクの `c` の値）。文中に数値を直接書きません（例外は `3PL`、`N(0,1)`、`95` の固定表記だけです）。
-- 各節には、その段階を `usedFor` に含む掲載資料の `id` を添えます（`method.items` → `items`、`method.model` → `model`、`method.estimation` と `method.interval` → `estimation`、`method.reference` → `parameters`）。
+- 説明文の数値はすべてプレースホルダーで、読み込んだデータから埋めます: `{itemSeconds}`、`{warningSeconds}`、`{gridMin}`、`{gridMax}`、`{gridPoints}`、`{bankSize}`、`{blockSize}`、`{guess}`（項目バンクの `c` の値）。`method.norms` と `method.normsLimits` の数値（人数、年、年齢の範囲、差と比、δ など）は `scale.v1.json` の `norms`（主に `norms.chain`）から埋めます。文中に数値を直接書きません（例外は `3PL`、`N(0,1)`、`95` の固定表記だけです）。
+- 各節には、その段階を `usedFor` に含む掲載資料の `id` を添えます（`method.items` → `items`、`method.model` → `model`、`method.estimation` と `method.interval` → `estimation`、`method.reference` → `parameters`、`method.norms` と `method.normsLimits` → `norms`）。節の見出しは `sources.section.norms`・`sources.section.normsLimits` で、用語を含めません。
 - 説明文は NORYTHIA 自身の説明であり、資料の要約ではありません。
 
 ## 5. データスキーマ
@@ -160,7 +174,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `items.v1.json` | 本番用 64 問と、パラメータの出どころ（`parameterSource`。ds-001 の著作権表示と許諾表示を含む） | `tools/items/cli.ts` |
 | `practice.v1.json` | 練習用 2 問（id は `p1`、`p2`）。項目と同じ図形の形に `explainKey` を加え、パラメータは持たない | `tools/items/cli.ts` |
 | `model.v1.json` | 測定の定数 | 手書き |
-| `scale.v1.json` | 尺度の種類（θ、標準化していない） | 手書き |
+| `scale.v1.json` | 尺度の種類（θ、標準化していない）と、日本の成人を基準にした推定値の値（`norms`） | 生成（`tools/norms/cli.ts`、`npm run gen:norms`） |
 
 ### 項目
 
@@ -251,22 +265,40 @@ ds-001 の `features.csv` は、問題構造（template）ごとに要素の数�
 ### `scale.v1.json`
 
 ```
-{ schemaVersion, dataVersion, type: "theta", normed: false, norms: null }
-```
+{ schemaVersion, dataVersion, type: "theta", normed: false, norms: Norms | null }
 
-- 区切り値やバンドは持ちません。
-- 将来、較正と標準化の研究を経て基準表を持つ場合は、`norms` を次の形にする想定です。現在は `null` のままで、画面は `norms` を使いません。
-
-```
-norms: {
-  sampleId: string,          // 標準化に使った研究の識別子
-  collectedFrom: string,     // 収集期間の開始日（ISO 8601）
-  collectedTo: string,       // 収集期間の終了日（ISO 8601）
-  n: number,                 // 標本の大きさ
-  population: { ja: string, en: string },  // 標本の説明
-  table: { theta: number, percentile: number }[]  // θ の昇順
+Norms = {
+  status: "estimated",
+  population: { country: "JP", ageMin, ageMax },          // 16〜65
+  scores: { iq: { mean, sd }, deviation: { mean, sd } },  // 100/15 と 50/10
+  display: { zMin, zMax },                                // これ以上・以下は境界の文で示す
+  overall: Group,                                         // 日本の成人全体
+  ageGroups: ({ id, ageMin, ageMax } & Group)[],          // 5 つの年齢層。昇順で隙間なく続く
+  chain: {
+    calibration: { dataset: "ds-004", recruited, excluded, n, marginalMean, marginalSd },
+    us: { dataset: "ds-005", year, ageMin, ageMax } & Group,
+    bridge: { dataset: "ds-006", year,
+              domains: { id, gap, sdRatio }[],
+              gap: { mean, domainSd, se }, sdRatio: { mean, domainSd, se } },
+    selectionAllowance                                    // δ（θ の単位）
+  },
+  attribution: string        // ds-006 の NOTICE.md の囲みを写したもの
 }
+Group = { mean, sd, meanSe, sdRelSe, corr }  // θ の単位、小数 4 桁。corr は −1〜1
 ```
+
+- `normed` は `false` のままです。`norms` は公開データからの推定で、標本を集めて作った基準表ではないためです。
+- `mean`・`sd` はその集団の θ の平均と標準偏差、`meanSe` は平均の標準誤差、`sdRelSe` は ln σ の標準誤差、`corr` はその 2 つの誤差の相関です。
+- スキーマ（`NormsSchema`）は、標準偏差が正であること、`corr` が −1〜1 にあること、年齢層が昇順で隙間なく続くこと、`zMin < zMax` を確かめます。`norms` は `null` も許し、そのとき画面は推定値の区画を隠します。配るファイルは `null` でないことをテストで確かめます。
+- ファイル全体が `npm run gen:norms` の生成物で、手で直しません。コミット済みのファイルと `generateScale()` の結果の一致をテストします。計算の手順と仮定は `docs/reference/research-notes.md` の「日本の成人を基準にした推定値（#26）」にあります。
+- 区切り値やバンドは持ちません。パーセンタイルも持ちません。
+
+#### ブラウザでの換算（`src/core/norms/norms.ts`）
+
+- z = (θ̂ − μ_g)/σ_g。θ̂ は結果に示す EAP（事前分布 N(0,1)）そのもので、縮みは補正しません（限界として示します）。
+- Var(z) = (se_θ² + meanSe²)/σ_g² + z²·sdRelSe² + 2z·corr·meanSe·sdRelSe/σ_g。区間は z ± 1.96·√Var(z) です。
+- 値は M + S·z（`scores` の平均と標準偏差）で、値と区間の両端を換算のあとで整数に丸めます。
+- `groupFor(norms, id)` は年齢層の id でその年齢層を、`null` や未知の id で全体を返します。`sensitivity()` は全体の平均を ±δ ずらした結果を返します。
 
 ### ローダー
 
@@ -330,7 +362,8 @@ norms: {
 - 名称は「NORYTHIA Gf θ（暫定）」です。符号付きの θ を小数 2 桁で示し、区間と回答した問題数を添えます。
 - あわせて、基準にした集団についての 1 行（`result.referenceNote`）を示します。項目パラメータはオンラインで募集した米国の成人による較正から近似として当てはめたもので、NORYTHIA の問題での同等性は確かめておらず、尺度も標準化していないことを書きます。
 - バンドや区切り値は示しません。借りた尺度の上の区切り値は、書かれていない母集団の範囲として読まれてしまうためです。
-- パーセンタイル、T スコアは表示しません。知能指数も表示しない。
+- θ の次に、日本の成人を基準にした推定 IQ（参考値）と推定偏差値（参考値）を区間つきで示します（「3. ルートと UX フロー」の `/result`）。米国の較正標本の上での位置（100 + 15θ のような値）は、3 つ目の数として誤って読まれやすいので示しません。
+- パーセンタイルは表示しません。知能指数という名前も表示しない。
 - 丸めは表示のときだけ行います。
 
 ### 測定の精度
@@ -347,7 +380,8 @@ norms: {
 
 - **同等性を確かめていない**: パラメータは元の問題（別の図形）の較正値で、NORYTHIA の描画に近似として当てはめています。同じ構造でも図形の違いで困難度は変わりえます。問題と正答は公開されています。
 - **MD と PD の作り方は近似**: NORYTHIA の誤答の作り方は論文の説明を読んだ解釈で、元の問題の作り方とは違いうるものです（`docs/reference/research-notes.md`）。
-- **標準化していない**: θ は ds-001 の較正尺度の上の値で、母集団との比較ではありません。
+- **標準化していない**: θ は ds-001 の較正尺度の上の値で、母集団との比較ではありません。日本の成人を基準にした推定値は、公開データをつないだ推定で、日本の成人の標本で測った基準ではありません。仮定と限界は `docs/reference/research-notes.md` にあります。
+- **推定値の区間は広い**: 推定のつながりの不確かさ（特に選択の偏りの幅 δ）を含めるので、区間は 10 点を大きく超える幅になります。狭く見せるために削りません。
 - **長さ**: 64 問で最大 32 分、休憩はありません。途中でやめると結果は出ません。
 - パラメータが近似なので、θ の意味は緩やかなものにとどまります。
 - `Math.exp` の最終桁はブラウザごとに異なりうるため、ブラウザ間でビット単位に同じ θ になることは保証しません。
@@ -428,8 +462,11 @@ norms: {
 
 ### 共有
 
-- `buildShareText` は `"{line}\n{url} #NORYTHIA"` を作ります。初期状態ではスコアを含めません。
+- `buildShareText` は `"{line}\n{url} #NORYTHIA"` を作ります。初期状態ではスコアを含めません。任意で 2 行目（推定値の行）を受け取ります。
 - 「θ を含める」チェックボックスは初期状態でオフです。
+- 2 つ目のチェックボックス（`norm.share.include`）も初期状態でオフです。オンにすると `norm.share.line` を加えます: 「日本の成人（{ageMin}〜{ageMax} 歳）基準の推定 IQ（参考値）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。」
+  - この行は、年齢層を選んでいても常に全体（`groupFor(norms, null)`）の値を使います。そのことをチェックボックスの横に `norm.share.scope` で示します。
+  - 外に出る唯一の文なので、推定値の表記、母集団、区間、保証がないことを必ず含めます。θ と推定値の両方を含め、値が最も長いときでも、文字数の上限に収まることをテストします。
 - 文面はテキストエリアで編集できます。文字数は重み付きで数え（CJK は 2、URL は 23）、280 を超えると投稿ボタンを無効にします。
 - `buildIntentUrl` は `https://x.com/intent/tweet?text=` に `encodeURIComponent(text)` をつなげて返します。文面は `text` パラメータ 1 つにまとめるので、編集した内容がそのまま投稿されます。
 - リンクは `<a target="_blank" rel="noopener noreferrer">` です。
@@ -496,6 +533,8 @@ norms: {
 | 生成 | `tools/items/dataset.test.ts` | `β/α` による困難度の変換、MD と PD の項目（構造 11 と 10）と `cloneMean(11, "pd")` の `a`・`b`・`cloneIds` の値 |
 | | `tools/items/layout.test.ts` | footprint の割り当てと重なりの検出 |
 | | `tools/items/generate.test.ts` | コミット済みのファイルと生成結果の一致、項目バンクの形（64 問、MD と PD が 32 問ずつ、`c = 0.25`、`cloneIds`）、ライセンスの表示、構造コードどおりの変化、正答が 1 つだけであること、MD と PD の形、正答の位置の均等、塗りから決まる色、練習問題、全問での期待 SE の値 |
+| 推定値 | `core/norms/norms.test.ts` | 平均の θ で 100 と 50 になること、z = ±1・−2 での値、区間の式（`corr` の項を含む）、整数への丸め、境界（`zMin`・`zMax`）の扱い、極端な θ、`groupFor`、±δ の感度 |
+| | `tools/norms/*.test.ts` | 除外の人数（70・8・7、和集合 83、残り 1,501）、能力の分布の確認と固定した μ・σ、潜在回帰が σ ≠ 1 を取り戻すこと、CPS の表のセルと合計、事後層化と bootstrap、PIAAC の集計（重み付きの平均と標準偏差、反復重みの数、推算値の結合、年齢の絞り込み）、日本の基準の平均と標準偏差と誤差、コミット済みの `scale.v1.json` と生成結果の一致、`attribution` と ds-006 の囲みの一致 |
 | 参照資料 | `core/sources/sources.test.ts` | 各項目の形と DOI、使わなくなった段階がないこと、ICAR が含まれないこと |
 | セッション | `core/session/form.test.ts` | 出題順が並べ替えであること、シードごとに決定的なこと、各ブロックが各層から 1 問ずつで昇順なこと、シードによって変わること、同点の扱い、`blockSize` の倍数でない数での例外 |
 | | `core/session/engine.test.ts` | 固定の順序に従って 64 問で終わること、再開、並べ替えた選択肢での正誤、時間切れ、再計算と実行時の結果の一致、当て推量が推定値に効くこと |
@@ -503,8 +542,8 @@ norms: {
 | 共有 | `core/share/share.test.ts` | URL のエンコード、初期の文面、重み付きの文字数 |
 | 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと |
 | | `i18n/index.test.tsx` | 言語の判定、`format`、`<html lang>` の更新 |
-| | `i18n/claims.test.ts` | 否定のない用語を含む例文がすべて検出されること、否定された文と免責文が検出されないこと、カタログ全体が規則を満たすこと |
-| | `tools/repo-claims.test.ts` | `index.html` のメタ、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く） が文言ルールを満たすこと、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在 |
+| | `i18n/claims.test.ts` | 否定のない用語を含む例文がすべて検出されること、否定された文と免責文が検出されないこと、推定値の表記（修飾とラベル）の合格と不合格、カタログのキーの 3 つの範囲、カタログ全体が規則を満たすこと |
+| | `tools/repo-claims.test.ts` | `index.html` のメタ、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く） が文言ルールを満たすこと、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在 |
 | 配信 | `tools/hosting.test.ts` | `firebase.json` のリライトと 2 件のヘッダー、`index.html` にインラインのスクリプトと `style` 属性がないこと |
 | 配色 | `styles/tokens.test.ts` | 両テーマのコントラスト比と、項目の配色の紙色に対するコントラスト比 |
 | 描画 | `components/matrix/MatrixFigure.test.tsx` | 8 マスと空欄、ラベルに図形の言葉がないこと、同じデータから同じ SVG、`xs` と格子上の位置の描画 |
@@ -549,7 +588,8 @@ norms: {
 3. **確認**: 適合度チェックと、言語・端末などの集団間での DIF（特異項目機能）チェックを行います。基準を満たさない項目は外すか作り直します。
 4. **公開**: 新しいパラメータを新しい `dataVersion` として公開します。古い版のセッションは読み込み時に通知つきで破棄されます。
 
-- 標準化（母集団の基準表）を行う場合は、`scale.v1.json` の `norms` に記録し、`normed: true` にします。それまでは基準に基づく表示をしません。
+- いまの `scale.v1.json` の `norms` は、公開データをつないだ推定（`status: "estimated"`）で、`normed` は `false` です。画面は推定値を「推定 IQ（参考値）」「推定偏差値（参考値）」として、区間と算出方法とともに示すだけです。
+- 標本を明示した研究で標準化（母集団の基準表）を行うまでは、`normed: true` にしません。行う場合は、標本、収集期間、方法を記録できるよう `norms` の形を見直し、新しい `dataVersion` として公開します。
 - 項目と正答は公開されているため、露出は大きくなります。較正済みの、より大きな項目バンクが必要です。
 
 ## 13. ロードマップ
@@ -564,4 +604,4 @@ MVP は Gf だけを測ります。次の能力は、同じ「独自の課題、
 | 4 | Gc（結晶性知能） | 語彙や一般知識。言語ごとに別の項目と較正が必要 |
 | 5 | Gs（処理速度） | 時間内の単純な判断。端末の遅延の扱いを先に設計する |
 
-- どの段階でも、較正と標準化が済むまでは暫定の θ だけを示します。
+- どの段階でも、較正と標準化が済むまでは暫定の θ を中心に示します。母集団を基準にした値は、Gf と同じく公開データからの推定であることを名前と区間で示せる場合に限ります。

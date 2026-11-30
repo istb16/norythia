@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（項目ジェネレーター、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -85,6 +85,36 @@ npm run gen:items
 ```
 
 `public/data/` の `items.v1.json`・`practice.v1.json`・`manifest.json` を `tools/items/` の仕様から生成します。生成したファイルはコミットし、生成結果と一致することをテストで確かめています。
+
+`DATA_VERSION`（`tools/items/generate.ts`）を上げたときは、続けて `npm run gen:norms` も実行し、手書きの `model.v1.json` の `dataVersion` もそろえます。
+
+## 推定値のデータの再生成
+
+```bash
+npm run gen:norms
+```
+
+`public/data/scale.v1.json`（日本の成人を基準にした推定値の値）を、リポジトリにある ds-004・ds-005・ds-006 から `tools/norms/` で計算して書き出します。手順と仮定は [`research-notes.md`](../reference/research-notes.md) の「日本の成人を基準にした推定値（#26）」にあります。
+
+- ネットワークは使いません。bootstrap はシードを固定しているので、同じ入力からは同じファイルになります。
+- 生成したファイルはコミットします。`tools/norms/generate.test.ts` がコミット済みのファイルと生成結果の一致を確かめるので、CI でも検査されます。
+- 較正の標本の除外の人数（70・8・7、和集合 83、残り 1,501）や、尺度の確認（平均と標準偏差がそれぞれ 0 と 1 から 0.1 以内）を満たさなければ、ツールは例外で止まります。止まったときに幅を広げたり、ほかの標本に切り替えたりはしません。
+
+## PIAAC の集計の作り直し（ローカルだけ）
+
+ds-006 の `piaac-aggregates.json` は、PIAAC 第 2 サイクルの公開用個票から作る自前の集計値です。個票はリポジトリに置かないので、CI では実行せず、作り直すときだけローカルで次の手順を踏みます。
+
+1. 日本と米国の公開用個票（CSV）を、ds-006 の `NOTICE.md` にある URL から取得し、リポジトリの外か Git で無視される場所（`.ai/` など）に置きます。ファイルの日付が `NOTICE.md` の記録と違うときは、集計の前に記録を直します。
+2. リポジトリのルートで実行します。
+
+   ```bash
+   npm run gen:piaac -- <path>/prgjpnp2.csv <path>/prgusap2.csv
+   ```
+
+3. `docs/reference/datasets/ds-006/piaac-aggregates.json` が書き換わります。列の欠け、知らない年齢の符号、国の中で一定でない `VENREPS`・`VEFAYFAC`、`FAY` 以外の `VEMETHOD` があれば、ツールは例外で止まります。
+4. `npx vitest run tools/norms/piaac.test.ts` で、平均が報告書の値と 1 点以内で合うこと、固定した標準偏差、反復重みの数（日本 80、米国 44）を確かめます。値が変わったときは、理由を確かめてからテストの固定値と `NOTICE.md` を直します。
+5. 続けて `npm run gen:norms` を実行し、`scale.v1.json` も作り直します。
+6. 個票ファイルや、その行単位の抜き出しは、コミットしません。コミットしてよいのは `piaac-aggregates.json` と `NOTICE.md` だけです。
 
 ## 配色
 

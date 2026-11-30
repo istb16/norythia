@@ -10,12 +10,15 @@ import {
   ItemsFileSchema,
   ManifestSchema,
   ModelSchema,
+  NormsSchema,
   PracticeFileSchema,
   PracticeItemSchema,
   ScaleSchema,
   type Item,
   type ItemsFile,
+  type Norms,
 } from "./schemas.ts";
+import { normsFixture } from "../norms/testing.ts";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const valid = (schema: v.GenericSchema, value: unknown) => v.safeParse(schema, value).success;
@@ -54,7 +57,9 @@ describe("bundled data", () => {
     expect(modelJson.quadrature).toEqual({ min: -4, max: 4, points: 81 });
     expect(modelJson.form).toEqual({ blockSize: 8 });
     expect(modelJson.timing).toEqual({ itemSeconds: 30, warningSeconds: 25 });
-    expect(scaleJson).toMatchObject({ type: "theta", normed: false, norms: null });
+    expect(scaleJson).toMatchObject({ type: "theta", normed: false, norms: { status: "estimated" } });
+    expect(scaleJson.norms?.population).toEqual({ country: "JP", ageMin: 16, ageMax: 65 });
+    expect(scaleJson.norms?.scores).toEqual({ iq: { mean: 100, sd: 15 }, deviation: { mean: 50, sd: 10 } });
     expect(scaleJson).not.toHaveProperty("bands");
   });
 });
@@ -212,6 +217,11 @@ describe("other schemas", () => {
     expect(valid(ScaleSchema, { ...clone(scaleJson), bands: [] })).toBe(false);
   });
 
+  it("rejects normed: true together with norms", () => {
+    expect(valid(ScaleSchema, { ...clone(scaleJson), norms: normsFixture() })).toBe(true);
+    expect(valid(ScaleSchema, { ...clone(scaleJson), normed: true, norms: normsFixture() })).toBe(false);
+  });
+
   it("rejects a warning at or after the time limit", () => {
     for (const warningSeconds of [30, 31]) {
       const model = clone(modelJson);
@@ -228,5 +238,71 @@ describe("other schemas", () => {
     expect(valid(ModelSchema, { ...clone(modelJson), stopping: { minItems: 1, maxItems: 2, seTarget: 0.3 } })).toBe(
       false,
     );
+  });
+});
+
+describe("norms shape", () => {
+  const scaleWith = (norms: unknown) => ({ ...clone(scaleJson), norms });
+
+  it("accepts the shipped file, a complete norms object and null", () => {
+    expect(valid(ScaleSchema, scaleJson)).toBe(true);
+    expect(scaleJson.norms).not.toBeNull();
+    expect(valid(NormsSchema, scaleJson.norms)).toBe(true);
+    expect(valid(ScaleSchema, scaleWith(null))).toBe(true);
+    expect(valid(NormsSchema, normsFixture())).toBe(true);
+    expect(valid(ScaleSchema, scaleWith(normsFixture()))).toBe(true);
+  });
+
+  it("accepts corr at −1 and 1 and zero standard errors", () => {
+    const norms = normsFixture();
+    norms.overall.corr = -1;
+    norms.overall.meanSe = 0;
+    norms.overall.sdRelSe = 0;
+    norms.chain.us.corr = 1;
+    expect(valid(NormsSchema, norms)).toBe(true);
+  });
+
+  const band = (norms: Norms, index: number) => {
+    const found = norms.ageGroups[index];
+    if (!found) throw new Error("fixture needs the band");
+    return found;
+  };
+
+  it.each<[string, (norms: Norms) => void]>([
+    ["a missing overall group", (n) => void delete (n as Partial<Norms>).overall],
+    ["no age groups", (n) => void (n.ageGroups = [])],
+    ["a missing corr", (n) => void delete (n.overall as Partial<Norms["overall"]>).corr],
+    ["an overall SD of 0", (n) => void (n.overall.sd = 0)],
+    ["a negative band SD", (n) => void (band(n, 2).sd = -0.5)],
+    ["a US SD of 0", (n) => void (n.chain.us.sd = 0)],
+    ["a score SD of 0", (n) => void (n.scores.iq.sd = 0)],
+    ["a negative meanSe", (n) => void (n.overall.meanSe = -0.01)],
+    ["a negative sdRelSe", (n) => void (band(n, 0).sdRelSe = -0.01)],
+    ["corr above 1", (n) => void (n.overall.corr = 1.01)],
+    ["corr below −1", (n) => void (band(n, 1).corr = -1.01)],
+    ["a non-finite mean", (n) => void (n.overall.mean = Number.NaN)],
+    ["unordered age bands", (n) => void n.ageGroups.reverse()],
+    ["a gap between bands", (n) => void (band(n, 1).ageMin = 26)],
+    ["overlapping bands", (n) => void (band(n, 1).ageMin = 24)],
+    ["bands short of the population", (n) => void (band(n, 4).ageMax = 64)],
+    ["bands starting after the population", (n) => void (band(n, 0).ageMin = 18)],
+    ["a band with ageMin above ageMax", (n) => void (band(n, 0).ageMax = 15)],
+    ["duplicate band ids", (n) => void (band(n, 1).id = band(n, 0).id)],
+    ["zMin equal to zMax", (n) => void (n.display.zMin = n.display.zMax)],
+    ["zMin above zMax", (n) => void (n.display = { zMin: 3, zMax: -3 })],
+    ["another country", (n) => void ((n.population as { country: string }).country = "US")],
+    ["a non-estimated status", (n) => void ((n as { status: string }).status = "standardised")],
+    ["an inconsistent calibration count", (n) => void (n.chain.calibration.n = 1500)],
+    ["a zero SD ratio", (n) => void ((n.chain.bridge.domains[0] as { sdRatio: number }).sdRatio = 0)],
+    ["no bridge domains", (n) => void (n.chain.bridge.domains = [])],
+    ["a negative selection allowance", (n) => void (n.chain.selectionAllowance = -0.1)],
+    ["an empty attribution", (n) => void (n.attribution = "")],
+    ["an extra field", (n) => void ((n as Record<string, unknown>).percentile = 50)],
+  ])("rejects %s", (_, mutate) => {
+    const norms = normsFixture();
+    expect(valid(NormsSchema, norms)).toBe(true);
+    mutate(norms);
+    expect(valid(NormsSchema, norms)).toBe(false);
+    expect(valid(ScaleSchema, scaleWith(norms))).toBe(false);
   });
 });

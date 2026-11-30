@@ -57,7 +57,8 @@ describe("loadAllData", () => {
     expect(data.items.items).toHaveLength(64);
     expect(data.practice.items.map((p) => p.id)).toEqual(["p1", "p2"]);
     expect(data.model.form.blockSize).toBe(8);
-    expect(data.scale.norms).toBeNull();
+    expect(data.scale.norms?.status).toBe("estimated");
+    expect(data.scale.norms?.ageGroups).toHaveLength(5);
     expect(data).not.toHaveProperty("resultTexts");
     expect(data.manifest.files).not.toHaveProperty("resultTexts");
     expect(requests.map(([url]) => url).sort()).toEqual(Object.keys(bundled()).sort());

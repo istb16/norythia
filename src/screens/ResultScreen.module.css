@@ -19,6 +19,59 @@
   font-variant-numeric: tabular-nums;
 }
 
+.normScores {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin-block: 8px;
+}
+
+.normRow {
+  display: grid;
+  gap: 2px;
+}
+
+.normLabel {
+  font-weight: 600;
+}
+
+.normValue {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.ageField {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.select {
+  min-height: var(--touch-target);
+  max-width: 100%;
+  padding: 8px 12px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  justify-self: start;
+}
+
+.ageRow {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: var(--rule-width) solid var(--color-control-border);
+}
+
+.ageHeading {
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+
 .fieldLabel {
   font-weight: 600;
 }
