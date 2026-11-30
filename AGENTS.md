@@ -69,7 +69,7 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 
 ## 依存関係の注意
 
-- ESLint は 9 系に固定している。`eslint-plugin-jsx-a11y` が ESLint 10 に対応したら上げる。
+- ESLint は 9 系に固定し、Dependabot でも `eslint`・`@eslint/js` の `>=10` を除外している。`eslint-plugin-jsx-a11y` の peer が `eslint <=9` のため。対応したら上げる（確認方法: `npm view eslint-plugin-jsx-a11y peerDependencies`）。
 - TypeScript は 6.0 系（`~6.0.3`）に固定し、Dependabot でも `>=6.1` を除外している。`typescript-eslint` の peer が `<6.1.0` のため（README の「TypeScript 7 への移行条件」）。
 - GitHub Actions はコミット SHA で固定し、README の表と一致させる（`tools/workflow.test.ts` で検査）。`firebase-tools` は `firebaseToolsVersion` で固定している。
 - 改行は `.gitattributes` で LF にそろえている。deploy ジョブの `SITE_URL` の確認は行全体の一致を見るので、`src/config.ts` が CRLF だと失敗する。
