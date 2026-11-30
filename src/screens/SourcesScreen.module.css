@@ -1,0 +1,41 @@
+.entries {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.citation cite {
+  font-style: italic;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  overflow-wrap: anywhere;
+}
+
+.usage {
+  padding-left: 1.25em;
+  color: var(--color-text-muted);
+}
+
+.method {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+}
+
+.methodTitle {
+  font-size: 1rem;
+}

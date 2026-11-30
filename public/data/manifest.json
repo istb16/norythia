@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.11.30-1",
+  "provisional": true,
+  "files": {
+    "items": "items.v1.json",
+    "practice": "practice.v1.json",
+    "model": "model.v1.json",
+    "scale": "scale.v1.json",
+    "resultTexts": "result-texts.v1.json"
+  }
+}

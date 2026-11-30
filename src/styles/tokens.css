@@ -1,0 +1,44 @@
+/*
+ * Design tokens. Values and contrast targets are listed in
+ * docs/brand-design.md; tokens.test.ts checks the contrast ratios.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-text: #141b2d;
+  --color-text-muted: #4a5468;
+  --color-primary: #2b3a8c;
+  --color-on-primary: #ffffff;
+  --color-accent: #0f766e;
+  --color-control-border: #7a8497;
+
+  /* Item stimulus palette: identical in both themes. */
+  --item-paper: #ffffff;
+  --item-ink: #141b2d;
+  --item-accent: #0f766e;
+  --item-warm: #b45309;
+
+  --font-sans:
+    "Inter Variable", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  --content-max-width: 720px;
+  --touch-target: 44px;
+  --rule-width: 1px;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0e1320;
+    --color-surface: #161d2e;
+    --color-text: #e8ecf4;
+    --color-text-muted: #a3adc2;
+    --color-primary: #9daeff;
+    --color-on-primary: #0e1320;
+    --color-accent: #5eead4;
+    --color-control-border: #6b7690;
+  }
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 24" width="138" height="24" role="img" aria-label="NORYTHIA">
+  <!-- Mark: 16-unit grid, scaled to the 24-unit line height. -->
+  <g transform="scale(1.5)" fill="currentColor">
+    <circle cx="3" cy="3" r="1.75"/>
+    <circle cx="8" cy="3" r="1.75"/>
+    <circle cx="13" cy="3" r="1.75"/>
+    <circle cx="3" cy="8" r="1.75"/>
+    <circle cx="8" cy="8" r="1.75"/>
+    <circle cx="13" cy="8" r="1.75"/>
+    <circle cx="3" cy="13" r="1.75"/>
+    <circle cx="8" cy="13" r="1.75"/>
+    <circle cx="13" cy="13" r="1.25" fill="none" stroke="currentColor" stroke-width="1"/>
+  </g>
+  <!-- Wordmark: 16-unit cap height, 7-unit tracking, monoline strokes. -->
+  <g transform="translate(34 6) scale(0.75)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 16V0L12 16V0"/>
+    <circle cx="27" cy="8" r="8"/>
+    <path d="M42 16V0H48A4 4 0 0 1 48 8H42M47 8L53 16"/>
+    <path d="M60 0L66 8L72 0M66 8V16"/>
+    <path d="M79 0H91M85 0V16"/>
+    <path d="M98 0V16M110 0V16M98 8H110"/>
+    <path d="M117 0V16"/>
+    <path d="M124 16L130 0L136 16M126.25 10H133.75"/>
+  </g>
+</svg>

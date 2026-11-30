@@ -1,0 +1,128 @@
+import * as v from "valibot";
+import {
+  DATA_FILE_SCHEMAS,
+  FILE_NAME_PATTERN,
+  ManifestSchema,
+  type DataFileKey,
+  type ItemsFile,
+  type Manifest,
+  type Model,
+  type PracticeFile,
+  type ResultTexts,
+  type Scale,
+} from "./schemas.ts";
+
+export const DATA_BASE_PATH = "/data/";
+export const MANIFEST_FILE = "manifest.json";
+
+export type DataLoadErrorReason = "network" | "not-json" | "file-name" | "version" | "schema";
+
+export class DataLoadError extends Error {
+  readonly reason: DataLoadErrorReason;
+  readonly file: string;
+
+  constructor(reason: DataLoadErrorReason, file: string, message: string) {
+    super(`${file}: ${message}`);
+    this.name = "DataLoadError";
+    this.reason = reason;
+    this.file = file;
+  }
+}
+
+export interface LoadedData {
+  manifest: Manifest;
+  items: ItemsFile;
+  practice: PracticeFile;
+  model: Model;
+  scale: Scale;
+  resultTexts: ResultTexts;
+}
+
+export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+
+async function fetchJson(fetchImpl: FetchLike, file: string): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetchImpl(`${DATA_BASE_PATH}${file}`, { cache: "no-cache" });
+  } catch (error) {
+    throw new DataLoadError("network", file, `request failed (${String(error)})`);
+  }
+  if (!response.ok) {
+    throw new DataLoadError("network", file, `HTTP ${response.status}`);
+  }
+  // Missing files come back as index.html with 200 because of the SPA rewrite.
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!/\bjson\b/i.test(contentType)) {
+    throw new DataLoadError("not-json", file, `unexpected content type "${contentType}"`);
+  }
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new DataLoadError("not-json", file, "response is not valid JSON");
+  }
+}
+
+function parse<const TSchema extends v.GenericSchema>(
+  schema: TSchema,
+  file: string,
+  value: unknown,
+): v.InferOutput<TSchema> {
+  const result = v.safeParse(schema, value);
+  if (!result.success) {
+    const issue = result.issues[0];
+    const path = issue ? (v.getDotPath(issue) ?? "") : "";
+    throw new DataLoadError("schema", file, `${path ? `${path}: ` : ""}${issue?.message ?? "invalid"}`);
+  }
+  return result.output;
+}
+
+function checkVersions(manifest: Manifest, file: string, value: unknown): void {
+  const record = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  if (record.schemaVersion !== manifest.schemaVersion || record.dataVersion !== manifest.dataVersion) {
+    throw new DataLoadError(
+      "version",
+      file,
+      `version ${String(record.schemaVersion)}/${String(record.dataVersion)} does not match manifest ${manifest.schemaVersion}/${manifest.dataVersion}`,
+    );
+  }
+}
+
+async function loadFile<K extends DataFileKey>(
+  fetchImpl: FetchLike,
+  manifest: Manifest,
+  key: K,
+): Promise<v.InferOutput<(typeof DATA_FILE_SCHEMAS)[K]>> {
+  const file = manifest.files[key];
+  const raw = await fetchJson(fetchImpl, file);
+  checkVersions(manifest, file, raw);
+  return parse(DATA_FILE_SCHEMAS[key], file, raw);
+}
+
+/**
+ * Fetches the manifest and every data file it lists, and validates them.
+ * Throws `DataLoadError` on non-JSON responses, unsafe file names, version
+ * mismatches and schema failures.
+ */
+export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
+  const rawManifest = await fetchJson(fetchImpl, MANIFEST_FILE);
+
+  const files = (rawManifest as { files?: unknown } | null)?.files;
+  if (typeof files === "object" && files !== null) {
+    for (const name of Object.values(files)) {
+      if (typeof name !== "string" || !FILE_NAME_PATTERN.test(name)) {
+        throw new DataLoadError("file-name", MANIFEST_FILE, `refusing to fetch "${String(name)}"`);
+      }
+    }
+  }
+  const manifest = parse(ManifestSchema, MANIFEST_FILE, rawManifest);
+
+  const [items, practice, model, scale, resultTexts] = await Promise.all([
+    loadFile(fetchImpl, manifest, "items"),
+    loadFile(fetchImpl, manifest, "practice"),
+    loadFile(fetchImpl, manifest, "model"),
+    loadFile(fetchImpl, manifest, "scale"),
+    loadFile(fetchImpl, manifest, "resultTexts"),
+  ]);
+  return { manifest, items, practice, model, scale, resultTexts };
+}

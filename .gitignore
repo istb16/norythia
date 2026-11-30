@@ -1,0 +1,25 @@
+# Local workflow files
+.ai/
+
+# Dependencies and build output
+node_modules/
+dist/
+.firebase/
+
+# Logs
+*.log
+
+# Environment
+.env*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

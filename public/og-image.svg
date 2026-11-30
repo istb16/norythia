@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="NORYTHIA">
+  <!-- Source for a future PNG share card; not referenced by og:image. -->
+  <rect width="1200" height="630" fill="#F7F8FA"/>
+  <g transform="translate(152 200) scale(10)" fill="#2B3A8C">
+    <circle cx="3" cy="3" r="1.75"/>
+    <circle cx="8" cy="3" r="1.75"/>
+    <circle cx="13" cy="3" r="1.75"/>
+    <circle cx="3" cy="8" r="1.75"/>
+    <circle cx="8" cy="8" r="1.75"/>
+    <circle cx="13" cy="8" r="1.75"/>
+    <circle cx="3" cy="13" r="1.75"/>
+    <circle cx="8" cy="13" r="1.75"/>
+    <circle cx="13" cy="13" r="1.25" fill="none" stroke="#2B3A8C" stroke-width="1"/>
+  </g>
+  <g transform="translate(368 240) scale(5)" fill="none" stroke="#141B2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 16V0L12 16V0"/>
+    <circle cx="27" cy="8" r="8"/>
+    <path d="M42 16V0H48A4 4 0 0 1 48 8H42M47 8L53 16"/>
+    <path d="M60 0L66 8L72 0M66 8V16"/>
+    <path d="M79 0H91M85 0V16"/>
+    <path d="M98 0V16M110 0V16M98 8H110"/>
+    <path d="M117 0V16"/>
+    <path d="M124 16L130 0L136 16M126.25 10H133.75"/>
+  </g>
+  <line x1="152" y1="420.5" x2="1048" y2="420.5" stroke="#7A8497" stroke-width="1"/>
+  <g fill="#4A5468" font-size="32" font-family="'Inter Variable', Inter, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif">
+    <text x="152" y="484">Measure reasoning, honestly.</text>
+    <text x="152" y="536">思考のかたちを、誠実に測る。</text>
+  </g>
+</svg>

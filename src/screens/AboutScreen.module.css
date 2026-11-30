@@ -1,0 +1,4 @@
+.more {
+  padding-top: 16px;
+  border-top: var(--rule-width) solid var(--color-control-border);
+}

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.11.30-1",
+  "bands": [
+    {
+      "band": 1,
+      "heading": { "ja": "暫定バンド 1", "en": "Provisional band 1" },
+      "body": {
+        "ja": "推定値は、この項目バンクの易しめの問題の難しさより下の位置にあります。項目パラメータは暫定で、母集団との比較ではありません。",
+        "en": "Your estimate sits below the difficulty of the easier items in this item bank. The item parameters are provisional, and this is not a comparison with any population."
+      }
+    },
+    {
+      "band": 2,
+      "heading": { "ja": "暫定バンド 2", "en": "Provisional band 2" },
+      "body": {
+        "ja": "推定値は、この項目バンクの易しめの問題の難しさに近い位置にあります。項目パラメータは暫定で、母集団との比較ではありません。",
+        "en": "Your estimate sits near the difficulty of the easier items in this item bank. The item parameters are provisional, and this is not a comparison with any population."
+      }
+    },
+    {
+      "band": 3,
+      "heading": { "ja": "暫定バンド 3", "en": "Provisional band 3" },
+      "body": {
+        "ja": "推定値は、この項目バンクの中くらいの難しさの問題に近い位置にあります。項目パラメータは暫定で、母集団との比較ではありません。",
+        "en": "Your estimate sits near the items of middle difficulty in this item bank. The item parameters are provisional, and this is not a comparison with any population."
+      }
+    },
+    {
+      "band": 4,
+      "heading": { "ja": "暫定バンド 4", "en": "Provisional band 4" },
+      "body": {
+        "ja": "推定値は、この項目バンクの難しめの問題の難しさに近い位置にあります。項目パラメータは暫定で、母集団との比較ではありません。",
+        "en": "Your estimate sits near the difficulty of the harder items in this item bank. The item parameters are provisional, and this is not a comparison with any population."
+      }
+    },
+    {
+      "band": 5,
+      "heading": { "ja": "暫定バンド 5", "en": "Provisional band 5" },
+      "body": {
+        "ja": "推定値は、この項目バンクの難しめの問題の難しさより上の位置にあります。項目パラメータは暫定で、母集団との比較ではありません。",
+        "en": "Your estimate sits above the difficulty of the harder items in this item bank. The item parameters are provisional, and this is not a comparison with any population."
+      }
+    }
+  ]
+}

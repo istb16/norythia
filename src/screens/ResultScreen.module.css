@@ -1,0 +1,78 @@
+.score {
+  display: grid;
+  gap: 4px;
+  padding: 24px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.scoreLabel {
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+
+.scoreValue {
+  font-size: 2.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.fieldLabel {
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  resize: vertical;
+}
+
+.counter,
+.counterOver {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter {
+  color: var(--color-text-muted);
+}
+
+.counterOver {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.shareLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: 8px 20px;
+  border: var(--rule-width) solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shareLink:disabled {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

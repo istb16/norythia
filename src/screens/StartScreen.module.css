@@ -1,0 +1,14 @@
+.consent {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.legend {
+  padding-inline: 4px;
+  font-weight: 600;
+}

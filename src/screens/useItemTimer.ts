@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/** How often the elapsed time is written to storage. */
+export const SAVE_INTERVAL_MS = 5000;
+
+/** How often the display is refreshed. */
+const TICK_MS = 250;
+
+export type ItemTimerOptions = {
+  readonly limitMs: number;
+  /** Time already spent on this item (from a resumed session). Read once on mount. */
+  readonly initialElapsedMs: number;
+  /** Persists the elapsed time; called every 5 s, on `pagehide` and on unmount. */
+  readonly onSave: (elapsedMs: number) => void;
+  /** Called once when the limit is reached. */
+  readonly onExpire: () => void;
+};
+
+export type ItemTimer = {
+  readonly elapsedMs: number;
+  /** Elapsed time right now, capped at the limit. */
+  readonly getElapsed: () => number;
+  /**
+   * Stops the clock for good and returns the elapsed time, capped at the
+   * limit. After this the timer neither expires nor saves, so the caller owns
+   * the item's outcome. Returns null if the item was already finished.
+   */
+  readonly finish: () => number | null;
+};
+
+/**
+ * The per-item clock. It runs from the saved elapsed time, so a reload
+ * continues where it stopped. It runs only while mounted: while the page is
+ * closed or another route is shown the clock does not run. Mount one per item
+ * (key the component by item id).
+ */
+export function useItemTimer({ limitMs, initialElapsedMs, onSave, onExpire }: ItemTimerOptions): ItemTimer {
+  const [baseMs] = useState(initialElapsedMs);
+  const [elapsedMs, setElapsedMs] = useState(Math.min(baseMs, limitMs));
+  const startedAt = useRef<number | null>(null);
+  const finished = useRef(false);
+  const onSaveRef = useRef(onSave);
+  const onExpireRef = useRef(onExpire);
+
+  useEffect(() => {
+    onSaveRef.current = onSave;
+    onExpireRef.current = onExpire;
+  });
+
+  const getElapsed = useCallback(() => {
+    const at = startedAt.current;
+    const running = at === null ? 0 : Date.now() - at;
+    return Math.min(limitMs, baseMs + running);
+  }, [baseMs, limitMs]);
+
+  const finish = useCallback(() => {
+    if (finished.current) return null;
+    finished.current = true;
+    return getElapsed();
+  }, [getElapsed]);
+
+  useEffect(() => {
+    startedAt.current = Date.now();
+
+    const tick = () => {
+      if (finished.current) return;
+      const now = getElapsed();
+      setElapsedMs(now);
+      if (now >= limitMs) {
+        finished.current = true;
+        onExpireRef.current();
+      }
+    };
+    const save = () => {
+      if (!finished.current) onSaveRef.current(getElapsed());
+    };
+
+    const tickId = window.setInterval(tick, TICK_MS);
+    const saveId = window.setInterval(save, SAVE_INTERVAL_MS);
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.clearInterval(tickId);
+      window.clearInterval(saveId);
+      window.removeEventListener("pagehide", save);
+      // Leaving the route (or the item being replaced by another tab) keeps
+      // the time spent so far; an answered or expired item is not saved again.
+      save();
+    };
+  }, [getElapsed, limitMs]);
+
+  return { elapsedMs, getElapsed, finish };
+}

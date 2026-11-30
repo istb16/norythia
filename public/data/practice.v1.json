@@ -1,0 +1,452 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.11.30-1",
+  "items": [
+    {
+      "id": "p1",
+      "rules": [
+        "progression-count"
+      ],
+      "cells": [
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 2,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 3,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 2,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 3,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 2,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 3,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 4,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 2,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "square",
+              "count": 3,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 3,
+              "rotation": 0,
+              "size": "s",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "arrow",
+              "count": 3,
+              "rotation": 0,
+              "size": "m",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 3,
+              "rotation": 0,
+              "size": "l",
+              "fill": "outline",
+              "tone": "ink",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 3,
+              "rotation": 0,
+              "size": "m",
+              "fill": "hatch",
+              "tone": "accent",
+              "slot": 4
+            }
+          ]
+        }
+      ],
+      "answerIndex": 0,
+      "a": 1,
+      "b": -2,
+      "provisional": true,
+      "explainKey": "practice.explain.p1"
+    },
+    {
+      "id": "p2",
+      "rules": [
+        "distribution-shape"
+      ],
+      "cells": [
+        {
+          "layers": [
+            {
+              "shape": "square",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "triangle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "triangle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "square",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "square",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "layers": [
+            {
+              "shape": "triangle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "cross",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "circle",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "square",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "arrow",
+              "count": 1,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "triangle",
+              "count": 1,
+              "rotation": 315,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "triangle",
+              "count": 2,
+              "rotation": 0,
+              "size": "m",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        },
+        {
+          "layers": [
+            {
+              "shape": "triangle",
+              "count": 1,
+              "rotation": 0,
+              "size": "l",
+              "fill": "solid",
+              "tone": "warm",
+              "slot": 4
+            }
+          ]
+        }
+      ],
+      "answerIndex": 0,
+      "a": 1,
+      "b": -2,
+      "provisional": true,
+      "explainKey": "practice.explain.p2"
+    }
+  ]
+}
