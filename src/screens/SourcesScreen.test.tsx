@@ -2,9 +2,13 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LoadedData } from "../core/data/load.ts";
-import { normsFixture } from "../core/norms/testing.ts";
+import type { Norms, ReferenceId } from "../core/data/schemas.ts";
+import { normsFixture, normsFixtureWith } from "../core/norms/testing.ts";
 import type { SourceEntry } from "../core/sources/sources.ts";
+import { REFERENCE_NAMES } from "../i18n/claims.ts";
+import { format } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
+import { ja } from "../i18n/messages/ja.ts";
 import { methodVars, SourcesScreen } from "./SourcesScreen.tsx";
 import { renderScreen, shippedData } from "./testing.tsx";
 
@@ -22,10 +26,30 @@ const METHOD_KEYS = [
   "status",
 ] as const;
 
-/** Sections about the estimated values, shown only when the scale has norms. */
-const NORM_METHOD_KEYS = ["norms", "normsLimits"] as const;
+/**
+ * Sections about the estimated values shown in English with both references
+ * (the deviation section is shown only in Japanese with the Japanese reference).
+ */
+const NORM_METHOD_KEYS = ["norms", "normsScale", "normsUs", "normsJp", "normsLimits"] as const;
+
+/** Every section about the estimated values, in display order. */
+const ALL_NORM_METHOD_KEYS = ["norms", "normsScale", "normsDeviation", "normsUs", "normsJp", "normsLimits"] as const;
 
 const ALL_METHOD_KEYS = [...METHOD_KEYS, ...NORM_METHOD_KEYS];
+
+const CATALOG = { ja, en } as const;
+const PLACEHOLDER = /\{\w+\}/;
+
+function withNorms(norms: Norms | null): LoadedData {
+  const data = shippedData();
+  return { ...data, scale: { ...data.scale, norms } };
+}
+
+function shownSections(container: HTMLElement): string[] {
+  return [...container.querySelectorAll("[data-method]")]
+    .map((s) => s.getAttribute("data-method") ?? "")
+    .filter((key) => (ALL_NORM_METHOD_KEYS as readonly string[]).includes(key));
+}
 
 const FIXTURE: readonly SourceEntry[] = [
   {
@@ -192,26 +216,33 @@ describe("SourcesScreen", () => {
   });
 
   it("fills the estimate sections from the norms in the scale file", () => {
-    const data = shippedData();
     const norms = normsFixture();
-    const withFixture: LoadedData = { ...data, scale: { ...data.scale, norms } };
+    const withFixture = withNorms(norms);
     const { container } = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources", data: withFixture });
 
-    const text = methodText(container, "norms");
-    const limits = methodText(container, "normsLimits");
-    expect(text).not.toMatch(/\{\w+\}/);
-    expect(limits).not.toMatch(/\{\w+\}/);
+    for (const key of NORM_METHOD_KEYS) expect(methodText(container, key), key).not.toMatch(PLACEHOLDER);
     // Values from the fixture, not from the shipped file.
-    expect(text).toContain(`(${norms.chain.calibration.n} people: ${norms.chain.calibration.recruited} recruited`);
-    expect(text).toContain(`${norms.chain.calibration.excluded} were excluded`);
-    expect(text).toContain("a mean of 0.01 and an SD of 0.98");
-    expect(text).toContain("a US adult mean of -0.10 and an SD of 1.03");
-    expect(text).toContain("mean over the three domains 0.54, SD across domains 0.05");
-    expect(text).toContain("the ratio of the SDs (mean 0.77, SD across domains ");
-    expect(text).toContain("(0.30 in θ units)");
-    expect(text).toContain(`${norms.scores.iq.mean} + ${norms.scores.iq.sd}z`);
-    expect(text).toContain(`at or below ${norms.display.zMin} or at or above ${norms.display.zMax}`);
-    expect(limits).toContain(`ages ${norms.chain.us.ageMin} to ${norms.chain.us.ageMax}`);
+    const scale = methodText(container, "normsScale");
+    expect(scale).toContain(`${norms.scores.iq.mean} + ${norms.scores.iq.sd}z`);
+    expect(scale).toContain(`at or below ${norms.display.zMin} or at or above ${norms.display.zMax}`);
+    const us = methodText(container, "normsUs");
+    expect(us).toContain("US adults aged 18 to 64");
+    expect(us).toContain(`(${norms.chain.calibration.n} people: ${norms.chain.calibration.recruited} recruited`);
+    expect(us).toContain(`${norms.chain.calibration.excluded} were excluded`);
+    expect(us).toContain("a mean of 0.01 and an SD of 0.98");
+    expect(us).toContain("the 2022 US population statistics");
+    expect(us).toContain("a US adult mean of -0.10 and an SD of 1.03");
+    expect(us).toContain("(0.15 in θ units)");
+    expect(us).not.toContain("0.30");
+    const jp = methodText(container, "normsJp");
+    expect(jp).toContain("Japanese adults aged 16 to 65");
+    expect(jp).toContain("PIAAC (2023)");
+    expect(jp).toContain("mean over the three domains 0.54, SD across domains 0.05");
+    expect(jp).toContain("the ratio of the SDs (mean 0.77, SD across domains 0.03)");
+    expect(jp).toContain("(0.15 in θ units) and the part for applying the result to Japan (0.15), added up to 0.30");
+    expect(jp).toContain(`ages ${norms.chain.us.ageMin} to ${norms.chain.us.ageMax}`);
+    // The general text holds no number of its own.
+    expect(methodText(container, "norms")).toBe(en["method.norms"]);
     // The dataset credit and disclaimer from the scale file are shown as plain text.
     expect(container.querySelector('[data-method="norms"] [data-attribution]')?.textContent).toBe(norms.attribution);
     expect(methodVars(withFixture)).toMatchObject({
@@ -219,15 +250,78 @@ describe("SourcesScreen", () => {
       popAgeMax: 65,
       usYear: 2022,
       bridgeYear: 2023,
-      allowance: "0.30",
+      selectionAllowance: "0.15",
+      transferAllowance: "0.15",
+      jpAllowance: "0.30",
     });
   });
 
+  it("per-reference sections", () => {
+    const cases: readonly [readonly ReferenceId[] | null, readonly string[]][] = [
+      [["jp", "us"], ["norms", "normsScale", "normsUs", "normsJp", "normsLimits"]],
+      [["jp"], ["norms", "normsScale", "normsJp", "normsLimits"]],
+      [["us"], ["norms", "normsScale", "normsUs", "normsLimits"]],
+      [null, []],
+    ];
+    for (const locale of ["ja", "en"] as const) {
+      for (const [ids, expected] of cases) {
+        const label = `${locale} ${ids?.join("+") ?? "null"}`;
+        const { container } = renderScreen(<SourcesScreen sources={[]} />, {
+          path: "/sources",
+          data: withNorms(ids ? normsFixtureWith(ids) : null),
+          locale,
+        });
+        // The deviation section joins in Japanese whenever the Japanese reference is present.
+        const shown = locale === "ja" && ids?.includes("jp") ? [...expected.slice(0, 2), "normsDeviation", ...expected.slice(2)] : expected;
+        expect(shownSections(container), label).toEqual(shown);
+        expect(container.textContent, label).not.toMatch(PLACEHOLDER);
+        cleanup();
+      }
+    }
+  });
+
+  it("us-only page does not mention Japanese adults", () => {
+    for (const locale of ["ja", "en"] as const) {
+      const { container } = renderScreen(<SourcesScreen sources={[]} />, {
+        path: "/sources",
+        data: withNorms(normsFixtureWith(["us"])),
+        locale,
+      });
+      const jpName = REFERENCE_NAMES[locale].jp;
+      const method = container.querySelector('[aria-labelledby="sources-method"]');
+      expect(method?.textContent, locale).not.toContain(jpName);
+      expect(CATALOG[locale]["sources.method.intro"]).not.toContain(jpName);
+      expect(CATALOG[locale]["sources.section.norms"]).not.toContain(jpName);
+      cleanup();
+    }
+  });
+
+  it("no deviation wording in en; the deviation section in ja with the Japanese reference", () => {
+    const enView = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources", data: withNorms(normsFixture()) });
+    expect(enView.container.querySelector('[data-method="normsDeviation"]')).toBeNull();
+    expect(enView.container.textContent).not.toMatch(/deviation score/i);
+    cleanup();
+
+    const norms = normsFixture();
+    const jaView = renderScreen(<SourcesScreen sources={[]} />, {
+      path: "/sources",
+      data: withNorms(norms),
+      locale: "ja",
+    });
+    const section = jaView.container.querySelector('[data-method="normsDeviation"]');
+    const paragraphs = [...(section?.querySelectorAll("p") ?? [])].map((p) => p.textContent);
+    expect(paragraphs).toEqual([
+      ja["method.normsDeviation"],
+      format(ja["method.normsDeviationScale"], {
+        devMean: norms.scores.deviation.mean,
+        devSd: norms.scores.deviation.sd,
+      }),
+    ]);
+  });
+
   it("hides the estimate sections and their disclaimer without norms", () => {
-    const data = shippedData();
-    const bare: LoadedData = { ...data, scale: { ...data.scale, norms: null } };
-    const { container } = renderScreen(<SourcesScreen />, { path: "/sources", data: bare });
-    for (const key of NORM_METHOD_KEYS) {
+    const { container } = renderScreen(<SourcesScreen />, { path: "/sources", data: withNorms(null) });
+    for (const key of ALL_NORM_METHOD_KEYS) {
       expect(container.querySelector(`[data-method="${key}"]`), key).toBeNull();
     }
     expect(container.querySelectorAll("[data-method]")).toHaveLength(METHOD_KEYS.length);
@@ -235,12 +329,10 @@ describe("SourcesScreen", () => {
     expect(container.querySelector("[data-attribution]")).toBeNull();
   });
 
-  it("shows the shipped attribution", () => {
+  it("shows the attribution from the scale file", () => {
     const { container, data } = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources" });
     const attribution = data.scale.norms?.attribution ?? "";
     expect(attribution.length).toBeGreaterThan(0);
-    expect(attribution).toContain("not official OECD statistics");
-    expect(attribution).toContain("OECD (2024)");
     expect(container.querySelector("[data-attribution]")?.textContent).toBe(attribution);
   });
 });

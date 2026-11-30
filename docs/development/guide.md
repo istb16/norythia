@@ -94,10 +94,10 @@ npm run gen:items
 npm run gen:norms
 ```
 
-`public/data/scale.v1.json`（日本の成人を基準にした推定値の値）を、リポジトリにある ds-004・ds-005・ds-006 から `tools/norms/` で計算して書き出します。手順と仮定は [`research-notes.md`](../reference/research-notes.md) の「日本の成人を基準にした推定値（#26）」にあります。
+`public/data/scale.v1.json`（基準集団ごとの推定値の値。日本の成人と米国の成人）を、リポジトリにある ds-004・ds-005・ds-006 から `tools/norms/` で計算して書き出します。手順と仮定は [`research-notes.md`](../reference/research-notes.md) の「日本の成人を基準にした推定値（#26）」と「米国の成人を基準にした推定値（#22）」にあります。
 
 - ネットワークは使いません。bootstrap はシードを固定しているので、同じ入力からは同じファイルになります。
-- 生成したファイルはコミットします。`tools/norms/generate.test.ts` がコミット済みのファイルと生成結果の一致を確かめるので、CI でも検査されます。
+- 生成したファイルはコミットします。`tools/norms/generate.test.ts` がコミット済みのファイルと生成結果の一致を確かめるので、CI でも検査されます（bootstrap を 1 度だけ行うため、比較はここだけにしています）。コミット済みのファイルそのものの検査は `tools/shipped-scale.test.ts` で行い、ほかのテストは、コミット済みの尺度のファイルを読まず、fixture（`src/core/norms/testing.ts`）を使います。
 - 較正の標本の除外の人数（70・8・7、和集合 83、残り 1,501）や、尺度の確認（平均と標準偏差がそれぞれ 0 と 1 から 0.1 以内）を満たさなければ、ツールは例外で止まります。止まったときに幅を広げたり、ほかの標本に切り替えたりはしません。
 
 ## PIAAC の集計の作り直し（ローカルだけ）

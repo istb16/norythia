@@ -1,16 +1,25 @@
+import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
 
 /**
  * Wording check shared by the catalogs, data texts, page meta, README and docs.
  * DOM-free so that `tools/` can import it.
  *
- * A term passes only when it is negated inside its own sentence: an English
- * negation within the 40 characters before it, or a Japanese negation within
- * the 40 characters after it.
+ * A block (a whole catalog text, one meta content, or one paragraph, list item
+ * or table row of a document) is checked in two steps.
  *
- * `IQ` and `偏差値` (QUALIFIABLE_TERMS) also pass as a labelled estimate: directly
- * preceded by 推定 / "estimated" and with 参考値 / "reference value" / "a reference only"
- * in the same sentence.
+ * Rule 1, value guard (`findValueUses`): a score term, a short form or a goal
+ * phrase never stands near a value (a digit or `{`), and negation never excuses
+ * it. A full label (`推定 IQ（参考値・NAME基準）`) near a value must be followed,
+ * in order, by a value and a `区間` / "interval" with two bounds. The window is
+ * the whole block (`"block"`: catalogs, share lines, meta) or the sentence and
+ * its neighbours (`"adjacent"`: README, AGENTS, docs).
+ *
+ * Rule 2, terms: allowed phrases are masked (`maskAllowed`); every remaining
+ * term must be negated inside its own sentence: an English negation within the
+ * 40 characters before it, or a Japanese negation within the 40 characters
+ * after it. Short forms are masked only in the general scope; in the value
+ * scope they are reported as `short-form`.
  */
 export type Term = { readonly label: string; readonly pattern: RegExp };
 
@@ -29,17 +38,73 @@ export const TERMS: readonly Term[] = [
   { label: "偏差値", pattern: /偏差値/g },
 ];
 
+/** Terms the value guard covers (the medical words stay under the negation rule). */
+const SCORE_TERMS: ReadonlySet<string> = new Set(["IQ", "知能指数", "偏差値"]);
+
 const NEGATION_WINDOW = 40;
 const EN_NEGATION = /\b(?:not|never|no)\b/i;
 const JA_NEGATIONS = ["ではなく", "ありません", "しない", "行わない", "禁止"];
 const SENTENCE_END = /[.?!。\n]/;
 
-/** Terms that may also pass as a labelled estimate instead of being negated. */
-export const QUALIFIABLE_TERMS: readonly string[] = ["IQ", "偏差値"];
+export type Scope = "general" | "value";
+export type Window = "block" | "adjacent";
 
-const JA_QUALIFIER = /推定 ?$/;
-const EN_QUALIFIER = /\bestimated\s+$/i;
-const REFERENCE_LABEL = /参考値|\breference values?\b|\ba reference only\b/i;
+/** Reference population names; the full labels accept only these or `{reference}`. */
+export const REFERENCE_NAMES = {
+  ja: { jp: "日本の成人", us: "米国の成人" },
+  en: { jp: "Japanese adults", us: "US adults" },
+} as const;
+
+const NAME_JA = `(?:${REFERENCE_NAMES.ja.jp}|${REFERENCE_NAMES.ja.us}|\\{reference\\})`;
+const NAME_EN = `(?:${REFERENCE_NAMES.en.jp}|${REFERENCE_NAMES.en.us}|\\{reference\\})`;
+
+/** Formula phrases: masked in every scope and exempt from the value guard. None yet. */
+export const FORMULA_PHRASES: readonly RegExp[] = [];
+
+export const ALLOWED_PHRASES = {
+  /** Every scope. */
+  full: [
+    new RegExp(`推定 IQ（参考値・${NAME_JA}基準）`, "g"),
+    new RegExp(`推定偏差値（参考値・${NAME_JA}基準）`, "g"),
+    new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${NAME_EN}\\)`, "g"),
+  ],
+  /** General scope only. */
+  short: [/推定 IQ（参考値）/g, /推定偏差値（参考値）/g, /\b[Ee]stimated IQ \(reference only\)/g],
+  /** Every scope. */
+  goal: [/IQ テストを目指/g, /\baims? to become an IQ test\b/g],
+  formula: FORMULA_PHRASES,
+} as const;
+
+/** Phrases masked before Rule 2 in the given scope. */
+function maskedGroups(scope: Scope): readonly RegExp[] {
+  const { full, short, goal, formula } = ALLOWED_PHRASES;
+  return scope === "general" ? [...full, ...short, ...goal, ...formula] : [...full, ...goal, ...formula];
+}
+
+/** Replaces allowed phrases with spaces of equal length, so offsets stay. */
+export function maskAllowed(text: string, scope: Scope): string {
+  let out = text;
+  for (const pattern of maskedGroups(scope)) {
+    out = out.replace(pattern, (m) => " ".repeat(m.length));
+  }
+  return out;
+}
+
+/** The statement a general text needs before it may use a short form. */
+export const NAMING_STATEMENT =
+  /基準の名前(?:を添えて|つきで|とともに)|with the name of (?:its|the) reference population/i;
+
+export function isGeneralEstimateKey(key: string): boolean {
+  return (
+    key.startsWith("disclaimer.") ||
+    key === "norm.top.note" ||
+    key === "method.norms" ||
+    key.startsWith("norm.details.what.")
+  );
+}
+
+/** Catalog keys read in the general scope (short forms allowed, naming rule required). */
+export const GENERAL_ESTIMATE_KEYS: readonly string[] = Object.keys(ja).filter(isGeneralEstimateKey);
 
 /** Catalog keys under which a term may appear (and must still be negated). */
 export const DISCLAIMER_KEYS: readonly string[] = Object.keys(ja).filter((key) =>
@@ -87,26 +152,302 @@ export function findUnnegatedTerms(text: string): TermHit[] {
   return findTerms(text).filter((hit) => !isNegated(text, hit));
 }
 
+// ---------------------------------------------------------------- blocks
+
+export type Block = {
+  /** The block text, a contiguous slice of the document (pipes become spaces). */
+  readonly text: string;
+  /** Offset of `text` in the document, for line numbers. */
+  readonly offset: number;
+};
+
+const LIST_MARKER = /^\s*(?:[-*+]|\d+[.)])\s+/;
+
 /**
- * True when a qualifiable term is directly preceded by the qualifier and its
- * own sentence carries the reference label. Context from other sentences does
- * not count.
+ * Splits Markdown into paragraphs, list items and table rows. List markers,
+ * heading marks, table pipes and fence lines are dropped; offsets are kept.
  */
-export function isEstimateQualified(text: string, hit: TermHit): boolean {
-  if (!QUALIFIABLE_TERMS.includes(hit.term)) {
-    return false;
+export function splitBlocks(markdown: string): Block[] {
+  const blocks: Block[] = [];
+  let current: { start: number; end: number } | null = null;
+  const flush = (): void => {
+    if (current) {
+      blocks.push({ text: markdown.slice(current.start, current.end), offset: current.start });
+      current = null;
+    }
+  };
+  let pos = 0;
+  for (const raw of markdown.split("\n")) {
+    const lineStart = pos;
+    pos += raw.length + 1;
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    const trimmed = line.trim();
+    const lead = line.length - line.trimStart().length;
+    if (trimmed === "" || /^(?:```|~~~)/.test(trimmed) || /^(?:-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
+      flush();
+      continue;
+    }
+    if (trimmed.startsWith("|")) {
+      flush();
+      if (/^[\s|:-]+$/.test(trimmed) && trimmed.includes("-")) {
+        continue;
+      }
+      const replaced = line.replace(/\|/g, " ");
+      const replacedLead = replaced.length - replaced.trimStart().length;
+      blocks.push({ text: replaced.trim(), offset: lineStart + replacedLead });
+      continue;
+    }
+    const heading = /^#{1,6}\s+/.exec(trimmed);
+    if (heading) {
+      flush();
+      current = { start: lineStart + lead + heading[0].length, end: lineStart + line.length };
+      flush();
+      continue;
+    }
+    const marker = LIST_MARKER.exec(line);
+    if (marker) {
+      flush();
+      current = { start: lineStart + marker[0].length, end: lineStart + line.length };
+      continue;
+    }
+    if (current) {
+      current.end = lineStart + line.length;
+    } else {
+      current = { start: lineStart + lead, end: lineStart + line.length };
+    }
   }
-  const [start, end] = sentenceBounds(text, hit.index, hit.match.length);
-  const before = text.slice(start, hit.index);
-  if (!JA_QUALIFIER.test(before) && !EN_QUALIFIER.test(before)) {
-    return false;
-  }
-  return REFERENCE_LABEL.test(text.slice(start, end));
+  flush();
+  return blocks;
 }
 
-/** Occurrences that are neither negated nor a labelled estimate. */
-export function findUnqualifiedTerms(text: string): TermHit[] {
-  return findTerms(text).filter((hit) => !isNegated(text, hit) && !isEstimateQualified(text, hit));
+// ------------------------------------------------------------ value guard
+
+/** A sentence ends at 。！？ or a newline, or at . ? ! followed by whitespace or the end. */
+function isValueBoundary(text: string, i: number): boolean {
+  const ch = text.charAt(i);
+  if ("。！？\n".includes(ch)) {
+    return true;
+  }
+  if (".?!".includes(ch)) {
+    return i + 1 >= text.length || /\s/.test(text.charAt(i + 1));
+  }
+  return false;
+}
+
+/** The sentence around a match, as `[start, end)` without its terminator. */
+export function valueSentenceBounds(text: string, index: number, length: number): [number, number] {
+  let start = index;
+  while (start > 0 && !isValueBoundary(text, start - 1)) {
+    start -= 1;
+  }
+  let end = index + length;
+  while (end < text.length && !isValueBoundary(text, end)) {
+    end += 1;
+  }
+  return [start, end];
+}
+
+/** Non-empty sentences of a text, in order. */
+function valueSentences(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  let start = 0;
+  for (let i = 0; i <= text.length; i += 1) {
+    if (i === text.length || isValueBoundary(text, i)) {
+      if (text.slice(start, i).trim() !== "") {
+        out.push([start, i]);
+      }
+      start = i + 1;
+    }
+  }
+  return out;
+}
+
+const VALUE = /[0-9０-９{]/;
+const NUMBER = "[−-]?[0-9０-９]+(?:[.．][0-9０-９]+)?";
+const PLACEHOLDER = "\\{[A-Za-z0-9_]+\\}";
+
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The catalog templates that the interval bound forms are built from. */
+export const BOUND_TEMPLATES: readonly string[] = [
+  ja["norm.result.atOrAbove"],
+  ja["norm.result.atOrBelow"],
+  en["norm.result.atOrAbove"],
+  en["norm.result.atOrBelow"],
+];
+
+const BOUND_FORMS = BOUND_TEMPLATES.map((t) => escapeRegExp(t).replace("\\{value\\}", NUMBER));
+const BOUND = `(?:${[...BOUND_FORMS, NUMBER, PLACEHOLDER].join("|")})`;
+const INTERVAL = new RegExp(
+  `(区間)[:：]?\\s*${BOUND}\\s*〜\\s*${BOUND}|(\\binterval):?\\s*${BOUND}\\s+to\\s+${BOUND}`,
+  "gi",
+);
+
+type Phrase = { readonly start: number; readonly end: number; readonly full: boolean; readonly formula: boolean };
+
+function phraseMatches(block: string): Phrase[] {
+  const out: Phrase[] = [];
+  for (const [group, patterns] of Object.entries(ALLOWED_PHRASES)) {
+    for (const pattern of patterns) {
+      for (const m of block.matchAll(pattern)) {
+        out.push({
+          start: m.index,
+          end: m.index + m[0].length,
+          full: group === "full",
+          formula: group === "formula",
+        });
+      }
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+function blank(text: string, pattern: RegExp): string {
+  return text.replace(pattern, (m) => " ".repeat(m.length));
+}
+
+/**
+ * True when the span holds a value and, after it, a non-negated interval with
+ * two bounds. Only the order is checked, not that the interval belongs to the value.
+ */
+function hasValueThenInterval(block: string, copy: string, from: number, to: number): boolean {
+  const span = copy.slice(from, to);
+  const valueAt = span.search(VALUE);
+  if (valueAt < 0) {
+    return false;
+  }
+  for (const m of span.matchAll(INTERVAL)) {
+    if (m.index <= valueAt) {
+      continue;
+    }
+    const keyword = m[1] ?? m[2] ?? "";
+    if (!isNegated(block, { term: "interval", index: from + m.index, match: keyword })) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function termOf(match: string): string {
+  return match.includes("偏差値") ? "偏差値" : "IQ";
+}
+
+type Subject = TermHit & { readonly full: boolean; readonly end: number };
+
+/**
+ * Rule 1. Reports score terms and allowed phrases that stand near a value;
+ * negation never excuses them. See the header comment.
+ */
+export function findValueUses(block: string, window: Window = "adjacent"): TermHit[] {
+  const phrases = phraseMatches(block);
+  const subjects: Subject[] = [];
+  for (const p of phrases) {
+    if (!p.formula) {
+      const match = block.slice(p.start, p.end);
+      subjects.push({ term: termOf(match), index: p.start, match, full: p.full, end: p.end });
+    }
+  }
+  for (const hit of findTerms(block)) {
+    if (SCORE_TERMS.has(hit.term) && !phrases.some((p) => hit.index >= p.start && hit.index < p.end)) {
+      subjects.push({ ...hit, full: false, end: hit.index + hit.match.length });
+    }
+  }
+  subjects.sort((a, b) => a.index - b.index);
+
+  let copy = block;
+  for (const p of phrases) {
+    copy = copy.slice(0, p.start) + " ".repeat(p.end - p.start) + copy.slice(p.end);
+  }
+  copy = blank(blank(copy, /#\d+/g), /https?:\/\/\S+/g);
+
+  const plain = ({ term, index, match }: Subject): TermHit => ({ term, index, match });
+  const fulls = subjects.filter((s) => s.full);
+  const spanEnd = (from: number, limit: number): number => {
+    const next = fulls.find((f) => f.index >= from);
+    return next && next.index < limit ? next.index : limit;
+  };
+  const hits: TermHit[] = [];
+
+  if (window === "block") {
+    if (!VALUE.test(copy)) {
+      return [];
+    }
+    for (const s of subjects) {
+      if (!s.full || !hasValueThenInterval(block, copy, s.end, spanEnd(s.end, copy.length))) {
+        hits.push(plain(s));
+      }
+    }
+    return hits;
+  }
+
+  // Sentence spans come from a copy where each phrase keeps a placeholder
+  // character, so a sentence holding only a phrase is not dropped as empty.
+  let spans = copy;
+  for (const p of phrases) {
+    spans = spans.slice(0, p.start) + "_".repeat(p.end - p.start) + spans.slice(p.end);
+  }
+  const sentences = valueSentences(spans);
+  const has = sentences.map(([start, end]) => VALUE.test(copy.slice(start, end)));
+  for (const s of subjects) {
+    const i = sentences.findIndex(([start, end]) => s.index >= start && s.index < end);
+    if (i < 0) {
+      continue;
+    }
+    if (!s.full) {
+      if (has[i - 1] || has[i] || has[i + 1]) {
+        hits.push(plain(s));
+      }
+    } else if (has[i]) {
+      const limit = spanEnd(s.end, sentences[i]?.[1] ?? copy.length);
+      if (!hasValueThenInterval(block, copy, s.end, limit)) {
+        hits.push(plain(s));
+      }
+    }
+  }
+  return hits;
+}
+
+/** Short-form matches (the nameless labels), in text order. */
+function shortFormHits(block: string): TermHit[] {
+  const hits: TermHit[] = [];
+  for (const pattern of ALLOWED_PHRASES.short) {
+    for (const m of block.matchAll(pattern)) {
+      hits.push({ term: termOf(m[0]), index: m.index, match: m[0] });
+    }
+  }
+  return hits.sort((a, b) => a.index - b.index);
+}
+
+/** Short forms in a block that lacks the naming statement. */
+export function findShortFormsWithoutNaming(block: string): TermHit[] {
+  return NAMING_STATEMENT.test(block) ? [] : shortFormHits(block);
+}
+
+/**
+ * Violations of both rules for one block: value uses, then (value scope) short
+ * forms, then the terms left after masking that are not negated.
+ */
+export function findUnqualifiedTerms(
+  block: string,
+  scope: Scope = "general",
+  window: Window = "adjacent",
+): TermHit[] {
+  const all = [
+    ...findValueUses(block, window),
+    ...(scope === "value" ? shortFormHits(block) : []),
+    ...findUnnegatedTerms(maskAllowed(block, scope)),
+  ];
+  const seen = new Set<string>();
+  return all
+    .sort((a, b) => a.index - b.index)
+    .filter((hit) => {
+      const key = `${hit.index}:${hit.term}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
 }
 
 /** Catalog keys where the labelled estimate may appear. */
@@ -117,27 +458,38 @@ export function isEstimateKey(key: string): boolean {
 export type CatalogViolation = {
   readonly key: string;
   readonly term: string;
-  readonly reason: "outside-disclaimer" | "not-negated";
+  readonly reason: "outside-disclaimer" | "not-negated" | "value" | "short-form";
 };
 
 /**
- * Checks catalog-like `[key, text]` entries in two scopes:
- * - estimate keys (`isEstimateKey`: `norm.*`, `method.norms*`, `disclaimer.*`):
- *   every term must be negated, or, for `QUALIFIABLE_TERMS`, a labelled
- *   estimate; a bare term fails;
- * - everywhere else no term may appear at all, qualified or negated.
+ * Checks catalog-like `[key, text]` entries (window `block`):
+ * - value uses (`value`) in every key;
+ * - short forms (`short-form`) outside `GENERAL_ESTIMATE_KEYS`;
+ * - then, after masking the allowed phrases: under estimate keys
+ *   (`isEstimateKey`) every remaining term must be negated; everywhere else no
+ *   term may remain.
  */
 export function findCatalogViolations(
   entries: Iterable<readonly [key: string, text: string]>,
 ): CatalogViolation[] {
   const violations: CatalogViolation[] = [];
   for (const [key, text] of entries) {
+    const scope: Scope = isGeneralEstimateKey(key) ? "general" : "value";
+    for (const hit of findValueUses(text, "block")) {
+      violations.push({ key, term: hit.term, reason: "value" });
+    }
+    if (scope === "value") {
+      for (const hit of shortFormHits(text)) {
+        violations.push({ key, term: hit.term, reason: "short-form" });
+      }
+    }
+    const masked = maskAllowed(text, scope);
     if (isEstimateKey(key)) {
-      for (const hit of findUnqualifiedTerms(text)) {
+      for (const hit of findUnnegatedTerms(masked)) {
         violations.push({ key, term: hit.term, reason: "not-negated" });
       }
     } else {
-      for (const hit of findTerms(text)) {
+      for (const hit of findTerms(masked)) {
         violations.push({ key, term: hit.term, reason: "outside-disclaimer" });
       }
     }

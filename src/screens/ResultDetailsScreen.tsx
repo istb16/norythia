@@ -1,43 +1,90 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
-import { sensitivity } from "../core/norms/norms.ts";
-import { computeResult } from "../core/session/engine.ts";
-import { useT, type FormatVars, type MessageKey } from "../i18n/index.ts";
+import type { NormReference, Norms, ReferenceId } from "../core/data/schemas.ts";
+import {
+  defaultReference,
+  estimateNormed,
+  groupFor,
+  referenceById,
+  sensitivity,
+  showsDeviation,
+  type NormedScore,
+} from "../core/norms/norms.ts";
+import { computeResult, type SessionResult } from "../core/session/engine.ts";
+import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import { formatDecimal, formatScoreBound, formatSeconds } from "./format.ts";
+import { NormScores, referenceName } from "./NormScores.tsx";
 import styles from "./ResultDetailsScreen.module.css";
 import shared from "./screen.module.css";
 
-/** The sections about the estimated values, in display order. */
-const NORM_SECTIONS = ["what", "chain", "assumptions", "limits", "population", "sensitivity"] as const;
+/** The per-reference sections about the estimated values, in display order (after "what"). */
+const NORM_SECTIONS = ["chain", "assumptions", "limits", "population", "sensitivity"] as const;
+
+/**
+ * Placeholder values for the per-reference texts: the reference's name and
+ * population, the chain, the allowances, and the sensitivity values (each with
+ * its interval) for `group`, the group whose value is shown.
+ */
+function normVars(
+  t: Translate,
+  result: SessionResult,
+  reference: NormReference,
+  ageGroupId: string | null,
+  norms: Norms,
+): FormatVars {
+  const group = groupFor(reference, ageGroupId);
+  const shifted = sensitivity(result, group, reference.allowance, norms);
+  const score = (s: NormedScore): readonly [string, string, string] => [
+    formatScoreBound(s.value, t),
+    formatScoreBound(s.lo, t),
+    formatScoreBound(s.hi, t),
+  ];
+  const [ifLower, ifLowerLo, ifLowerHi] = score(shifted.meanLower.iq);
+  const [ifHigher, ifHigherLo, ifHigherHi] = score(shifted.meanHigher.iq);
+  const { us, bridge, allowances } = norms.chain;
+  return {
+    reference: referenceName(t, reference),
+    ageMin: reference.population.ageMin,
+    ageMax: reference.population.ageMax,
+    iqMean: norms.scores.iq.mean,
+    iqSd: norms.scores.iq.sd,
+    devMean: norms.scores.deviation.mean,
+    devSd: norms.scores.deviation.sd,
+    usYear: us.year,
+    usAgeMin: us.ageMin,
+    usAgeMax: us.ageMax,
+    year: bridge.year,
+    allowance: formatDecimal(shifted.allowance),
+    selectionAllowance: formatDecimal(allowances.selection),
+    transferAllowance: formatDecimal(allowances.transfer),
+    ifLower,
+    ifLowerLo,
+    ifLowerHi,
+    ifHigher,
+    ifHigherLo,
+    ifHigherHi,
+  };
+}
 
 export function ResultDetailsScreen() {
   const t = useT();
-  const { data, session } = useAppState();
+  const [locale] = useLocale();
+  const { data, session, ageGroupId } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
+  // An explicit choice, kept while mounted (also across a language change);
+  // memory only. Unselected follows the display language's default.
+  const [selected, setSelected] = useState<ReferenceId | null>(null);
+  const radioName = useId();
+  const hintId = useId();
   if (!session || !result) return null;
   const timedOutCount = session.responses.filter((r) => r.timedOut).length;
 
   const norms = data.scale.norms;
-  let normVars: FormatVars = {};
-  if (norms) {
-    const shifted = sensitivity(result, norms);
-    normVars = {
-      ageMin: norms.population.ageMin,
-      ageMax: norms.population.ageMax,
-      iqMean: norms.scores.iq.mean,
-      iqSd: norms.scores.iq.sd,
-      devMean: norms.scores.deviation.mean,
-      devSd: norms.scores.deviation.sd,
-      usAgeMin: norms.chain.us.ageMin,
-      usAgeMax: norms.chain.us.ageMax,
-      year: norms.chain.bridge.year,
-      allowance: formatDecimal(shifted.allowance),
-      ifLower: formatScoreBound(shifted.usMeanLower.iq.value, t),
-      ifHigher: formatScoreBound(shifted.usMeanHigher.iq.value, t),
-    };
-  }
+  const reference = norms
+    ? ((selected !== null ? referenceById(norms, selected) : undefined) ?? defaultReference(norms, locale))
+    : null;
 
   return (
     <Page title={t("details.title")}>
@@ -59,25 +106,17 @@ export function ResultDetailsScreen() {
         </h2>
         <p>{t("details.reference.body")}</p>
       </section>
-      {norms && <p className={shared.notice}>{t("disclaimer.estimate")}</p>}
-      {norms &&
-        NORM_SECTIONS.map((section) => {
-          const heading: MessageKey = `norm.details.${section}.heading`;
-          const body: MessageKey = `norm.details.${section}.body`;
-          return (
-            <section
-              key={section}
-              className={shared.section}
-              aria-labelledby={`details-norm-${section}`}
-              data-norm-details={section}
-            >
-              <h2 id={`details-norm-${section}`} className={shared.sectionTitle}>
-                {t(heading)}
-              </h2>
-              <p>{t(body, normVars)}</p>
-            </section>
-          );
-        })}
+      {norms && reference && (
+        <NormDetails
+          norms={norms}
+          reference={reference}
+          result={result}
+          ageGroupId={ageGroupId}
+          onSelect={setSelected}
+          radioName={radioName}
+          hintId={hintId}
+        />
+      )}
       <section className={shared.section} aria-labelledby="details-rt">
         <h2 id="details-rt" className={shared.sectionTitle}>
           {t("details.rt.heading")}
@@ -97,5 +136,134 @@ export function ResultDetailsScreen() {
         </Link>
       </div>
     </Page>
+  );
+}
+
+type NormDetailsProps = {
+  readonly norms: Norms;
+  readonly reference: NormReference;
+  readonly result: SessionResult;
+  readonly ageGroupId: string | null;
+  readonly onSelect: (id: ReferenceId) => void;
+  readonly radioName: string;
+  readonly hintId: string;
+};
+
+/** The switch, the value for the effective reference and that reference's explanation. */
+function NormDetails({ norms, reference, result, ageGroupId, onSelect, radioName, hintId }: NormDetailsProps) {
+  const t = useT();
+  const [locale] = useLocale();
+  const deviation = showsDeviation(reference, locale);
+  const name = referenceName(t, reference);
+  const overall = estimateNormed(result, reference.overall, norms);
+  // The carried age group: its row for a reference with that band, a note for a reference without bands.
+  // The band `groupFor` picks for the sensitivity too; null means the whole population.
+  const ageGroup = reference.ageGroups.find((band) => band.id === ageGroupId) ?? null;
+  const ageEstimate = ageGroup ? estimateNormed(result, ageGroup, norms) : null;
+  const showAgeNote = ageGroupId !== null && reference.ageGroups.length === 0;
+  const vars = normVars(t, result, reference, ageGroupId, norms);
+  const scope = ageGroup ?? reference.population;
+
+  return (
+    <>
+      <p className={shared.notice}>{t("disclaimer.estimate")}</p>
+      <section className={shared.section} aria-labelledby="details-norm-value" data-norm-value>
+        <h2 id="details-norm-value" className={shared.sectionTitle}>
+          {t("norm.details.what.heading")}
+        </h2>
+        {norms.references.length > 1 && (
+          <fieldset className={styles.switch} aria-describedby={hintId} data-norm-switch>
+            <legend className={styles.legend}>{t("norm.switch.legend")}</legend>
+            <div className={styles.options}>
+              {norms.references.map((option) => (
+                <label key={option.id} className={styles.option}>
+                  <input
+                    type="radio"
+                    className={styles.radio}
+                    name={radioName}
+                    value={option.id}
+                    checked={option.id === reference.id}
+                    onChange={() => onSelect(option.id)}
+                  />
+                  <span>
+                    {t("norm.switch.option", {
+                      reference: referenceName(t, option),
+                      ageMin: option.population.ageMin,
+                      ageMax: option.population.ageMax,
+                    })}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p id={hintId} className={shared.muted}>
+              {t("norm.switch.hint")}
+            </p>
+          </fieldset>
+        )}
+        <div aria-live="polite" className={styles.live} data-norm-live>
+          <h3 className={styles.valueHeading}>
+            {t("norm.result.heading", {
+              reference: name,
+              ageMin: reference.population.ageMin,
+              ageMax: reference.population.ageMax,
+            })}
+          </h3>
+          <NormScores estimate={overall} reference={reference} showDeviation={deviation} />
+          {ageGroup && ageEstimate && (
+            <div className={styles.ageRow} data-norm-age>
+              <h4 className={styles.valueHeading}>
+                {t("norm.result.ageRow", { reference: name, ageMin: ageGroup.ageMin, ageMax: ageGroup.ageMax })}
+              </h4>
+              <NormScores estimate={ageEstimate} reference={reference} showDeviation={deviation} />
+            </div>
+          )}
+          {showAgeNote && (
+            <p className={shared.muted} data-norm-age-note>
+              {t("norm.details.ageNote")}
+            </p>
+          )}
+        </div>
+        <div data-norm-details="what">
+          <p>{t("norm.details.what.body", { reference: name })}</p>
+          <p>{t("norm.details.what.scale", { iqMean: norms.scores.iq.mean, iqSd: norms.scores.iq.sd })}</p>
+          {deviation && (
+            <>
+              <p>{t("norm.details.what.deviation", { reference: name })}</p>
+              <p>
+                {t("norm.details.what.deviationScale", {
+                  devMean: norms.scores.deviation.mean,
+                  devSd: norms.scores.deviation.sd,
+                })}
+              </p>
+            </>
+          )}
+        </div>
+      </section>
+      {NORM_SECTIONS.map((section) => {
+        const heading: MessageKey = `norm.details.${section}.heading`;
+        const body: MessageKey = `norm.details.${section}.${reference.id}.body`;
+        return (
+          <section
+            key={section}
+            className={shared.section}
+            aria-labelledby={`details-norm-${section}`}
+            data-norm-details={section}
+          >
+            <h2 id={`details-norm-${section}`} className={shared.sectionTitle}>
+              {t(heading)}
+            </h2>
+            {section === "sensitivity" && (
+              <p data-norm-scope>
+                {t(ageGroup ? "norm.details.sensitivity.scope.age" : "norm.details.sensitivity.scope.all", {
+                  ageMin: scope.ageMin,
+                  ageMax: scope.ageMax,
+                })}
+              </p>
+            )}
+            <p>{t(body, vars)}</p>
+          </section>
+        );
+      })}
+    </>
   );
 }

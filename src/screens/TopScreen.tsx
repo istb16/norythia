@@ -1,14 +1,19 @@
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
-import { useT } from "../i18n/index.ts";
+import { defaultReference, showsDeviation } from "../core/norms/norms.ts";
+import { useLocale, useT } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
+import { referenceName } from "./NormScores.tsx";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
 
 export function TopScreen() {
   const t = useT();
+  const [locale] = useLocale();
   const { data, session, discardSession, sessionDiscarded } = useAppState();
+  const norms = data.scale.norms;
+  const reference = norms ? defaultReference(norms, locale) : null;
   const inProgress = session?.status === "in-progress";
   const finished = session?.status === "finished";
 
@@ -16,9 +21,17 @@ export function TopScreen() {
     <Page title={t("top.title")} documentTitle={t("app.tagline")}>
       <p className={styles.catch}>{t("top.catch")}</p>
       <p>{t("top.intro")}</p>
-      {data.scale.norms && (
+      {norms && reference && (
         <p data-norm-note>
-          {t("norm.top.note")}{" "}
+          {[
+            t("norm.top.note"),
+            t("norm.top.default", { reference: referenceName(t, reference) }),
+            norms.references.length > 1 ? t("norm.top.switch") : null,
+            showsDeviation(reference, locale) ? t("norm.top.deviation", { reference: referenceName(t, reference) }) : null,
+          ]
+            .filter((sentence) => sentence !== null)
+            .join(t("norm.top.separator"))}
+          {t("norm.top.separator")}
           <Link to="/sources" className={shared.textLink}>
             {t("norm.top.link")}
           </Link>

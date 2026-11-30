@@ -34,6 +34,13 @@ type AppStateValue = {
   readonly deleteAll: () => void;
   /** True when a saved session was dropped at load (for example after a data update). */
   readonly sessionDiscarded: boolean;
+  /**
+   * The age group chosen on the result screen, carried to the result details.
+   * Memory only: never stored, sent or put in the URL. Cleared whenever the
+   * session is removed or replaced (in this tab or another).
+   */
+  readonly ageGroupId: string | null;
+  readonly setAgeGroupId: (id: string | null) => void;
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -59,6 +66,7 @@ export function AppStateProvider({
 }: AppStateProviderProps) {
   const [session, setSession] = useState<Session | null>(initialSession);
   const [discarded, setDiscarded] = useState(sessionDiscarded);
+  const [ageGroupId, setAgeGroupId] = useState<string | null>(null);
   // Read synchronously by `commitSession`, which can run from an unmount
   // cleanup after the session was cleared in the same tick.
   const sessionRef = useRef<Session | null>(initialSession);
@@ -70,6 +78,9 @@ export function AppStateProvider({
   const storedCountRef = useRef(initialSession?.responses.length ?? 0);
 
   const adopt = useCallback((next: Session | null, persisted: boolean, inStorage = persisted) => {
+    const current = sessionRef.current;
+    // The age group belongs to the result of one session.
+    if (next === null || current === null || !sameSession(current, next)) setAgeGroupId(null);
     sessionRef.current = next;
     persistedRef.current = persisted;
     if (next !== null && inStorage) storedCountRef.current = next.responses.length;
@@ -163,8 +174,10 @@ export function AppStateProvider({
       discardSession,
       deleteAll,
       sessionDiscarded: discarded,
+      ageGroupId,
+      setAgeGroupId,
     }),
-    [data, session, beginSession, commitSession, discardSession, deleteAll, discarded],
+    [data, session, beginSession, commitSession, discardSession, deleteAll, discarded, ageGroupId],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

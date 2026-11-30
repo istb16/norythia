@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { HASHTAG, SERVICE_NAME, SITE_URL } from "../../config.ts";
-import scaleJson from "../../../public/data/scale.v1.json";
-import { findUnqualifiedTerms } from "../../i18n/claims.ts";
+import { findCatalogViolations, findUnqualifiedTerms, REFERENCE_NAMES } from "../../i18n/claims.ts";
 import { format } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
+import { normsFixture } from "../norms/testing.ts";
 import {
   MAX_WEIGHTED_LENGTH,
   buildIntentUrl,
@@ -12,6 +12,42 @@ import {
   isOverLimit,
   weightedLength,
 } from "./share.ts";
+
+const CATALOGS = [
+  ["ja", ja],
+  ["en", en],
+] as const;
+
+/**
+ * The estimate line with the value and both bounds at the display limits (from
+ * the fixture's scores and display bounds, formatted as the screen does), for
+ * every reference name in both languages, and the longest post built with it.
+ */
+function linesAtLimits() {
+  const norms = normsFixture();
+  const { iq } = norms.scores;
+  const top = iq.mean + iq.sd * norms.display.zMax;
+  const bottom = iq.mean + iq.sd * norms.display.zMin;
+  const lines: string[] = [];
+  const texts: string[] = [];
+  for (const [locale, catalog] of CATALOGS) {
+    const bound = (value: number, key: "norm.result.atOrAbove" | "norm.result.atOrBelow") =>
+      format(catalog[key], { value });
+    for (const name of Object.values(REFERENCE_NAMES[locale])) {
+      for (const iqValue of [bound(top, "norm.result.atOrAbove"), bound(bottom, "norm.result.atOrBelow")]) {
+        const line = format(catalog["norm.share.line"], {
+          reference: name,
+          iq: iqValue,
+          lo: bound(bottom, "norm.result.atOrBelow"),
+          hi: bound(top, "norm.result.atOrAbove"),
+        });
+        lines.push(line);
+        texts.push(buildShareText(format(catalog["result.share.lineWithTheta"], { theta: "-10.00" }), line));
+      }
+    }
+  }
+  return { lines, texts };
+}
 
 describe("share", () => {
   it("encoding", () => {
@@ -41,38 +77,51 @@ describe("share", () => {
   });
 
   it("estimate line", () => {
-    const vars = { ageMin: 16, ageMax: 65, iq: 104, lo: 82, hi: 126 };
-    const jaLine = format(ja["norm.share.line"], vars);
-    expect(jaLine).toContain("推定 IQ（参考値）");
-    expect(jaLine).toContain("日本の成人（16〜65 歳）");
-    expect(jaLine).toContain("約 95% 区間 82〜126");
-    expect(jaLine).toContain("推定値で、保証はありません。");
-    const enLine = format(en["norm.share.line"], vars);
-    expect(enLine).toContain("Estimated IQ (reference value)");
-    expect(enLine).toContain("Japanese adults aged 16 to 65");
-    expect(enLine).toContain("82 to 126");
-    expect(enLine).toContain("not guaranteed");
-    for (const line of [jaLine, enLine]) {
-      expect(findUnqualifiedTerms(line), line).toEqual([]);
+    const vars = { iq: 104, lo: 82, hi: 126 };
+    for (const [locale, catalog] of CATALOGS) {
+      for (const name of Object.values(REFERENCE_NAMES[locale])) {
+        const line = format(catalog["norm.share.line"], { ...vars, reference: name });
+        expect(line).not.toMatch(/\{\w+\}/);
+        if (locale === "ja") {
+          expect(line).toContain(`推定 IQ（参考値・${name}基準）: 104`);
+          expect(line).toContain("約 95% 区間 82〜126");
+          expect(line).toContain("保証はありません");
+        } else {
+          expect(line).toContain(`Estimated IQ (reference only, ${name}): 104`);
+          expect(line).toContain("interval 82 to 126");
+          expect(line).toContain("not guaranteed");
+        }
+        expect(findUnqualifiedTerms(line, "value", "block"), line).toEqual([]);
+      }
+    }
+  });
+
+  it("estimate line at the display limits", () => {
+    const { lines } = linesAtLimits();
+    for (const line of lines) {
+      expect(line).not.toMatch(/\{\w+\}/);
+      expect(findUnqualifiedTerms(line, "value", "block"), line).toEqual([]);
+    }
+  });
+
+  it("a nameless label in the posted text is rejected", () => {
+    const vars = { iq: 104, lo: 82, hi: 126 };
+    const nameless = [
+      format(ja["norm.share.line"].replace("推定 IQ（参考値・{reference}基準）", "推定 IQ（参考値）"), vars),
+      format(en["norm.share.line"].replace("Estimated IQ (reference only, {reference})", "Estimated IQ (reference only)"), vars),
+    ];
+    for (const line of nameless) {
+      expect(findUnqualifiedTerms(line, "value", "block"), line).not.toEqual([]);
+      expect(
+        findCatalogViolations([["norm.share.line", line]]).map((v) => v.reason),
+        line,
+      ).toContain("short-form");
     }
   });
 
   it("length with θ and the estimate at their longest", () => {
-    const norms = scaleJson.norms;
-    const { iq } = norms.scores;
-    const top = iq.mean + iq.sd * norms.display.zMax;
-    const bottom = iq.mean + iq.sd * norms.display.zMin;
-    for (const catalog of [ja, en]) {
-      const bound = (value: number, key: "norm.result.atOrAbove" | "norm.result.atOrBelow") =>
-        format(catalog[key], { value });
-      const line = format(catalog["norm.share.line"], {
-        ageMin: norms.population.ageMin,
-        ageMax: norms.population.ageMax,
-        iq: bound(top, "norm.result.atOrAbove"),
-        lo: bound(bottom, "norm.result.atOrBelow"),
-        hi: bound(top, "norm.result.atOrAbove"),
-      });
-      const text = buildShareText(format(catalog["result.share.lineWithTheta"], { theta: "-10.00" }), line);
+    const { texts } = linesAtLimits();
+    for (const text of texts) {
       expect(isOverLimit(text), text).toBe(false);
     }
   });

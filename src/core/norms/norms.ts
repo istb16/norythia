@@ -1,4 +1,4 @@
-import type { AgeGroup, NormGroup, Norms } from "../data/schemas.ts";
+import type { AgeGroup, NormGroup, NormReference, Norms, ReferenceId } from "../data/schemas.ts";
 import { Z_95, type Estimate } from "../irt/eap.ts";
 
 /** Which display bound a score reached, if any. */
@@ -79,29 +79,64 @@ export function estimateNormed(estimate: ThetaEstimate, group: NormGroup, norms:
   };
 }
 
-/** The age group with `id`, or the whole population for null or an unknown id. */
-export function groupFor(norms: Norms, id: string | null): NormGroup | AgeGroup {
-  if (id === null) return norms.overall;
-  return norms.ageGroups.find((group) => group.id === id) ?? norms.overall;
-}
+/** A display language that has a default reference. */
+export type ReferenceLocale = keyof Norms["defaultReference"];
 
-export interface Sensitivity {
-  /** The selection allowance δ in θ units. */
-  allowance: number;
-  /** The whole-population result if the US mean were δ lower. */
-  usMeanLower: NormedEstimate;
-  /** The whole-population result if the US mean were δ higher. */
-  usMeanHigher: NormedEstimate;
+/** The reference with `id`, if the data carries it. */
+export function referenceById(norms: Norms, id: ReferenceId): NormReference | undefined {
+  return norms.references.find((reference) => reference.id === id);
 }
 
 /**
- * Whole-population results with the US mean shifted by −δ and +δ. The
- * Japanese mean moves with the US mean one to one, so the group mean shifts
- * by the same δ and its SD and errors stay as they are.
+ * The reference shown first for `locale`. The schema guarantees that the
+ * mapped id exists; if it does not, the first reference is used.
  */
-export function sensitivity(estimate: ThetaEstimate, norms: Norms): Sensitivity {
-  const delta = norms.chain.selectionAllowance;
+export function defaultReference(norms: Norms, locale: ReferenceLocale): NormReference {
+  return referenceById(norms, norms.defaultReference[locale]) ?? (norms.references[0] as NormReference);
+}
+
+/** The deviation score is shown only in the Japanese display with the Japanese reference. */
+export function showsDeviation(reference: NormReference, locale: ReferenceLocale): boolean {
+  return locale === "ja" && reference.population.country === "JP";
+}
+
+/** The age group with `id`, or the whole population for null, an unknown id or a reference without bands. */
+export function groupFor(reference: NormReference, id: string | null): NormGroup | AgeGroup {
+  if (id === null) return reference.overall;
+  return reference.ageGroups.find((group) => group.id === id) ?? reference.overall;
+}
+
+/**
+ * `group` with the allowance δ taken out of its error. The allowance enters
+ * every stored group as δ² on the variance of the mean only, so
+ * meanSe' = √(meanSe² − δ²), and the covariance of the two errors stays, which
+ * gives corr' = corr·meanSe/meanSe'. If δ is not smaller than meanSe (not
+ * loadable data), meanSe' and corr' are 0.
+ */
+export function withoutAllowance<G extends NormGroup>(group: G, allowance: number): G {
+  const meanSe = Math.sqrt(Math.max(0, group.meanSe * group.meanSe - allowance * allowance));
+  const corr = meanSe > 0 ? Math.max(-1, Math.min(1, (group.corr * group.meanSe) / meanSe)) : 0;
+  return { ...group, meanSe, corr };
+}
+
+export interface Sensitivity {
+  /** The reference's allowance δ in θ units. */
+  allowance: number;
+  /** The result if the group's mean were δ lower; δ is not in its error. */
+  meanLower: NormedEstimate;
+  /** The result if the group's mean were δ higher; δ is not in its error. */
+  meanHigher: NormedEstimate;
+}
+
+/**
+ * Results with the mean of `group` (a reference's whole population or one of
+ * its age bands) shifted by −δ and +δ, where δ is that reference's allowance.
+ * The shift stands in for the allowance, so δ is first removed from the
+ * group's error (`withoutAllowance`); the SD and its error stay as they are.
+ */
+export function sensitivity(estimate: ThetaEstimate, group: NormGroup, allowance: number, norms: Norms): Sensitivity {
+  const base = withoutAllowance(group, allowance);
   const shifted = (shift: number): NormedEstimate =>
-    estimateNormed(estimate, { ...norms.overall, mean: norms.overall.mean + shift }, norms);
-  return { allowance: delta, usMeanLower: shifted(-delta), usMeanHigher: shifted(delta) };
+    estimateNormed(estimate, { ...base, mean: base.mean + shift }, norms);
+  return { allowance, meanLower: shifted(-allowance), meanHigher: shifted(allowance) };
 }

@@ -2,59 +2,36 @@ import { useId, useMemo, useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
-import type { Norms } from "../core/data/schemas.ts";
-import { estimateNormed, groupFor, type NormedEstimate, type NormedScore } from "../core/norms/norms.ts";
+import type { NormReference } from "../core/data/schemas.ts";
+import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
 import { computeResult } from "../core/session/engine.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
-import { useT, type Translate } from "../i18n/index.ts";
+import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import { formatBound, formatScoreBound, formatTheta } from "./format.ts";
+import { NormScores, referenceName } from "./NormScores.tsx";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
 
-/** The share line for the whole population; never an age group's value. */
-function normShareLine(t: Translate, norms: Norms, estimate: NormedEstimate): string {
+/** The share line for the reference's whole population; never an age group's value. */
+function normShareLine(t: Translate, reference: NormReference, estimate: NormedEstimate): string {
   return t("norm.share.line", {
-    ageMin: norms.population.ageMin,
-    ageMax: norms.population.ageMax,
+    reference: referenceName(t, reference),
     iq: formatScoreBound(estimate.iq.value, t),
     lo: formatScoreBound(estimate.iq.lo, t),
     hi: formatScoreBound(estimate.iq.hi, t),
   });
 }
 
-function NormScore({ label, score, kind }: { label: string; score: NormedScore; kind: "iq" | "deviation" }) {
-  const t = useT();
-  return (
-    <div className={styles.normRow} data-norm={kind}>
-      <p className={styles.normLabel}>{label}</p>
-      <p className={styles.normValue}>{formatScoreBound(score.value, t)}</p>
-      <p>
-        {t("norm.result.interval", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) })}
-      </p>
-    </div>
-  );
-}
-
-function NormScores({ estimate }: { estimate: NormedEstimate }) {
-  const t = useT();
-  return (
-    <div className={styles.normScores}>
-      <NormScore label={t("norm.result.iq")} score={estimate.iq} kind="iq" />
-      <NormScore label={t("norm.result.deviation")} score={estimate.deviation} kind="deviation" />
-    </div>
-  );
-}
-
 export function ResultScreen() {
   const t = useT();
-  const { data, session, deleteAll } = useAppState();
+  const [locale] = useLocale();
+  // The age group lives only in memory (app state), shared with the result details.
+  const { data, session, deleteAll, ageGroupId, setAgeGroupId } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
   const [includeEstimate, setIncludeEstimate] = useState(false);
-  // The chosen age group lives only in this state: never stored, sent or put in the URL.
-  const [ageGroupId, setAgeGroupId] = useState<string | null>(null);
   const [edited, setEdited] = useState<string | null>(null);
   const textId = useId();
   const counterId = useId();
@@ -64,14 +41,20 @@ export function ResultScreen() {
   if (!result) return null;
 
   const norms = data.scale.norms;
-  const overall = norms ? estimateNormed(result, groupFor(norms, null), norms) : null;
-  const ageGroup = norms && ageGroupId !== null ? (norms.ageGroups.find((g) => g.id === ageGroupId) ?? null) : null;
+  // The default reference of the display language; the other one is only named.
+  const reference = norms ? defaultReference(norms, locale) : null;
+  const other = norms && reference ? (norms.references.find((r) => r.id !== reference.id) ?? null) : null;
+  const deviation = reference ? showsDeviation(reference, locale) : false;
+  const overall = norms && reference ? estimateNormed(result, reference.overall, norms) : null;
+  const hasBands = reference !== null && reference.ageGroups.length > 0;
+  // An id this reference lacks shows the whole population only; the id itself is kept.
+  const ageGroup = reference?.ageGroups.find((band) => band.id === ageGroupId) ?? null;
   const ageEstimate = norms && ageGroup ? estimateNormed(result, ageGroup, norms) : null;
 
   const theta = formatTheta(result.theta);
   const generated = buildShareText(
     includeTheta ? t("result.share.lineWithTheta", { theta }) : t("result.share.line"),
-    includeEstimate && norms && overall ? normShareLine(t, norms, overall) : null,
+    includeEstimate && reference && overall ? normShareLine(t, reference, overall) : null,
   );
   const text = edited ?? generated;
   const length = weightedLength(text);
@@ -93,50 +76,68 @@ export function ResultScreen() {
         </p>
       </section>
 
-      {norms && overall && (
+      {reference && overall && (
         <section className={styles.score} aria-labelledby="result-norms" data-norms>
           <h2 id="result-norms" className={styles.scoreLabel}>
-            {t("norm.result.heading", { ageMin: norms.population.ageMin, ageMax: norms.population.ageMax })}
+            {t("norm.result.heading", {
+              reference: referenceName(t, reference),
+              ageMin: reference.population.ageMin,
+              ageMax: reference.population.ageMax,
+            })}
           </h2>
-          <NormScores estimate={overall} />
+          <NormScores estimate={overall} reference={reference} showDeviation={deviation} />
           <p className={shared.muted}>{t("norm.result.note")}</p>
 
-          <div className={styles.ageField}>
-            <label htmlFor={selectId} className={styles.fieldLabel}>
-              {t("norm.age.label")}
-            </label>
-            <select
-              id={selectId}
-              className={styles.select}
-              value={ageGroupId ?? ""}
-              aria-describedby={hintId}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                setAgeGroupId(value === "" ? null : value);
-              }}
-            >
-              <option value="">{t("norm.age.none")}</option>
-              {norms.ageGroups.map((group) => (
-                <option key={group.id} value={group.id}>
-                  {t("norm.age.option", { ageMin: group.ageMin, ageMax: group.ageMax })}
-                </option>
-              ))}
-            </select>
-            <p id={hintId} className={shared.muted}>
-              {t("norm.age.hint", { ageMax: norms.population.ageMax })}
-            </p>
-          </div>
-
-          <div aria-live="polite" data-norm-age>
-            {ageGroup && ageEstimate && (
-              <div className={styles.ageRow}>
-                <h3 className={styles.ageHeading}>
-                  {t("norm.result.ageRow", { ageMin: ageGroup.ageMin, ageMax: ageGroup.ageMax })}
-                </h3>
-                <NormScores estimate={ageEstimate} />
+          {hasBands && (
+            <>
+              <div className={styles.ageField}>
+                <label htmlFor={selectId} className={styles.fieldLabel}>
+                  {t("norm.age.label")}
+                </label>
+                <select
+                  id={selectId}
+                  className={styles.select}
+                  value={ageGroup?.id ?? ""}
+                  aria-describedby={hintId}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    setAgeGroupId(value === "" ? null : value);
+                  }}
+                >
+                  <option value="">{t("norm.age.none")}</option>
+                  {reference.ageGroups.map((band) => (
+                    <option key={band.id} value={band.id}>
+                      {t("norm.age.option", { ageMin: band.ageMin, ageMax: band.ageMax })}
+                    </option>
+                  ))}
+                </select>
+                <p id={hintId} className={shared.muted}>
+                  {t("norm.age.hint", { ageMax: reference.population.ageMax })}
+                </p>
               </div>
-            )}
-          </div>
+
+              <div aria-live="polite" data-norm-age>
+                {ageGroup && ageEstimate && (
+                  <div className={styles.ageRow}>
+                    <h3 className={styles.ageHeading}>
+                      {t("norm.result.ageRow", {
+                        reference: referenceName(t, reference),
+                        ageMin: ageGroup.ageMin,
+                        ageMax: ageGroup.ageMax,
+                      })}
+                    </h3>
+                    <NormScores estimate={ageEstimate} reference={reference} showDeviation={deviation} />
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {other && (
+            <p className={shared.muted} data-norm-other>
+              {t("norm.result.other", { reference: referenceName(t, other) })}
+            </p>
+          )}
         </section>
       )}
 
@@ -160,17 +161,17 @@ export function ResultScreen() {
             setEdited(null);
           }}
         />
-        {norms && (
+        {reference && (
           <>
             <Checkbox
-              label={t("norm.share.include")}
+              label={t("norm.share.include", { reference: referenceName(t, reference) })}
               checked={includeEstimate}
               onChange={(value) => {
                 setIncludeEstimate(value);
                 setEdited(null);
               }}
             />
-            <p className={shared.muted}>{t("norm.share.scope")}</p>
+            {hasBands && <p className={shared.muted}>{t("norm.share.scope")}</p>}
           </>
         )}
         <label htmlFor={textId} className={styles.fieldLabel}>

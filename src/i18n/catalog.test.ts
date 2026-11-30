@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { SOURCE_STEPS } from "../core/sources/sources.ts";
-import { findCatalogViolations } from "./claims.ts";
+import {
+  ALLOWED_PHRASES,
+  findCatalogViolations,
+  findShortFormsWithoutNaming,
+  findTerms,
+  GENERAL_ESTIMATE_KEYS,
+  maskAllowed,
+  REFERENCE_NAMES,
+} from "./claims.ts";
 import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
 
@@ -15,22 +23,42 @@ const METHOD_KEYS = [
   "method.notScored",
   "method.status",
   "method.norms",
+  "method.normsScale",
+  "method.normsUs",
+  "method.normsJp",
+  "method.normsDeviation",
+  "method.normsDeviationScale",
   "method.normsLimits",
 ];
 
-/** Every key of the estimated values relative to Japanese adults. */
+/** Every key of the estimated values relative to a reference population. */
 const NORM_KEYS = [
-  ...["heading", "iq", "deviation", "interval", "note", "ageRow", "atOrAbove", "atOrBelow"].map(
-    (k) => `norm.result.${k}`,
-  ),
+  ...[
+    "heading",
+    "iq",
+    "deviation",
+    "interval",
+    "note",
+    "ageRow",
+    "atOrAbove",
+    "atOrBelow",
+    "other",
+  ].map((k) => `norm.result.${k}`),
+  "norm.ref.jp.name",
+  "norm.ref.us.name",
+  ...["legend", "option", "hint"].map((k) => `norm.switch.${k}`),
   ...["label", "none", "option", "hint"].map((k) => `norm.age.${k}`),
   ...["include", "line", "scope"].map((k) => `norm.share.${k}`),
-  ...["what", "chain", "assumptions", "limits", "population", "sensitivity"].flatMap((k) => [
+  "norm.details.ageNote",
+  ...["heading", "body", "scale", "deviation", "deviationScale"].map((k) => `norm.details.what.${k}`),
+  ...["chain", "assumptions", "limits", "population", "sensitivity"].flatMap((k) => [
     `norm.details.${k}.heading`,
-    `norm.details.${k}.body`,
+    `norm.details.${k}.jp.body`,
+    `norm.details.${k}.us.body`,
   ]),
-  "norm.top.note",
-  "norm.top.link",
+  "norm.details.sensitivity.scope.all",
+  "norm.details.sensitivity.scope.age",
+  ...["note", "link", "default", "switch", "deviation", "separator"].map((k) => `norm.top.${k}`),
 ];
 
 const REQUIRED_KEYS = [
@@ -47,6 +75,10 @@ const REQUIRED_KEYS = [
   "sources.section.order",
   "sources.section.reference",
   "sources.section.norms",
+  "sources.section.normsScale",
+  "sources.section.normsUs",
+  "sources.section.normsJp",
+  "sources.section.normsDeviation",
   "sources.section.normsLimits",
   "details.reference.heading",
   "details.reference.body",
@@ -54,7 +86,7 @@ const REQUIRED_KEYS = [
   "test.timer.warning",
 ];
 
-/** Keys of the removed band, item-selection, stopping and no-IQ texts. */
+/** Keys of the removed band, item-selection, stopping, no-IQ and single-reference texts. */
 const REMOVED_KEYS = [
   "result.band",
   "result.bandSpan",
@@ -64,6 +96,9 @@ const REMOVED_KEYS = [
   "sources.section.stopping",
   "sources.usage.selection",
   "disclaimer.noIq",
+  ...["chain", "assumptions", "limits", "population", "sensitivity"].map(
+    (k) => `norm.details.${k}.body`,
+  ),
 ];
 
 const METHOD_PLACEHOLDERS = [
@@ -96,21 +131,58 @@ const METHOD_PLACEHOLDERS = [
   "gapDomainSd",
   "sdRatio",
   "sdRatioDomainSd",
-  "allowance",
+  "selectionAllowance",
+  "transferAllowance",
+  "jpAllowance",
   "zMin",
   "zMax",
 ];
 
+const SENSITIVITY_PLACEHOLDERS = [
+  "ifLower",
+  "ifLowerLo",
+  "ifLowerHi",
+  "ifHigher",
+  "ifHigherLo",
+  "ifHigherHi",
+];
+
+const DEVIATION_KEYS = [
+  "norm.result.deviation",
+  "norm.details.what.deviation",
+  "norm.details.what.deviationScale",
+  "method.normsDeviation",
+  "method.normsDeviationScale",
+  "norm.top.deviation",
+];
+
+const GENERAL_NO_REFERENCE_KEYS = [
+  "sources.method.intro",
+  "sources.section.norms",
+  "method.norms",
+  "method.normsScale",
+  "method.normsLimits",
+  "about.limits.body",
+];
+
 const catalogs = { ja, en } as const;
+type Key = keyof typeof ja;
+
+const textOf = (catalog: (typeof catalogs)[keyof typeof catalogs], key: string): string =>
+  catalog[key as Key];
 
 function placeholders(text: string): string[] {
   return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? "").sort();
 }
 
+function sentences(text: string): string[] {
+  return text.split(/(?<=[。.])\s*/).filter((s) => s.trim() !== "");
+}
+
 describe("catalogs", () => {
   it("key parity", () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(ja).sort());
-    for (const key of Object.keys(ja) as (keyof typeof ja)[]) {
+    for (const key of Object.keys(ja) as Key[]) {
       expect(new Set(placeholders(en[key])), key).toEqual(new Set(placeholders(ja[key])));
     }
     for (const [name, catalog] of Object.entries(catalogs)) {
@@ -133,32 +205,236 @@ describe("catalogs", () => {
         .filter((k) => k.startsWith("norm.") || k.startsWith("method.norms"))
         .sort();
     expect(estimateKeys(en)).toEqual(estimateKeys(ja));
-    expect(estimateKeys(ja)).toEqual([...NORM_KEYS, "method.norms", "method.normsLimits"].sort());
+    expect(estimateKeys(ja)).toEqual(
+      [
+        ...NORM_KEYS,
+        "method.norms",
+        "method.normsScale",
+        "method.normsUs",
+        "method.normsJp",
+        "method.normsDeviation",
+        "method.normsDeviationScale",
+        "method.normsLimits",
+      ].sort(),
+    );
+  });
+
+  it("reference names match the checker", () => {
+    expect(ja["norm.ref.jp.name"]).toBe(REFERENCE_NAMES.ja.jp);
+    expect(ja["norm.ref.us.name"]).toBe(REFERENCE_NAMES.ja.us);
+    expect(en["norm.ref.jp.name"]).toBe(REFERENCE_NAMES.en.jp);
+    expect(en["norm.ref.us.name"]).toBe(REFERENCE_NAMES.en.us);
   });
 
   it("passes the wording check, with the labelled estimate only under estimate keys", () => {
     expect(findCatalogViolations(Object.entries(ja))).toEqual([]);
     expect(findCatalogViolations(Object.entries(en))).toEqual([]);
     for (const catalog of Object.values(catalogs)) {
-      expect(catalog["norm.result.iq"]).toMatch(/参考値|reference/);
-      expect(catalog["norm.result.deviation"]).toMatch(/参考値|reference/);
+      expect(catalog["norm.result.iq"]).toMatch(/参考値|reference only/);
+      expect(catalog["norm.result.deviation"]).toMatch(/参考値|reference only/);
     }
+  });
+
+  it("counterexamples are caught", () => {
+    const bad = [
+      "推定 IQ（参考値）: 130（保証はありません）",
+      "{iq} が推定 IQ（参考値）です（保証はありません）",
+      "結果は 120。これがあなたの IQ です（保証はありません）",
+      "結果は 120。参考です。これがあなたの IQ です（保証はありません）",
+    ];
+    for (const key of ["norm.share.line", "disclaimer.estimate"]) {
+      for (const text of bad) {
+        expect(findCatalogViolations([[key, text]]), `${key}: ${text}`).not.toEqual([]);
+      }
+    }
+  });
+
+  it("general texts state the naming rule", () => {
+    expect(GENERAL_ESTIMATE_KEYS.length).toBeGreaterThan(0);
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of GENERAL_ESTIMATE_KEYS) {
+        expect(findShortFormsWithoutNaming(textOf(catalog, key)), `${name}: ${key}`).toEqual([]);
+      }
+    }
+  });
+
+  it("keys with a short form, a goal phrase or a negated score term hold no placeholder or number", () => {
+    const subjects = [...ALLOWED_PHRASES.short, ...ALLOWED_PHRASES.goal];
+    let checked = 0;
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of Object.keys(ja)) {
+        const text = textOf(catalog, key);
+        const bareTerm = findTerms(maskAllowed(text, "value")).some((hit) =>
+          ["IQ", "知能指数", "偏差値"].includes(hit.term),
+        );
+        if (bareTerm || subjects.some((p) => text.search(p) >= 0)) {
+          checked += 1;
+          expect(text, `${name}: ${key}`).not.toMatch(/[{}0-9０-９]/);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it("estimate text takes every number from a placeholder", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const key of NORM_KEYS) {
-        const text = catalog[key as keyof typeof ja].replace(/\{\w+\}/g, "").replace(/\b95(?=%)/g, "");
+        const text = textOf(catalog, key)
+          .replace(/\{\w+\}/g, "")
+          .replace(/\b95(?=%)/g, "");
         expect(text, `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
       }
     }
   });
 
+  it("uses the exact texts for the reference notices", () => {
+    expect(ja["norm.share.include"]).toBe("推定 IQ（参考値・{reference}基準）を含める");
+    expect(en["norm.share.include"]).toBe("Include the Estimated IQ (reference only, {reference})");
+    expect(ja["norm.top.default"]).toBe("この言語の表示では、{reference}を基準にした値を既定で示します。");
+    expect(en["norm.top.default"]).toBe(
+      "In this language, the value relative to {reference} is shown by default.",
+    );
+    expect(ja["norm.top.switch"]).toBe("結果の詳しい説明では、もう一方の基準の値も見られます。");
+    expect(en["norm.top.switch"]).toBe("The result details also show the value for the other reference.");
+    expect(ja["norm.top.deviation"]).toBe(
+      "日本語の表示で日本の成人を基準にしたときは、推定偏差値（参考値・{reference}基準）も示します。",
+    );
+    expect(en["norm.top.deviation"]).toBe(
+      "With the Japanese reference in the Japanese display, the Estimated deviation score (reference only, {reference}) is also shown.",
+    );
+    expect(ja["norm.result.other"]).toBe("結果の詳しい説明では、{reference}を基準にした値も見られます。");
+    expect(en["norm.result.other"]).toBe("The result details also show the value relative to {reference}.");
+  });
+
+  it("norm.top keys other than the note use a full label or no score term", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of ["norm.top.default", "norm.top.switch", "norm.top.deviation"]) {
+        const text = textOf(catalog, key);
+        expect(findTerms(maskAllowed(text, "value")), `${name}: ${key}`).toEqual([]);
+        for (const pattern of ALLOWED_PHRASES.short) {
+          expect(text.search(pattern), `${name}: ${key}`).toBe(-1);
+        }
+      }
+    }
+  });
+
+  it("value texts carry {reference}", () => {
+    const keys = [
+      "norm.result.iq",
+      "norm.result.deviation",
+      "norm.result.heading",
+      "norm.result.ageRow",
+      "norm.share.line",
+      "norm.share.include",
+      "norm.details.sensitivity.jp.body",
+      "norm.details.sensitivity.us.body",
+    ];
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of keys) {
+        expect(placeholders(textOf(catalog, key)), `${name}: ${key}`).toContain("reference");
+      }
+    }
+  });
+
+  it("every value placeholder has its bounds after it in the same sentence", () => {
+    const pairs: [string, string, string, string][] = [
+      ["norm.share.line", "iq", "lo", "hi"],
+      ["norm.details.sensitivity.jp.body", "ifLower", "ifLowerLo", "ifLowerHi"],
+      ["norm.details.sensitivity.jp.body", "ifHigher", "ifHigherLo", "ifHigherHi"],
+      ["norm.details.sensitivity.us.body", "ifLower", "ifLowerLo", "ifLowerHi"],
+      ["norm.details.sensitivity.us.body", "ifHigher", "ifHigherLo", "ifHigherHi"],
+    ];
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const [key, value, lo, hi] of pairs) {
+        const sentence = sentences(textOf(catalog, key)).filter((s) => s.includes(`{${value}}`));
+        expect(sentence, `${name}: ${key} {${value}}`).toHaveLength(1);
+        const s = sentence[0] ?? "";
+        const at = s.indexOf(`{${value}}`);
+        const interval = s.search(/区間|interval/);
+        expect(interval, `${name}: ${key} {${value}}`).toBeGreaterThan(at);
+        expect(s.indexOf(`{${lo}}`), `${name}: ${key} {${lo}}`).toBeGreaterThan(interval);
+        expect(s.indexOf(`{${hi}}`), `${name}: ${key} {${hi}}`).toBeGreaterThan(s.indexOf(`{${lo}}`));
+      }
+    }
+  });
+
+  it("the sensitivity bodies use the six value placeholders, one sentence per direction", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of ["norm.details.sensitivity.jp.body", "norm.details.sensitivity.us.body"]) {
+        const used = placeholders(textOf(catalog, key));
+        for (const p of SENSITIVITY_PLACEHOLDERS) {
+          expect(used.filter((u) => u === p), `${name}: ${key} {${p}}`).toHaveLength(1);
+        }
+        const labels = [...textOf(catalog, key).matchAll(/推定 IQ（参考値・\{reference\}基準）|Estimated IQ \(reference only, \{reference\}\)/g)];
+        expect(labels, `${name}: ${key}`).toHaveLength(2);
+      }
+    }
+    expect(placeholders(ja["norm.details.sensitivity.us.body"])).toContain("allowance");
+    expect(placeholders(ja["norm.details.sensitivity.jp.body"])).toEqual(
+      expect.arrayContaining(["allowance", "selectionAllowance", "transferAllowance"]),
+    );
+  });
+
+  it("the other-reference pointer shows no value", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      const text = catalog["norm.result.other"];
+      expect(placeholders(text), name).toEqual(["reference"]);
+      expect(text, name).not.toMatch(/IQ|偏差値|deviation|参考値|reference only/i);
+    }
+  });
+
+  it("deviation wording only in deviation keys", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of Object.keys(ja)) {
+        if (DEVIATION_KEYS.includes(key)) {
+          continue;
+        }
+        expect(textOf(catalog, key), `${name}: ${key}`).not.toMatch(/偏差値|deviation score/i);
+      }
+    }
+    expect(ja["norm.result.deviation"]).toContain("偏差値");
+    expect(en["norm.result.deviation"]).toMatch(/deviation score/i);
+  });
+
+  it("general texts name no reference", () => {
+    const names = [...Object.values(REFERENCE_NAMES.ja), ...Object.values(REFERENCE_NAMES.en)];
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of GENERAL_NO_REFERENCE_KEYS) {
+        const text = textOf(catalog, key);
+        for (const reference of names) {
+          expect(text, `${name}: ${key}`).not.toContain(reference);
+        }
+        expect(text, `${name}: ${key}`).not.toContain("{reference}");
+      }
+    }
+  });
+
+  it("general method text holds no placeholder", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of ["method.norms", "method.normsLimits", "about.limits.body"]) {
+        expect(placeholders(textOf(catalog, key)), `${name}: ${key}`).toEqual([]);
+      }
+    }
+  });
+
+  it("catalog texts contain no code spans", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const [key, text] of Object.entries(catalog)) {
+        expect(text, `${name}: ${key}`).not.toContain("`");
+      }
+    }
+  });
+
+  it("English uses 'about' and 'reference only', not 'approx.' or 'reference value'", () => {
+    for (const [key, text] of Object.entries(en)) {
+      expect(text, key).not.toMatch(/approx\./i);
+      expect(text, key).not.toMatch(/reference values?\b/i);
+    }
+  });
+
   it("method text uses every listed placeholder and no others", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
-      const used = new Set(
-        METHOD_KEYS.flatMap((key) => placeholders(catalog[key as keyof typeof ja])),
-      );
+      const used = new Set(METHOD_KEYS.flatMap((key) => placeholders(textOf(catalog, key))));
       expect([...used].sort(), name).toEqual([...METHOD_PLACEHOLDERS].sort());
     }
   });
@@ -166,7 +442,7 @@ describe("catalogs", () => {
   it("method text has no literal numbers", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const key of METHOD_KEYS) {
-        const text = catalog[key as keyof typeof ja]
+        const text = textOf(catalog, key)
           .replace(/\{\w+\}/g, "")
           .replaceAll("3PL", "")
           .replaceAll("N(0,1)", "")
@@ -180,9 +456,9 @@ describe("catalogs", () => {
     expect(ja["sources.usage.construct"]).toBe("測定対象の定義にあたり参考にしました。");
     expect(ja["sources.usage.items"]).toBe("問題の設計にあたり参考にしました。");
     expect(en["sources.usage.items"]).toBe("Referenced when designing the items.");
-    expect(ja["sources.usage.norms"]).toBe("日本の成人を基準にした推定値の算出にあたり参考にしました。");
+    expect(ja["sources.usage.norms"]).toBe("基準にした集団ごとの推定値の算出にあたり参考にしました。");
     expect(en["sources.usage.norms"]).toBe(
-      "Referenced when deriving the estimated values relative to Japanese adults.",
+      "Referenced when deriving the estimates for each reference population.",
     );
     expect(en["sources.empty"]).toBe("No materials are listed yet.");
   });

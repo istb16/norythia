@@ -8,6 +8,13 @@
  * Uncertainty: p = (μ_US, ln σ_US, v̄) has covariance
  * blockdiag(Σ_US + δ² on μ_US, S_dom + S_samp); each group's (μ, ln σ) gets
  * J Σ_p Jᵀ with the analytic Jacobian J.
+ *
+ * δ enters only Var(μ_US), and every group's mean has derivative 1 with
+ * respect to μ_US while every ln σ has derivative 0, so each group gets δ² on
+ * the variance of its mean and nothing else. The US reference (`usReference`)
+ * is the same treatment with an identity Jacobian and its own δ:
+ *   meanSe = √(Σ_US[0][0] + δ²), sdRelSe = √Σ_US[1][1],
+ *   corr = Σ_US[0][1]/(meanSe·sdRelSe).
  */
 
 export type Matrix = number[][];
@@ -99,9 +106,17 @@ function checkSquare(m: Matrix, n: number, name: string): void {
   }
 }
 
+/** An allowance δ is a non-negative SD; squaring would hide a sign error. */
+function checkAllowance(allowance: number): void {
+  if (!Number.isFinite(allowance) || allowance < 0) {
+    throw new Error(`allowance must be a finite number ≥ 0, got ${allowance}`);
+  }
+}
+
 /** blockdiag(usCov + allowance² on μ_US, vCov). */
 export function inputCovariance(usCov: Matrix, vCov: Matrix, allowance: number): Matrix {
   checkSquare(usCov, 2, "US covariance");
+  checkAllowance(allowance);
   const k = vCov.length;
   checkSquare(vCov, k, "statistics covariance");
   const n = 2 + k;
@@ -134,6 +149,22 @@ export function groupFromCovariance(moments: Moments, cov: Matrix): Group {
   const sdRelSe = Math.sqrt(Math.max(0, cov[1]?.[1] as number));
   const corr = meanSe > 0 && sdRelSe > 0 ? Math.max(-1, Math.min(1, (cov[0]?.[1] as number) / (meanSe * sdRelSe))) : 0;
   return { mean: moments.mean, sd: moments.sd, meanSe, sdRelSe, corr };
+}
+
+/**
+ * The US adult reference: `us` with the covariance of (μ_US, ln σ_US), and
+ * the allowance δ added as δ² to the variance of the mean only.
+ */
+export function usReference(us: UsDistribution, usCov: Matrix, allowance: number): Group {
+  checkSquare(usCov, 2, "US covariance");
+  checkAllowance(allowance);
+  const c00 = usCov[0]?.[0] as number;
+  const c01 = usCov[0]?.[1] as number;
+  const c11 = usCov[1]?.[1] as number;
+  return groupFromCovariance(us, [
+    [c00 + allowance * allowance, c01],
+    [c01, c11],
+  ]);
 }
 
 export interface BridgeInput {

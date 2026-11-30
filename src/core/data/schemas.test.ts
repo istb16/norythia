@@ -4,7 +4,6 @@ import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import practiceJson from "../../../public/data/practice.v1.json";
-import scaleJson from "../../../public/data/scale.v1.json";
 import {
   ItemSchema,
   ItemsFileSchema,
@@ -16,9 +15,11 @@ import {
   ScaleSchema,
   type Item,
   type ItemsFile,
+  type NormReference,
   type Norms,
+  type ReferenceId,
 } from "./schemas.ts";
-import { normsFixture } from "../norms/testing.ts";
+import { normsFixture, normsFixtureWith, scaleFileFixture } from "../norms/testing.ts";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const valid = (schema: v.GenericSchema, value: unknown) => v.safeParse(schema, value).success;
@@ -31,14 +32,13 @@ describe("bundled data", () => {
     ["items.v1.json", ItemsFileSchema, itemsJson],
     ["practice.v1.json", PracticeFileSchema, practiceJson],
     ["model.v1.json", ModelSchema, modelJson],
-    ["scale.v1.json", ScaleSchema, scaleJson],
   ] as const)("%s passes its schema", (_, schema, json) => {
     const result = v.safeParse(schema, json);
     expect(result.issues?.map((i) => i.message)).toBeUndefined();
   });
 
   it("shares one data version", () => {
-    for (const json of [itemsJson, practiceJson, modelJson, scaleJson]) {
+    for (const json of [itemsJson, practiceJson, modelJson]) {
       expect(json.dataVersion).toBe(manifestJson.dataVersion);
       expect(json.schemaVersion).toBe(manifestJson.schemaVersion);
     }
@@ -57,10 +57,6 @@ describe("bundled data", () => {
     expect(modelJson.quadrature).toEqual({ min: -4, max: 4, points: 81 });
     expect(modelJson.form).toEqual({ blockSize: 8 });
     expect(modelJson.timing).toEqual({ itemSeconds: 30, warningSeconds: 25 });
-    expect(scaleJson).toMatchObject({ type: "theta", normed: false, norms: { status: "estimated" } });
-    expect(scaleJson.norms?.population).toEqual({ country: "JP", ageMin: 16, ageMax: 65 });
-    expect(scaleJson.norms?.scores).toEqual({ iq: { mean: 100, sd: 15 }, deviation: { mean: 50, sd: 10 } });
-    expect(scaleJson).not.toHaveProperty("bands");
   });
 });
 
@@ -213,13 +209,14 @@ describe("other schemas", () => {
   });
 
   it("rejects a normed scale and bands", () => {
-    expect(valid(ScaleSchema, { ...clone(scaleJson), normed: true })).toBe(false);
-    expect(valid(ScaleSchema, { ...clone(scaleJson), bands: [] })).toBe(false);
+    expect(valid(ScaleSchema, scaleFileFixture())).toBe(true);
+    expect(valid(ScaleSchema, { ...scaleFileFixture(), normed: true })).toBe(false);
+    expect(valid(ScaleSchema, { ...scaleFileFixture(), bands: [] })).toBe(false);
   });
 
   it("rejects normed: true together with norms", () => {
-    expect(valid(ScaleSchema, { ...clone(scaleJson), norms: normsFixture() })).toBe(true);
-    expect(valid(ScaleSchema, { ...clone(scaleJson), normed: true, norms: normsFixture() })).toBe(false);
+    expect(valid(ScaleSchema, { ...scaleFileFixture(), norms: normsFixture() })).toBe(true);
+    expect(valid(ScaleSchema, { ...scaleFileFixture(), normed: true, norms: normsFixture() })).toBe(false);
   });
 
   it("rejects a warning at or after the time limit", () => {
@@ -241,47 +238,161 @@ describe("other schemas", () => {
   });
 });
 
-describe("norms shape", () => {
-  const scaleWith = (norms: unknown) => ({ ...clone(scaleJson), norms });
+describe("scale and norms shape", () => {
+  const scaleWith = (norms: unknown) => ({ ...scaleFileFixture(), norms });
 
-  it("accepts the shipped file, a complete norms object and null", () => {
-    expect(valid(ScaleSchema, scaleJson)).toBe(true);
-    expect(scaleJson.norms).not.toBeNull();
-    expect(valid(NormsSchema, scaleJson.norms)).toBe(true);
-    expect(valid(ScaleSchema, scaleWith(null))).toBe(true);
-    expect(valid(NormsSchema, normsFixture())).toBe(true);
-    expect(valid(ScaleSchema, scaleWith(normsFixture()))).toBe(true);
-  });
-
-  it("accepts corr at −1 and 1 and zero standard errors", () => {
-    const norms = normsFixture();
-    norms.overall.corr = -1;
-    norms.overall.meanSe = 0;
-    norms.overall.sdRelSe = 0;
-    norms.chain.us.corr = 1;
-    expect(valid(NormsSchema, norms)).toBe(true);
-  });
-
+  const ref = (norms: Norms, id: ReferenceId): NormReference => {
+    const found = norms.references.find((r) => r.id === id);
+    if (!found) throw new Error(`fixture needs the ${id} reference`);
+    return found;
+  };
+  const jp = (norms: Norms) => ref(norms, "jp");
+  const us = (norms: Norms) => ref(norms, "us");
   const band = (norms: Norms, index: number) => {
-    const found = norms.ageGroups[index];
+    const found = jp(norms).ageGroups[index];
     if (!found) throw new Error("fixture needs the band");
     return found;
   };
+  /** Parses `normsFixture()` after `mutate`; the unmodified fixture must parse. */
+  const after = (mutate: (norms: Norms) => void, base: () => Norms = normsFixture) => {
+    const norms = base();
+    expect(valid(NormsSchema, norms)).toBe(true);
+    mutate(norms);
+    return valid(NormsSchema, norms);
+  };
+
+  it("accepts a complete norms object and null", () => {
+    expect(valid(ScaleSchema, scaleWith(null))).toBe(true);
+    expect(valid(NormsSchema, normsFixture())).toBe(true);
+    expect(valid(ScaleSchema, scaleWith(normsFixture()))).toBe(true);
+    expect(valid(ScaleSchema, scaleFileFixture("2026.01.01-1"))).toBe(true);
+  });
+
+  it("accepts corr at −1 and 1 and zero standard errors", () => {
+    // Zero errors need a zero allowance, so this uses Japanese-only data with no allowances.
+    const norms = normsFixtureWith(["jp"]);
+    norms.chain.allowances = { selection: 0, transfer: 0 };
+    jp(norms).allowance = 0;
+    jp(norms).overall.corr = -1;
+    jp(norms).overall.meanSe = 0;
+    jp(norms).overall.sdRelSe = 0;
+    norms.chain.us.corr = 1;
+    expect(v.safeParse(NormsSchema, norms).issues?.map((i) => i.message)).toBeUndefined();
+  });
+
+  it("rejects duplicate reference ids", () => {
+    expect(after((n) => void n.references.push(structuredClone(jp(n))))).toBe(false);
+  });
+
+  it("rejects an unknown default reference", () => {
+    expect(after((n) => void (n.defaultReference.en = "us"), () => normsFixtureWith(["jp"]))).toBe(false);
+    expect(after((n) => void (n.defaultReference.ja = "jp"), () => normsFixtureWith(["us"]))).toBe(false);
+    expect(after((n) => void ((n.defaultReference as { en: string }).en = "uk"))).toBe(false);
+    expect(after((n) => void ((n.defaultReference as Record<string, string>).fr = "jp"))).toBe(false);
+  });
+
+  it("rejects a country outside JP/US and an id/country mismatch", () => {
+    expect(after((n) => void ((jp(n).population as { country: string }).country = "DE"))).toBe(false);
+    expect(after((n) => void ((jp(n) as { id: string }).id = "de"))).toBe(false);
+    expect(after((n) => void (jp(n).population.country = "US"), () => normsFixtureWith(["jp"]))).toBe(false);
+    expect(after((n) => void (us(n).population.country = "JP"), () => normsFixtureWith(["us"]))).toBe(false);
+  });
+
+  it("accepts a reference without age groups; checks bands only when present", () => {
+    expect(after((n) => void (jp(n).ageGroups = []))).toBe(true);
+    expect(us(normsFixture()).ageGroups).toEqual([]);
+    const usBand = { id: "18-64", ageMin: 18, ageMax: 64, mean: -0.1, sd: 1.03, meanSe: 0.16, sdRelSe: 0.04, corr: 0 };
+    expect(after((n) => void us(n).ageGroups.push({ ...usBand }))).toBe(true);
+    expect(after((n) => void us(n).ageGroups.push({ ...usBand, ageMax: 60 }))).toBe(false);
+    expect(after((n) => void us(n).ageGroups.push({ ...usBand }, { ...usBand }))).toBe(false);
+  });
+
+  it("accepts jp-only and us-only data", () => {
+    for (const id of ["jp", "us"] as const) {
+      const norms = normsFixtureWith([id]);
+      expect(norms.references.map((r) => r.id)).toEqual([id]);
+      expect(norms.defaultReference).toEqual({ ja: id, en: id });
+      expect(valid(NormsSchema, norms), id).toBe(true);
+      expect(valid(ScaleSchema, scaleWith(norms)), id).toBe(true);
+    }
+  });
+
+  it("ties allowances", () => {
+    // The US allowance is the selection allowance.
+    expect(after((n) => void (n.chain.allowances.selection = 0.2), () => normsFixtureWith(["us"]))).toBe(false);
+    // The Japanese allowance is selection + transfer.
+    expect(after((n) => void (jp(n).allowance = 0.29))).toBe(false);
+    expect(after((n) => void (n.chain.allowances.transfer = 0.2))).toBe(false);
+    expect(after((n) => void (n.chain.allowances = { selection: 0.1, transfer: 0.2 }), () => normsFixtureWith(["jp"]))).toBe(
+      true,
+    );
+  });
+
+  it("every group's error contains the allowance", () => {
+    // Japanese allowance 0.3.
+    expect(after((n) => void (band(n, 2).meanSe = 0.29))).toBe(false);
+    expect(after((n) => void (jp(n).overall.meanSe = 0.29))).toBe(false);
+    expect(jp(normsFixture()).overall.meanSe).toBe(0.3);
+    expect(after((n) => void (band(n, 2).meanSe = 0.3))).toBe(true);
+  });
+
+  it("ties the US reference to chain.us", () => {
+    expect(after((n) => void (us(n).population.ageMin = 20))).toBe(false);
+    expect(after((n) => void (us(n).population.ageMax = 65))).toBe(false);
+    expect(after((n) => void (us(n).overall.mean = -0.09))).toBe(false);
+    expect(after((n) => void (us(n).overall.sd = 1.02))).toBe(false);
+    expect(after((n) => void (us(n).overall.sdRelSe = 0.05))).toBe(false);
+    expect(after((n) => void (n.chain.us.mean = -0.09))).toBe(false);
+  });
+
+  // chain.us.meanSe 0.05 and allowance 0.15: the exact meanSe is √0.025 = 0.158114.
+  it.each([
+    [0.158, true],
+    [0.1581, true],
+    [0.1583, true],
+    [0.1579, false],
+    [0.1585, false],
+  ])("US meanSe tolerance boundary: %s", (meanSe, accepted) => {
+    expect(after((n) => void (us(n).overall.meanSe = meanSe))).toBe(accepted);
+  });
+
+  it.each([
+    [0.05, "no allowance"],
+    [0.1481, "0.01 too small"],
+    [0.1681, "0.01 too large"],
+    [0.3041, "the Japanese allowance 0.30"],
+  ])("rejects a US meanSe that does not match the allowance: %s (%s)", (meanSe) => {
+    expect(after((n) => void (us(n).overall.meanSe = meanSe))).toBe(false);
+  });
+
+  // With meanSe 0.1581, corr·meanSe must be within 2e-4 of 0.1·0.05 = 0.005.
+  it.each([
+    [0.0316, true],
+    [0.0328, true],
+    [0.0335, false],
+    [0.1, false],
+  ])("US corr tolerance boundary: %s", (corr, accepted) => {
+    expect(us(normsFixture()).overall.meanSe).toBe(0.1581);
+    expect(after((n) => void (us(n).overall.corr = corr))).toBe(accepted);
+  });
 
   it.each<[string, (norms: Norms) => void]>([
-    ["a missing overall group", (n) => void delete (n as Partial<Norms>).overall],
-    ["no age groups", (n) => void (n.ageGroups = [])],
-    ["a missing corr", (n) => void delete (n.overall as Partial<Norms["overall"]>).corr],
-    ["an overall SD of 0", (n) => void (n.overall.sd = 0)],
+    ["no references", (n) => void (n.references = [])],
+    ["a missing default reference", (n) => void delete (n as Partial<Norms>).defaultReference],
+    ["a missing overall group", (n) => void delete (jp(n) as Partial<NormReference>).overall],
+    ["a missing allowance", (n) => void delete (jp(n) as Partial<NormReference>).allowance],
+    ["a negative allowance", (n) => void (jp(n).allowance = -0.3)],
+    ["a missing corr", (n) => void delete (jp(n).overall as Partial<NormReference["overall"]>).corr],
+    ["an overall SD of 0", (n) => void (jp(n).overall.sd = 0)],
     ["a negative band SD", (n) => void (band(n, 2).sd = -0.5)],
     ["a US SD of 0", (n) => void (n.chain.us.sd = 0)],
     ["a score SD of 0", (n) => void (n.scores.iq.sd = 0)],
-    ["a negative meanSe", (n) => void (n.overall.meanSe = -0.01)],
+    ["a negative meanSe", (n) => void (jp(n).overall.meanSe = -0.01)],
     ["a negative sdRelSe", (n) => void (band(n, 0).sdRelSe = -0.01)],
-    ["corr above 1", (n) => void (n.overall.corr = 1.01)],
+    ["corr above 1", (n) => void (jp(n).overall.corr = 1.01)],
     ["corr below −1", (n) => void (band(n, 1).corr = -1.01)],
-    ["a non-finite mean", (n) => void (n.overall.mean = Number.NaN)],
-    ["unordered age bands", (n) => void n.ageGroups.reverse()],
+    ["a non-finite mean", (n) => void (jp(n).overall.mean = Number.NaN)],
+    ["unordered age bands", (n) => void jp(n).ageGroups.reverse()],
     ["a gap between bands", (n) => void (band(n, 1).ageMin = 26)],
     ["overlapping bands", (n) => void (band(n, 1).ageMin = 24)],
     ["bands short of the population", (n) => void (band(n, 4).ageMax = 64)],
@@ -290,12 +401,13 @@ describe("norms shape", () => {
     ["duplicate band ids", (n) => void (band(n, 1).id = band(n, 0).id)],
     ["zMin equal to zMax", (n) => void (n.display.zMin = n.display.zMax)],
     ["zMin above zMax", (n) => void (n.display = { zMin: 3, zMax: -3 })],
-    ["another country", (n) => void ((n.population as { country: string }).country = "US")],
     ["a non-estimated status", (n) => void ((n as { status: string }).status = "standardised")],
     ["an inconsistent calibration count", (n) => void (n.chain.calibration.n = 1500)],
     ["a zero SD ratio", (n) => void ((n.chain.bridge.domains[0] as { sdRatio: number }).sdRatio = 0)],
     ["no bridge domains", (n) => void (n.chain.bridge.domains = [])],
-    ["a negative selection allowance", (n) => void (n.chain.selectionAllowance = -0.1)],
+    ["a negative selection allowance", (n) => void (n.chain.allowances.selection = -0.1)],
+    ["the removed selectionAllowance", (n) => void ((n.chain as Record<string, unknown>).selectionAllowance = 0.3)],
+    ["the removed top-level population", (n) => void ((n as Record<string, unknown>).population = jp(n).population)],
     ["an empty attribution", (n) => void (n.attribution = "")],
     ["an extra field", (n) => void ((n as Record<string, unknown>).percentile = 50)],
   ])("rejects %s", (_, mutate) => {

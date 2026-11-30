@@ -2,6 +2,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { detectLocale, format, I18nProvider, PREFS_KEY, useLocale, useT } from "./index.ts";
+import { en } from "./messages/en.ts";
+import { ja } from "./messages/ja.ts";
 
 afterEach(cleanup);
 
@@ -46,9 +48,7 @@ describe("format and lang", () => {
     );
     expect(document.documentElement.lang).toBe("ja");
     expect(
-      screen.getByText(
-        "本サービスは IQ テストではなく、医療・臨床上の診断を目的とするものでもありません。項目パラメータは別の集団での較正から借りた近似値で、尺度は標準化されていません。日本の成人を基準にした値は、公開データから求めた推定値（参考値）としてだけ示します。",
-      ),
+      screen.getByText(ja["disclaimer.main"]),
     ).toBeTruthy();
 
     act(() => {
@@ -56,9 +56,7 @@ describe("format and lang", () => {
     });
     expect(document.documentElement.lang).toBe("en");
     expect(
-      screen.getByText(
-        "NORYTHIA is not an IQ test and is not a medical or clinical diagnostic tool. Item parameters are approximate values from a calibration in another group, and the scale is not normed. Values relative to Japanese adults are shown only as estimates (reference values) derived from public data.",
-      ),
+      screen.getByText(en["disclaimer.main"]),
     ).toBeTruthy();
     expect(JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null")).toEqual({ locale: "en" });
   });

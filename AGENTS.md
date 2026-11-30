@@ -43,13 +43,13 @@ npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIA
 
 ## アーキテクチャ
 
-- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 日本の成人を基準にした推定値のジェネレーターと PIAAC の集計、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
-- `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から日本の成人を基準にした推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
+- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
+- `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から基準集団ごとの推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
-- 測定に使う数値（ブロックの大きさ、制限時間と警告の時点、格子、日本の成人を基準にした推定値の平均・標準偏差・誤差、表示の上限と下限など）の正は `public/data/model.v1.json` と `scale.v1.json`。問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
+- 測定に使う数値（ブロックの大きさ、制限時間と警告の時点、格子、基準集団ごとの推定値の平均・標準偏差・誤差と見込み幅、表示の上限と下限など）の正は `public/data/model.v1.json` と `scale.v1.json`。問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
 - `public/data/` のファイルはすべて `schemaVersion` と `dataVersion` を持ち、読み込み時に valibot で検証し、`manifest.json` と版がそろわなければ拒否する。項目や形式を変えたら `dataVersion`（`tools/items/generate.ts` の `DATA_VERSION`）を上げる。版が違う保存済みセッションは破棄される。
 - `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。本番の 64 問は `docs/reference/datasets/ds-001` の構造コードと 3PL のパラメータ（`b = β/α`）から作り、ds-001 の著作権表示と許諾表示を `items.v1.json` の `parameterSource.license` に写す。練習問題は `tools/items/specs.ts` にある。手で直さず `tools/items/` を直して再生成し、生成物もコミットする（一致はテストで確かめている）。
-- `scale.v1.json` は `npm run gen:norms`（`tools/norms/`）の生成物。ds-004（較正の回答）、ds-005（米国の人口統計）、ds-006（PIAAC の自前の集計）から、日本の成人 16〜65 歳を基準にした推定値の値を計算する。手順と仮定は `docs/reference/research-notes.md`。`normed` は `false` のまま（標準化していない）。`norms` が `null` のときは推定値の表示を隠す。
+- `scale.v1.json` は `npm run gen:norms`（`tools/norms/`）の生成物。ds-004（較正の回答）、ds-005（米国の人口統計）、ds-006（PIAAC の自前の集計）から、基準集団ごとの推定値（日本の成人 16〜65 歳と、米国の成人 18〜64 歳）の値を計算する。手順と仮定は `docs/reference/research-notes.md`。`normed` は `false` のまま（標準化していない）。`norms` が `null` のときは推定値の表示を隠す。
 - `model.v1.json` は手書き。`DATA_VERSION` を上げたら、`gen:items` と `gen:norms` の両方を実行し、`model.v1.json` の `dataVersion` を手でそろえる。
 - ds-006 の `piaac-aggregates.json` は `npm run gen:piaac` の生成物で、PIAAC の個票をローカルで読んで作る。個票（`prgjpnp2.csv`・`prgusap2.csv`）とその行単位の抜き出しはコミットしない。CI は個票を持たないので、`gen:piaac` は実行しない（集計値の検査だけをする）。
 - 保存は localStorage だけ（キーは `norythia.` で始まる）。途中のセッションは 24 時間、結果は 1 時間で期限切れになり、起動時に削除する（`src/config.ts`）。
@@ -59,7 +59,8 @@ npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIA
 
 ## 特に守ること
 
-- **IQ テストや、医療・臨床・診断の道具を名乗ることは禁止。** 標準化と妥当性の検証は済んでいない。θ のほかに示してよいのは、日本の成人を基準にした推定 IQ（参考値）と推定偏差値（参考値）だけで、必ず区間と算出方法への導線（結果の詳細と `/sources`）を添える。臨床・診断に使える値や、認定された値として示すことは禁止し、百分位も示さない。文言は `docs/design/brand-design.md` の「文言チェック」に従い、対象の語は否定の文脈と、上の 2 つの「推定 …（参考値）」の表記でだけ使う。カタログ、結果の文面、`index.html` のメタ情報、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く）はテストで検査している。
+- **「IQ テスト」を名乗ることと、医療・臨床・診断の道具を名乗ることは禁止。** 標準化と妥当性の検証が済んでいないため。精度の高い IQ テストを目指す（#18）が、「IQ テスト」の呼称は #17 の基準を満たすまで使用しない。θ のほかに示してよいのは、基準集団（`norms.references`）ごとの推定 IQ（参考値）と、日本語の表示で日本の成人基準のときの推定偏差値（参考値）だけ。値は必ず基準の名前を添えて表記し（「推定 IQ（参考値・日本の成人基準）」など）、同じ文に区間を、あわせて前提と限界、算出方法への導線（結果の詳細と `/sources`）を示す。既定の基準は表示の言語で決まる。臨床・診断に使える値や、認定された値として示すことは禁止し、百分位も示さない。対象の語は、否定の文脈と文言の検査（`claims.ts`）の許可リストの言い方でだけ使う。基準の名前を省いた短い形は、一般的な説明文（`GENERAL_ESTIMATE_KEYS` と資料の文章）に限り、数値のある文やその前後の文には書かない。
+- 文言は `docs/design/brand-design.md` の「文言チェック」に従う。カタログ、結果の文面、`index.html` のメタ情報、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く）はテストで検査している。
 - **知能を人の価値や優劣と結び付けない。** 順位や優越を表す言葉を使わない。
 - **回答や結果を外部に送らない。** 外部 API やアナリティクスを足さない。足す必要があるときは、無料枠・利用条件・CORS・API キーの公開可否・止まったときの代替を `docs/design/implementation-design.md` に整理してから提案する。
 - **`/sources` に載せるのは、書誌情報を一次情報（DOI、Crossref、出版社のページ）で確かめた資料だけ。** 載せるのは書誌情報と、決まった「どの工程で参考にしたか」の文だけで、資料の中身は書かない（中身に触れるのは `docs/reference/research-notes.md` だけ）。ICAR は利用条件が合わないので載せない（テストで拒否する）。既存の検査の問題を転載しない。

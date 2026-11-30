@@ -3,7 +3,7 @@ import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import practiceJson from "../../../public/data/practice.v1.json";
-import scaleJson from "../../../public/data/scale.v1.json";
+import { normsFixture, scaleFileFixture } from "../norms/testing.ts";
 import { DataLoadError, loadAllData, type DataLoadErrorReason, type FetchLike } from "./load.ts";
 
 const JSON_TYPE = "application/json; charset=utf-8";
@@ -15,7 +15,7 @@ function bundled(): Record<string, unknown> {
     "/data/items.v1.json": itemsJson,
     "/data/practice.v1.json": practiceJson,
     "/data/model.v1.json": modelJson,
-    "/data/scale.v1.json": scaleJson,
+    "/data/scale.v1.json": scaleFileFixture(manifestJson.dataVersion),
   });
 }
 
@@ -58,7 +58,8 @@ describe("loadAllData", () => {
     expect(data.practice.items.map((p) => p.id)).toEqual(["p1", "p2"]);
     expect(data.model.form.blockSize).toBe(8);
     expect(data.scale.norms?.status).toBe("estimated");
-    expect(data.scale.norms?.ageGroups).toHaveLength(5);
+    expect(data.scale.norms?.references.map((r) => r.id)).toEqual(normsFixture().references.map((r) => r.id));
+    expect(data.scale.norms?.references).toEqual(normsFixture().references);
     expect(data).not.toHaveProperty("resultTexts");
     expect(data.manifest.files).not.toHaveProperty("resultTexts");
     expect(requests.map(([url]) => url).sort()).toEqual(Object.keys(bundled()).sort());

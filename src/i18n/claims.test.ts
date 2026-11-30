@@ -1,13 +1,49 @@
 import { describe, expect, it } from "vitest";
 import {
+  ALLOWED_PHRASES,
+  BOUND_TEMPLATES,
   DISCLAIMER_KEYS,
+  FORMULA_PHRASES,
+  GENERAL_ESTIMATE_KEYS,
+  NAMING_STATEMENT,
+  REFERENCE_NAMES,
   findCatalogViolations,
+  findShortFormsWithoutNaming,
   findUnnegatedTerms,
   findUnqualifiedTerms,
+  findValueUses,
   isEstimateKey,
+  isGeneralEstimateKey,
+  maskAllowed,
+  splitBlocks,
+  valueSentenceBounds,
+  type Scope,
+  type Window,
 } from "./claims.ts";
 import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
+
+const JP = "推定 IQ（参考値・日本の成人基準）";
+const US = "推定 IQ（参考値・米国の成人基準）";
+const DEV = "推定偏差値（参考値・日本の成人基準）";
+const EJP = "Estimated IQ (reference only, Japanese adults)";
+const EUS = "Estimated IQ (reference only, US adults)";
+const SHORT_JA = "推定 IQ（参考値）";
+const SHORT_EN = "Estimated IQ (reference only)";
+
+const WINDOWS: readonly Window[] = ["block", "adjacent"];
+
+function fails(text: string, scope: Scope = "value", windows: readonly Window[] = WINDOWS): void {
+  for (const window of windows) {
+    expect(findUnqualifiedTerms(text, scope, window), `${window}: ${text}`).not.toEqual([]);
+  }
+}
+
+function passes(text: string, scope: Scope = "value", windows: readonly Window[] = WINDOWS): void {
+  for (const window of windows) {
+    expect(findUnqualifiedTerms(text, scope, window), `${window}: ${text}`).toEqual([]);
+  }
+}
 
 describe("wording check", () => {
   it("must fail", () => {
@@ -23,18 +59,16 @@ describe("wording check", () => {
   });
 
   it("must pass", () => {
+    // The disclaimers use the short form, which only the general scope masks.
+    for (const text of [ja["disclaimer.main"], en["disclaimer.main"]]) {
+      passes(text, "general");
+    }
     for (const text of [
-      ja["disclaimer.main"],
-      en["disclaimer.main"],
       "a unique technique",
       "No IQ score is reported",
       "適合度チェック",
     ]) {
       expect(findUnnegatedTerms(text), text).toEqual([]);
-    }
-    // The estimate disclaimer names the qualified terms, so it is checked by the qualifier rule.
-    for (const text of [ja["disclaimer.estimate"], en["disclaimer.estimate"]]) {
-      expect(findUnqualifiedTerms(text), text).toEqual([]);
     }
   });
 
@@ -44,11 +78,16 @@ describe("wording check", () => {
     expect(findUnnegatedTerms("臨床。ではなく")).toHaveLength(1);
   });
 
+  it("plain negations still pass", () => {
+    for (const text of [ja["disclaimer.main"], en["disclaimer.main"], "No IQ score is reported"]) {
+      passes(text, "general");
+    }
+    passes("No IQ score is reported", "value");
+  });
+
   it("catalogs", () => {
     expect(DISCLAIMER_KEYS).toContain("disclaimer.estimate");
     expect(DISCLAIMER_KEYS).not.toContain("disclaimer.noIq");
-    expect(findCatalogViolations(Object.entries(ja))).toEqual([]);
-    expect(findCatalogViolations(Object.entries(en))).toEqual([]);
   });
 
   it("reports terms outside disclaimer keys even when negated", () => {
@@ -57,44 +96,284 @@ describe("wording check", () => {
     ]);
   });
 
-  it("qualified terms pass", () => {
-    for (const text of [
-      "推定 IQ（参考値）",
-      "推定IQ（参考値）",
-      "推定偏差値（参考値）",
-      "estimated IQ (reference value)",
-      "Estimated IQ: 110 (a reference only)",
-    ]) {
-      expect(findUnqualifiedTerms(text), text).toEqual([]);
+  it("full labels pass in value scope", () => {
+    for (const name of ["日本の成人", "米国の成人", "{reference}"]) {
+      passes(`推定 IQ（参考値・${name}基準）`);
+      passes(`推定偏差値（参考値・${name}基準）`);
+    }
+    for (const name of ["Japanese adults", "US adults", "{reference}"]) {
+      passes(`Estimated IQ (reference only, ${name})`);
+      passes(`estimated IQ (reference only, ${name})`);
+    }
+    expect(REFERENCE_NAMES.ja.jp).toBe("日本の成人");
+    expect(REFERENCE_NAMES.en.us).toBe("US adults");
+  });
+
+  it("short forms pass only in general scope", () => {
+    passes(`${SHORT_JA}と${SHORT_EN}`, "general", ["block"]);
+    expect(findCatalogViolations([["disclaimer.main", SHORT_JA]])).toEqual([]);
+    for (const key of ["norm.result.note", "norm.share.include", "result.note"]) {
+      for (const text of [SHORT_JA, `基準を添えた${SHORT_EN}`, `{reference}を基準にした${SHORT_JA}を含める`]) {
+        expect(findCatalogViolations([[key, text]]), `${key}: ${text}`).toContainEqual(
+          expect.objectContaining({ key, reason: "short-form" }),
+        );
+      }
     }
   });
 
-  it("label required", () => {
-    expect(findUnqualifiedTerms("推定 IQ は 110 です")).toHaveLength(1);
-    expect(findUnqualifiedTerms("参考値です。推定 IQ は 110 です")).toHaveLength(1);
-    expect(findUnqualifiedTerms("Reference value. Estimated IQ is 110.")).toHaveLength(1);
+  it("a negated short form still fails in value scope", () => {
+    expect(findCatalogViolations([["norm.result.heading", `${SHORT_JA}— 保証はありません`]])).toContainEqual({
+      key: "norm.result.heading",
+      term: "IQ",
+      reason: "short-form",
+    });
+    fails(`${SHORT_JA}は保証はありません`);
   });
 
-  it("the label must be a reference value, not any use of the word", () => {
-    expect(findUnqualifiedTerms("Estimated IQ of the reference group is 110")).toHaveLength(1);
-    expect(findUnqualifiedTerms("Estimated IQ (reference sample): 110")).toHaveLength(1);
-    expect(findUnqualifiedTerms("Estimated IQ of the reference group is 110 (reference value)")).toEqual([]);
-    expect(findUnqualifiedTerms("Estimated IQ and deviation score (reference values)")).toEqual([]);
-    expect(findUnqualifiedTerms("Estimated IQ: 110 (a reference only)")).toEqual([]);
-    expect(findUnqualifiedTerms("Estimated IQ: 110 (reference only)")).toHaveLength(1);
+  it("goal phrases pass", () => {
+    passes("精度の高い IQ テストを目指します（#18）");
+    passes("The service aims to become an IQ test");
+    passes("We aim to become an IQ test one day.");
   });
 
-  it("adjacency", () => {
-    expect(findUnqualifiedTerms("推定された IQ（参考値）")).toHaveLength(1);
-    expect(findUnqualifiedTerms("推定　IQ（参考値）")).toHaveLength(1);
-    expect(findUnqualifiedTerms("推定。IQ（参考値）")).toHaveLength(1);
-    expect(findUnqualifiedTerms("Estimated. IQ (reference)")).toHaveLength(1);
-    expect(findUnqualifiedTerms("This is not an estimated IQ")).toEqual([]);
+  it("must fail (notation and self-naming)", () => {
+    for (const text of [
+      "NORYTHIA の IQ テスト",
+      "あなたの IQ は 120",
+      "IQ: 120",
+      "推定 IQ は 110",
+      "Estimated IQ: 110 (reference only)",
+      "estimated IQ (reference value)",
+      "推定IQ（参考値）",
+      "推定 IQ（参考値・成人基準）",
+      "Estimated IQ (reference only, adults)",
+      `${SHORT_JA}の IQ テスト`,
+      `${JP}の IQ テスト`,
+    ]) {
+      fails(text);
+      fails(text, "general");
+    }
   });
 
-  it("others stay strict", () => {
-    expect(findUnqualifiedTerms("推定 知能指数（参考値）")).toHaveLength(1);
-    expect(findUnqualifiedTerms("estimated diagnosis (reference)")).toHaveLength(1);
+  it("medical words next to an allowed phrase still fail", () => {
+    for (const word of ["診断", "医療", "臨床", "治療", "天才"]) {
+      fails(`${JP}は${word}に使えます`);
+      fails(`${SHORT_JA}は${word}に使えます`, "general");
+    }
+    fails(`${EJP} for a diagnosis`);
+    fails(`${EJP} for clinical use`, "general");
+  });
+
+  it("a value after the term is never excused by a negation", () => {
+    for (const text of [
+      "あなたの IQ は約 120 です（保証はありません）",
+      "IQ は、120（保証はありません）",
+      "your IQ score is 120, not guaranteed",
+      "Not guaranteed: your IQ is about {iq}",
+      "This is not guaranteed; your IQ (so far) is 120",
+    ]) {
+      fails(text);
+      fails(text, "general");
+    }
+  });
+
+  it("a value before the term is never excused either", () => {
+    for (const text of [
+      "Not guaranteed: 120 is your IQ.",
+      "A score of 120 is your IQ, not guaranteed",
+      "120 があなたの IQ です（保証はありません）",
+      "{iq} が推定 IQ（参考値）です（保証はありません）",
+      "2 つの IQ は示しません",
+    ]) {
+      fails(text);
+      fails(text, "general");
+    }
+  });
+
+  it("a value in a neighbouring sentence is never excused", () => {
+    for (const text of [
+      "結果は 120。これがあなたの IQ です（保証はありません）",
+      "The result is 120. No guarantee, but this is your IQ.",
+      "これは IQ ではありません。目安は 120 です",
+      "Not guaranteed: your IQ, approx. 120",
+    ]) {
+      fails(text);
+      fails(text, "general");
+    }
+  });
+
+  it("window block closes the far-sentence cases", () => {
+    const farTexts = [
+      "結果は 120。参考です。これがあなたの IQ です（保証はありません）",
+      `${JP}です。130 です。`,
+      `${JP}は区間つきで示します。130 です`,
+      `${JP}は {iqMean} で表します`,
+    ];
+    for (const text of farTexts) {
+      fails(text, "value", ["block"]);
+    }
+  });
+
+  it("known limits of window adjacent", () => {
+    passes("結果は 120。参考です。これがあなたの IQ です（保証はありません）", "general", ["adjacent"]);
+    passes(`${JP}です。130 です。`, "value", ["adjacent"]);
+    passes(`${JP}は 130 で、θ の約 95% 区間 −1〜1`);
+  });
+
+  it("a code span with a digit is a value", () => {
+    fails("Not guaranteed: `120` is your IQ");
+    fails("`120` があなたの IQ です（保証はありません）");
+    passes("`IQ: N` のような言い方は使用しない", "general");
+  });
+
+  it("a short form with a value fails in every scope", () => {
+    fails(`${SHORT_JA}: 130（保証はありません）`);
+    fails(`${SHORT_EN}: {iq}`);
+    fails(`${SHORT_JA}: 130（保証はありません）`, "general");
+    fails(`${SHORT_EN}: {iq}`, "general");
+    fails(`基準の名前を添えて示します。${SHORT_JA}は 130 です`, "general");
+    fails(`${SHORT_JA}です。{iqMean} を使います`, "general");
+    expect(findCatalogViolations([["disclaimer.main", `${SHORT_JA}: 130（保証はありません）`]])).toContainEqual(
+      expect.objectContaining({ reason: "value" }),
+    );
+  });
+
+  it("a full label needs a value and an interval after it", () => {
+    passes(`${JP}は 130（約 95% 区間 115〜140）です`);
+    passes(`${EJP} is 130 (about 95% interval 115 to 140)`);
+    passes(`${JP}: {iq}（約 95% 区間 {lo}〜{hi}）`);
+    for (const text of [
+      `${JP}は 130 です`,
+      `${JP}は 130 で、区間は示しません`,
+      `${EJP} is 130, with no interval`,
+      `${EJP} is 130 (no interval 115 to 140)`,
+      `区間 115〜140 の ${JP}`,
+      `130 の ${JP}`,
+      `interval 115 to 140 for ${EJP}`,
+    ]) {
+      fails(text);
+    }
+    fails(`${EJP} is 130 (no interval 115 to 140)`, "general");
+    // a number in the previous sentence reaches the label only in window block
+    fails(`115〜140 の区間。${JP}`, "value", ["block"]);
+    passes(`115〜140 の区間。${JP}`, "value", ["adjacent"]);
+  });
+
+  it("a full label without a value passes, also next to numbers in adjacent windows", () => {
+    passes(`${JP}を示します`);
+    passes(`${JP}を示します`, "general");
+    passes(`区間は 95% です。\n${JP}を示します。\n標本は 100 人です`, "value", ["adjacent"]);
+  });
+
+  it("interval bounds accept the formatter's forms", () => {
+    expect(BOUND_TEMPLATES).toEqual([
+      ja["norm.result.atOrAbove"],
+      ja["norm.result.atOrBelow"],
+      en["norm.result.atOrAbove"],
+      en["norm.result.atOrBelow"],
+    ]);
+    passes(`${JP}: 145 以上（約 95% 区間 130〜145 以上）`);
+    passes(`${JP}（約 95% 区間 55 以下〜145 以上）`);
+    passes(`${EJP} (about 95% interval 55 or below to 145 or above)`);
+    passes(`${EJP}: 70 (about 95% interval 55 or below to 70)`);
+    passes(`${EJP}: 100.5 (about 95% interval 98 to 103)`);
+    fails(`${JP}: 70（約 95% 区間 55 未満〜70）`);
+    fails(`${EJP}: 70 (about 95% interval 55 under to 70)`);
+  });
+
+  it("one value and interval per label", () => {
+    fails(`${JP}は 110、${US}は 120（約 95% 区間 100〜130）です`);
+    passes(`${JP}は 110（約 95% 区間 90〜120）、${US}は 120（約 95% 区間 100〜130）です`);
+    passes(`${EJP}: 110 (interval 90 to 120); ${EUS}: 120 (interval 100 to 130)`);
+    fails(`${EJP}: 110; ${EUS}: 120 (interval 100 to 130)`);
+  });
+
+  it("sentence splitting for values", () => {
+    passes(`${JP}は 100.5（約 95% 区間 98〜103）`);
+    passes(`${EJP} at θ = 0 (SE 0.297) is 96 (about 95% interval 79 to 112).`);
+    fails("The IQ, e.g.120, is not guaranteed.");
+    fails(`${JP}は 130 です。\n区間 115〜140`, "value", ["adjacent"]);
+    expect(valueSentenceBounds("a 1.5 b. c", 0, 1)).toEqual([0, 7]);
+    expect(valueSentenceBounds("a。b。c", 2, 1)).toEqual([2, 3]);
+    expect(valueSentenceBounds("x\ny", 2, 1)).toEqual([2, 3]);
+  });
+
+  it("what is not a value", () => {
+    passes("IQ は表示しない（#18）");
+    passes("IQ は表示しない。詳しくは https://example.com/a/123 を見てください", "general");
+    passes(`${JP}を示します（#18）`);
+    for (const block of splitBlocks("1. IQ は表示しない\n\n- 3 件の補足")) {
+      if (block.text.includes("IQ")) {
+        expect(findUnqualifiedTerms(block.text, "general", "adjacent")).toEqual([]);
+      }
+    }
+    // a number in another block does not reach the term
+    const blocks = splitBlocks("IQ は表示しない\n\n120 人が参加した");
+    expect(blocks.flatMap((b) => findUnqualifiedTerms(b.text))).toEqual([]);
+  });
+
+  it("findValueUses reports the subject and its reason only", () => {
+    expect(findValueUses(`${DEV}は 50（約 95% 区間 40〜60）`, "block")).toEqual([]);
+    expect(findValueUses(`${DEV}は 50`, "block")).toEqual([
+      { term: "偏差値", index: 0, match: DEV },
+    ]);
+    expect(findValueUses("IQ は 120", "adjacent")).toEqual([{ term: "IQ", index: 0, match: "IQ" }]);
+    expect(findValueUses("IQ は表示しない", "block")).toEqual([]);
+  });
+
+  it("a sentence holding only a short form still has neighbours", () => {
+    // Blanking the phrase must not erase its sentence: the value next door counts.
+    expect(findValueUses("推定 IQ（参考値）。結果は 120 です。", "adjacent")).toHaveLength(1);
+    expect(findValueUses("Estimated IQ (reference only). It is 120.", "adjacent")).toHaveLength(1);
+  });
+
+  it("formula group is empty", () => {
+    expect(FORMULA_PHRASES).toEqual([]);
+    expect(ALLOWED_PHRASES.formula).toEqual([]);
+    fails("IQ = 100 + 15z", "general");
+  });
+
+  it("naming statement per block", () => {
+    expect(findShortFormsWithoutNaming(`${SHORT_JA}を示します`)).toHaveLength(1);
+    expect(findShortFormsWithoutNaming(`基準の名前を添えて、${SHORT_JA}を示します`)).toEqual([]);
+    expect(findShortFormsWithoutNaming(`${SHORT_EN}, with the name of its reference population`)).toEqual([]);
+    expect(findShortFormsWithoutNaming(`基準の名前は省く。${SHORT_JA}を示します`)).toHaveLength(1);
+    expect(NAMING_STATEMENT.test("基準の名前とともに")).toBe(true);
+    expect(NAMING_STATEMENT.test("基準の名前つきで")).toBe(true);
+    expect(NAMING_STATEMENT.test("基準の名前は省く")).toBe(false);
+
+    const list = splitBlocks(`- 基準の名前を添えて示します\n- ${SHORT_JA}を示します`);
+    expect(list.flatMap((b) => findShortFormsWithoutNaming(b.text))).toHaveLength(1);
+    const table = splitBlocks(`| a | b |\n|---|---|\n| 基準の名前を添えて | x |\n| ${SHORT_JA} | y |`);
+    expect(table.flatMap((b) => findShortFormsWithoutNaming(b.text))).toHaveLength(1);
+  });
+
+  it("blocks", () => {
+    const md = "# Title\n\npara one\nstill one\n\n- item a\n  continued\n2. item b\n\n| h1 | h2 |\n|----|----|\n| c1 | c2 |\n";
+    const blocks = splitBlocks(md);
+    expect(blocks.map((b) => b.text)).toEqual([
+      "Title",
+      "para one\nstill one",
+      "item a\n  continued",
+      "item b",
+      "h1   h2",
+      "c1   c2",
+    ]);
+    for (const b of blocks) {
+      expect(md.slice(b.offset, b.offset + b.text.length).replace(/\|/g, " ")).toBe(b.text);
+    }
+    const line = (offset: number): number => md.slice(0, offset).split("\n").length;
+    expect(line(blocks[3]?.offset ?? 0)).toBe(8);
+    expect(line(blocks[5]?.offset ?? 0)).toBe(12);
+  });
+
+  it("masking keeps offsets", () => {
+    const text = `${JP} と IQ`;
+    const masked = maskAllowed(text, "value");
+    expect(masked).toHaveLength(text.length);
+    expect(masked.indexOf("IQ")).toBe(text.lastIndexOf("IQ"));
+    expect(maskAllowed(SHORT_JA, "value")).toBe(SHORT_JA);
+    expect(maskAllowed(SHORT_JA, "general").trim()).toBe("");
   });
 
   it("catalog scope", () => {
@@ -104,14 +383,33 @@ describe("wording check", () => {
     expect(isEstimateKey("disclaimer.main")).toBe(true);
     expect(isEstimateKey("result.title")).toBe(false);
     expect(isEstimateKey("method.status")).toBe(false);
-    expect(findCatalogViolations([["result.note", "推定 IQ（参考値）"]])).toEqual([
+
+    expect(isGeneralEstimateKey("disclaimer.estimate")).toBe(true);
+    expect(isGeneralEstimateKey("norm.top.note")).toBe(true);
+    expect(isGeneralEstimateKey("method.norms")).toBe(true);
+    expect(isGeneralEstimateKey("norm.details.what.body")).toBe(true);
+    expect(isGeneralEstimateKey("method.normsScale")).toBe(false);
+    expect(isGeneralEstimateKey("norm.result.iq")).toBe(false);
+    expect(GENERAL_ESTIMATE_KEYS).toContain("disclaimer.main");
+    expect(GENERAL_ESTIMATE_KEYS).not.toContain("result.title");
+
+    expect(findCatalogViolations([["result.note", JP]])).toEqual([]);
+    expect(findCatalogViolations([["result.note", "これは IQ ではありません"]])).toEqual([
       { key: "result.note", term: "IQ", reason: "outside-disclaimer" },
     ]);
     for (const key of ["norm.result.iq", "method.norms"]) {
-      expect(findCatalogViolations([[key, "IQ は 110 です"]])).toEqual([
+      expect(findCatalogViolations([[key, "IQ は 110 です"]])).toContainEqual({
+        key,
+        term: "IQ",
+        reason: "not-negated",
+      });
+      expect(findCatalogViolations([[key, "IQ を示します"]])).toEqual([
         { key, term: "IQ", reason: "not-negated" },
       ]);
-      expect(findCatalogViolations([[key, "推定 IQ（参考値）は 110 です"]])).toEqual([]);
     }
+    expect(findCatalogViolations([["norm.share.line", `${JP}: {iq}`]])).toEqual([
+      { key: "norm.share.line", term: "IQ", reason: "value" },
+    ]);
+    expect(findCatalogViolations([["norm.share.line", `${JP}: {iq}（約 95% 区間 {lo}〜{hi}）`]])).toEqual([]);
   });
 });
