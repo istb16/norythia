@@ -205,4 +205,8 @@ curl -sI https://<プロジェクト ID>.web.app/assets/<ビルドで出力さ�
 
 ## ライセンス
 
-未定です。ライセンスを決めるまで、このリポジトリのコード、課題、資料の利用は許諾していません。
+- **コードと資料**: [MIT License](./LICENSE)。
+- **OMIB 由来の問題データ**: [Open Matrices Item Bank（OMIB）](https://osf.io/4km79/)（Koch, Spinath, Greiff & Becker, 2022, *Journal of Intelligence* 10(3):41）の問題の構造とパラメータを元にしたデータは、OMIB と同じ **GPLv3** で提供します。OMIB の画像は使わず、絵は NORYTHIA の描画で作っています。
+  - 対象のファイルは、取り込むときに `LICENSES/GPL-3.0.txt`（GPLv3 の全文）とあわせて置き、置き場所と出典をこの節に書きます（#12）。
+  - アプリは問題データを JSON として実行時に読み込むだけなので、問題データとアプリのコードは別々の著作物として一緒に配布しています（GPLv3 でいう集積物）。そのためアプリのコードは MIT のままです。
+- **名前とロゴ**: 「NORYTHIA」の名前とロゴ（`public/logo.svg`、`public/logo-mark.svg`、`public/favicon.svg`）は上のライセンスの対象外です。コードの再利用は自由ですが、この名前とロゴを使って、NORYTHIA 本体と誤解されるサービスを配布・公開することは許諾していません。
