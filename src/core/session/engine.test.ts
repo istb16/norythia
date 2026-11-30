@@ -10,6 +10,7 @@ import {
   computeResult,
   currentItem,
   formLength,
+  maxFormMinutes,
   isFinished,
   optionOrder,
   startSession,
@@ -115,6 +116,9 @@ describe("engine", () => {
     const seed = 12345;
     const form = formOrder(DATA.items.items, seed, DATA.model.form.blockSize);
     expect(formLength(DATA)).toBe(64);
+    // 64 × 30 s = 32 min; a part-minute rounds up.
+    expect(maxFormMinutes(DATA)).toBe(32);
+    expect(maxFormMinutes({ ...DATA, model: { ...DATA.model, timing: { ...DATA.model.timing, itemSeconds: 31 } } })).toBe(34);
     expect(form).toHaveLength(formLength(DATA));
 
     const start = startSession(DATA, seed, NOW);

@@ -56,6 +56,11 @@ export function sessionForm(data: Pick<SessionData, "items" | "model">, seed: nu
   return formOrder(data.items.items, seed, data.model.form.blockSize);
 }
 
+/** Upper bound of the answering time of the whole form, in whole minutes. */
+export function maxFormMinutes(data: Pick<SessionData, "items" | "model">): number {
+  return Math.ceil((formLength(data) * data.model.timing.itemSeconds) / 60);
+}
+
 /** A random 32-bit seed for a new session. */
 export function newSeed(): number {
   const buf = new Uint32Array(1);

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
-import { formLength, newSeed, startSession } from "../core/session/engine.ts";
+import { formLength, maxFormMinutes, newSeed, startSession } from "../core/session/engine.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -31,7 +31,11 @@ export function StartScreen() {
     local: false,
   });
   const ready = CONSENTS.every((c) => checked[c]);
-  const noticeVars = { itemSeconds: data.model.timing.itemSeconds, count: formLength(data) };
+  const noticeVars = {
+    itemSeconds: data.model.timing.itemSeconds,
+    count: formLength(data),
+    maxMinutes: maxFormMinutes(data),
+  };
 
   function begin() {
     if (!ready) return;

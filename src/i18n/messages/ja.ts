@@ -120,7 +120,7 @@ export const ja = {
   "start.notice.vision":
     "この測定では図形を見て回答するため、視覚を使います。色の違いを見分ける必要はありません。",
   "start.notice.screenReader": "画面読み上げソフトでは回答できない形式です。",
-  "start.notice.duration": "所要時間は 20〜35 分ほどです。",
+  "start.notice.duration": "本番の回答時間は最大 {maxMinutes} 分です（練習と説明の時間は別です）。",
   "start.notice.timing":
     "各問題には {itemSeconds} 秒の制限時間があり、時間切れの問題は不正答として扱います。",
   "start.notice.order": "全 {count} 問を、開始時に決まる順序で出題します。前の問題には戻れません。",
