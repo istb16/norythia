@@ -1,0 +1,99 @@
+# 開発ガイド
+
+NORYTHIA の開発環境、コマンド、テスト、データの再生成など、開発に必要な細かな情報をまとめます。概要はリポジトリ直下の [`README.md`](../README.md)（日本語版は [`README.ja.md`](../README.ja.md)）、デプロイと運用は [`deployment.md`](./deployment.md) にあります。
+
+## 技術スタック
+
+| カテゴリ | ライブラリ / バージョン |
+|---|---|
+| UI フレームワーク | React 19 |
+| ビルドツール | Vite 8 |
+| 言語 | TypeScript 6 |
+| データ検証 | valibot 1 |
+| フォント | Inter Variable（@fontsource で同梱。日本語はシステムフォント） |
+| テスト | Vitest 5（jsdom / Playwright の Chromium） |
+| ホスティング | Firebase Hosting |
+
+## 構成
+
+Vite のプロジェクトルートはリポジトリのルートです。
+
+| パス | 内容 |
+|---|---|
+| `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック） |
+| `public/` | ロゴなどの静的ファイル |
+| `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
+| `tools/` | 開発用の Node コード（項目ジェネレーター、リポジトリ単位のテスト）。バンドルしません |
+| `docs/` | 設計資料（日本語） |
+| `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
+| `.github/` | CI とデプロイのワークフロー、Dependabot |
+
+## セットアップ
+
+Node 24 以上が必要です。コマンドはすべてリポジトリのルートで実行します。
+
+```bash
+npm ci
+```
+
+## 開発
+
+```bash
+npm run dev
+```
+
+## ビルド
+
+```bash
+npm run build
+```
+
+ビルド結果は `dist/` に出力されます。確認は `npm run preview`。
+
+## 型チェック・Lint
+
+```bash
+npm run typecheck
+npm run lint
+```
+
+### TypeScript 7 への移行条件
+
+TypeScript は 6.0 系（`~6.0.3`）に据え置き、Dependabot でも `typescript >=6.1` は上げない。以下が対応したら上げる。
+
+- `typescript-eslint`: peerDependencies が `typescript >=4.8.4 <6.1.0` で、6.1 以降を含まない
+- 確認方法: `npm view typescript-eslint peerDependencies`
+
+## テスト
+
+```bash
+npm test               # 単体テスト（Vitest。node / jsdom）
+npm run test:watch     # 変更を監視して実行
+npm run test:coverage  # カバレッジ（coverage/ に HTML も出力）
+npm run test:browser   # 実ブラウザテスト（Playwright の Chromium）
+npm run test:all       # 単体テストと実ブラウザテストの両方
+```
+
+- 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替えのように、jsdom では確かめられないものに限っています。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、実ブラウザテスト、ビルドを実行します。
+- 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
+
+## 項目データの再生成
+
+```bash
+npm run gen:items
+```
+
+`public/data/` の `items.v1.json`・`practice.v1.json`・`manifest.json` を `tools/items/` の仕様から生成します。生成したファイルはコミットし、生成結果と一致することをテストで確かめています。
+
+## 配色
+
+色は `src/styles/tokens.css` の変数から取る。画面の色（`--color-*`）はライトとダークの値を持ち、`@media (prefers-color-scheme: dark)` で切り替える。課題の図形の色（`--item-*`）は、テーマによって刺激が変わらないよう明暗どちらでも同じ値にしている。コンポーネントに色の値を直に書かない。文字と背景のコントラストは 4.5:1 以上、入力欄の枠は 3:1 以上にし、`src/styles/tokens.test.ts` で確かめている。値の一覧は [`brand-design.md`](./brand-design.md)。
+
+## 正答の公開について
+
+リポジトリとビルド結果は公開されるため、項目の正答は `public/data/` にそのまま含めており、難読化していません。秘匿できないものを隠しているように見せないためです。その代わり、項目の露出が大きいことを前提に、将来は較正済みの、より大きな項目バンクに移る計画です（[`research-notes.md`](./research-notes.md)）。
+
+## リリース
+
+版番号は [Semantic Versioning](https://semver.org/lang/ja/) に従い、変更は [`CHANGELOG.md`](../CHANGELOG.md) に書きためます。手順は [`AGENTS.md`](../AGENTS.md#リリース) にあります。

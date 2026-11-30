@@ -75,7 +75,7 @@ describe("repo claims", () => {
       .filter((f) => f.endsWith(".md"))
       .map((f) => `docs/${f}`);
     expect(docs.length).toBeGreaterThan(0);
-    const files: [string, string][] = ["README.md", ...docs].map((f) => [f, readRootFile(f)]);
+    const files: [string, string][] = ["README.md", "README.ja.md", ...docs].map((f) => [f, readRootFile(f)]);
 
     const hits = [...pageTexts, ...files].flatMap(([name, text]) => unnegated(name, text));
     expect(hits).toEqual([]);

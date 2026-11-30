@@ -13,7 +13,9 @@ NORYTHIA は、成人の流動性推理（Gf）を図形行列課題で測る We
 | 画面の文言、コピー、配色、ロゴ | [docs/brand-design.md](docs/brand-design.md)（特に「文言チェック」） |
 | 構成、画面遷移、データ形式、測定仕様、プライバシー、共有、アクセシビリティ | [docs/implementation-design.md](docs/implementation-design.md) |
 | 参照資料、研究上の根拠、較正の計画 | [docs/research-notes.md](docs/research-notes.md) |
-| セットアップ、コマンド、デプロイの設定 | [README.md](README.md) |
+| 概要（英語。日本語版は `README.ja.md`） | [README.md](README.md) |
+| セットアップ、コマンド、テスト、項目データの再生成 | [docs/development.md](docs/development.md) |
+| デプロイの設定、サイトの URL、アクションの固定 | [docs/deployment.md](docs/deployment.md) |
 | 変更履歴 | [CHANGELOG.md](CHANGELOG.md) |
 
 ## コマンド
@@ -52,7 +54,7 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 
 ## 特に守ること
 
-- **IQ・医療・臨床・診断を名乗らない。** 標準化と妥当性の検証が済むまで、結果を IQ・百分位・偏差値として示さない。文言は `docs/brand-design.md` の「文言チェック」に従い、対象の語は否定の文脈（免責文）でだけ使う。カタログ、結果の文面、`index.html` のメタ情報、`README.md`、`docs/*.md` はテストで検査している。
+- **IQ・医療・臨床・診断を名乗らない。** 標準化と妥当性の検証が済むまで、結果を IQ・百分位・偏差値として示さない。文言は `docs/brand-design.md` の「文言チェック」に従い、対象の語は否定の文脈（免責文）でだけ使う。カタログ、結果の文面、`index.html` のメタ情報、`README.md`・`README.ja.md`、`docs/*.md` はテストで検査している。
 - **知能を人の価値や優劣と結び付けない。** 順位や優越を表す言葉を使わない。
 - **回答や結果を外部に送らない。** 外部 API やアナリティクスを足さない。足す必要があるときは、無料枠・利用条件・CORS・API キーの公開可否・止まったときの代替を `docs/implementation-design.md` に整理してから提案する。
 - **`/sources` に載せるのは、書誌情報を一次情報（DOI、Crossref、出版社のページ）で確かめた資料だけ。** 載せるのは書誌情報と、決まった「どの工程で参考にしたか」の文だけで、資料の中身は書かない（中身に触れるのは `docs/research-notes.md` だけ）。ICAR は利用条件が合わないので載せない（テストで拒否する）。既存の検査の問題を転載しない。
@@ -70,16 +72,16 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 ## 依存関係の注意
 
 - ESLint は 9 系に固定し、Dependabot でも `eslint`・`@eslint/js` の `>=10` を除外している。`eslint-plugin-jsx-a11y` の peer が `eslint <=9` のため。対応したら上げる（確認方法: `npm view eslint-plugin-jsx-a11y peerDependencies`）。
-- TypeScript は 6.0 系（`~6.0.3`）に固定し、Dependabot でも `>=6.1` を除外している。`typescript-eslint` の peer が `<6.1.0` のため（README の「TypeScript 7 への移行条件」）。
-- GitHub Actions はコミット SHA で固定し、README の表と一致させる（`tools/workflow.test.ts` で検査）。`firebase-tools` は `firebaseToolsVersion` で固定している。
+- TypeScript は 6.0 系（`~6.0.3`）に固定し、Dependabot でも `>=6.1` を除外している。`typescript-eslint` の peer が `<6.1.0` のため（`docs/development.md` の「TypeScript 7 への移行条件」）。
+- GitHub Actions はコミット SHA で固定し、`docs/deployment.md` の表と一致させる（`tools/workflow.test.ts` で検査）。`firebase-tools` は `firebaseToolsVersion` で固定している。
 - 改行は `.gitattributes` で LF にそろえている。deploy ジョブの `SITE_URL` の確認は行全体の一致を見るので、`src/config.ts` が CRLF だと失敗する。
-- サイトの URL はカスタムドメイン `https://norythia.tk3.biz`（既定のドメイン `https://norythia-2453c.web.app` でも同じ内容）。変えるときは `src/config.ts` の `SITE_URL`、`index.html` の `og:url`、環境 `production` の変数 `SITE_URL` の 3 つをそろえる（手順は README の「カスタムドメインに移す」）。
+- サイトの URL はカスタムドメイン `https://norythia.tk3.biz`（既定のドメイン `https://norythia-2453c.web.app` でも同じ内容）。変えるときは `src/config.ts` の `SITE_URL`、`index.html` の `og:url`、環境 `production` の変数 `SITE_URL` の 3 つをそろえる（手順は `docs/deployment.md` の「カスタムドメインに移す」）。
 
 ## コミットとブランチ
 
 - `main` に直接 push しない。`feat/<issue 番号>-<短い名前>`、`fix/…`、`docs/…`、`ci/…`、`chore/…` のブランチを切り、PR を作る。
 - コミットメッセージは `<種類>: <日本語の要約>` とし、issue があれば末尾に `（#123）` を付ける。種類は `feat`（機能）、`fix`（不具合の修正）、`docs`、`test`、`ci`、`refactor`、`perf`、`chore`（版番号や依存関係など）。例: `fix: 期限を過ぎてからの回答を時間切れとして記録する（#12）`
-- 仕様や規約を変えたら、`docs/` の該当する資料と、この `AGENTS.md`・`README.md` も同じ commit で直す。
+- 仕様や規約を変えたら、`docs/` の該当する資料と、この `AGENTS.md`・`README.md`・`README.ja.md` も同じ commit で直す。README は英語で主要な情報だけを書き、細かな情報は `docs/` に置く。`README.md` と `README.ja.md` の内容はそろえる。
 - 利用者に見える変更は、同じ PR で `CHANGELOG.md` の `[Unreleased]` に足す（`Added`・`Changed`・`Fixed`・`Removed`・`Security` の節）。
 
 ## リリース

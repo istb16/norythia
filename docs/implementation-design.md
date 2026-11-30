@@ -349,7 +349,7 @@ norms: {
   - `Referrer-Policy: no-referrer`
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
   - `Strict-Transport-Security: max-age=31536000`
-- 後のエントリが `/assets/` の `Cache-Control` を上書きするかは未確認です。上書きされない場合、ハッシュ付きのアセットも `no-cache` で配信されます。遅くはなりますが、古い内容が出ることはありません。デプロイ後に README の手順で確認します。
+- 後のエントリが `/assets/` の `Cache-Control` を上書きするかは未確認です。上書きされない場合、ハッシュ付きのアセットも `no-cache` で配信されます。遅くはなりますが、古い内容が出ることはありません。デプロイ後に [`deployment.md`](./deployment.md) の手順で確認します。
 
 ## 8. 共有と OGP
 
@@ -430,7 +430,7 @@ norms: {
 | 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと |
 | | `i18n/index.test.tsx` | 言語の判定、`format`、`<html lang>` の更新 |
 | | `i18n/claims.test.ts` | 否定のない用語を含む例文がすべて検出されること、否定された文と免責文が検出されないこと、カタログ全体が規則を満たすこと |
-| | `tools/repo-claims.test.ts` | `result-texts.v1.json`、`index.html` のメタ、`README.md`、`docs/*.md` が文言ルールを満たすこと、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在 |
+| | `tools/repo-claims.test.ts` | `result-texts.v1.json`、`index.html` のメタ、`README.md`・`README.ja.md`、`docs/*.md` が文言ルールを満たすこと、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在 |
 | 配信 | `tools/hosting.test.ts` | `firebase.json` のリライトと 2 件のヘッダー、`index.html` にインラインのスクリプトと `style` 属性がないこと |
 | 配色 | `styles/tokens.test.ts` | 両テーマのコントラスト比と、項目の配色の紙色に対するコントラスト比 |
 | 描画 | `components/matrix/MatrixFigure.test.tsx` | 8 マスと空欄、ラベルに図形の言葉がないこと、同じデータから同じ SVG |
@@ -463,7 +463,7 @@ norms: {
   - `environment: production`、権限は `contents: read` と `checks: write`。
   - サイト URL のガード: `src/config.ts` に `"https://${FIREBASE_PROJECT_ID}.web.app"` が含まれない場合（シークレットが空の場合を含む）は失敗します。
   - `dist` をダウンロードし、Firebase Hosting の live チャンネルへデプロイします。`firebase-tools` のバージョンは 1 つに固定します。
-- 初回の `main` への push は、2 つのシークレットが登録され、`SITE_URL` がプロジェクトと一致するまで deploy で失敗します。手順は README にあります。
+- 初回の `main` への push は、2 つのシークレットが登録され、`SITE_URL` がプロジェクトと一致するまで deploy で失敗します。手順は [`deployment.md`](./deployment.md) にあります。
 
 ### 項目パラメータの較正
 
