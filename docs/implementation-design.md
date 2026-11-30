@@ -440,6 +440,16 @@ norms: {
 
 - ビルド後の `dist/index.html` はテストの対象外です（テストはビルドの前に走るため）。統合の段階で `vite preview` に CSP を適用して 1 回確認します。
 
+### 実ブラウザテスト
+
+`npm run test:browser`（設定は `vitest.browser.config.ts`、Playwright の Chromium）で実行します。`npm test` とは分け、jsdom では確かめられないものだけを置きます。初回は `npx playwright install chromium` が必要です。
+
+| 対象 | テスト | 確認すること |
+|---|---|---|
+| `screens/TestScreen.browser.test.tsx` | 実際のキー入力 | 数字キーで選び Enter で確定すると次の問題に進み、フォーカスが見出しに移る |
+| `screens/TestScreen.browser.test.tsx` | 図形のレイアウト | 行列と 8 つの図形が大きさを持って描かれる |
+| `styles/theme.browser.test.ts` | 配色の切り替え | `prefers-color-scheme: dark` で画面の色が変わり、課題の図形の色（`--item-*`）は変わらない |
+
 ## 12. リリースと較正のパイプライン
 
 ### CI とデプロイ
@@ -447,7 +457,7 @@ norms: {
 - ワークフローは `.github/workflows/ci.yml` の 1 本で、`pull_request` と `push` で動きます。Node 24 を使い、コマンドはリポジトリのルートで実行します。
 - すべてのアクションをコミット SHA で固定し、バージョンのコメントを付けます。Dependabot（npm とアクション、週 1 回）が更新します。
 - 最上位の権限は `contents: read` です。
-- ジョブ `verify`: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → `npm run build` → `dist` をアーティファクトとしてアップロード。
+- ジョブ `verify`: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → Chromium の導入 → `npm run test:browser` → `npm run build` → `dist` をアーティファクトとしてアップロード。
 - ジョブ `deploy`:
   - `verify` の成功後、`main` への push で、かつフォークでない場合だけ動きます。
   - `environment: production`、権限は `contents: read` と `checks: write`。

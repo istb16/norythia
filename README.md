@@ -14,6 +14,35 @@ NORYTHIA は、図形の規則を見抜く課題で流動性推理（Gf）を測
 - 項目パラメータは暫定値で、標準化は行われていません。パーセンタイルや T スコアも表示しません。
 - 結果は 1 回の測定の目安で、人の価値や優劣を表すものではありません。
 
+## 機能
+
+- 規則から生成した独自の図形行列課題（本番 24 問、練習 2 問）
+- 2PL 項目反応理論による適応型の出題と EAP 推定（ブラウザ内で計算）
+- 結果を「NORYTHIA Gf θ（暫定）」と約 95% の区間、暫定の 5 段階で表示
+- 参照資料と測定方法のページ（`/sources`）
+- X への投稿リンク（投稿文は編集でき、スコアを含めるかは選べる。初期値は含めない）
+- 受検の中断・再開（localStorage。途中は 24 時間、結果は 1 時間で削除）と、保存データの削除
+- 日本語 / 英語の切り替え（初回はブラウザの言語に合わせる）
+- ダークモード（端末の設定に合わせる。課題の図形はどちらでも同じ白い紙面に描く）
+- キーボードだけで受検できる（数字キーで選択、Enter で確定）
+- スマホ対応
+
+## 配色
+
+色は `src/styles/tokens.css` の変数から取る。画面の色（`--color-*`）はライトとダークの値を持ち、`@media (prefers-color-scheme: dark)` で切り替える。課題の図形の色（`--item-*`）は、テーマによって刺激が変わらないよう明暗どちらでも同じ値にしている。コンポーネントに色の値を直に書かない。文字と背景のコントラストは 4.5:1 以上、入力欄の枠は 3:1 以上にし、`src/styles/tokens.test.ts` で確かめている。値の一覧は [`docs/brand-design.md`](./docs/brand-design.md)。
+
+## 技術スタック
+
+| カテゴリ | ライブラリ / バージョン |
+|---|---|
+| UI フレームワーク | React 19 |
+| ビルドツール | Vite 8 |
+| 言語 | TypeScript 6 |
+| データ検証 | valibot 1 |
+| フォント | Inter Variable（@fontsource で同梱。日本語はシステムフォント） |
+| テスト | Vitest 5（jsdom / Playwright の Chromium） |
+| ホスティング | Firebase Hosting |
+
 ## 構成
 
 Vite のプロジェクトルートはリポジトリのルートです。
@@ -28,22 +57,67 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
 
-## コマンド
+## セットアップ
 
 Node 24 以上が必要です。コマンドはすべてリポジトリのルートで実行します。
 
-```sh
-npm ci                # 依存関係のインストール
-npm run dev           # 開発サーバー
-npm run typecheck     # 型検査
-npm run lint          # ESLint
-npm test              # テスト（Vitest）
-npm run build         # 本番ビルド（dist/）
-npm run preview       # ビルド結果の確認
-npm run gen:items     # public/data/ の項目ファイルを再生成
+```bash
+npm ci
 ```
 
-- `gen:items` で生成したファイルはコミットします。生成結果とコミット済みのファイルが一致することをテストで確認しています。
+## 開発
+
+```bash
+npm run dev
+```
+
+## ビルド
+
+```bash
+npm run build
+```
+
+ビルド結果は `dist/` に出力されます。確認は `npm run preview`。
+
+## 型チェック・Lint
+
+```bash
+npm run typecheck
+npm run lint
+```
+
+### TypeScript 7 への移行条件
+
+TypeScript は 6.0 系（`~6.0.3`）に据え置き、Dependabot でも `typescript >=6.1` は上げない。以下が対応したら上げる。
+
+- `typescript-eslint`: peerDependencies が `typescript >=4.8.4 <6.1.0` で、6.1 以降を含まない
+- 確認方法: `npm view typescript-eslint peerDependencies`
+
+## テスト
+
+```bash
+npm test               # 単体テスト（Vitest。node / jsdom）
+npm run test:watch     # 変更を監視して実行
+npm run test:coverage  # カバレッジ（coverage/ に HTML も出力）
+npm run test:browser   # 実ブラウザテスト（Playwright の Chromium）
+npm run test:all       # 単体テストと実ブラウザテストの両方
+```
+
+- 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替えのように、jsdom では確かめられないものに限っています。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、実ブラウザテスト、ビルドを実行します。
+- 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
+
+## 項目データの再生成
+
+```bash
+npm run gen:items
+```
+
+`public/data/` の `items.v1.json`・`practice.v1.json`・`manifest.json` を `tools/items/` の仕様から生成します。生成したファイルはコミットし、生成結果と一致することをテストで確かめています。
+
+## リリース
+
+版番号は [Semantic Versioning](https://semver.org/lang/ja/) に従い、変更は [`CHANGELOG.md`](./CHANGELOG.md) に書きためます。手順は [`AGENTS.md`](./AGENTS.md#リリース) にあります。
 
 ## デプロイ前に `SITE_URL` を変更する
 
