@@ -1,4 +1,4 @@
 * text=auto eol=lf
 # Keep external datasets byte-for-byte as obtained.
-docs/datasets/ds-*/** -text
-docs/datasets/ds-*/NOTICE.md text eol=lf
+docs/reference/datasets/ds-*/** -text
+docs/reference/datasets/ds-*/NOTICE.md text eol=lf

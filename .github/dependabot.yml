@@ -9,7 +9,7 @@ updates:
         patterns:
           - "*"
     ignore:
-      # typescript-eslint supports only typescript <6.1.0. See docs/development.md "TypeScript 7 への移行条件".
+      # typescript-eslint supports only typescript <6.1.0. See docs/development/guide.md "TypeScript 7 への移行条件".
       - dependency-name: typescript
         versions: [">=6.1"]
       # eslint-plugin-jsx-a11y supports only eslint <=9. See AGENTS.md "依存関係の注意".

@@ -40,7 +40,7 @@ npm test        # unit tests
 npm run build   # production build (dist/)
 ```
 
-The tech stack, all commands, tests, item data generation and other development details are in [`docs/development.md`](./docs/development.md).
+The tech stack, all commands, tests, item data generation and other development details are in [`docs/development/guide.md`](./docs/development/guide.md).
 
 ## Documentation
 
@@ -48,12 +48,12 @@ The documents under `docs/` are written in Japanese.
 
 | Document | Contents |
 |---|---|
-| [`docs/README.md`](./docs/README.md) | Index of the design documents and glossary |
-| [`docs/development.md`](./docs/development.md) | Tech stack, layout, commands, tests, item data generation |
-| [`docs/deployment.md`](./docs/deployment.md) | Deployment settings, site URL, pinned actions, header checks |
-| [`docs/brand-design.md`](./docs/brand-design.md) | Brand, colors, copy and wording rules |
-| [`docs/implementation-design.md`](./docs/implementation-design.md) | Architecture, data formats, measurement specification, privacy |
-| [`docs/research-notes.md`](./docs/research-notes.md) | References, research background, calibration plans |
+| [`docs/README.md`](./docs/README.md) | Index of the documents, folder layout (`design/`, `development/`, `reference/`) and glossary |
+| [`docs/development/guide.md`](./docs/development/guide.md) | Tech stack, layout, commands, tests, item data generation |
+| [`docs/development/deployment.md`](./docs/development/deployment.md) | Deployment settings, site URL, pinned actions, header checks |
+| [`docs/design/brand-design.md`](./docs/design/brand-design.md) | Brand, colors, copy and wording rules |
+| [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | Architecture, data formats, measurement specification, privacy |
+| [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | References, research background, calibration plans |
 | [`AGENTS.md`](./AGENTS.md) | Working rules for this repository, including the release process |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Change history |
 
@@ -66,5 +66,5 @@ The documents under `docs/` are written in Japanese.
 ## License
 
 - **Code and documents**: [MIT License](./LICENSE).
-- **External data**: External data used to prepare the measurement is kept under its original license in [`docs/datasets/`](./docs/datasets/README.md). The source, copyright notice and license of each dataset are in its `NOTICE.md`. No external item images are used; all figures are drawn by NORYTHIA's own renderer.
+- **External data**: External data used to prepare the measurement is kept under its original license in [`docs/reference/datasets/`](./docs/reference/datasets/README.md). The source, copyright notice and license of each dataset are in its `NOTICE.md`. No external item images are used; all figures are drawn by NORYTHIA's own renderer.
 - **Name and logo**: The name "NORYTHIA" and its logos (`public/logo.svg`, `public/logo-mark.svg`, `public/favicon.svg`) are not covered by the license above. You are free to reuse the code, but you may not distribute or publish a service under this name or logo in a way that could be mistaken for NORYTHIA itself.

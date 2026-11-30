@@ -1,6 +1,6 @@
 # 開発ガイド
 
-NORYTHIA の開発環境、コマンド、テスト、データの再生成など、開発に必要な細かな情報をまとめます。概要はリポジトリ直下の [`README.md`](../README.md)（日本語版は [`README.ja.md`](../README.ja.md)）、デプロイと運用は [`deployment.md`](./deployment.md) にあります。
+NORYTHIA の開発環境、コマンド、テスト、データの再生成など、開発に必要な細かな情報をまとめます。概要はリポジトリ直下の [`README.md`](../../README.md)（日本語版は [`README.ja.md`](../../README.ja.md)）、デプロイと運用は [`deployment.md`](./deployment.md) にあります。
 
 ## 技術スタック
 
@@ -88,12 +88,12 @@ npm run gen:items
 
 ## 配色
 
-色は `src/styles/tokens.css` の変数から取る。画面の色（`--color-*`）はライトとダークの値を持ち、`@media (prefers-color-scheme: dark)` で切り替える。課題の図形の色（`--item-*`）は、テーマによって刺激が変わらないよう明暗どちらでも同じ値にしている。コンポーネントに色の値を直に書かない。文字と背景のコントラストは 4.5:1 以上、入力欄の枠は 3:1 以上にし、`src/styles/tokens.test.ts` で確かめている。値の一覧は [`brand-design.md`](./brand-design.md)。
+色は `src/styles/tokens.css` の変数から取る。画面の色（`--color-*`）はライトとダークの値を持ち、`@media (prefers-color-scheme: dark)` で切り替える。課題の図形の色（`--item-*`）は、テーマによって刺激が変わらないよう明暗どちらでも同じ値にしている。コンポーネントに色の値を直に書かない。文字と背景のコントラストは 4.5:1 以上、入力欄の枠は 3:1 以上にし、`src/styles/tokens.test.ts` で確かめている。値の一覧は [`brand-design.md`](../design/brand-design.md)。
 
 ## 正答の公開について
 
-リポジトリとビルド結果は公開されるため、項目の正答は `public/data/` にそのまま含めており、難読化していません。秘匿できないものを隠しているように見せないためです。その代わり、項目の露出が大きいことを前提に、将来は較正済みの、より大きな項目バンクに移る計画です（[`research-notes.md`](./research-notes.md)）。
+リポジトリとビルド結果は公開されるため、項目の正答は `public/data/` にそのまま含めており、難読化していません。秘匿できないものを隠しているように見せないためです。その代わり、項目の露出が大きいことを前提に、将来は較正済みの、より大きな項目バンクに移る計画です（[`research-notes.md`](../reference/research-notes.md)）。
 
 ## リリース
 
-版番号は [Semantic Versioning](https://semver.org/lang/ja/) に従い、変更は [`CHANGELOG.md`](../CHANGELOG.md) に書きためます。手順は [`AGENTS.md`](../AGENTS.md#リリース) にあります。
+版番号は [Semantic Versioning](https://semver.org/lang/ja/) に従い、変更は [`CHANGELOG.md`](../../CHANGELOG.md) に書きためます。手順は [`AGENTS.md`](../../AGENTS.md#リリース) にあります。

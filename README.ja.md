@@ -40,18 +40,18 @@ npm test        # 単体テスト
 npm run build   # 本番ビルド（dist/）
 ```
 
-技術スタック、コマンドの一覧、テスト、項目データの再生成など、開発の詳細は [`docs/development.md`](./docs/development.md) にあります。
+技術スタック、コマンドの一覧、テスト、項目データの再生成など、開発の詳細は [`docs/development/guide.md`](./docs/development/guide.md) にあります。
 
 ## 資料
 
 | 資料 | 内容 |
 |---|---|
-| [`docs/README.md`](./docs/README.md) | 設計資料の索引と用語 |
-| [`docs/development.md`](./docs/development.md) | 技術スタック、構成、コマンド、テスト、項目データの再生成 |
-| [`docs/deployment.md`](./docs/deployment.md) | デプロイの設定、サイトの URL、アクションの固定、ヘッダーの確認 |
-| [`docs/brand-design.md`](./docs/brand-design.md) | ブランド、配色、コピー、文言ルール |
-| [`docs/implementation-design.md`](./docs/implementation-design.md) | 構成、データ形式、測定仕様、プライバシー |
-| [`docs/research-notes.md`](./docs/research-notes.md) | 参照資料、研究上の根拠、較正の計画 |
+| [`docs/README.md`](./docs/README.md) | 資料の索引、フォルダの構成（`design/`・`development/`・`reference/`）、用語 |
+| [`docs/development/guide.md`](./docs/development/guide.md) | 技術スタック、構成、コマンド、テスト、項目データの再生成 |
+| [`docs/development/deployment.md`](./docs/development/deployment.md) | デプロイの設定、サイトの URL、アクションの固定、ヘッダーの確認 |
+| [`docs/design/brand-design.md`](./docs/design/brand-design.md) | ブランド、配色、コピー、文言ルール |
+| [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | 構成、データ形式、測定仕様、プライバシー |
+| [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | 参照資料、研究上の根拠、較正の計画 |
 | [`AGENTS.md`](./AGENTS.md) | このリポジトリでの作業ルール（リリースの手順を含む） |
 | [`CHANGELOG.md`](./CHANGELOG.md) | 変更履歴 |
 
@@ -64,5 +64,5 @@ npm run build   # 本番ビルド（dist/）
 ## ライセンス
 
 - **コードと資料**: [MIT License](./LICENSE)。
-- **外部のデータ**: 測定の準備に使う外部のデータは [`docs/datasets/`](./docs/datasets/README.md) に、元のライセンスのまま保存しています。各データの出典・著作権表示・ライセンスは、それぞれの `NOTICE.md` にあります。問題の画像は外部のものを使わず、絵は NORYTHIA の描画で作っています。
+- **外部のデータ**: 測定の準備に使う外部のデータは [`docs/reference/datasets/`](./docs/reference/datasets/README.md) に、元のライセンスのまま保存しています。各データの出典・著作権表示・ライセンスは、それぞれの `NOTICE.md` にあります。問題の画像は外部のものを使わず、絵は NORYTHIA の描画で作っています。
 - **名前とロゴ**: 「NORYTHIA」の名前とロゴ（`public/logo.svg`、`public/logo-mark.svg`、`public/favicon.svg`）は上のライセンスの対象外です。コードの再利用は自由ですが、この名前とロゴを使って、NORYTHIA 本体と誤解されるサービスを配布・公開することは許諾していません。
