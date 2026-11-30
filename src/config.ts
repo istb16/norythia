@@ -1,10 +1,10 @@
 /**
- * Public site URL used in share text and OGP: the Firebase Hosting default
- * domain of project `norythia-2453c`. The deploy job refuses to run unless it
- * equals `https://<FIREBASE_PROJECT_ID>.web.app`. Keep it in sync with
- * `og:url` in `index.html`.
+ * Public site URL used in share text and OGP: the custom domain of Firebase
+ * Hosting project `norythia-2453c`. The deploy job refuses to run unless it
+ * equals the `production` environment variable `SITE_URL`. Keep it in sync
+ * with `og:url` in `index.html`.
  */
-export const SITE_URL = "https://norythia-2453c.web.app";
+export const SITE_URL = "https://norythia.tk3.biz";
 
 export const SERVICE_NAME = "NORYTHIA";
 
