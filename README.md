@@ -123,12 +123,14 @@ npm run gen:items
 
 `src/config.ts` の `SITE_URL` は、共有テキストと `index.html` の `og:url` に使うサイトの URL です。
 
-- 今の値は Firebase プロジェクト `norythia-2453c` の既定のドメイン `https://norythia-2453c.web.app` です。
-- 最終的にはカスタムドメイン `https://norythia.tk3.biz` に移します（下の「カスタムドメインに移す」）。
+- 値はカスタムドメイン `https://norythia.tk3.biz` です（Firebase プロジェクト `norythia-2453c`）。環境 `production` の変数 `SITE_URL` にも同じ値を設定しています。
+- 既定のドメイン `https://norythia-2453c.web.app` でも同じ内容が配信されます。
 - 値を変えるときは、`index.html` の `og:url` も同じ値にします（テストで一致を確認します）。
 - **デプロイのガード**: deploy ジョブは、`src/config.ts` に `export const SITE_URL = "<期待する URL>";` の行がなければ失敗します。期待する URL は、環境 `production` の変数 `SITE_URL` があればその値、なければ `https://<FIREBASE_PROJECT_ID>.web.app` です。プロジェクト ID のシークレットが空の場合や、期待する URL がパスを含むなど `https://<ホスト>` の形でない場合も失敗します。自分のものでないホストへのリンクが投稿されるのを防ぐためです。
 
 ### カスタムドメインに移す
+
+2026-11-30 に、次の手順で `norythia.tk3.biz` に移しました。ドメインを変えるときも同じ手順です。
 
 1. Firebase コンソールの Hosting で「カスタムドメインを追加」を選び、`norythia.tk3.biz` を登録します。
 2. 表示された DNS レコードを `tk3.biz` の DNS に追加し、Firebase 側で証明書が発行されて「接続済み」になるまで待ちます（`https://norythia.tk3.biz` が開けることを確かめる）。

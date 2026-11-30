@@ -73,7 +73,7 @@ npm run gen:items      # public/data/ の項目ファイルを再生成
 - TypeScript は 6.0 系（`~6.0.3`）に固定し、Dependabot でも `>=6.1` を除外している。`typescript-eslint` の peer が `<6.1.0` のため（README の「TypeScript 7 への移行条件」）。
 - GitHub Actions はコミット SHA で固定し、README の表と一致させる（`tools/workflow.test.ts` で検査）。`firebase-tools` は `firebaseToolsVersion` で固定している。
 - 改行は `.gitattributes` で LF にそろえている。deploy ジョブの `SITE_URL` の確認は行全体の一致を見るので、`src/config.ts` が CRLF だと失敗する。
-- サイトの URL は今は `https://norythia-2453c.web.app`、最終的にはカスタムドメイン `https://norythia.tk3.biz`。変えるときは `src/config.ts` の `SITE_URL`、`index.html` の `og:url`、環境 `production` の変数 `SITE_URL` の 3 つをそろえる（手順は README の「カスタムドメインに移す」）。
+- サイトの URL はカスタムドメイン `https://norythia.tk3.biz`（既定のドメイン `https://norythia-2453c.web.app` でも同じ内容）。変えるときは `src/config.ts` の `SITE_URL`、`index.html` の `og:url`、環境 `production` の変数 `SITE_URL` の 3 つをそろえる（手順は README の「カスタムドメインに移す」）。
 
 ## コミットとブランチ
 
