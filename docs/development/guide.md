@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -140,6 +140,14 @@ ds-006 の `piaac-aggregates.json` は、PIAAC 第 2 サイクルの公開用個
 4. `npx vitest run tools/norms/piaac.test.ts` で、平均が報告書の値と 1 点以内で合うこと、固定した標準偏差、反復重みの数（日本 80、米国 44）を確かめます。値が変わったときは、理由を確かめてからテストの固定値と `NOTICE.md` を直します。
 5. 続けて `npm run gen:norms` を実行し、`scale.v1.json` も作り直します。
 6. 個票ファイルや、その行単位の抜き出しは、コミットしません。コミットしてよいのは `piaac-aggregates.json` と `NOTICE.md` だけです。
+
+## 検証調査のデータ（ds-007）の作り直しと報告
+
+ds-007 は、MaRs-IB の検証調査の回答です（内容と出典は ds-007 の `NOTICE.md`）。分析の方法、事前に決めた基準、結果は [調査ノート](../reference/research-notes.md) の「検証調査のデータでの確認（#49）」にあります。
+
+- **列を減らす作業（一度だけ、ローカル）**: 上流のコミットの `04_Validation/data/` をリポジトリの外に取得し、`node tools/validation/reduce.ts <取得した 04_Validation/data のパス>` を実行します。8 つの入力の SHA-256・見出し・値をすべて確かめてから書き出し、1 つでも外れたら何も書きません。元の `metadata.csv`・`rpm.csv`・`surveys.csv`・`timing.csv` はコミットしません。
+- **報告**: `npm run report:validation`（`tools/validation/cli.ts`）が、コミット済みの ds-007 だけを読み、標本ごとの事前分布、族 A と族 B の判定の表、難しさの再推定、能力による当てはまりの違い、信頼性、Raven との相関の表を Markdown で出力します。ネットワークは使わず、bootstrap はシードを固定しているので、同じ入力からは同じ出力になります。手元の実行で数秒です。
+- **テスト**: `tools/validation/analysis.test.ts` と `cli.test.ts` が、判定に当たった単位、事前分布、相関、信頼性などの値を固定しています。データやコードを変えて値が動いたら、理由を確かめてから、テストの値と調査ノートの表を出力に合わせて直します。事前に決めた基準（`tools/validation/rule.ts`）は、結果を見て変えません。
 
 ## 配色
 

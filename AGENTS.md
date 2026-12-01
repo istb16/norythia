@@ -40,6 +40,7 @@ npm run gen:correction # public/data/correction.v1.json（版ごとの EAP の�
 npm run sim:correction # 補正表の検証（被覆率・偏り・信頼性の表を出力し、事前に決めた基準か精度の基準を外れたら失敗）
 npm run gen:norms      # public/data/scale.v1.json を ds-004・ds-005・ds-006 から再生成
 npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIAAC の個票から作り直す（ローカルだけ。個票はコミットしない）
+npm run report:validation  # ds-007 での項目パラメータの安定性・信頼性・Raven との相関の表を出力する（#49。結果は docs/reference/research-notes.md）
 ```
 
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
@@ -47,7 +48,7 @@ npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIA
 
 ## アーキテクチャ
 
-- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、`precision/` 出題の形を比べるシミュレーション（#42。結果は `docs/reference/research-notes.md`）、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
+- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、`precision/` 出題の形を比べるシミュレーション（#42。結果は `docs/reference/research-notes.md`）、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと、項目パラメータの安定性の確認（#49）、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
 - `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から基準集団ごとの推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
 - 測定に使う数値（短縮版の問題数、無作為に選ぶ候補の数、制限時間と警告の時点、格子、基準集団ごとの推定値の平均・標準偏差・誤差と見込み幅、表示の上限と下限、補正表の節点と反復の数など）の正は `public/data/model.v1.json`、`scale.v1.json`、`correction.v1.json`。項目バンク `items.v1.json` は 64 構造 × 誤答の種類 2（MD・PD）の 128 問で、出題は長さを固定した適応型（CAT）。規則は `src/core/irt/cat.ts` の一か所にあり、エンジン、補正表のジェネレーター、検証が同じ関数を呼ぶ。通常版の問題数（64）は構造の数で、各構造から 1 問を出す。短縮版は同じ規則の最初の `cat.shortItems` 問で、問題数と時間は `formLength(data, mode)`・`maxFormMinutes(data, mode)`（`src/core/session/engine.ts`）で求める。規則のどこかを変えたら `CAT_RULE_VERSION` を上げて補正表を作り直す。版の呼び方は「通常版」「短縮版」（英語は "Standard" / "Short"）。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。

@@ -18,6 +18,7 @@
     "sim:correction": "node tools/correction/validate-cli.ts",
     "gen:norms": "node tools/norms/cli.ts",
     "gen:piaac": "node tools/norms/piaac-cli.ts",
+    "report:validation": "node tools/validation/cli.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:browser": "vitest run --config vitest.browser.config.ts",
