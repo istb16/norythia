@@ -12,9 +12,9 @@ import {
 import { generateBank } from "./generate.ts";
 
 const items = generateBank().items.items;
-const bankItem = (template: number) => {
-  const item = items.find((i) => i.source.template === template);
-  if (!item) throw new Error(`template ${template} missing`);
+const bankItem = (template: number, distractor: "md" | "pd") => {
+  const item = items.find((i) => i.source.template === template && i.source.distractor === distractor);
+  if (!item) throw new Error(`template ${template} ${distractor} missing`);
   return item;
 };
 
@@ -62,7 +62,7 @@ describe("dataset", () => {
 
 describe("bank parameters", () => {
   it("uses the MD clones for template 11", () => {
-    const item = bankItem(11);
+    const item = bankItem(11, "md");
     expect(item.source).toEqual({ template: 11, distractor: "md", cloneIds: [13, 14, 15] });
     expect(item.a).toBe(1.177);
     expect(item.b).toBe(1.585);
@@ -70,7 +70,7 @@ describe("bank parameters", () => {
   });
 
   it("uses the PD clones for template 10", () => {
-    const item = bankItem(10);
+    const item = bankItem(10, "pd");
     expect(item.source).toEqual({ template: 10, distractor: "pd", cloneIds: [10, 11, 12] });
     expect(item.a).toBe(1.1);
     expect(item.b).toBe(-0.997);

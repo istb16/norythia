@@ -7,9 +7,9 @@ import { probability } from "../../src/core/irt/model.ts";
 import { rngFor } from "../../src/core/irt/rng.ts";
 import type { Rng } from "../../src/core/irt/types.ts";
 import { formLength, type SessionMode } from "../../src/core/session/engine.ts";
-import { formOrder } from "../../src/core/session/form.ts";
+import { applyCatResponse, createCatWalk, makeCatBank, selectCatItem, type CatBank } from "../../src/core/irt/cat.ts";
 import { FILE_NAMES } from "../items/generate.ts";
-import { CORRECTION_REPLICATIONS, DATA_DIR, makeFastEap, readInputs, type CorrectionInputs, type FastEap } from "./generate.ts";
+import { DATA_DIR, makeFastEap, readInputs, type CorrectionInputs, type FastEap } from "./generate.ts";
 
 /**
  * Master seed of the validation streams, apart from `CORRECTION_SEED`. Every
@@ -32,6 +32,8 @@ export const CI_THETA = [-4, -3.33, -3, -2, -1.15, 0, 0.05, 2, 2.75, 3, 4] as co
 export const BIAS_THETA = [-2, -1, 0, 1, 2] as const;
 /** Replications per form and θ of the regression run. */
 export const CI_REPLICATIONS = 4_000;
+/** Replications per form of the precision regression floor in the tests (θ ~ N(0, 1)). */
+export const FLOOR_REPLICATIONS = 20_000;
 
 /** θ values of the two report-only scenarios. */
 export const REPORT_THETA = [-3, -2, -1, 0, 1, 2, 3] as const;
@@ -107,6 +109,8 @@ export interface Validator {
   inputs: CorrectionInputs;
   correction: CorrectionFile;
   eap: FastEap;
+  /** The bank prepared for the shipped selection rule; its item indices are `FastEap`'s. */
+  bank: CatBank;
   /** Bank index of each item id, in `FastEap.items`. */
   index: Map<string, number>;
   gridMin: number;
@@ -115,42 +119,63 @@ export interface Validator {
 
 export function makeValidator(inputs: CorrectionInputs = readInputs(), correction: CorrectionFile = readCorrection()): Validator {
   const eap = makeFastEap(inputs);
+  const bank = makeCatBank(inputs.items.items, inputs.model.quadrature);
+  if (eap.items.some((item, j) => bank.ids[j] !== item.id)) throw new Error("the bank and the EAP tables differ in order");
   return {
     inputs,
     correction,
     eap,
+    bank,
     index: new Map(eap.items.map((item, j) => [item.id, j])),
     gridMin: eap.grid[0] ?? NaN,
     gridMax: eap.grid[eap.grid.length - 1] ?? NaN,
   };
 }
 
+/** One simulated session in administration order. */
+export interface DrawnSession {
+  /** The uint32 session seed the selection drew from. */
+  sessionSeed: number;
+  /** Bank indices (in `FastEap.items`) of the items given, in order. */
+  indices: number[];
+  /** Scored answers (a timeout is incorrect) and the timeouts, in the same order. */
+  correct: boolean[];
+  timedOut: boolean[];
+}
+
 /**
- * Answers in form order for one session at `theta`: a uint32 session seed,
- * the shipped form order, then per item one uniform for the answer and, with
- * timeouts, one for the timeout. A timed-out item is scored incorrect.
+ * One session at `theta` through the shipped adaptive rule: a uint32 session
+ * seed, then two uniforms per bank item in id order (answer, timeout), all
+ * drawn up front. Item j is answered correctly iff its first uniform is below
+ * P_j(θ) and it does not time out; it times out iff its second uniform is
+ * below `timeoutProbability`. A timed-out item is scored incorrect.
  */
-export function drawSession(
-  val: Validator,
-  rng: Rng,
-  theta: number,
-  length: number,
-  timeoutProbability = 0,
-): { indices: number[]; correct: boolean[] } {
+export function drawSession(val: Validator, rng: Rng, theta: number, length: number, timeoutProbability = 0): DrawnSession {
   const sessionSeed = Math.floor(rng() * UINT32_RANGE);
-  const ids = formOrder(val.inputs.items.items, sessionSeed, val.inputs.model.form.blockSize).slice(0, length);
+  const count = val.eap.items.length;
+  const answerDraw = new Float64Array(count);
+  const timeoutDraw = new Float64Array(count);
+  for (let j = 0; j < count; j++) {
+    answerDraw[j] = rng();
+    timeoutDraw[j] = rng();
+  }
+  const walk = createCatWalk(val.bank);
   const indices: number[] = [];
   const correct: boolean[] = [];
-  for (const id of ids) {
-    const j = val.index.get(id);
-    const item = val.eap.items[j ?? -1];
-    if (j === undefined || !item) throw new Error(`unknown item ${id}`);
-    const u = rng();
-    const timedOut = timeoutProbability > 0 && rng() < timeoutProbability;
+  const timedOut: boolean[] = [];
+  const { topK } = val.inputs.model.cat;
+  while (walk.n < length) {
+    const j = selectCatItem(walk, sessionSeed, topK);
+    const item = val.eap.items[j];
+    if (!item) throw new Error("no candidate left");
+    const late = (timeoutDraw[j] ?? 1) < timeoutProbability;
+    const right = !late && (answerDraw[j] ?? 1) < probability(theta, item.a, item.b, item.c);
+    applyCatResponse(walk, j, right);
     indices.push(j);
-    correct.push(!timedOut && u < probability(theta, item.a, item.b, item.c));
+    correct.push(right);
+    timedOut.push(late);
   }
-  return { indices, correct };
+  return { sessionSeed, indices, correct, timedOut };
 }
 
 /** Scores answers given in any order with the table of `form`. */
@@ -188,9 +213,9 @@ export function simulateMarginalSession(val: Validator, form: SessionMode, r: nu
 }
 
 /**
- * All answers of a standard session at `theta`, scored once as the short form
- * (its first blocks, with the short table) and once in full with the standard
- * table, as a continued session is.
+ * All answers of a standard session at `theta`, scored once as the short
+ * version (its first items, with the short table) and once in full with the
+ * standard table, as a continued session is.
  */
 export function simulateContinuation(val: Validator, theta: number, r: number): { short: Outcome; standard: Outcome } {
   const rng = rngFor(VALIDATION_SEED, validationSalt("continuation", "continued", theta, r));
@@ -329,29 +354,87 @@ export interface MarginalRow extends Summary {
   form: SessionMode;
   corrected: Reliability;
   eap: Reliability;
+  /** Monte Carlo SE of `corrected.errorVariance` from `RELIABILITY_BATCHES` equal batches. */
+  correctedErrorVarianceSe: number;
   /** Share of drawn θ outside the table's range. */
   outsideTable: number;
+}
+
+/** Number of equal batches for the Monte Carlo SE of the reliability. */
+export const RELIABILITY_BATCHES = 20;
+
+/**
+ * Monte Carlo SE of the error-variance reliability: the SD of its value over
+ * `batches` equal consecutive batches, divided by √batches.
+ */
+export function reliabilityBatchSe(theta: readonly number[], estimate: readonly number[], batches = RELIABILITY_BATCHES): number {
+  const size = Math.floor(theta.length / batches);
+  if (size < 2) return NaN;
+  const values = Array.from(
+    { length: batches },
+    (_, b) => reliability(theta.slice(b * size, (b + 1) * size), estimate.slice(b * size, (b + 1) * size)).errorVariance,
+  );
+  return sd(values) / Math.sqrt(batches);
 }
 
 export function marginalRun(val: Validator, replications: number): MarginalRow[] {
   return (["standard", "short"] as const).map((form) => {
     const outcomes = Array.from({ length: replications }, (_, r) => simulateMarginalSession(val, form, r));
     const theta = outcomes.map((o) => o.theta);
+    const shown = outcomes.map((o) => o.corrected.theta.value);
     const nodes = val.correction.theta;
     return {
       form,
       ...summarize(val, form, outcomes),
-      corrected: reliability(
-        theta,
-        outcomes.map((o) => o.corrected.theta.value),
-      ),
+      corrected: reliability(theta, shown),
       eap: reliability(
         theta,
         outcomes.map((o) => o.eap),
       ),
+      correctedErrorVarianceSe: reliabilityBatchSe(theta, shown),
       outsideTable: share(theta, (t) => t < (nodes[0] ?? NaN) || t > (nodes[nodes.length - 1] ?? NaN)),
     };
   });
+}
+
+/**
+ * Baseline of the precision criterion (#44): the fixed form's θ* reliability
+ * (error-variance form) and RMSE under θ ~ N(0, 1), M = 100,000, recorded for
+ * #38 in docs/reference/research-notes.md.
+ */
+export const PRECISION_BASELINE: Record<SessionMode, { reliability: number; rmse: number }> = {
+  standard: { reliability: 0.859, rmse: 0.376 },
+  short: { reliability: 0.583, rmse: 0.645 },
+};
+/** Allowance for the baseline's own Monte Carlo error in the strict gate. */
+export const PRECISION_MARGIN = 0.01;
+/** Monte Carlo SEs subtracted from the reliability in the strict gate. */
+export const PRECISION_SE_FACTOR = 3;
+
+/**
+ * Every precision criterion that `rows` (θ ~ N(0, 1)) break, as messages.
+ * `strict` (the `sim:correction` gate): reliability − 3·SE ≥ baseline + 0.01
+ * and RMSE below the baseline. `floor` (the regression run in the tests):
+ * reliability above the baseline and RMSE below it, with no margin.
+ */
+export function precisionFailures(rows: readonly MarginalRow[], level: "strict" | "floor"): string[] {
+  const out: string[] = [];
+  const fmt = (x: number) => x.toFixed(4);
+  for (const row of rows) {
+    const base = PRECISION_BASELINE[row.form];
+    const rel = row.corrected.errorVariance;
+    if (level === "strict") {
+      const low = rel - PRECISION_SE_FACTOR * row.correctedErrorVarianceSe;
+      const need = base.reliability + PRECISION_MARGIN;
+      if (!(low >= need)) {
+        out.push(`${row.form}: reliability ${fmt(rel)} − ${PRECISION_SE_FACTOR}·SE ${fmt(row.correctedErrorVarianceSe)} = ${fmt(low)} < ${fmt(need)}`);
+      }
+    } else if (!(rel > base.reliability)) {
+      out.push(`${row.form}: reliability ${fmt(rel)} is not above the baseline ${base.reliability}`);
+    }
+    if (!(row.rmse < base.rmse)) out.push(`${row.form}: RMSE of θ* ${fmt(row.rmse)} is not below the baseline ${base.rmse}`);
+  }
+  return out;
 }
 
 export interface ContinuationRow {
@@ -395,10 +478,17 @@ export function continuationRun(val: Validator, thetas: readonly number[], repli
 }
 
 /**
- * Pre-registered lower bound of the coverage with `n` validation
- * replications: 0.95 − 3·√(0.95·0.05/n + 2·0.025·0.975/R).
+ * R of the pre-registered coverage floor (#38): the table replications the
+ * bound was fixed with. It stays at this value when the tables are generated
+ * with more replications, so the bound itself does not move.
  */
-export function coverageFloor(n: number, tableReplications: number = CORRECTION_REPLICATIONS): number {
+export const BOUND_TABLE_REPLICATIONS = 40_000;
+
+/**
+ * Pre-registered lower bound of the coverage with `n` validation
+ * replications: 0.95 − 3·√(0.95·0.05/n + 2·0.025·0.975/R), R = 40,000.
+ */
+export function coverageFloor(n: number, tableReplications: number = BOUND_TABLE_REPLICATIONS): number {
   return 0.95 - 3 * Math.sqrt((0.95 * 0.05) / n + (2 * 0.025 * 0.975) / tableReplications);
 }
 /** Pre-registered cap of the coverage at interior θ. */

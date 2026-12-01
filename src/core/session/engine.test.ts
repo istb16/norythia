@@ -9,12 +9,14 @@ import { correctEstimate } from "../irt/correction.ts";
 import { logistic } from "../irt/model.ts";
 import {
   answer,
+  catBankFor,
   computeResult,
   currentItem,
   extendSession,
   formLength,
   maxFormMinutes,
   isFinished,
+  nextItemId,
   isOutsideClaim,
   optionOrder,
   startSession,
@@ -22,7 +24,6 @@ import {
   type Session,
   type SessionData,
 } from "./engine.ts";
-import { formOrder } from "./form.ts";
 import { loadSession, saveSession } from "./storage.ts";
 
 const DATA: SessionData = {
@@ -109,6 +110,45 @@ function referenceEap(session: Session, data: SessionData): { mean: number; sd: 
   return { mean, sd: Math.sqrt(second - mean * mean) };
 }
 
+describe("catBankFor", () => {
+  it("reuses the bank for the same items and quadrature", () => {
+    const bank = catBankFor(DATA);
+    expect(catBankFor(DATA)).toBe(bank);
+    // Another data object holding the same items and quadrature objects.
+    expect(catBankFor({ items: DATA.items, model: { ...DATA.model } })).toBe(bank);
+    expect(bank.grid).toHaveLength(DATA.model.quadrature.points);
+  });
+
+  it("builds a new bank for another quadrature on the same items", () => {
+    const bank = catBankFor(DATA);
+    const coarse = { ...DATA.model.quadrature, points: 41 };
+    const other = catBankFor({ items: DATA.items, model: { ...DATA.model, quadrature: coarse } });
+    expect(other).not.toBe(bank);
+    expect(other.grid).toHaveLength(41);
+    // Going back to the first grid never returns the coarse bank.
+    expect(catBankFor(DATA).grid).toHaveLength(DATA.model.quadrature.points);
+  });
+
+  it("builds a new bank for an equal but distinct quadrature object", () => {
+    // The cache holds the bank for the loaded quadrature object ...
+    const bank = catBankFor(DATA);
+    expect(catBankFor(DATA)).toBe(bank);
+    // ... and a copy with equal values is matched by identity, not by value.
+    const copy = catBankFor({ items: DATA.items, model: { ...DATA.model, quadrature: { ...DATA.model.quadrature } } });
+    expect(copy).not.toBe(bank);
+    expect(copy.grid).toEqual(bank.grid);
+  });
+
+  it("builds a new bank for another items list", () => {
+    const bank = catBankFor(DATA);
+    const items = { ...DATA.items, items: DATA.items.items.slice(0, 4) };
+    const other = catBankFor({ items, model: DATA.model });
+    expect(other).not.toBe(bank);
+    expect(other.ids).toHaveLength(4);
+    expect(catBankFor(DATA).ids).toHaveLength(DATA.items.items.length);
+  });
+});
+
 describe("engine", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", new MemoryStorage());
@@ -117,28 +157,31 @@ describe("engine", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fixed form", () => {
+  it("adaptive form", () => {
     const seed = 12345;
-    const form = formOrder(DATA.items.items, seed, DATA.model.form.blockSize);
+    // One item of each of the 64 structures, out of the 128 items of the bank.
+    expect(DATA.items.items).toHaveLength(128);
     expect(formLength(DATA, "standard")).toBe(64);
     // 64 × 30 s = 32 min; a part-minute rounds up.
     expect(maxFormMinutes(DATA, "standard")).toBe(32);
     expect(maxFormMinutes({ ...DATA, model: { ...DATA.model, timing: { ...DATA.model.timing, itemSeconds: 31 } } }, "standard")).toBe(34);
-    expect(form).toHaveLength(formLength(DATA, "standard"));
 
     const start = startSession(DATA, seed, NOW, "standard");
     expect(start.status).toBe("in-progress");
-    expect(start.currentItemId).toBe(form[0]);
+    expect(start.currentItemId).toBe(nextItemId(DATA, seed, "standard", []));
 
     let s = start;
     for (let i = 0; i < formLength(DATA, "standard"); i++) {
       expect(isFinished(s)).toBe(false);
-      expect(s.currentItemId).toBe(form[i]);
+      expect(s.currentItemId).toBe(nextItemId(DATA, seed, "standard", s.responses));
       s = step(s);
     }
     expect(isFinished(s)).toBe(true);
     expect(s.currentItemId).toBeNull();
-    expect(s.responses.map((r) => r.itemId)).toEqual(form);
+    expect(nextItemId(DATA, seed, "standard", s.responses)).toBeNull();
+    const byId = new Map(DATA.items.items.map((item) => [item.id, item]));
+    const templates = s.responses.map((r) => byId.get(r.itemId)?.source.template);
+    expect(new Set(templates).size).toBe(64);
     expect(s.responses.map((r) => r.correct)).toEqual(s.responses.map((_, i) => scripted(i)));
     expect(runToEnd(startSession(DATA, seed, NOW, "standard"))).toEqual(s);
 
@@ -148,12 +191,34 @@ describe("engine", () => {
     for (const key of ["band", "bandLo", "bandHi"]) expect(result).not.toHaveProperty(key);
   });
 
+  it("chooses the next item from the answer", () => {
+    // Over a few seeds, a right and a wrong first answer lead to different second items.
+    const differs = [1, 2, 3, 4, 5].filter((seed) => {
+      const start = startSession(DATA, seed, NOW, "standard");
+      const right = answer(start, DATA, positionFor(start, true), 1000);
+      const wrong = answer(start, DATA, positionFor(start, false), 1000);
+      expect(right.currentItemId).toBe(nextItemId(DATA, seed, "standard", right.responses));
+      expect(wrong.currentItemId).toBe(nextItemId(DATA, seed, "standard", wrong.responses));
+      return right.currentItemId !== wrong.currentItemId;
+    });
+    expect(differs.length).toBeGreaterThan(0);
+  });
+
+  it("throws on responses the rule cannot replay", () => {
+    const start = startSession(DATA, 1, NOW, "standard");
+    const first = answer(start, DATA, 0, 1000).responses;
+    expect(() => nextItemId(DATA, 1, "standard", [...first, ...first])).toThrow();
+    expect(() =>
+      nextItemId(DATA, 1, "standard", [{ itemId: "nope", optionIndex: 0, correct: false, rtMs: 1, timedOut: false }]),
+    ).toThrow();
+  });
+
   it("guessing reaches the estimate", () => {
     const done = runToEnd(startSession(DATA, 12345, NOW, "standard"));
     const result = computeResult(done, DATA);
     // Frozen from `referenceEap` (Simpson, 4001 nodes on [−8, 8]) with the shipped c = 0.25.
-    expect(Math.abs(result.eap.theta - 0.17816758856)).toBeLessThan(1e-6);
-    expect(Math.abs(result.eap.se - 0.34014086683)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.theta - 0.16258064228)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.se - 0.27372883302)).toBeLessThan(1e-6);
     const ref = referenceEap(done, DATA);
     expect(Math.abs(result.eap.theta - ref.mean)).toBeLessThan(1e-6);
     expect(Math.abs(result.eap.se - ref.sd)).toBeLessThan(1e-6);
@@ -201,6 +266,40 @@ describe("engine", () => {
     expect(finished.responses.map((r) => r.itemId)).toEqual(uninterrupted.responses.map((r) => r.itemId));
   });
 
+  it("reload at every step reproduces the current item", () => {
+    const seed = 9090;
+    let s = startSession(DATA, seed, NOW, "standard");
+    // Answers and timeouts mixed, so both are replayed.
+    for (let n = 0; n < formLength(DATA, "standard"); n++) {
+      expect(saveSession(s, NOW + n)).toBe(true);
+      const loaded = loadSession(NOW + n, DATA);
+      if (!loaded) throw new Error(`session did not load at step ${n}`);
+      expect(loaded.currentItemId, `step ${n}`).toBe(s.currentItemId);
+      expect(nextItemId(DATA, loaded.seed, loaded.mode, loaded.responses), `step ${n}`).toBe(s.currentItemId);
+      s = n % 5 === 4 ? timeout(loaded, DATA) : step(loaded);
+    }
+    expect(isFinished(s)).toBe(true);
+    expect(saveSession(s, NOW + 100)).toBe(true);
+    expect(loadSession(NOW + 100, DATA)).toEqual({ ...s, updatedAt: NOW + 100 });
+  });
+
+  it("a continued session resumed after a timeout in the continuation reproduces its next item", () => {
+    const seed = 4711;
+    const short = runToEnd(startSession(DATA, seed, NOW, "short"));
+    let s = extendSession(short, DATA, NOW + 1);
+    s = step(s);
+    s = timeout(s, DATA);
+    expect(s.responses.at(-1)?.timedOut).toBe(true);
+    expect(saveSession({ ...s, currentElapsedMs: 1234 }, NOW + 2)).toBe(true);
+    const loaded = loadSession(NOW + 3, DATA);
+    if (!loaded) throw new Error("session did not load");
+    expect(loaded).toMatchObject({ mode: "standard", extended: true, currentElapsedMs: 1234 });
+    expect(loaded.currentItemId).toBe(s.currentItemId);
+    expect(nextItemId(DATA, seed, "standard", loaded.responses)).toBe(s.currentItemId);
+    // Going on from the reloaded state equals going on without the reload.
+    expect(runToEnd(loaded).responses).toEqual(runToEnd(s).responses);
+  });
+
   it("recompute equals live", () => {
     const done = runToEnd(startSession(DATA, 4242, NOW, "standard"));
     const live = computeResult(done, DATA);
@@ -217,19 +316,22 @@ describe("engine", () => {
     expect(after.responses).toEqual([
       { itemId, optionIndex: null, correct: false, rtMs: DATA.model.timing.itemSeconds * 1000, timedOut: true },
     ]);
-    expect(after.currentItemId).toBe(formOrder(DATA.items.items, 5, DATA.model.form.blockSize)[1]);
     expect(after.currentElapsedMs).toBe(0);
+    // Replayed as an incorrect answer: the same next item as a wrong answer to it.
+    const wrong = answer(start, DATA, positionFor(start, false), 1000);
+    expect(after.currentItemId).toBe(wrong.currentItemId);
+    expect(after.currentItemId).toBe(nextItemId(DATA, 5, "standard", after.responses));
   });
 
   describe("short form", () => {
-    const shortLength = DATA.model.form.shortBlocks * DATA.model.form.blockSize;
+    const shortLength = DATA.model.cat.shortItems;
 
-    it("ends after the first shortBlocks blocks of the same order", () => {
+    it("ends after the first shortItems items of the same selection", () => {
       expect(formLength(DATA, "short")).toBe(24);
       // 24 × 30 s = 12 min.
       expect(maxFormMinutes(DATA, "short")).toBe(12);
       const seed = 31337;
-      const standard = formOrder(DATA.items.items, seed, DATA.model.form.blockSize);
+      const standard = runToEnd(startSession(DATA, seed, NOW, "standard")).responses.map((r) => r.itemId);
       const start = startSession(DATA, seed, NOW, "short");
       expect(start).toMatchObject({ mode: "short", extended: false, status: "in-progress" });
       const done = runToEnd(start);
@@ -239,32 +341,30 @@ describe("engine", () => {
       expect(computeResult(done, DATA).itemCount).toBe(shortLength);
     });
 
-    it("follows a modified shortBlocks", () => {
-      const two: SessionData = { ...DATA, model: { ...DATA.model, form: { ...DATA.model.form, shortBlocks: 2 } } };
-      expect(formLength(two, "short")).toBe(16);
-      expect(maxFormMinutes(two, "short")).toBe(8);
+    it("follows a modified shortItems", () => {
+      const sixteen: SessionData = { ...DATA, model: { ...DATA.model, cat: { ...DATA.model.cat, shortItems: 16 } } };
+      expect(formLength(sixteen, "short")).toBe(16);
+      expect(maxFormMinutes(sixteen, "short")).toBe(8);
       const seed = 8;
-      const order = formOrder(DATA.items.items, seed, DATA.model.form.blockSize);
-      let s = startSession(two, seed, NOW, "short");
-      while (!isFinished(s)) s = answer(s, two, 0, 500);
+      let s = startSession(sixteen, seed, NOW, "short");
+      while (!isFinished(s)) s = answer(s, sixteen, 0, 500);
       expect(s.responses).toHaveLength(16);
-      const extended = extendSession(s, two, NOW + 1);
-      expect(extended.currentItemId).toBe(order[16]);
+      const extended = extendSession(s, sixteen, NOW + 1);
+      expect(extended.currentItemId).toBe(nextItemId(sixteen, seed, "standard", s.responses));
     });
 
-    it("formLength never exceeds the bank when shortBlocks reaches or passes its block count", () => {
-      const all = DATA.items.items.length;
-      const blocks = all / DATA.model.form.blockSize;
-      for (const shortBlocks of [blocks, blocks + 1]) {
-        const data: SessionData = { ...DATA, model: { ...DATA.model, form: { ...DATA.model.form, shortBlocks } } };
-        expect(formLength(data, "short"), `shortBlocks ${shortBlocks}`).toBe(all);
+    it("formLength never exceeds the structure count when shortItems reaches or passes it", () => {
+      const structures = formLength(DATA, "standard");
+      for (const shortItems of [structures, structures + 1]) {
+        const data: SessionData = { ...DATA, model: { ...DATA.model, cat: { ...DATA.model.cat, shortItems } } };
+        expect(formLength(data, "short"), `shortItems ${shortItems}`).toBe(structures);
       }
-      expect(all).toBe(64);
+      expect(structures).toBe(64);
     });
 
-    it("extendSession continues at the next item and ends with the whole bank", () => {
+    it("extendSession continues with the rule's next item and ends with every structure", () => {
       const seed = 2024;
-      const order = formOrder(DATA.items.items, seed, DATA.model.form.blockSize);
+      const order = runToEnd(startSession(DATA, seed, NOW, "standard")).responses.map((r) => r.itemId);
       const short = runToEnd(startSession(DATA, seed, NOW, "short"));
       const extended = extendSession(short, DATA, NOW + 5000);
       expect(extended).toEqual({
@@ -272,7 +372,7 @@ describe("engine", () => {
         mode: "standard",
         extended: true,
         status: "in-progress",
-        currentItemId: order[shortLength],
+        currentItemId: nextItemId(DATA, seed, "standard", short.responses),
         currentElapsedMs: 0,
         updatedAt: NOW + 5000,
       });

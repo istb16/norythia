@@ -17,8 +17,8 @@ import { DATASET_DIR, readStats, templates } from "./dataset.ts";
 import {
   DATA_VERSION,
   TONE_BY_FILL,
+  DISTRACTOR_ORDER,
   answerDeck,
-  distractorFor,
   generateBank,
   generateItem,
   generateManifest,
@@ -39,7 +39,7 @@ const practice = bank.practice.items;
 const variants: Matrix[] = templates().flatMap(({ template, elements }) =>
   (["md", "pd"] as const).map((distractor) =>
     generateItem({
-      id: `${itemId(template)}-${distractor}`,
+      id: itemId(template, distractor),
       structure: { elements },
       seed: templateSeed(template),
       distractor,
@@ -138,18 +138,20 @@ describe("generated item bank", () => {
     expect(generateManifest().files).not.toHaveProperty("resultTexts");
   });
 
-  it("has one item per template, alternating MD and PD", () => {
+  it("has one MD and one PD item per template, ordered by template then MD, PD", () => {
     expect(bank.items.dataVersion).toBe(DATA_VERSION);
-    expect(items).toHaveLength(64);
+    expect(DISTRACTOR_ORDER).toEqual(["md", "pd"]);
+    expect(items).toHaveLength(128);
     const numbers = items.map((i) => i.source.template);
     expect(new Set(numbers).size).toBe(64);
     expect(numbers).toEqual([...numbers].sort((x, y) => x - y));
-    expect(new Set(items.map((i) => i.id)).size).toBe(64);
+    expect(new Set(items.map((i) => i.id)).size).toBe(128);
 
     const stats = readStats();
     items.forEach((item, index) => {
-      expect(item.source.distractor).toBe(distractorFor(index));
       expect(item.source.distractor).toBe(index % 2 === 0 ? "md" : "pd");
+      expect(item.id).toBe(itemId(item.source.template, item.source.distractor));
+      expect(item.id).toMatch(/^t\d{2}-(md|pd)$/);
       expect(item.c).toBe(0.25);
       expect(item.provisional).toBe(true);
       const rows = stats
@@ -158,9 +160,24 @@ describe("generated item bank", () => {
       expect(item.source.cloneIds).toEqual(rows);
       expect(rows).toHaveLength(3);
     });
-    expect(items.filter((i) => i.source.distractor === "md")).toHaveLength(32);
-    expect(items.filter((i) => i.source.distractor === "pd")).toHaveLength(32);
+    expect(items.filter((i) => i.source.distractor === "md")).toHaveLength(64);
+    expect(items.filter((i) => i.source.distractor === "pd")).toHaveLength(64);
   });
+
+  it("draws both items of a template with the same cells; only the options differ", () => {
+    for (let k = 0; k < items.length; k += 2) {
+      const md = items[k];
+      const pd = items[k + 1];
+      if (!md || !pd) throw new Error("odd bank");
+      expect(pd.source.template).toBe(md.source.template);
+      expect(pd.cells, md.id).toEqual(md.cells);
+      expect(pd.structure, md.id).toEqual(md.structure);
+      expect(pd.options, md.id).not.toEqual(md.options);
+      // Each item has its own parameters from the dataset.
+      expect([pd.a, pd.b], md.id).not.toEqual([md.a, md.b]);
+    }
+  });
+
 
   it("ships the dataset's licence notice verbatim", () => {
     const notice = readFileSync(new URL("NOTICE.md", DATASET_DIR), "utf8").replace(/\r\n/g, "\n");
@@ -236,13 +253,13 @@ describe("generated item bank", () => {
 
   it("balances the answer position", () => {
     for (let index = 0; index < OPTION_COUNT; index += 1) {
-      expect(items.filter((i) => i.answerIndex === index)).toHaveLength(16);
+      expect(items.filter((i) => i.answerIndex === index)).toHaveLength(32);
       for (const type of ["md", "pd"] as const) {
-        expect(items.filter((i) => i.source.distractor === type && i.answerIndex === index)).toHaveLength(8);
+        expect(items.filter((i) => i.source.distractor === type && i.answerIndex === index)).toHaveLength(16);
       }
     }
-    expect(answerDeck("md", 32)).toEqual(answerDeck("md", 32));
-    expect(answerDeck("md", 32)).not.toEqual(answerDeck("pd", 32));
+    expect(answerDeck("md", 64)).toEqual(answerDeck("md", 64));
+    expect(answerDeck("md", 64)).not.toEqual(answerDeck("pd", 64));
     expect(() => answerDeck("md", 30)).toThrow();
   });
 
@@ -284,21 +301,24 @@ describe("generated item bank", () => {
     expect(changesDown(values("p2", PROPS.color))).toBe(true);
   });
 
-  it("keeps the expected precision over the whole form", () => {
+  it("pins the oracle information bound Σ over structures of max(I_md, I_pd)", () => {
+    // An oracle bound: each structure's version is chosen with the true θ,
+    // which the shipped rule cannot do. It is not the precision of a session.
     const P = (theta: number, a: number, b: number, c: number) => c + (1 - c) / (1 + Math.exp(-a * (theta - b)));
-    const se = (theta: number) => {
-      let sum = 0;
-      for (const { a, b, c } of items) {
-        const h = 1e-5;
-        const slope = (P(theta + h, a, b, c) - P(theta - h, a, b, c)) / (2 * h);
-        const p = P(theta, a, b, c);
-        sum += (slope * slope) / (p * (1 - p));
-      }
-      return 1 / Math.sqrt(1 + sum);
+    const info = (theta: number, { a, b, c }: { a: number; b: number; c: number }) => {
+      const h = 1e-5;
+      const slope = (P(theta + h, a, b, c) - P(theta - h, a, b, c)) / (2 * h);
+      const p = P(theta, a, b, c);
+      return (slope * slope) / (p * (1 - p));
     };
+    const byTemplate = new Map<number, (typeof items)[number][]>();
+    for (const item of items) byTemplate.set(item.source.template, [...(byTemplate.get(item.source.template) ?? []), item]);
+    expect(byTemplate.size).toBe(64);
+    const oracle = (theta: number) =>
+      [...byTemplate.values()].reduce((sum, pair) => sum + Math.max(...pair.map((item) => info(theta, item))), 0);
     // Frozen from the generated bank; refresh when the parameters change on purpose.
-    expect(se(-2)).toBeCloseTo(0.508928133, 6);
-    expect(se(0)).toBeCloseTo(0.297049538, 6);
-    expect(se(2)).toBeCloseTo(0.341554639, 6);
+    expect(oracle(-2)).toBeCloseTo(4.205062, 5);
+    expect(oracle(0)).toBeCloseTo(13.797515, 5);
+    expect(oracle(2)).toBeCloseTo(9.43227, 5);
   });
 });

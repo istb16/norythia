@@ -58,6 +58,7 @@ const NORM_KEYS = [
     `norm.details.${k}.jp.body`,
     `norm.details.${k}.us.body`,
   ]),
+  "norm.details.limits.sets",
   "norm.details.limits.short",
   "norm.details.sensitivity.jp.body.outside",
   "norm.details.sensitivity.us.body.outside",
@@ -88,6 +89,7 @@ const REQUIRED_KEYS = [
   "sources.section.normsLimits",
   "details.reference.heading",
   "details.reference.body",
+  "details.interval.sets",
   "result.referenceNote",
   "test.timer.warning",
 ];
@@ -127,9 +129,9 @@ const METHOD_PLACEHOLDERS = [
   "gridMax",
   "gridPoints",
   "bankSize",
-  "blockSize",
-  "shortBlocks",
+  "standardCount",
   "shortCount",
+  "topK",
   "guess",
   "popAgeMin",
   "popAgeMax",
@@ -525,6 +527,13 @@ describe("catalogs", () => {
       expect(text, key).not.toMatch(/approx\./i);
       expect(text, key).not.toMatch(/reference values?\b/i);
     }
+  });
+
+  it("does not promise that the adaptive order never starts with an easy item", () => {
+    // The first item is drawn from the most informative ones at θ̂ = 0, which can be an easy one.
+    expect(ja["method.order"]).toContain("易しい問題から始まるとは限らず");
+    expect(en["method.order"]).toContain("does not necessarily start with easy items");
+    expect(en["method.order"]).not.toMatch(/does not start with easy items/);
   });
 
   it("method text uses every listed placeholder and no others", () => {

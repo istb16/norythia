@@ -2,8 +2,16 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RESULT_TTL_MS } from "../config.ts";
-import { answer, extendSession, itemLimitMs, startSession, type Session } from "../core/session/engine.ts";
-import { SESSION_KEY, loadSession, saveSession } from "../core/session/storage.ts";
+import {
+  answer,
+  extendSession,
+  itemLimitMs,
+  optionOrder,
+  startSession,
+  timeout,
+  type Session,
+} from "../core/session/engine.ts";
+import { SESSION_KEY, loadSession, pathKey, saveSession } from "../core/session/storage.ts";
 import { useAppState, type CommitResult } from "./AppState.tsx";
 import { TestScreen } from "./TestScreen.tsx";
 import { finishedSession, renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
@@ -83,6 +91,9 @@ function CommitElapsed() {
       </button>
       <button type="button" onClick={() => commit((s) => answer(s, data, 0, 1000))}>
         Answer
+      </button>
+      <button type="button" onClick={() => commit((s) => timeout(s, data))}>
+        Time out
       </button>
       <output>{session?.currentElapsedMs}</output>
     </>
@@ -212,6 +223,20 @@ describe("AppState age group", () => {
 function writeRawSession(session: Session, currentElapsedMs: string) {
   const json = JSON.stringify({ ...session, updatedAt: Date.now(), currentElapsedMs: 0 });
   localStorage.setItem(SESSION_KEY, json.replace('"currentElapsedMs":0', `"currentElapsedMs":${currentElapsedMs}`));
+}
+
+/**
+ * A seed and two display positions for its first item whose answers lead to
+ * different second items, so two tabs at one answer show different items.
+ */
+function divergentStart(data: ReturnType<typeof shippedData>): { seed: number; first: number; other: number } {
+  for (let seed = 1; seed < 200; seed++) {
+    const start = startSession(data, seed, Date.now(), "standard");
+    const after = (p: number) => answer(start, data, p, 1000).currentItemId;
+    const other = optionOrder(seed, start.currentItemId ?? "").findIndex((_, p) => after(p) !== after(0));
+    if (other > 0) return { seed, first: 0, other };
+  }
+  throw new Error("no seed whose first answer changes the second item");
 }
 
 describe("AppState across tabs", () => {
@@ -398,6 +423,125 @@ describe("AppState across tabs", () => {
     expect(lastCommit).toBe("stale");
     expect(storedSession()?.seed).toBe(otherSeed);
     expect(storedSession()?.currentElapsedMs).toBe(20_000);
+  });
+
+  describe("paths with the same answer count", () => {
+    it("an unmount save of this tab's in-memory path does not overwrite another tab's path it adopted", () => {
+      const data = shippedData();
+      const { seed, first, other } = divergentStart(data);
+      const session = savedSession(data, seed);
+      renderScreen(<TestScreen />, { path: "/test", data, session });
+
+      // Writes fail: this tab answers in memory only and moves on to item Y.
+      const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+      fireEvent.keyDown(document.body, { key: String(first + 1) });
+      fireEvent.keyDown(document.body, { key: "Enter" });
+      expect(heading()).toBe("Item 2");
+      setItem.mockRestore();
+
+      // Another tab answered the same item differently and stored item X.
+      const theirs = answer(session, data, other, 1000);
+      const mine = answer(session, data, first, 1000);
+      expect(theirs.currentItemId).not.toBe(mine.currentItemId);
+      saveSession(theirs, Date.now());
+      const before = localStorage.getItem(SESSION_KEY);
+      const writes = vi.spyOn(Storage.prototype, "setItem");
+
+      // Adopting it unmounts item Y, whose timer saves the Y path on the way out.
+      otherTabWrote(SESSION_KEY);
+      expect(writes).not.toHaveBeenCalled();
+      expect(localStorage.getItem(SESSION_KEY)).toBe(before);
+      expect(heading()).toBe("Item 2");
+
+      // The adopted path goes on being saved.
+      advance(2000);
+      expect(storedSession()?.responses).toEqual(theirs.responses);
+      expect(storedSession()?.currentItemId).toBe(theirs.currentItemId);
+    });
+
+    it("a timeout and a wrong answer on the same item are different paths", () => {
+      const data = shippedData();
+      const session = savedSession(data, 3);
+      renderScreen(<CommitElapsed />, { path: "/test", data, session });
+      fireEvent.click(screen.getByRole("button", { name: "Time out" }));
+      expect(lastCommit).toBe("saved");
+      const mine = storedSession();
+
+      // Another tab, still at the start, answers the same item wrongly.
+      const item = data.items.items.find((i) => i.id === session.currentItemId);
+      if (!item) throw new Error("no current item");
+      const order = optionOrder(session.seed, item.id);
+      const wrong = answer(session, data, (order.indexOf(item.answerIndex) + 1) % order.length, 1000);
+      expect(wrong.currentItemId).toBe(mine?.currentItemId);
+      expect(wrong.responses).toHaveLength(1);
+      expect(pathKey(wrong.responses)).not.toBe(pathKey(mine?.responses ?? []));
+      saveSession(wrong, Date.now());
+
+      fireEvent.click(screen.getByRole("button", { name: "Commit 5 s" }));
+      expect(lastCommit).toBe("stale");
+      expect(storedSession()?.responses).toEqual(wrong.responses);
+    });
+
+    it("a forged head with another current item is stale, discarded and never merged", () => {
+      const data = shippedData();
+      const session = savedSession(data);
+      renderScreen(<CommitElapsed />, { path: "/test", data, session });
+
+      // Well-formed, same seed and answer count, but another item and a large time.
+      const otherItem = data.items.items.find((i) => i.id !== session.currentItemId);
+      if (!otherItem) throw new Error("no other item");
+      const writes = vi.spyOn(Storage.prototype, "setItem");
+      saveSession({ ...session, currentItemId: otherItem.id, currentElapsedMs: 25_000 }, Date.now());
+      writes.mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Commit 5 s" }));
+      expect(lastCommit).toBe("stale");
+      // Nothing was written; re-reading through `loadSession` discarded the
+      // entry as not matching the bank.
+      expect(writes).not.toHaveBeenCalled();
+      expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    });
+
+    it("time stored for one item is not merged into a write for another", () => {
+      const data = shippedData();
+      const session = savedSession(data);
+      const otherItem = data.items.items.find((i) => i.id !== session.currentItemId);
+      if (!otherItem) throw new Error("no other item");
+      // Only the merge rule is under test here; the engine never builds this state.
+      renderScreen(<CommitGiven next={{ ...session, currentItemId: otherItem.id, currentElapsedMs: 1000 }} />, {
+        path: "/test",
+        data,
+        session,
+      });
+      // The stored state is the one this tab knows, with more time on its item.
+      saveSession({ ...session, currentElapsedMs: 20_000 }, Date.now());
+      fireEvent.click(screen.getByRole("button", { name: "Commit given" }));
+      expect(lastCommit).toBe("saved");
+      expect(storedSession()?.currentElapsedMs).toBe(1000);
+    });
+
+    it("a write whose responses do not extend the current ones is stale", () => {
+      const data = shippedData();
+      const { seed, first, other } = divergentStart(data);
+      const start = startSession(data, seed, Date.now(), "standard");
+      const mine = answer(start, data, first, 1000);
+      saveSession(mine, Date.now());
+      const before = localStorage.getItem(SESSION_KEY);
+      // Same answer count, another answer to the first item.
+      const rewritten = answer(start, data, other, 1000);
+      renderScreen(<CommitGiven next={rewritten} />, { path: "/test", data, session: mine });
+      fireEvent.click(screen.getByRole("button", { name: "Commit given" }));
+      expect(lastCommit).toBe("stale");
+      expect(localStorage.getItem(SESSION_KEY)).toBe(before);
+
+      // The same holds for a longer write that starts from another path.
+      cleanup();
+      renderScreen(<CommitGiven next={answer(rewritten, data, 0, 1000)} />, { path: "/test", data, session: mine });
+      fireEvent.click(screen.getByRole("button", { name: "Commit given" }));
+      expect(lastCommit).toBe("stale");
+      expect(localStorage.getItem(SESSION_KEY)).toBe(before);
+    });
   });
 
   it("age group is cleared when another tab deletes everything", () => {

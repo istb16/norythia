@@ -5,22 +5,46 @@ import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
-import { CorrectionFileSchema, ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
-import { answer, sessionForm, startSession, type Session, type SessionData, type SessionResponse } from "./engine.ts";
-import { formOrder } from "./form.ts";
+import { CorrectionFileSchema, ItemsFileSchema, ManifestSchema, ModelSchema, OPTION_COUNT } from "../data/schemas.ts";
+import { replayCat } from "../irt/cat.ts";
+import { fnv1a64 } from "../irt/correction.ts";
 import {
+  answer,
+  formLength,
+  nextItemId,
+  startSession,
+  timeout,
+  type Session,
+  type SessionData,
+  type SessionResponse,
+} from "./engine.ts";
+import {
+  MAX_STORED_ITEM_ID_LENGTH,
+  MAX_STORED_RESPONSES,
   PREFS_KEY,
   SESSION_KEY,
   checkAgainstBank,
   clearAll,
   loadPrefs,
   loadSession,
+  pathKey,
   peekSession,
   purgeExpired,
   saveSession,
   savePrefs,
   type DiscardReason,
 } from "./storage.ts";
+
+// The replay, wrapped so a test can see whether the check reached it.
+vi.mock("../irt/cat.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../irt/cat.ts")>();
+  return { ...actual, replayCat: vi.fn(actual.replayCat) };
+});
+// The hash behind the path key, wrapped so a test can see whether peek computed it.
+vi.mock("../irt/correction.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../irt/correction.ts")>();
+  return { ...actual, fnv1a64: vi.fn(actual.fnv1a64) };
+});
 
 const DATA: SessionData = {
   manifest: v.parse(ManifestSchema, manifestJson),
@@ -62,28 +86,65 @@ function inProgress(): Session {
 }
 
 const SEED = 31;
-const FORM = formOrder(DATA.items.items, SEED, DATA.model.form.blockSize);
-const TOTAL = DATA.items.items.length;
+const TOTAL = formLength(DATA, "standard");
+const BANK = new Map(DATA.items.items.map((item) => [item.id, item]));
 
-/** Correct answers to the first `count` items of `ids`. */
-function correctAnswers(ids: readonly string[], count: number): SessionResponse[] {
-  const bank = new Map(DATA.items.items.map((item) => [item.id, item]));
-  return ids.slice(0, count).map((id) => {
-    const item = bank.get(id);
-    if (!item) throw new Error(`unknown item ${id}`);
-    return { itemId: id, optionIndex: item.answerIndex, correct: true, rtMs: 1000, timedOut: false };
-  });
+/** A correct answer to item `id`. */
+function correctAnswer(id: string): SessionResponse {
+  const item = BANK.get(id);
+  if (!item) throw new Error(`unknown item ${id}`);
+  return { itemId: id, optionIndex: item.answerIndex, correct: true, rtMs: 1000, timedOut: false };
 }
 
-/** A session with `count` correct answers that follow the form. */
+/** Correct answers to `count` items chosen by the rule with `SEED` (the version does not change the path). */
+function correctAnswers(count: number, data: SessionData = DATA): SessionResponse[] {
+  const responses: SessionResponse[] = [];
+  while (responses.length < count) {
+    const id = nextItemId(data, SEED, "standard", responses);
+    if (id === null) throw new Error("the rule ran out of items");
+    responses.push(correctAnswer(id));
+  }
+  return responses;
+}
+
+/** The all-correct standard path of `SEED`. */
+const FORM = correctAnswers(TOTAL).map((r) => r.itemId);
+
+/** A session with `count` correct answers that follow the rule. */
 function onForm(count: number, status: Session["status"] = count === TOTAL ? "finished" : "in-progress"): Session {
   return {
     ...startSession(DATA, SEED, NOW, "standard"),
     updatedAt: NOW,
     status,
-    responses: correctAnswers(FORM, count),
+    responses: correctAnswers(count),
     currentItemId: status === "finished" ? null : (FORM[count] ?? null),
   };
+}
+
+/** A standard session with `seed` and `count` correct answers on that seed's path. */
+function withSeed(seed: number, count: number): Session {
+  const responses: SessionResponse[] = [];
+  while (responses.length < count) {
+    const id = nextItemId(DATA, seed, "standard", responses);
+    if (id === null) throw new Error("the rule ran out of items");
+    responses.push(correctAnswer(id));
+  }
+  const status: Session["status"] = count === TOTAL ? "finished" : "in-progress";
+  return {
+    ...startSession(DATA, seed, NOW, "standard"),
+    updatedAt: NOW,
+    status,
+    responses,
+    currentItemId: status === "finished" ? null : nextItemId(DATA, seed, "standard", responses),
+  };
+}
+
+/** The other item of the structure of `id`. */
+function sibling(id: string): string {
+  const item = BANK.get(id);
+  const other = DATA.items.items.find((x) => x.source.template === item?.source.template && x.id !== id);
+  if (!other) throw new Error(`no sibling of ${id}`);
+  return other.id;
 }
 
 function finished(): Session {
@@ -193,9 +254,11 @@ describe("storage", () => {
       dataVersion: s.dataVersion,
       status: "in-progress",
       mode: "standard",
+      currentItemId: s.currentItemId,
       currentElapsedMs: 2500,
       updatedAt: NOW,
       responseCount: 3,
+      pathKey: pathKey(s.responses),
     });
     store.setItem(SESSION_KEY, "{not json");
     expect(peekSession()).toBeNull();
@@ -206,6 +269,26 @@ describe("storage", () => {
     };
     vi.stubGlobal("localStorage", throwing);
     expect(peekSession()).toBeUndefined();
+  });
+
+  it("path key", () => {
+    const start = startSession(DATA, SEED, NOW, "standard");
+    const item = start.currentItemId ?? "";
+    const wrongIndex = (DATA.items.items.find((i) => i.id === item)?.answerIndex ?? 0) === 0 ? 1 : 0;
+    const timedOut = timeout(start, DATA).responses;
+    const miss: SessionResponse = { itemId: item, optionIndex: wrongIndex, correct: false, rtMs: 1000, timedOut: false };
+    const wrong = [miss];
+    // The same next item, but different histories.
+    expect(nextItemId(DATA, SEED, "standard", timedOut)).toBe(nextItemId(DATA, SEED, "standard", wrong));
+    expect(pathKey(timedOut)).not.toBe(pathKey(wrong));
+    // Another option on the same item, or another order, is another path.
+    expect(pathKey(wrong)).not.toBe(pathKey([{ ...miss, optionIndex: (wrongIndex + 1) % OPTION_COUNT }]));
+    const two = inProgress().responses.slice(0, 2);
+    expect(pathKey(two)).not.toBe(pathKey([...two].reverse()));
+    // Only the item, option and timeout enter it.
+    const otherTime: SessionResponse = { ...miss, rtMs: 5, correct: true };
+    expect(pathKey(wrong)).toBe(pathKey([otherTime]));
+    expect(pathKey([])).toMatch(/^[0-9a-f]{16}$/);
   });
 
   it("semantic check", () => {
@@ -247,10 +330,32 @@ describe("storage", () => {
     const withFirst = (r: SessionResponse): Session => ({ ...base, responses: [r, ...base.responses.slice(1)] });
     const unusedItemId = FORM[TOTAL - 1];
     if (unusedItemId === undefined) throw new Error("empty form");
+    // Timeouts played through the engine: replayed as incorrect answers.
+    let withTimeouts = timeout(startSession(DATA, SEED, NOW, "standard"), DATA);
+    withTimeouts = answer(withTimeouts, DATA, 0, 2000);
+    withTimeouts = timeout(withTimeouts, DATA);
+    withTimeouts = { ...withTimeouts, updatedAt: NOW };
+    expect(withTimeouts.responses.map((r) => r.timedOut)).toEqual([true, false, true]);
+    const third = FORM[2] ?? "";
 
     // Each fixture differs from a valid session in exactly one respect.
-    const valid: Session[] = [base, withFirst(timedOut), onForm(0), onForm(TOTAL - 1), finished()];
-    for (const s of valid) expect(checkAgainstBank(s, DATA)).toBe(true);
+    const valid: Session[] = [
+      base,
+      withTimeouts,
+      onForm(0),
+      onForm(TOTAL - 1),
+      finished(),
+      { ...onForm(10), extended: false },
+      // The ends of the seed range.
+      withSeed(0, 3),
+      withSeed(0xffffffff, 3),
+      withSeed(0xffffffff, TOTAL),
+    ];
+    for (const s of valid) expect(checkAgainstBank(s, DATA), `seed ${s.seed}, ${s.responses.length} answers`).toBe(true);
+    for (const seed of [0, 0xffffffff]) {
+      writeRaw(withSeed(seed, 3));
+      expect(loadSession(NOW, DATA), `seed ${seed}`).toEqual(withSeed(seed, 3));
+    }
 
     const bad: [string, Session][] = [
       ["correct flipped", withFirst({ ...answered, correct: !answered.correct })],
@@ -262,34 +367,40 @@ describe("storage", () => {
       ["negative rt", withFirst({ ...answered, rtMs: -1 })],
       ["NaN rt", withFirst({ ...answered, rtMs: Number.NaN })],
       ["option out of range", withFirst({ ...answered, optionIndex: 4, correct: false })],
-      ["too many responses", { ...finished(), responses: [...finished().responses, ...correctAnswers(FORM, 1)] }],
+      ["too many responses", { ...finished(), responses: [...finished().responses, correctAnswer(sibling(FORM[0] ?? ""))] }],
       ["finished with a current item", { ...finished(), currentItemId: unusedItemId }],
       ["finished early", onForm(TOTAL - 1, "finished")],
       ["finished with nothing answered", onForm(0, "finished")],
       ["in progress with every item answered", { ...onForm(TOTAL), status: "in-progress", currentItemId: unusedItemId }],
       ["in progress without a current item", { ...base, currentItemId: null }],
-      ["current item not next in the form", { ...base, currentItemId: FORM[base.responses.length + 1] ?? null }],
+      ["current item not the rule's next", { ...onForm(3), currentItemId: FORM[4] ?? null }],
+      ["current item the other version of the rule's next", { ...onForm(3), currentItemId: sibling(FORM[3] ?? "") }],
       ["current item already answered", { ...base, currentItemId: FORM[0] ?? null }],
-      ["responses out of order", { ...onForm(3), responses: correctAnswers([FORM[1], FORM[0], FORM[2]].map(String), 3) }],
-      ["responses from another seed's form", { ...onForm(3), seed: SEED + 1 }],
+      ["responses out of order", { ...onForm(3), responses: [FORM[1], FORM[0], FORM[2]].map((id) => correctAnswer(id ?? "")) }],
+      ["an item that is not the rule's choice", { ...onForm(3), responses: [...correctAnswers(2), correctAnswer(sibling(third))] }],
+      ["a structure given twice", { ...onForm(3), responses: [...correctAnswers(2), correctAnswer(sibling(FORM[0] ?? ""))] }],
+      ["responses from another seed's path", { ...onForm(3), seed: SEED + 1 }],
       ["unknown current item", { ...base, currentItemId: "zz99" }],
       ["negative seed", { ...base, seed: -1 }],
       ["NaN seed", { ...base, seed: Number.NaN }],
       ["infinite seed", { ...base, seed: Number.POSITIVE_INFINITY }],
+      ["non-integer seed", { ...base, seed: SEED + 0.5 }],
+      ["seed above 0xFFFFFFFF", { ...base, seed: 2 ** 32 }],
       ["other data version", { ...base, dataVersion: "other" }],
     ];
     for (const [name, s] of bad) {
       expect(checkAgainstBank(s, DATA), name).toBe(false);
     }
 
-    // A bank whose size is not a multiple of the block size cannot form a
-    // session; the check reports a mismatch instead of throwing.
-    const unformable: SessionData = { ...DATA, model: { ...DATA.model, form: { blockSize: 6, shortBlocks: 3 } } };
-    expect(TOTAL % 6).not.toBe(0);
-    expect(() => sessionForm(unformable, SEED)).toThrow();
-    expect(checkAgainstBank(onForm(0), unformable)).toBe(false);
-    writeRaw(onForm(0));
-    expect(loadSession(NOW, unformable)).toBeNull();
+    // Settings the rule cannot run with make the replay throw; the check
+    // reports a mismatch instead of throwing.
+    const unplayable: SessionData = { ...DATA, model: { ...DATA.model, cat: { ...DATA.model.cat, topK: 0 } } };
+    expect(() => checkAgainstBank(onForm(3), unplayable)).not.toThrow();
+    expect(checkAgainstBank(onForm(3), unplayable)).toBe(false);
+    writeRaw(onForm(3));
+    const reasons: DiscardReason[] = [];
+    expect(loadSession(NOW, unplayable, (r) => reasons.push(r))).toBeNull();
+    expect(reasons).toEqual(["mismatch"]);
     expect(store.getItem(SESSION_KEY)).toBeNull();
 
     // Through storage the bad ones are discarded (JSON turns NaN into null,
@@ -318,10 +429,69 @@ describe("storage", () => {
     }
   });
 
-  describe("short form and continuation", () => {
-    const SHORT = DATA.model.form.shortBlocks * DATA.model.form.blockSize;
+  describe("size caps and the order of the checks", () => {
+    it("discards an entry with more than MAX_STORED_RESPONSES responses as invalid, and peek returns null", () => {
+      const filler = correctAnswer(FORM[0] ?? "");
+      const oversized = { ...base(), responses: Array.from({ length: MAX_STORED_RESPONSES + 1 }, () => filler) };
+      writeRaw(oversized);
+      vi.mocked(replayCat).mockClear();
+      vi.mocked(fnv1a64).mockClear();
+      expect(peekSession()).toBeNull();
+      expect(vi.mocked(fnv1a64)).not.toHaveBeenCalled();
+      const reasons: DiscardReason[] = [];
+      expect(loadSession(NOW, DATA, (r) => reasons.push(r))).toBeNull();
+      expect(reasons).toEqual(["invalid"]);
+      expect(vi.mocked(replayCat)).not.toHaveBeenCalled();
+    });
 
-    /** A session of `mode` with `count` correct answers that follow the form. */
+    it("discards an item id longer than the cap as invalid", () => {
+      const long = "x".repeat(MAX_STORED_ITEM_ID_LENGTH + 1);
+      for (const s of [
+        { ...base(), currentItemId: long },
+        { ...base(), responses: [{ ...correctAnswer(FORM[0] ?? ""), itemId: long }] },
+      ]) {
+        writeRaw(s);
+        expect(peekSession()).toBeNull();
+        const reasons: DiscardReason[] = [];
+        expect(loadSession(NOW, DATA, (r) => reasons.push(r))).toBeNull();
+        expect(reasons).toEqual(["invalid"]);
+      }
+    });
+
+    it("rejects a structure given twice without running the rule", () => {
+      const twice: Session = { ...onForm(3), responses: [...correctAnswers(2), correctAnswer(sibling(FORM[0] ?? ""))] };
+      vi.mocked(replayCat).mockClear();
+      expect(checkAgainstBank(twice, DATA)).toBe(false);
+      expect(vi.mocked(replayCat)).not.toHaveBeenCalled();
+      // The same item twice is caught the same way.
+      const same: Session = { ...onForm(3), responses: [...correctAnswers(2), correctAnswer(FORM[0] ?? "")] };
+      expect(checkAgainstBank(same, DATA)).toBe(false);
+      expect(vi.mocked(replayCat)).not.toHaveBeenCalled();
+      // Without the repeat, the check reaches the replay.
+      expect(checkAgainstBank(onForm(3), DATA)).toBe(true);
+      expect(vi.mocked(replayCat)).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects more responses than the version's length without running the rule", () => {
+      const short = formLength(DATA, "short");
+      const s: Session = { ...onForm(short + 1), mode: "short" };
+      vi.mocked(replayCat).mockClear();
+      expect(checkAgainstBank(s, DATA)).toBe(false);
+      expect(vi.mocked(replayCat)).not.toHaveBeenCalled();
+      // A valid session does reach it.
+      expect(checkAgainstBank(onForm(short), DATA)).toBe(true);
+      expect(vi.mocked(replayCat)).toHaveBeenCalledTimes(1);
+    });
+
+    function base(): Session {
+      return { ...inProgress(), updatedAt: NOW };
+    }
+  });
+
+  describe("short form and continuation", () => {
+    const SHORT = DATA.model.cat.shortItems;
+
+    /** A session of `mode` with `count` correct answers that follow the rule. */
     function inMode(
       mode: Session["mode"],
       count: number,
@@ -334,7 +504,7 @@ describe("storage", () => {
         updatedAt: NOW,
         status,
         extended,
-        responses: correctAnswers(FORM, count),
+        responses: correctAnswers(count, data),
         currentItemId: status === "finished" ? null : (FORM[count] ?? null),
       };
     }
@@ -347,10 +517,25 @@ describe("storage", () => {
     });
 
     it("accepts a continuation in progress at the first and the last remaining item", () => {
-      for (const count of [SHORT, TOTAL - 1]) {
+      for (const count of [SHORT, 40, TOTAL - 1]) {
         expect(checkAgainstBank(inMode("standard", count, "in-progress", true), DATA), String(count)).toBe(true);
       }
       expect(checkAgainstBank(inMode("standard", TOTAL, "finished", true), DATA)).toBe(true);
+    });
+
+    it("replays a continued session like a straight one: the flag never enters the replay", () => {
+      for (const count of [SHORT, 40]) {
+        const continued = inMode("standard", count, "in-progress", true);
+        expect(checkAgainstBank({ ...continued, extended: false }, DATA), String(count)).toBe(true);
+      }
+    });
+
+    it("rejects a continued session whose item 25 does not follow from the 24 answers", () => {
+      const s = inMode("standard", SHORT + 1, "in-progress", true);
+      const wrong = { ...s, responses: [...s.responses.slice(0, SHORT), correctAnswer(sibling(FORM[SHORT] ?? ""))] };
+      expect(checkAgainstBank(wrong, DATA)).toBe(false);
+      const atNext = { ...inMode("standard", SHORT, "in-progress", true), currentItemId: sibling(FORM[SHORT] ?? "") };
+      expect(checkAgainstBank(atNext, DATA)).toBe(false);
     });
 
     it("rejects sessions that do not fit their version", () => {
@@ -368,11 +553,12 @@ describe("storage", () => {
       }
     });
 
-    it("follows a modified shortBlocks", () => {
-      const two: SessionData = { ...DATA, model: { ...DATA.model, form: { ...DATA.model.form, shortBlocks: 2 } } };
-      expect(checkAgainstBank(inMode("short", 16, "finished", false, two), two)).toBe(true);
-      expect(checkAgainstBank(inMode("short", 24, "finished", false, two), two)).toBe(false);
-      expect(checkAgainstBank(inMode("standard", 16, "in-progress", true, two), two)).toBe(true);
+    it("follows a modified shortItems", () => {
+      const sixteen: SessionData = { ...DATA, model: { ...DATA.model, cat: { ...DATA.model.cat, shortItems: 16 } } };
+      expect(checkAgainstBank(inMode("short", 16, "finished", false, sixteen), sixteen)).toBe(true);
+      expect(checkAgainstBank(inMode("short", 24, "finished", false, sixteen), sixteen)).toBe(false);
+      expect(checkAgainstBank(inMode("standard", 16, "in-progress", true, sixteen), sixteen)).toBe(true);
+      expect(checkAgainstBank(inMode("standard", 15, "in-progress", true, sixteen), sixteen)).toBe(false);
     });
 
     it("rejects data without a version", () => {

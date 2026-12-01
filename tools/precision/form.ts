@@ -1,4 +1,6 @@
-import { rngFor, shuffled } from "../irt/rng.ts";
+// The fixed-form order that the app used until #44, kept for the #42 precision
+// study (`common.ts`), whose block designs reproduce with it.
+import { rngFor, shuffled } from "../../src/core/irt/rng.ts";
 
 /** What the form order needs from an item. */
 export interface FormItem {

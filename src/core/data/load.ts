@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { correctionInputsHash, correctionTablesHash } from "../irt/correction.ts";
-import { SESSION_MODES, formLength } from "../session/engine.ts";
+import { SESSION_MODES, formLength, structureCount } from "../session/engine.ts";
 import {
   DATA_FILE_SCHEMAS,
   FILE_NAME_PATTERN,
@@ -146,9 +146,9 @@ function checkCorrection(manifest: Manifest, items: ItemsFile, model: Model, sca
 /**
  * Fetches the manifest and every data file it lists, and validates them.
  * Throws `DataLoadError` on non-JSON responses, unsafe file names, version
- * mismatches and schema failures, including a bank whose size is not a
- * multiple of the form's block size and correction tables that do not fit
- * the other files.
+ * mismatches and schema failures, including a short version that is not
+ * shorter than the bank's structure count and correction tables that do not
+ * fit the other files.
  */
 export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   const rawManifest = await fetchJson(fetchImpl, MANIFEST_FILE);
@@ -171,21 +171,14 @@ export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
     loadFile(fetchImpl, manifest, "correction"),
   ]);
 
-  // The fixed form cuts the bank into blocks, so this spans two files.
-  const { blockSize, shortBlocks } = model.form;
-  if (items.items.length % blockSize !== 0) {
-    throw new DataLoadError(
-      "schema",
-      manifest.files.items,
-      `${items.items.length} items is not a multiple of the block size ${blockSize} in ${manifest.files.model}`,
-    );
-  }
-  // The short form must be a proper part of the fixed form.
-  if (shortBlocks >= items.items.length / blockSize) {
+  // The short version must be a proper part of the standard one, which gives
+  // one item of every structure, so this spans two files.
+  const structures = structureCount({ items });
+  if (model.cat.shortItems >= structures) {
     throw new DataLoadError(
       "schema",
       manifest.files.model,
-      `form.shortBlocks ${shortBlocks} must be below the ${items.items.length / blockSize} blocks of ${manifest.files.items}`,
+      `cat.shortItems ${model.cat.shortItems} must be below the ${structures} structures of ${manifest.files.items}`,
     );
   }
   checkCorrection(manifest, items, model, scale, correction);

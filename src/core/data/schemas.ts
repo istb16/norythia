@@ -181,10 +181,20 @@ export const ParameterSourceSchema = v.strictObject({
 });
 export type ParameterSource = v.InferOutput<typeof ParameterSourceSchema>;
 
+/** Each (template, distractor) pair appears at most once in the bank. */
+export function uniqueTemplatePairs(list: readonly { source: Pick<ItemSource, "template" | "distractor"> }[]): boolean {
+  return new Set(list.map((i) => `${i.source.template}:${i.source.distractor}`)).size === list.length;
+}
+
 export const ItemsFileSchema = v.strictObject({
   ...Versioned,
   parameterSource: ParameterSourceSchema,
-  items: v.pipe(v.array(ItemSchema), v.minLength(1), uniqueIds<Item>()),
+  items: v.pipe(
+    v.array(ItemSchema),
+    v.minLength(1),
+    uniqueIds<Item>(),
+    v.check<Item[], string>(uniqueTemplatePairs, "each (template, distractor) pair must be unique"),
+  ),
 });
 export type ItemsFile = v.InferOutput<typeof ItemsFileSchema>;
 
@@ -204,14 +214,15 @@ export const ModelSchema = v.pipe(
       max: v.pipe(v.number(), v.finite()),
       points: Integer(3, 1001),
     }),
-    form: v.strictObject({
-      /** Items per block of the fixed form. The bank size must be a multiple of it. */
-      blockSize: Integer(1, 1000),
+    cat: v.strictObject({
       /**
-       * Blocks of the short form, which ends after the first `shortBlocks`
-       * blocks of the same order. It must be below the bank's block count.
+       * Items of the short version, which ends after the first `shortItems`
+       * items of the same adaptive selection. It must be below the bank's
+       * structure count (the standard version's length).
        */
-      shortBlocks: Integer(1, 1000),
+      shortItems: Integer(1, 1000),
+      /** Number of top-ranked candidates the randomesque draw chooses among. */
+      topK: Integer(1, 1000),
     }),
     timing: v.pipe(
       v.strictObject({

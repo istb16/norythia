@@ -39,7 +39,7 @@ NORYTHIA の資料の索引です。資料はすべて日本語で書いてい�
 ## 資料どうしの関係
 
 - 配色やコピーの正はコード側です。配色は `src/styles/tokens.css` とそのテスト、文言は `src/i18n/messages/` のカタログが正で、資料はそれに合わせます。
-- 測定に使う数値（ブロックの大きさ、制限時間、求積の格子など。問題数は項目バンクの大きさ）の正は `public/data/model.v1.json` と `public/data/scale.v1.json` です。
+- 測定に使う数値（短縮版の問題数、無作為に選ぶ候補の数、制限時間、求積の格子など。通常版の問題数は項目バンクの構造の数）の正は `public/data/model.v1.json`、`public/data/scale.v1.json`、`public/data/correction.v1.json` です。
 - 文言ルール（ブランド設計の「文言チェック」）は、この `docs/` 配下の資料（外部データの保管庫 `reference/datasets/` を除く）とリポジトリ直下の `README.md`・`README.ja.md` にも適用され、テストで検査します。
 
 ## 用語

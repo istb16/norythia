@@ -70,12 +70,14 @@ TypeScript は 6.0 系（`~6.0.3`）に据え置き、Dependabot でも `typescr
 npm test               # 単体テスト（Vitest。node / jsdom）
 npm run test:watch     # 変更を監視して実行
 npm run test:coverage  # カバレッジ（coverage/ に HTML も出力）
+npm run test:slow      # 長いシミュレーションのテスト（*.slow.test.ts）
 npm run test:browser   # 実ブラウザテスト（Playwright の Chromium）
-npm run test:all       # 単体テストと実ブラウザテストの両方
+npm run test:all       # 単体テスト、長いシミュレーション、実ブラウザテストのすべて
 ```
 
-- 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替えのように、jsdom では確かめられないものに限っています。
-- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、実ブラウザテスト、ビルドを実行します。
+- 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
+- 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、実ブラウザテスト、ビルドを実行します。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -96,18 +98,20 @@ npm run gen:items
 ## 補正表の再生成
 
 ```bash
-npm run gen:correction            # public/data/correction.v1.json を書き出す
-npm run gen:correction -- --check # 作り直してコミット済みのファイルと比べる（書き出さない）
-npm run sim:correction            # コミット済みの表を検証し、結果の表を出力する
+npm run gen:correction                         # correction.v1.json と生成の記録を書き出す
+npm run gen:correction -- --check              # 作り直してコミット済みのファイルと比べる（書き出さない）
+npm run gen:correction -- --check --workers 4  # スレッドの数を指定する（既定は使えるコアの数）
+npm run sim:correction                         # コミット済みの表を検証し、結果の表を出力する
 ```
 
-`public/data/correction.v1.json`（版ごとの EAP の縮みの補正表）を、コミット済みの `items.v1.json` と `model.v1.json` から `tools/correction/` のシミュレーションで作ります。形と作り方は [`implementation-design.md`](../design/implementation-design.md) の「`correction.v1.json`」にあります。
+`public/data/correction.v1.json`（版ごとの EAP の縮みの補正表）と `tools/correction/generation-record.json`（生成の記録。配信しない）を、コミット済みの `items.v1.json` と `model.v1.json` から `tools/correction/` のシミュレーションで作ります。シミュレーションはアプリと同じ適応型の出題の規則（`src/core/irt/cat.ts`）で受検を進めます。形と作り方は [`implementation-design.md`](../design/implementation-design.md) の「`correction.v1.json`」にあります。
 
-- ネットワークは使いません。シードを固定しているので、同じ入力からは同じファイルになります。手元の実行で 20〜40 秒ほどかかります。
-- 生成したファイルはコミットします。読み込み時に、項目と `model.v1.json` から求め直した `inputsHash` と、表から求め直した `tablesHash` が一致しなければ拒否します。項目や `model.v1.json` を変えて作り直し忘れると、テストとアプリの読み込みが失敗します。
-- 実行すると、節点ごとの平均と分位点とそのモンテカルロ誤差、表の範囲、実行時間を表示します。
-- `--check` は全体を作り直し、構造、版、`method` の定数、`inputsHash`、節点、問題数が一致し、表の値が 1e-3 以内であることを確かめ、ずれがあれば 0 以外で終わります。ジェネレーターのコードの変更はハッシュでは見つからないので、CI はこれを単体テストとは別の段階として実行します。単体テスト（`tools/correction/generate.test.ts`）は、10 点ごとの節点を先頭 4,000 反復で作り直す、短い検査だけを行います。
-- `sim:correction`（`tools/correction/validate-cli.ts`）は、表とは別のシードで受検をシミュレーションし、コミット済みの表で補正した θ と区間の被覆率、偏り、周辺信頼性、時間切れと続けた結果の場合を表にして出力します。手元の実行で 30〜60 秒ほどかかります。事前に決めた基準（[調査ノート](../reference/research-notes.md) の「EAP の縮みの補正（#38）」）を一つでも外れると 0 以外で終わります。表や項目を変えたら実行し、調査ノートの表を出力に合わせて直します。単体テスト（`tools/correction/validate.test.ts`）は、同じ基準を各 4,000 回の短い実行で確かめます。
+- ネットワークは使いません。シードを固定しているので、同じ入力からは同じファイルになります。反復は `worker_threads` に分けて計算し、出力はスレッドの数によりません。
+- 所要時間（80,000 反復 × 81 節点）: 手元（24 コア）の既定の設定で約 18 秒、`--check --workers 4` で約 70 秒（シミュレーション 68.9 秒）でした（2026-12-01）。CI の `ubuntu-latest` は 4 コアなので、`--check` は同じ程度から 2 倍ほどと見込んでいます。予算は 4 スレッドで 5 分です。
+- 生成したファイルはコミットします。読み込み時に、項目と `model.v1.json` から求め直した `inputsHash`（項目、構造、求積、`cat` の定数、規則の版 `CAT_RULE_VERSION`）と、表から求め直した `tablesHash` が一致しなければ拒否します。項目や `model.v1.json` を変えて作り直し忘れると、テストとアプリの読み込みが失敗します。出題の規則を変えたら `CAT_RULE_VERSION` を上げて作り直します。
+- 実行すると、節点ごとの平均と分位点とそのモンテカルロ誤差（単調化の前）、表の範囲、曲線ごとの単調化の違反と直した節点、`ruleVersion`・`pathDigest`、実行時間を表示します。
+- `--check` は全体を作り直し、構造、版、`method` の定数、`inputsHash`、節点、問題数が一致し、表の値が 1e-3 以内であることを確かめます。生成の記録も作り直し、`ruleVersion`、`pathDigest`（600 本の出題の道筋の FNV-1a）、直した節点の番号が一致し、直す前の値が 1e-3 以内であることを確かめます。ずれがあれば 0 以外で終わります。ジェネレーターのコードの変更はハッシュでは見つからないので、CI はこれを単体テストとは別の段階として実行します。単体テスト（`tools/correction/generate.test.ts`）は、10 点ごとの節点を先頭 4,000 反復で作り直す、短い検査だけを行います。
+- `sim:correction`（`tools/correction/validate-cli.ts`）は、表とは別のシードで、アプリと同じ出題の規則で受検をシミュレーションし、コミット済みの表で補正した θ と区間の被覆率、偏り、周辺信頼性、時間切れと続けた結果の場合を表にして出力します。手元の実行で約 2 分かかります。事前に決めた基準（[調査ノート](../reference/research-notes.md) の「EAP の縮みの補正（#38）」）と精度の基準（同じく「適応型の出題（#44）」）を一つでも外れると 0 以外で終わります。表や項目や規則を変えたら実行し、調査ノートの表を出力に合わせて直します。単体テスト（`tools/correction/validate.test.ts`）は、同じ基準を各 4,000 回の短い実行で、精度は各版 20,000 回の下限（固定の形式を上回ること）だけを確かめます。精度の厳しい基準は CI では実行しません。
 
 ## 推定値のデータの再生成
 

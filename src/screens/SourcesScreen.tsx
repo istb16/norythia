@@ -63,7 +63,7 @@ function showsSection(section: MethodSection, norms: Norms | null, locale: Local
  * Japanese values only when it carries the Japanese reference.
  */
 export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale" | "correction">): FormatVars {
-  const { quadrature, form, timing } = data.model;
+  const { quadrature, cat, timing } = data.model;
   // Every item of the bank shares one guessing value; list them all if not.
   const guesses = [...new Set(data.items.items.map((item) => item.c))].sort((x, y) => x - y);
   const base = {
@@ -73,9 +73,9 @@ export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale" | 
     gridMax: quadrature.max,
     gridPoints: quadrature.points,
     bankSize: data.items.items.length,
-    blockSize: form.blockSize,
-    shortBlocks: form.shortBlocks,
+    standardCount: formLength(data, "standard"),
     shortCount: formLength(data, "short"),
+    topK: cat.topK,
     guess: guesses.map(String).join(", "),
     thetaMin: data.correction.theta[0] ?? NaN,
     thetaMax: data.correction.theta[data.correction.theta.length - 1] ?? NaN,

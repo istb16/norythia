@@ -11,6 +11,8 @@ import viteConfig from "./vite.config.ts";
  * - where focus actually goes (`document.activeElement`) after real key input
  * - layout (`getBoundingClientRect`) of the SVG figures
  * - computed styles, including `prefers-color-scheme: dark`
+ * - the adaptive item selection run by the browser's JavaScript engine on the
+ *   browser bundle (the pinned paths)
  * Pure logic and anything jsdom can assert stays in `npm test`.
  */
 const setColorScheme: BrowserCommand<["light" | "dark"]> = async (ctx, scheme) => {

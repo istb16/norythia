@@ -75,12 +75,15 @@ const FIXTURE: readonly SourceEntry[] = [
 
 function fixtureData(): LoadedData {
   const data = shippedData();
+  // 60 of the 64 structures (120 items), so the session length is not the shipped one either.
+  const templates = [...new Set(data.items.items.map((item) => item.source.template))].sort((x, y) => x - y).slice(0, 60);
+  const kept = data.items.items.filter((item) => templates.includes(item.source.template));
   return {
     ...data,
-    items: { ...data.items, items: data.items.items.map((item) => ({ ...item, c: 0.2 })) },
+    items: { ...data.items, items: kept.map((item) => ({ ...item, c: 0.2 })) },
     model: {
       ...data.model,
-      form: { blockSize: 7, shortBlocks: 5 },
+      cat: { shortItems: 35, topK: 7 },
       timing: { itemSeconds: 45, warningSeconds: 37 },
     },
     // Only the explanation reads these; the tables themselves are not used here.
@@ -141,25 +144,27 @@ describe("SourcesScreen", () => {
     const { container } = renderScreen(<SourcesScreen sources={[]} />, { path: "/sources", data });
 
     const bankSize = String(data.items.items.length);
-    expect(methodText(container, "items")).toContain(bankSize);
-    expect(methodText(container, "order")).toContain(bankSize);
-    expect(methodText(container, "order")).toContain(" 7 ");
+    expect(bankSize).toBe("120");
+    const number = (n: string) => new RegExp(`(?<![\\d.])${n}(?![\\d.])`);
+    expect(methodText(container, "items")).toMatch(number(bankSize));
+    // Session lengths are given as the standard and short counts, never the bank size.
+    for (const key of ["order", "short"]) {
+      expect(methodText(container, key), key).toMatch(number("60"));
+      expect(methodText(container, key), key).not.toMatch(number(bankSize));
+    }
+    expect(methodText(container, "order")).toMatch(number("7"));
     expect(methodText(container, "timing")).toContain("45");
     expect(methodText(container, "timing")).toContain("37");
     expect(methodText(container, "model")).toContain("0.2");
-    expect(methodText(container, "short")).toContain("first 5 blocks (35 items)");
-    expect(methodText(container, "short")).toContain(bankSize);
+    expect(methodText(container, "short")).toContain("first 35 items");
     expect(methodText(container, "estimation")).toContain("from θ = -3.6 to 3.6");
     expect(methodText(container, "estimation")).toContain("12345 times");
 
-    // None of the shipped values (8 per block, 30 s, warning at 25 s, c = 0.25) leak through.
+    // None of the shipped values (30 s, warning at 25 s, c = 0.25, 64 of 128 items,
+    // short version of 24, top 5) leak through.
     const all = METHOD_KEYS.map((k) => methodText(container, k)).join("\n");
-    expect(all).not.toMatch(/(?<![\d.])8(?![\d.])/);
-    expect(all).not.toMatch(/(?<![\d.])30(?![\d.])/);
-    expect(all).not.toMatch(/(?<![\d.])25(?![\d.])/);
+    for (const shipped of ["30", "25", "64", "128", "24", "5"]) expect(all, shipped).not.toMatch(number(shipped));
     expect(all).not.toContain("0.25");
-    // Nor the shipped short form (3 blocks, 24 items).
-    expect(methodText(container, "short")).not.toMatch(/(?<![\d.])(?:3|24)(?![\d.])/);
     expect(all).not.toMatch(/\{\w+\}/);
 
     expect(methodVars({ ...data, scale: { ...data.scale, norms: null } })).toEqual({
@@ -168,10 +173,10 @@ describe("SourcesScreen", () => {
       gridMin: data.model.quadrature.min,
       gridMax: data.model.quadrature.max,
       gridPoints: data.model.quadrature.points,
-      bankSize: data.items.items.length,
-      blockSize: 7,
-      shortBlocks: 5,
+      bankSize: 120,
+      standardCount: 60,
       shortCount: 35,
+      topK: 7,
       guess: "0.2",
       thetaMin: -3.6,
       thetaMax: 3.6,
@@ -210,13 +215,14 @@ describe("SourcesScreen", () => {
     expect(methodVars(shippedData())).toMatchObject({
       itemSeconds: 30,
       warningSeconds: 25,
-      blockSize: 8,
-      shortBlocks: 3,
+      bankSize: 128,
+      standardCount: 64,
       shortCount: 24,
+      topK: 5,
       guess: "0.25",
       thetaMin: -4,
       thetaMax: 4,
-      correctionReplications: 40000,
+      correctionReplications: 80000,
     });
     expect(methodText(container, "model")).toContain("0.25");
     expect(methodText(container, "reference")).toBe(en["method.reference"]);

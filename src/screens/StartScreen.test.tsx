@@ -38,11 +38,11 @@ describe("StartScreen", () => {
     expect(window.location.pathname).toBe("/practice");
   });
 
-  it("shows the item limit, the item count and the fixed order", () => {
+  it("shows the item limit, the item count and how items are chosen", () => {
     renderScreen(<StartScreen />, { path: "/start" });
     expect(screen.getByText(/limit of 30 seconds/)).toBeTruthy();
     expect(
-      screen.getByText("You answer all 64 items in an order set when you begin, and you cannot go back to an earlier item."),
+      screen.getByText("The 64 items are chosen one at a time from your answers so far. You cannot go back to an earlier item."),
     ).toBeTruthy();
     expect(
       screen.getByText("Answering the test takes at most 32 minutes, plus time for the practice and instructions."),
@@ -56,13 +56,13 @@ describe("StartScreen", () => {
     renderScreen(<StartScreen mode="short" />, { path: "/start/short" });
     expect(screen.getByText("You are about to begin the Short form (24 items).")).toBeTruthy();
     expect(
-      screen.getByText("You answer all 24 items in an order set when you begin, and you cannot go back to an earlier item."),
+      screen.getByText("The 24 items are chosen one at a time from your answers so far. You cannot go back to an earlier item."),
     ).toBeTruthy();
     expect(screen.getByText(/at most 12 minutes/)).toBeTruthy();
     const items = screen.getAllByRole("listitem").map((li) => li.textContent);
     const notice = format(en["start.notice.short"], { count: 24, standardCount: 64, remaining: 40 });
     // Right after the order notice.
-    expect(items[items.indexOf(notice) - 1]).toMatch(/^You answer all 24 items/);
+    expect(items[items.indexOf(notice) - 1]).toMatch(/^The 24 items are chosen/);
 
     for (const name of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
       fireEvent.click(screen.getByRole("checkbox", { name }));
@@ -101,9 +101,9 @@ describe("StartScreen", () => {
     );
   });
 
-  it("short form follows a modified shortBlocks", () => {
+  it("short form follows a modified shortItems", () => {
     const data = shippedData();
-    const two = { ...data, model: { ...data.model, form: { ...data.model.form, shortBlocks: 2 } } };
+    const two = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
     renderScreen(<StartScreen mode="short" />, { path: "/start/short", data: two, locale: "ja" });
     expect(screen.getByText("短縮版（全 16 問）で始めます。")).toBeTruthy();
     expect(screen.getByText(/最大 8 分/)).toBeTruthy();

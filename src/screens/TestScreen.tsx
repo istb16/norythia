@@ -17,7 +17,7 @@ import {
 } from "../core/session/engine.ts";
 import { useT } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
-import { useAppState } from "./AppState.tsx";
+import { useAppState, type CommitResult } from "./AppState.tsx";
 import shared from "./screen.module.css";
 import styles from "./TestScreen.module.css";
 import { useItemTimer } from "./useItemTimer.ts";
@@ -27,16 +27,40 @@ export function TestScreen() {
   const { data, session, commitSession } = useAppState();
   const [saveFailed, setSaveFailed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
+  // Counts answers and timeouts that were refused as stale. The item's timer
+  // has already been finished by then, and the adopted state can show the same
+  // item (even the same history), so the item is mounted afresh with a new
+  // timer (see `carried` for the time it starts from).
+  const [refused, setRefused] = useState(0);
+  // The time the refused item's finished timer had reached, with the progress
+  // it belonged to. When the adopted state is that same progress, the new
+  // timer starts from it (or from the stored time if that is higher), so a
+  // refused outcome never gives the item a fresh time limit.
+  const [carried, setCarried] = useState<{ readonly progress: string; readonly elapsedMs: number } | null>(null);
 
   const item = session ? currentItem(session, data) : null;
   if (!session || !item) return null;
 
-  function save(next: Session): void {
+  const progress = progressKey(session);
+  const startElapsedMs =
+    carried !== null && carried.progress === progress
+      ? Math.max(session.currentElapsedMs, carried.elapsedMs)
+      : session.currentElapsedMs;
+
+  function save(next: Session): CommitResult {
     const result = commitSession(next);
     // Deleted or replaced elsewhere: the app state already follows storage.
-    if (result === "stale") return;
+    if (result === "stale") return result;
     if (result === "failed") setSaveFailed(true);
     if (next.status === "finished") navigate("/complete");
+    return result;
+  }
+
+  /** Saves the outcome of the item, after its timer was finished at `elapsedMs`. */
+  function settle(next: Session, elapsedMs: number): void {
+    if (save(next) !== "stale") return;
+    setCarried({ progress, elapsedMs });
+    setRefused((n) => n + 1);
   }
 
   const current = session.responses.length + 1;
@@ -61,19 +85,21 @@ export function TestScreen() {
         </p>
       )}
       <TestItem
-        key={`${session.seed}:${item.id}`}
+        key={`${session.seed}:${item.id}:${refused}`}
         item={item}
         session={session}
+        startElapsedMs={startElapsedMs}
         current={current}
         limitMs={itemLimitMs(data)}
         warnAfterMs={data.model.timing.warningSeconds * 1000}
         onAnswer={(position, rtMs) => {
           setTimedOut(false);
-          save(answer(session, data, position, rtMs));
+          settle(answer(session, data, position, rtMs), rtMs);
         }}
         onExpire={() => {
           setTimedOut(true);
-          save(timeout(session, data));
+          // The timer is capped at the limit, so an expired item has spent all of it.
+          settle(timeout(session, data), itemLimitMs(data));
         }}
         onSaveElapsed={(elapsedMs) => {
           save({ ...session, currentElapsedMs: elapsedMs });
@@ -83,9 +109,27 @@ export function TestScreen() {
   );
 }
 
+/**
+ * Identifies the point a session has reached: the session, its answers (item,
+ * option and timeout at each step) and the current item. Elapsed time is not
+ * part of it.
+ */
+function progressKey(session: Session): string {
+  return JSON.stringify([
+    session.dataVersion,
+    session.seed,
+    session.mode,
+    session.status,
+    session.responses.map((r) => [r.itemId, r.optionIndex, r.timedOut]),
+    session.currentItemId,
+  ]);
+}
+
 type TestItemProps = {
   readonly item: Item;
   readonly session: Session;
+  /** Time already spent on the item; the timer starts from it. */
+  readonly startElapsedMs: number;
   readonly current: number;
   readonly limitMs: number;
   readonly warnAfterMs: number;
@@ -95,12 +139,22 @@ type TestItemProps = {
   readonly onSaveElapsed: (elapsedMs: number) => void;
 };
 
-function TestItem({ item, session, current, limitMs, warnAfterMs, onAnswer, onExpire, onSaveElapsed }: TestItemProps) {
+function TestItem({
+  item,
+  session,
+  startElapsedMs,
+  current,
+  limitMs,
+  warnAfterMs,
+  onAnswer,
+  onExpire,
+  onSaveElapsed,
+}: TestItemProps) {
   const t = useT();
   const [selected, setSelected] = useState<number | null>(null);
   const { elapsedMs, finish } = useItemTimer({
     limitMs,
-    savedElapsedMs: session.currentElapsedMs,
+    savedElapsedMs: startElapsedMs,
     onSave: onSaveElapsed,
     onExpire,
   });

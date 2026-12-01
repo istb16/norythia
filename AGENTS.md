@@ -31,29 +31,30 @@ npm run lint           # ESLint
 npm test               # 単体テスト（Vitest。node / jsdom）
 npm run test:watch     # 監視モード
 npm run test:coverage  # カバレッジ（coverage/）
+npm run test:slow      # 長いシミュレーションのテスト（*.slow.test.ts。npm test には小さな実行だけを残す）
 npm run test:browser   # 実ブラウザテスト（Playwright の Chromium。初回は npx playwright install chromium）
-npm run test:all       # 単体テスト + 実ブラウザテスト
+npm run test:all       # 単体テスト + 長いシミュレーション + 実ブラウザテスト
 npm run build          # 本番ビルド（dist/）
 npm run gen:items      # public/data/ の項目ファイルを再生成
 npm run gen:correction # public/data/correction.v1.json（版ごとの EAP の補正表）を再生成。-- --check で作り直して比べるだけ
-npm run sim:correction # 補正表の検証（被覆率・偏り・信頼性の表を出力し、事前に決めた基準を外れたら失敗）
+npm run sim:correction # 補正表の検証（被覆率・偏り・信頼性の表を出力し、事前に決めた基準か精度の基準を外れたら失敗）
 npm run gen:norms      # public/data/scale.v1.json を ds-004・ds-005・ds-006 から再生成
 npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIAAC の個票から作り直す（ローカルだけ。個票はコミットしない）
 ```
 
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
-- 変更を終えたら、少なくとも `npm run typecheck`、`npm run lint`、`npm test` を通す。画面の操作やスタイルに触れたら `npm run test:browser` も通す。CI（`.github/workflows/ci.yml` の `verify`）はこれらとビルド、`npm run gen:correction -- --check` をすべて実行する。
+- 変更を終えたら、少なくとも `npm run typecheck`、`npm run lint`、`npm test` を通す。画面の操作やスタイルに触れたら `npm run test:browser` も、出題の規則・補正表・検証に触れたら `npm run test:slow` も通す。CI（`.github/workflows/ci.yml` の `verify`）はこれらとビルド、`npm run gen:correction -- --check` をすべて実行する。
 
 ## アーキテクチャ
 
 - Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、`precision/` 出題の形を比べるシミュレーション（#42。結果は `docs/reference/research-notes.md`）、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
 - `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から基準集団ごとの推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
-- 測定に使う数値（ブロックの大きさ、短縮版のブロック数、制限時間と警告の時点、格子、基準集団ごとの推定値の平均・標準偏差・誤差と見込み幅、表示の上限と下限、補正表の節点と反復の数など）の正は `public/data/model.v1.json`、`scale.v1.json`、`correction.v1.json`。通常版の問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。短縮版は同じ順序の先頭 `form.shortBlocks` ブロックで、問題数と時間は `formLength(data, mode)`・`maxFormMinutes(data, mode)`（`src/core/session/engine.ts`）で求める。版の呼び方は「通常版」「短縮版」（英語は "Standard" / "Short"）。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
+- 測定に使う数値（短縮版の問題数、無作為に選ぶ候補の数、制限時間と警告の時点、格子、基準集団ごとの推定値の平均・標準偏差・誤差と見込み幅、表示の上限と下限、補正表の節点と反復の数など）の正は `public/data/model.v1.json`、`scale.v1.json`、`correction.v1.json`。項目バンク `items.v1.json` は 64 構造 × 誤答の種類 2（MD・PD）の 128 問で、出題は長さを固定した適応型（CAT）。規則は `src/core/irt/cat.ts` の一か所にあり、エンジン、補正表のジェネレーター、検証が同じ関数を呼ぶ。通常版の問題数（64）は構造の数で、各構造から 1 問を出す。短縮版は同じ規則の最初の `cat.shortItems` 問で、問題数と時間は `formLength(data, mode)`・`maxFormMinutes(data, mode)`（`src/core/session/engine.ts`）で求める。規則のどこかを変えたら `CAT_RULE_VERSION` を上げて補正表を作り直す。版の呼び方は「通常版」「短縮版」（英語は "Standard" / "Short"）。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
 - `public/data/` のファイルはすべて `schemaVersion` と `dataVersion` を持ち、読み込み時に valibot で検証し、`manifest.json` と版がそろわなければ拒否する。項目や形式を変えたら `dataVersion`（`tools/items/generate.ts` の `DATA_VERSION`）を上げる。版が違う保存済みセッションは破棄される。
-- `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。本番の 64 問は `docs/reference/datasets/ds-001` の構造コードと 3PL のパラメータ（`b = β/α`）から作り、ds-001 の著作権表示と許諾表示を `items.v1.json` の `parameterSource.license` に写す。練習問題は `tools/items/specs.ts` にある。手で直さず `tools/items/` を直して再生成し、生成物もコミットする（一致はテストで確かめている）。
+- `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。本番の 128 問は `docs/reference/datasets/ds-001` の構造コードと 3PL のパラメータ（`b = β/α`）から作り（同じ構造の MD と PD は 8 マスが同じで、選択肢とパラメータが違う）、ds-001 の著作権表示と許諾表示を `items.v1.json` の `parameterSource.license` に写す。練習問題は `tools/items/specs.ts` にある。手で直さず `tools/items/` を直して再生成し、生成物もコミットする（一致はテストで確かめている）。
 - `scale.v1.json` は `npm run gen:norms`（`tools/norms/`）の生成物。ds-004（較正の回答）、ds-005（米国の人口統計）、ds-006（PIAAC の自前の集計）から、基準集団ごとの推定値（日本の成人 16〜65 歳と、米国の成人 18〜64 歳）の値を計算する。手順と仮定は `docs/reference/research-notes.md`。`normed` は `false` のまま（標準化していない）。`norms` が `null` のときは推定値の表示を隠す。
-- `correction.v1.json` は `npm run gen:correction`（`tools/correction/`）の生成物。コミット済みの `items.v1.json` と `model.v1.json` から、版ごとに真の θ の節点での EAP の平均と 2.5%・97.5% 点をシミュレーションで求める。読み込み時に、項目と `model.v1.json` から求め直した `inputsHash` と、表の `tablesHash` が一致しなければ拒否する。手で直さず、項目や `model.v1.json` を変えたら作り直してコミットする。ジェネレーターのコードの変更はハッシュで見つからないので、CI の `npm run gen:correction -- --check` で確かめる。
+- `correction.v1.json` は `npm run gen:correction`（`tools/correction/`）の生成物。コミット済みの `items.v1.json` と `model.v1.json` から、アプリと同じ出題の規則で、版ごとに真の θ の節点での EAP の平均と 2.5%・97.5% 点をシミュレーションで求める（曲線は丸める前に単調にそろえる）。読み込み時に、項目と `model.v1.json` から求め直した `inputsHash`（規則の版を含む）と、表の `tablesHash` が一致しなければ拒否する。手で直さず、項目や `model.v1.json` や規則を変えたら作り直してコミットする。同時に書かれる生成の記録 `tools/correction/generation-record.json`（規則の版、600 本の出題の道筋の digest、単調化で直した節点）もコミットする。ジェネレーターや規則のコードの変更はハッシュで見つからないので、CI の `npm run gen:correction -- --check` で表と記録を確かめる。
 - `model.v1.json` は手書き。`DATA_VERSION` を上げたら、`gen:items`、`model.v1.json` の `dataVersion` を手でそろえる、`gen:correction`、`gen:norms` の順に行う。
 - ds-006 の `piaac-aggregates.json` は `npm run gen:piaac` の生成物で、PIAAC の個票をローカルで読んで作る。個票（`prgjpnp2.csv`・`prgusap2.csv`）とその行単位の抜き出しはコミットしない。CI は個票を持たないので、`gen:piaac` は実行しない（集計値の検査だけをする）。
 - 保存は localStorage だけ（キーは `norythia.` で始まる）。途中のセッションは 24 時間、結果は 1 時間で期限切れになり、起動時に削除する（`src/config.ts`）。
@@ -75,7 +76,8 @@ npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIA
 
 - 単体テストは `*.test.ts(x)` を対象のファイルの横に置く。既定の環境は `node`。DOM が要るファイルは先頭に `// @vitest-environment jsdom` を書く。
 - 画面のテストは `src/screens/testing.tsx` の `renderScreen`・`shippedData`・`savedSession` などを使う。タイマーは `vi.useFakeTimers()` で進める。
-- 実ブラウザテスト（`*.browser.test.ts(x)`、`vitest.browser.config.ts`）は、jsdom では原理的に確かめられないもの（実際のキー入力とフォーカス、レイアウト、`getComputedStyle`、`prefers-color-scheme`）だけにする。jsdom で確かめられることを持ち込まない。配色の切り替えはカスタムコマンド `setColorScheme`（`vitest/browser` の `commands`）で行う。具体的なピクセル値やカラーコードは検証しない。
+- 実ブラウザテスト（`*.browser.test.ts(x)`、`vitest.browser.config.ts`）は、jsdom では原理的に確かめられないもの（実際のキー入力とフォーカス、レイアウト、`getComputedStyle`、`prefers-color-scheme`、ブラウザの JavaScript エンジンで動かす出題の規則（固定した道筋））だけにする。jsdom で確かめられることを持ち込まない。配色の切り替えはカスタムコマンド `setColorScheme`（`vitest/browser` の `commands`）で行う。具体的なピクセル値やカラーコードは検証しない。
+- 長いシミュレーションのテスト（`*.slow.test.ts`、`vitest.slow.config.ts`）は、数の多さそのものが目的の実行（5,000 本の僅差の検査、補正表の回帰の実行、精度の回帰の下限など）だけにする。同じコードの小さな実行は `npm test` に残す。
 - 実ブラウザテストの実行時に「Assets in public directory cannot be imported from JavaScript」という警告が出るが、`testing.tsx` が `public/data/` を直接 import しているためで、動作には影響しない。
 - 不具合を直したら、直す前に落ちるテストを足す。
 
