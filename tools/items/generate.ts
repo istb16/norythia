@@ -33,7 +33,7 @@ import {
 } from "./structure.ts";
 
 /** Shared by every file in `public/data/`; bump it whenever any of them changes. */
-export const DATA_VERSION = "2026.12.01-2";
+export const DATA_VERSION = "2026.12.01-3";
 
 export const FILE_NAMES: Manifest["files"] = {
   items: "items.v1.json",
@@ -69,10 +69,8 @@ export function templateSeed(template: number): number {
 /** Seeds of the answer-position decks. */
 const DECK_SEED: Record<DistractorType, number> = { md: 6401, pd: 6402 };
 
-/** Templates in ascending order alternate: even index MD, odd index PD. */
-export function distractorFor(index: number): DistractorType {
-  return index % 2 === 0 ? "md" : "pd";
-}
+/** Both distractor types are emitted for every template, in this order. */
+export const DISTRACTOR_ORDER: readonly DistractorType[] = ["md", "pd"];
 
 /**
  * Answer positions for the items of one distractor type: each position
@@ -122,39 +120,42 @@ export function generateItem(input: ItemInput): Matrix {
   };
 }
 
-export function itemId(template: number): string {
-  return `t${String(template).padStart(2, "0")}`;
+/** Id of the scored item of `template` with distractor type `type`: `tNN-md` or `tNN-pd`. */
+export function itemId(template: number, type: DistractorType): string {
+  return `t${String(template).padStart(2, "0")}-${type}`;
 }
 
+/**
+ * Two items per template, MD then PD, in ascending template order. Both are
+ * drawn from the template's seed, so their cells are identical and only the
+ * options differ; each has its own parameters from the dataset.
+ */
 function scoredItems(list: readonly Template[]): Item[] {
   const stats = readStats();
-  const counts = { md: 0, pd: 0 };
-  list.forEach((_, i) => (counts[distractorFor(i)] += 1));
-  const decks = { md: answerDeck("md", counts.md), pd: answerDeck("pd", counts.pd) };
-  const dealt = { md: 0, pd: 0 };
+  const decks = { md: answerDeck("md", list.length), pd: answerDeck("pd", list.length) };
 
-  return list.map(({ template, elements }, index) => {
-    const distractor = distractorFor(index);
-    const answerIndex = decks[distractor][dealt[distractor]];
-    dealt[distractor] += 1;
-    if (answerIndex === undefined) throw new Error("answer deck ran out");
-    const { a, b, cloneIds } = cloneMean(template, distractor, stats);
-    const matrix = generateItem({
-      id: itemId(template),
-      structure: { elements },
-      seed: templateSeed(template),
-      distractor,
-      answerIndex,
-    });
-    return {
-      ...matrix,
-      source: { template, distractor, cloneIds },
-      a,
-      b,
-      c: GUESSING,
-      provisional: true,
-    };
-  });
+  return list.flatMap(({ template, elements }, index) =>
+    DISTRACTOR_ORDER.map((distractor): Item => {
+      const answerIndex = decks[distractor][index];
+      if (answerIndex === undefined) throw new Error("answer deck ran out");
+      const { a, b, cloneIds } = cloneMean(template, distractor, stats);
+      const matrix = generateItem({
+        id: itemId(template, distractor),
+        structure: { elements },
+        seed: templateSeed(template),
+        distractor,
+        answerIndex,
+      });
+      return {
+        ...matrix,
+        source: { template, distractor, cloneIds },
+        a,
+        b,
+        c: GUESSING,
+        provisional: true,
+      };
+    }),
+  );
 }
 
 export function generateBank(): { items: ItemsFile; practice: PracticeFile } {

@@ -113,6 +113,7 @@ export function ResultDetailsScreen() {
           {t("details.interval.heading")}
         </h2>
         <p>{t("details.interval.body")}</p>
+        <p data-interval-sets>{t("details.interval.sets")}</p>
         {session.mode === "short" && <p data-interval-short>{t("details.interval.short")}</p>}
         {session.extended && <p data-interval-extended>{t("details.interval.extended")}</p>}
         {result.outsideClaim.timedOut && <p data-interval-timeout>{t("details.interval.timeout")}</p>}
@@ -281,6 +282,7 @@ function NormDetails({ norms, reference, corrected, outside, mode, ageGroupId, o
               </p>
             )}
             <p>{t(body, vars)}</p>
+            {section === "limits" && <p data-norm-limits-sets>{t("norm.details.limits.sets")}</p>}
             {section === "limits" && mode === "short" && (
               <p data-norm-limits-short>{t("norm.details.limits.short")}</p>
             )}

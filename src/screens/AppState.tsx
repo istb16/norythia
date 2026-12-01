@@ -6,6 +6,7 @@ import {
   clearAll,
   isExpired,
   loadSession,
+  pathKey,
   peekSession,
   saveSession,
   type DiscardReason,
@@ -30,15 +31,18 @@ type AppStateValue = {
   /**
    * Saves a later state of the current session. Refuses (`stale`) when the
    * current session is gone, belongs to another seed, `next` is behind it
-   * (fewer answers, or back from the standard to the short form), or storage
-   * holds another state than this tab last wrote or read (version, status or
-   * answer count), so a tab never resurrects deleted answers or rolls back
-   * another tab's progress. Reopening a finished session whose result has
-   * expired (in memory, or in storage after a failed write of the
-   * continuation) is also refused: storage is re-read, which removes the
-   * expired result, and `resultExpired` is set. For the same version and answer count
-   * it writes the larger of its own and the stored elapsed time (the stored
-   * one capped at the item limit).
+   * (fewer answers, or back from the standard to the short form), `next`'s
+   * responses do not start with the current ones (same item, option and
+   * timeout at each index), or storage holds another state than this tab
+   * last wrote or read (version, status, answer count, answer path or
+   * current item), so a tab never resurrects deleted answers, rolls back
+   * another tab's progress or writes a different path over it. Reopening a
+   * finished session whose result has expired (in memory, or in storage after
+   * a failed write of the continuation) is also refused: storage is re-read,
+   * which removes the expired result, and `resultExpired` is set. Once those
+   * checks pass, for the same version, answer count and current item it
+   * writes the larger of its own and the stored elapsed time (the stored one
+   * capped at the item limit).
    */
   readonly commitSession: (next: Session) => CommitResult;
   /** Removes the session (keeps the language preference). */
@@ -76,15 +80,47 @@ function sameSession(a: SessionIdentity, b: SessionIdentity): boolean {
   return a.seed === b.seed && a.dataVersion === b.dataVersion;
 }
 
-/** The progress of a stored state: two states of one session differ in at least one of these. */
-type ProgressHead = Pick<Session, "mode" | "status"> & { readonly responseCount: number };
+/**
+ * The progress of a stored state: two states of one session differ in at
+ * least one of these. Equal answer counts can be different paths of the
+ * adaptive rule, so the path key and the current item are part of it. A head
+ * read from storage is advisory (not checked against the bank): it only
+ * decides whether to write or to re-read storage through `loadSession`, and
+ * none of its fields is copied into the session except the capped elapsed time.
+ */
+type ProgressHead = Pick<Session, "mode" | "status" | "currentItemId"> & {
+  readonly responseCount: number;
+  readonly pathKey: string;
+};
 
 function headOf(session: Session): ProgressHead {
-  return { mode: session.mode, status: session.status, responseCount: session.responses.length };
+  return {
+    mode: session.mode,
+    status: session.status,
+    currentItemId: session.currentItemId,
+    responseCount: session.responses.length,
+    pathKey: pathKey(session.responses),
+  };
 }
 
 function sameHead(a: ProgressHead, b: ProgressHead | null): boolean {
-  return b !== null && a.mode === b.mode && a.status === b.status && a.responseCount === b.responseCount;
+  return (
+    b !== null &&
+    a.mode === b.mode &&
+    a.status === b.status &&
+    a.currentItemId === b.currentItemId &&
+    a.responseCount === b.responseCount &&
+    a.pathKey === b.pathKey
+  );
+}
+
+/** True when `next` keeps every response of `current` (same item, option and timeout at each index). */
+function extendsResponses(current: Session, next: Session): boolean {
+  if (next.responses.length < current.responses.length) return false;
+  return current.responses.every((r, i) => {
+    const n = next.responses[i];
+    return n !== undefined && n.itemId === r.itemId && n.optionIndex === r.optionIndex && n.timedOut === r.timedOut;
+  });
 }
 
 export function AppStateProvider({
@@ -103,8 +139,8 @@ export function AppStateProvider({
   // True once the current session is known to be in storage, so its absence
   // there means another tab deleted it.
   const persistedRef = useRef(initialSession !== null);
-  // Version, status and answer count of the state this tab last wrote or read
-  // from storage. A failed write leaves it behind `sessionRef`, so it is what
+  // Head (version, status, answer count, path and current item) of the state
+  // this tab last wrote or read from storage. A failed write leaves it behind `sessionRef`, so it is what
   // storage must still hold.
   const storedHeadRef = useRef<ProgressHead | null>(initialSession === null ? null : headOf(initialSession));
 
@@ -172,8 +208,9 @@ export function AppStateProvider({
         current === null ||
         !sameSession(current, next) ||
         // A closure over an older state (for example a timer unmounting after
-        // another tab's progress was adopted) must not roll the session back.
-        next.responses.length < current.responses.length ||
+        // another tab's progress was adopted) must not roll the session back,
+        // nor write another path with the same answer count over it.
+        !extendsResponses(current, next) ||
         (current.mode === "standard" && next.mode === "short") ||
         (stored === null && persistedRef.current) ||
         (stored !== null && stored !== undefined && (!sameSession(stored, next) || !sameHead(stored, storedHeadRef.current)));
@@ -182,17 +219,21 @@ export function AppStateProvider({
         return "stale";
       }
       // Another tab on the same item may have saved more time than this tab's
-      // clock shows; time spent on an item never goes backwards. The stored
-      // value is only shape-checked, so it is capped at the item limit rather
-      // than copied as is (an out-of-range value would get the session discarded).
-      // A finished short form and its continuation share the answer count but
-      // not the item, so the version must match too.
+      // clock shows; time spent on an item never goes backwards. This runs
+      // only after the checks above, so the stored head equals the state this
+      // tab last validated. The stored value is only shape-checked, so it is
+      // capped at the item limit rather than copied as is (an out-of-range
+      // value would get the session discarded). The time belongs to one item:
+      // the version, the answer count and the current item must all match (a
+      // finished short form and its continuation share the answer count but
+      // not the item).
       const storedElapsed =
         stored !== null &&
         stored !== undefined &&
         sameSession(stored, next) &&
         stored.mode === next.mode &&
         stored.responseCount === next.responses.length &&
+        stored.currentItemId === next.currentItemId &&
         Number.isFinite(stored.currentElapsedMs)
           ? Math.min(stored.currentElapsedMs, itemLimitMs(data))
           : null;

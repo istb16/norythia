@@ -202,6 +202,43 @@ describe("naming criteria", () => {
     }
   });
 
+  it("fixed-form wording is gone (#44)", () => {
+    // Phrases of the fixed form that selection by answers made untrue.
+    const phrases = [
+      "全員が同じ",
+      "everyone answers",
+      "same set of items",
+      "易しい順",
+      "easier to harder",
+      "回答の内容で後の問題は変わりません",
+      "do not change which items follow",
+      "{blockSize}",
+      "{shortBlocks}",
+    ];
+    const lower = (text: string) => text.toLowerCase();
+    for (const [name, catalog] of Object.entries({ ja, en })) {
+      for (const [key, text] of Object.entries(catalog)) {
+        const label = `${name}: ${key}`;
+        for (const phrase of phrases) expect(lower(text), label).not.toContain(lower(phrase));
+        expect(text, label).not.toContain("ブロック");
+        expect(text, label).not.toMatch(/block/i);
+      }
+    }
+    for (const name of ["README.md", "README.ja.md"]) {
+      const text = readRootFile(name);
+      for (const phrase of phrases) expect(lower(text), name).not.toContain(lower(phrase));
+      expect(text, name).not.toContain("ブロック");
+      expect(text, name).not.toMatch(/block/i);
+    }
+    // These documents use the bare words for other things (layout footprints, text blocks
+    // of the wording check), so only the phrases are checked. CHANGELOG and the research
+    // notes record the fixed form as history and are not checked.
+    for (const name of ["AGENTS.md", "docs/design/implementation-design.md", DOC]) {
+      const text = lower(readRootFile(name));
+      for (const phrase of phrases) expect(text, name).not.toContain(lower(phrase));
+    }
+  });
+
   it("structure and decision rows", () => {
     expect(lines).toContain("## 段階");
     expect(lines).toContain("## 呼称の解禁: 共通の基準");
@@ -213,6 +250,9 @@ describe("naming criteria", () => {
       `NORYTHIA が検査としての呼称を名乗ってよい条件を決める資料です。${FIXED}以下、この呼称を「呼称」と書きます。`,
       "| 区間 | 必須 | 日本の成人の基準の `allowance` が 0 になったあとの `overall.meanSe`（`scale.v1.json`、θ の単位）が 0.16 以下になる。`allowance` が 0 でない間は未達とする。年齢層の `meanSe` はこの目標に含めない |",
       "| 信頼性 | 版ごとに 0.90 以上。判定に使うのは、結果に示す θ の周辺信頼性で、人の回答から求めた値に限る。シミュレーションの値は数えない。内的一貫性と再検査の値も報告する |",
+      // Adaptive selection (#44): who receives which items depends on the answers.
+      "| 信頼性の条件 | 出荷している出題の規則、採点の手順、制限時間で人が受けた回答から、版ごとに求める。受検者ごとに出題が違うので、固定の形式を前提にした方法ではなく、受検者ごとの誤差から求める。短縮版には、その手順で通常版を受けた回答の最初の 24 問を使ってよい |",
+      "- 内的一貫性は参考として報告します。通常版は全員が 64 構造のすべてから 1 問ずつ受けますが、MD と PD のどちらを受けるかは受検者ごとに違い、短縮版は問題の組も違うので、判定はどちらの版も周辺信頼性だけで行います。",
       "| 範囲 | 流動性推理だけで解禁できる。その場合は呼称に必ず領域の名前を入れる。複数領域の合成の値と、領域の名前を省いた呼称は、複数の領域が同じ基準を満たすまで解禁しない |",
       "| 対象外 | 医療・臨床・診断の道具を名乗ることは、どちらの道筋でも解禁しない |",
     ];

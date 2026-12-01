@@ -58,9 +58,9 @@ describe("loadAllData", () => {
   it("loads and validates every bundled file without the HTTP cache", async () => {
     const requests: [string, RequestInit | undefined][] = [];
     const data = await loadAllData(fakeFetch(bundled(), requests));
-    expect(data.items.items).toHaveLength(64);
+    expect(data.items.items).toHaveLength(128);
     expect(data.practice.items.map((p) => p.id)).toEqual(["p1", "p2"]);
-    expect(data.model.form.blockSize).toBe(8);
+    expect(data.model.cat).toEqual({ shortItems: 24, topK: 5 });
     expect(data.scale.norms?.status).toBe("estimated");
     expect(data.scale.norms?.references.map((r) => r.id)).toEqual(normsFixture().references.map((r) => r.id));
     expect(data.scale.norms?.references).toEqual(normsFixture().references);
@@ -132,40 +132,45 @@ describe("loadAllData", () => {
     expect(error.file).toBe("model.v1.json");
   });
 
-  it.each([
-    ["a block size that does not divide the bank", (files: Record<string, unknown>) => {
-      (files["/data/model.v1.json"] as typeof modelJson).form.blockSize = 6;
-    }],
-    ["a bank that is not a multiple of the block size", (files: Record<string, unknown>) => {
-      (files["/data/items.v1.json"] as typeof itemsJson).items.pop();
-    }],
-  ])("rejects %s", async (_, mutate) => {
+  it.each([64, 65])("rejects a short version of %i items, which is not below the 64 structures of the bank", async (shortItems) => {
     const files = bundled();
-    mutate(files);
-    const error = await expectReason(fakeFetch(files), "schema");
-    expect(error.file).toBe("items.v1.json");
-    expect(error.message).toMatch(/block size/);
-  });
-
-  it.each([8, 9])("rejects a short form of %i blocks, which is not below the 8 blocks of the bank", async (shortBlocks) => {
-    const files = bundled();
-    (files["/data/model.v1.json"] as typeof modelJson).form.shortBlocks = shortBlocks;
+    (files["/data/model.v1.json"] as typeof modelJson).cat.shortItems = shortItems;
     const error = await expectReason(fakeFetch(files), "schema");
     expect(error.file).toBe("model.v1.json");
-    expect(error.message).toMatch(/shortBlocks/);
+    expect(error.message).toMatch(/shortItems/);
   });
 
-  it("accepts a short form one block below the bank's block count", async () => {
+  it("counts structures, not items, for the short version's limit", async () => {
+    const files = bundled();
+    // Dropping the PD items keeps all 64 structures.
+    const items = files["/data/items.v1.json"] as typeof itemsJson;
+    items.items = items.items.filter((item) => item.source.distractor === "md");
+    (files["/data/model.v1.json"] as typeof modelJson).cat.shortItems = 64;
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.message).toMatch(/64 structures/);
+  });
+
+  it("accepts a short version one item below the structure count", async () => {
     const files = bundled();
     const model = files["/data/model.v1.json"] as typeof modelJson;
-    model.form.shortBlocks = 7;
-    // Tables built for that form, so only the block count is under test.
+    model.cat.shortItems = 63;
+    // Tables built for that version, so only the length is under test.
     const correction = files["/data/correction.v1.json"] as CorrectionFile;
     correction.method.inputsHash = correctionInputsHash((files["/data/items.v1.json"] as ItemsFile).items, model);
-    correction.forms.short.items = 56;
+    correction.forms.short.items = 63;
     correction.method.tablesHash = correctionTablesHash(correction);
     const data = await loadAllData(fakeFetch(files));
-    expect(data.model.form.shortBlocks).toBe(7);
+    expect(data.model.cat.shortItems).toBe(63);
+  });
+
+  it("rejects a bank with a (template, distractor) pair twice", async () => {
+    const files = bundled();
+    const items = (files["/data/items.v1.json"] as typeof itemsJson).items;
+    const [first, second] = items;
+    if (!first || !second) throw new Error("no items");
+    second.source = { ...first.source };
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("items.v1.json");
   });
 });
 
@@ -220,20 +225,30 @@ describe("loadAllData with the correction tables", () => {
     await expectCorrectionError(files, /inputsHash/);
   });
 
-  it("rejects tables built for another short form, with the version unchanged", async () => {
+  it.each([
+    ["short version", (model: typeof modelJson) => (model.cat.shortItems = 25)],
+    ["randomesque width", (model: typeof modelJson) => (model.cat.topK = 4)],
+  ])("rejects tables built for another %s, with the version unchanged", async (_, mutate) => {
     const files = bundled();
-    (files["/data/model.v1.json"] as typeof modelJson).form.shortBlocks = 4;
+    mutate(files["/data/model.v1.json"] as typeof modelJson);
     await expectCorrectionError(files, /inputsHash/);
   });
 
-  it("rejects tables built with another form order, with the version unchanged", async () => {
+  it("rejects tables built for another structure of an item, with the version unchanged", async () => {
+    const files = bundled();
+    const items = (files["/data/items.v1.json"] as typeof itemsJson).items;
+    const first = items[0];
+    if (!first) throw new Error("no items");
+    // A template no other item uses, so the bank stays valid.
+    first.source = { ...first.source, template: 999 };
+    await expectCorrectionError(files, /inputsHash/);
+  });
+
+  it("rejects tables built with another selection rule version, with the version unchanged", async () => {
     vi.resetModules();
-    vi.doMock("../session/form.ts", async (importOriginal) => {
-      const actual = await importOriginal<typeof import("../session/form.ts")>();
-      return {
-        ...actual,
-        formOrder: (...args: Parameters<typeof actual.formOrder>) => actual.formOrder(...args).reverse(),
-      };
+    vi.doMock("../irt/cat.ts", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("../irt/cat.ts")>();
+      return { ...actual, CAT_RULE_VERSION: `${actual.CAT_RULE_VERSION}-edited` };
     });
     try {
       const fresh = await import("./load.ts");
@@ -245,7 +260,7 @@ describe("loadAllData with the correction tables", () => {
       expect((error as DataLoadError).reason).toBe("schema");
       expect((error as DataLoadError).message).toMatch(/inputsHash/);
     } finally {
-      vi.doUnmock("../session/form.ts");
+      vi.doUnmock("../irt/cat.ts");
       vi.resetModules();
     }
   });

@@ -17,9 +17,9 @@ No sign-up is required. Open the site in a browser and start the test right afte
 
 ## Features
 
-- 64 figural matrix items built from the calibrated item structures of the MIT-licensed MaRs-IB dataset and drawn by NORYTHIA's own renderer (4 options, 30 seconds each), plus 2 practice items
-- A fixed form: in the Standard form everyone answers all 64 items, in an order set when each session starts
-- A Short form: the first 24 items (3 blocks) of the same order, with a wider interval; while its result is kept, you can continue with the remaining 40 items to get the Standard result
+- A bank of 128 figural matrix items (64 structures × 2 kinds of wrong options) built from the calibrated item structures of the MIT-licensed MaRs-IB dataset and drawn by NORYTHIA's own renderer (4 options, 30 seconds each), plus 2 practice items
+- Adaptive item selection of fixed length: each item is chosen from the answers so far (one of the 5 most informative items at the current estimate, at random), so different people see different items; the Standard form has 64 items, one from each structure
+- A Short form: the first 24 items chosen by the same rule, with a wider interval; while its result is kept, you can continue with the remaining 40 items, chosen by the same rule, to get the Standard result
 - EAP estimation with 3PL item response theory, computed in the browser, then corrected for its pull toward the mean with a simulated table for each version
 - Results shown as "NORYTHIA Gf θ (provisional)" (the corrected θ) with an about 95% interval built from the same tables, which can be lopsided or open-ended, and a statement about the reference group behind the item parameters; a continued result or one with a timed-out item gets an "indicative interval" instead, and the details page also shows the EAP before correction
 - An Estimated IQ (reference only), always shown with the name of its reference population and an interval (US adults by default in English, Japanese adults in Japanese, switchable on the details page), an estimated deviation score in Japanese with the Japanese reference, an optional age group that is never stored or sent, and the method and assumptions on the details page and `/sources`

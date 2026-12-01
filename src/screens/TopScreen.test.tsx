@@ -45,9 +45,9 @@ describe("TopScreen entries", () => {
     expect(screen.getByText(en["top.form.compare"])).toBeTruthy();
   });
 
-  it("follows a modified shortBlocks", () => {
+  it("follows a modified shortItems", () => {
     const data = shippedData();
-    const two = { ...data, model: { ...data.model, form: { ...data.model.form, shortBlocks: 2 } } };
+    const two = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
     renderScreen(<TopScreen />, { path: "/", data: two, locale: "ja" });
     expect(screen.getByText("短縮版: 全 16 問、回答時間は最大 8 分")).toBeTruthy();
     expect(screen.getByText("通常版: 全 64 問、回答時間は最大 32 分")).toBeTruthy();

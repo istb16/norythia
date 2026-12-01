@@ -1,6 +1,5 @@
 import type { CorrectionFile, CorrectionForm, Model } from "../data/schemas.ts";
-import { formOrder, type FormItem } from "../session/form.ts";
-import type { ItemParams } from "./types.ts";
+import { CAT_RULE_VERSION, type CatItem } from "./cat.ts";
 
 /** Which bound a value reached, if any: it stands for "this or above" or "this or below". */
 export type ScoreBound = "atOrAbove" | "atOrBelow" | null;
@@ -98,12 +97,6 @@ export function correctEstimate(eap: number, form: Pick<CorrectionForm, "mean" |
   return { theta: point, lo, hi };
 }
 
-/** Session seeds whose form orders go into `inputsHash`: the ends and one more. */
-export const FORM_ORDER_FINGERPRINT_SEEDS = [0, 1, 4294967295] as const;
-
-/** The form order function, replaceable in tests. */
-export type FormOrderFn = (items: readonly FormItem[], seed: number, blockSize: number) => string[];
-
 const FNV64_OFFSET_HI = 0xcbf29ce4;
 const FNV64_OFFSET_LO = 0x84222325;
 /** The 64-bit FNV prime is 2^40 + 0x1b3. */
@@ -134,24 +127,25 @@ function byId(x: { id: string }, y: { id: string }): number {
 }
 
 /**
- * Hash of everything the correction tables depend on: every item's id and
- * parameters in id order, the quadrature, the form constants, and the form
- * orders of a few fixed seeds, so a change to `formOrder` or the generator
- * behind it changes the hash too. The bank size must be a multiple of
- * `blockSize`.
+ * Hash of everything the correction tables depend on: every item's id,
+ * parameters and structure (template) in id order, the quadrature, the
+ * selection constants, and the version of the selection rule. The browser
+ * cannot run the generator, so a change to the rule itself is caught only
+ * through `CAT_RULE_VERSION`; `npm run gen:correction -- --check` compares
+ * sampled paths as well.
  */
 export function correctionInputsHash(
-  items: readonly ItemParams[],
-  model: Pick<Model, "quadrature" | "form">,
-  order: FormOrderFn = formOrder,
+  items: readonly CatItem[],
+  model: Pick<Model, "quadrature" | "cat">,
+  ruleVersion: string = CAT_RULE_VERSION,
 ): string {
-  const { quadrature, form } = model;
+  const { quadrature, cat } = model;
   const canonical = JSON.stringify([
-    "correction-inputs-v1",
-    [...items].sort(byId).map((i) => [i.id, i.a, i.b, i.c]),
+    "correction-inputs-v2",
+    [...items].sort(byId).map((i) => [i.id, i.a, i.b, i.c, i.source.template]),
     [quadrature.min, quadrature.max, quadrature.points],
-    [form.blockSize, form.shortBlocks],
-    FORM_ORDER_FINGERPRINT_SEEDS.map((seed) => order(items, seed, form.blockSize)),
+    [cat.shortItems, cat.topK],
+    ruleVersion,
   ]);
   return fnv1a64(canonical);
 }

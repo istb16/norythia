@@ -4,7 +4,7 @@ import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import modelJson from "../../../public/data/model.v1.json";
 import { CorrectionFileSchema, ItemsFileSchema, ModelSchema } from "../data/schemas.ts";
-import { formOrder } from "../session/form.ts";
+import { CAT_RULE_VERSION, applyCatResponse, createCatWalk, makeCatBank, selectCatItem } from "./cat.ts";
 import {
   correctEstimate,
   correctionInputsHash,
@@ -12,7 +12,6 @@ import {
   curveAt,
   fnv1a64,
   type CorrectedEstimate,
-  type FormOrderFn,
 } from "./correction.ts";
 import { estimateEap, makeGrid } from "./eap.ts";
 
@@ -64,13 +63,21 @@ describe("correctionInputsHash", () => {
     expect(correctionInputsHash(list, model())).not.toBe(base);
   });
 
-  it("changes with the quadrature and the form constants", () => {
+  it("changes with an item's structure", () => {
+    const list = items();
+    const first = list[0];
+    if (!first) throw new Error("no items");
+    first.source = { ...first.source, template: 999 };
+    expect(correctionInputsHash(list, model())).not.toBe(base);
+  });
+
+  it("changes with the quadrature and the selection constants", () => {
     const changes: ((m: ReturnType<typeof model>) => void)[] = [
       (m) => (m.quadrature.points = 41),
       (m) => (m.quadrature.min = -5),
       (m) => (m.quadrature.max = 5),
-      (m) => (m.form.shortBlocks = 4),
-      (m) => (m.form.blockSize = 16),
+      (m) => (m.cat.shortItems = 25),
+      (m) => (m.cat.topK = 4),
     ];
     for (const change of changes) {
       const m = model();
@@ -79,16 +86,9 @@ describe("correctionInputsHash", () => {
     }
   });
 
-  it("changes with the form order", () => {
-    const reversed: FormOrderFn = (list, seed, blockSize) => formOrder(list, seed, blockSize).reverse();
-    expect(correctionInputsHash(items(), model(), formOrder)).toBe(base);
-    expect(correctionInputsHash(items(), model(), reversed)).not.toBe(base);
-    // Only the order of the last seed differs.
-    const lastOnly: FormOrderFn = (list, seed, blockSize) => {
-      const order = formOrder(list, seed, blockSize);
-      return seed === 4294967295 ? [...order.slice(1), ...order.slice(0, 1)] : order;
-    };
-    expect(correctionInputsHash(items(), model(), lastOnly)).not.toBe(base);
+  it("changes with the selection rule version", () => {
+    expect(correctionInputsHash(items(), model(), CAT_RULE_VERSION)).toBe(base);
+    expect(correctionInputsHash(items(), model(), `${CAT_RULE_VERSION}-edited`)).not.toBe(base);
   });
 });
 
@@ -302,16 +302,21 @@ describe("correctEstimate on shipped short sessions", () => {
   const grid = makeGrid(m.quadrature);
   const bank = items();
   const byId = new Map(bank.map((item) => [item.id, item]));
-  const form = formOrder(bank, 12345, m.form.blockSize).slice(0, file.forms.short.items);
-  const eapOf = (correct: (index: number) => boolean) =>
-    estimateEap(
-      grid,
-      form.map((id, index) => {
-        const item = byId.get(id);
-        if (!item) throw new Error(`unknown item ${id}`);
-        return { itemId: id, a: item.a, b: item.b, c: item.c, correct: correct(index) };
-      }),
-    ).theta;
+  const catBank = makeCatBank(bank, m.quadrature);
+  /** A short session through the adaptive rule, answering step n with `correct(n)`. */
+  const eapOf = (correct: (index: number) => boolean) => {
+    const walk = createCatWalk(catBank);
+    const responses = [];
+    for (let index = 0; index < file.forms.short.items; index++) {
+      const j = selectCatItem(walk, 12345, m.cat.topK);
+      const id = catBank.ids[j] ?? "";
+      const item = byId.get(id);
+      if (!item) throw new Error(`unknown item ${id}`);
+      applyCatResponse(walk, j, correct(index));
+      responses.push({ itemId: id, a: item.a, b: item.b, c: item.c, correct: correct(index) });
+    }
+    return estimateEap(grid, responses).theta;
+  };
 
   it.each([
     ["all correct", () => true],

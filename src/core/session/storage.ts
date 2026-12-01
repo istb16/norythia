@@ -1,21 +1,43 @@
 import * as v from "valibot";
 import { RESULT_TTL_MS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
 import { OPTION_COUNT, SCHEMA_VERSION } from "../data/schemas.ts";
-import { SESSION_MODES, formLength, itemLimitMs, sessionForm, type Session, type SessionData } from "./engine.ts";
+import { replayCat, type CatReplay } from "../irt/cat.ts";
+import { fnv1a64 } from "../irt/correction.ts";
+import {
+  SESSION_MODES,
+  catBankFor,
+  catSettings,
+  formLength,
+  itemLimitMs,
+  type Session,
+  type SessionData,
+  type SessionResponse,
+} from "./engine.ts";
 
 export const SESSION_KEY = `${STORAGE_PREFIX}session.v1`;
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
 const KNOWN_KEYS: ReadonlySet<string> = new Set([SESSION_KEY, PREFS_KEY]);
 
+/**
+ * Largest number of stored responses the schema accepts. Far above any
+ * version's length; it only keeps an oversized entry from reaching the replay
+ * or the path hash.
+ */
+export const MAX_STORED_RESPONSES = 1024;
+/** Longest item id the schema accepts in a stored session. */
+export const MAX_STORED_ITEM_ID_LENGTH = 64;
+
+const StoredItemId = v.pipe(v.string(), v.maxLength(MAX_STORED_ITEM_ID_LENGTH));
+
 const ResponseSchema = v.strictObject({
-  itemId: v.string(),
+  itemId: StoredItemId,
   optionIndex: v.nullable(v.number()),
   correct: v.boolean(),
   rtMs: v.number(),
   timedOut: v.boolean(),
 });
 
-/** Shape only; range and bank checks are in `checkAgainstBank`. */
+/** Shape and size caps only; range and bank checks are in `checkAgainstBank`. */
 const SessionSchema = v.strictObject({
   schemaVersion: v.literal(SCHEMA_VERSION),
   dataVersion: v.string(),
@@ -25,8 +47,8 @@ const SessionSchema = v.strictObject({
   mode: v.picklist(SESSION_MODES),
   extended: v.boolean(),
   updatedAt: v.pipe(v.number(), v.finite()),
-  responses: v.array(ResponseSchema),
-  currentItemId: v.nullable(v.string()),
+  responses: v.pipe(v.array(ResponseSchema), v.maxLength(MAX_STORED_RESPONSES)),
+  currentItemId: v.nullable(StoredItemId),
   currentElapsedMs: v.number(),
 });
 
@@ -124,38 +146,49 @@ function isNonNegative(n: number): boolean {
   return Number.isFinite(n) && n >= 0;
 }
 
-/** The fixed form of the session, or null when the bank cannot form one. */
-function formOf(session: Session, data: SessionData): string[] | null {
+/** A session seed: an unsigned 32-bit integer. */
+function isSeed(seed: number): boolean {
+  return Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff;
+}
+
+/**
+ * The rule's choice before each response and after the last, or null when the
+ * responses cannot be replayed.
+ */
+function replayOf(session: Session, data: SessionData): CatReplay | null {
   try {
-    return sessionForm(data, session.seed);
+    return replayCat(catBankFor(data), catSettings(data, session.mode), session.seed, session.responses);
   } catch {
     return null;
   }
 }
 
 /**
- * True when the session is consistent with the loaded item bank and model: the
- * responses follow the session's fixed form in order, a finished session has
- * answered every item of its version, and an unfinished one shows the next
- * item of the form. A continued session is a standard one that has at least
- * the short form's answers.
+ * True when the session is consistent with the loaded item bank and model.
+ * The checks run in this order, with the replay of the adaptive rule last:
+ * the data version; the seed; the elapsed time; a continued session is a
+ * standard one with at least the short version's answers; no more responses
+ * than the version's length; every response names a bank item, has a valid
+ * time and a consistent answer, and no structure appears twice; each response
+ * is the item the rule chooses after the ones before it; a finished session
+ * has every answer and no current item, an unfinished one shows the rule's
+ * next item. The `extended` flag never enters the replay.
  */
 export function checkAgainstBank(session: Session, data: SessionData): boolean {
   if (session.dataVersion !== data.manifest.dataVersion) return false;
-  if (!isNonNegative(session.seed)) return false;
+  if (!isSeed(session.seed)) return false;
   if (!isNonNegative(session.currentElapsedMs) || session.currentElapsedMs > itemLimitMs(data)) return false;
   if (session.extended && (session.mode !== "standard" || session.responses.length < formLength(data, "short"))) {
     return false;
   }
   const total = formLength(data, session.mode);
   if (session.responses.length > total) return false;
-  const form = formOf(session, data);
-  if (form === null) return false;
 
   const bank = new Map(data.items.items.map((item) => [item.id, item]));
-  for (const [i, r] of session.responses.entries()) {
+  const structures = new Set<number>();
+  for (const r of session.responses) {
     const item = bank.get(r.itemId);
-    if (!item || r.itemId !== form[i]) return false;
+    if (!item) return false;
     if (!isNonNegative(r.rtMs)) return false;
     if (r.timedOut) {
       if (r.optionIndex !== null || r.correct) return false;
@@ -164,13 +197,18 @@ export function checkAgainstBank(session: Session, data: SessionData): boolean {
       if (i === null || !Number.isInteger(i) || i < 0 || i >= OPTION_COUNT) return false;
       if (r.correct !== (i === item.answerIndex)) return false;
     }
+    if (structures.has(item.source.template)) return false;
+    structures.add(item.source.template);
   }
+
+  const replay = replayOf(session, data);
+  if (replay === null) return false;
+  if (session.responses.some((r, i) => r.itemId !== replay.selected[i])) return false;
 
   if (session.status === "finished") {
     return session.responses.length === total && session.currentItemId === null;
   }
-  const next = form[session.responses.length];
-  return session.responses.length < total && next !== undefined && session.currentItemId === next;
+  return session.responses.length < total && replay.next !== null && session.currentItemId === replay.next;
 }
 
 /**
@@ -206,18 +244,35 @@ export function loadSession(
   return null;
 }
 
-/** What another tab may have left in storage, as far as a stale-write check needs it. */
+/**
+ * Identity of the answer history: 64-bit FNV-1a over the responses'
+ * (itemId, optionIndex, timedOut) list. Two states with the same answer count
+ * can be different paths of the adaptive rule; a timeout and a wrong answer
+ * on the same item give different keys (they select the same next item but
+ * are different histories).
+ */
+export function pathKey(responses: readonly Pick<SessionResponse, "itemId" | "optionIndex" | "timedOut">[]): string {
+  // JSON keeps the list unambiguous whatever characters a stored id holds.
+  return fnv1a64(JSON.stringify(responses.map((r) => [r.itemId, r.optionIndex, r.timedOut])));
+}
+
+/**
+ * What another tab may have left in storage, as far as a stale-write check
+ * needs it. Advisory only: it is shape-checked, not checked against the bank.
+ */
 export type StoredSessionHead = Pick<
   Session,
-  "seed" | "dataVersion" | "status" | "mode" | "currentElapsedMs" | "updatedAt"
+  "seed" | "dataVersion" | "status" | "mode" | "currentItemId" | "currentElapsedMs" | "updatedAt"
 > & {
   readonly responseCount: number;
+  readonly pathKey: string;
 };
 
 /**
  * The identity and progress of the stored session without validating it
- * against the bank. Null when nothing (or nothing well-formed) is stored,
- * undefined when storage cannot be read.
+ * against the bank. Null when nothing (or nothing well-formed, including an
+ * entry over the size caps) is stored, undefined when storage cannot be read.
+ * The schema caps bound the work of the path key.
  */
 export function peekSession(): StoredSessionHead | null | undefined {
   let raw: string | null;
@@ -233,9 +288,11 @@ export function peekSession(): StoredSessionHead | null | undefined {
     dataVersion: session.dataVersion,
     status: session.status,
     mode: session.mode,
+    currentItemId: session.currentItemId,
     currentElapsedMs: session.currentElapsedMs,
     updatedAt: session.updatedAt,
     responseCount: session.responses.length,
+    pathKey: pathKey(session.responses),
   };
 }
 

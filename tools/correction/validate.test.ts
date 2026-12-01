@@ -7,6 +7,7 @@ import {
   answer,
   computeResult,
   currentItem,
+  formLength,
   optionOrder,
   startSession,
   timeout,
@@ -14,11 +15,11 @@ import {
   type SessionMode,
 } from "../../src/core/session/engine.ts";
 import { FILE_NAMES } from "../items/generate.ts";
-import { CORRECTION_SEED, DATA_DIR, fastEap, readInputs } from "./generate.ts";
+import { CORRECTION_REPLICATIONS, CORRECTION_SEED, DATA_DIR, fastEap, readInputs } from "./generate.ts";
 import {
-  BIAS_THETA,
+  BOUND_TABLE_REPLICATIONS,
   CI_REPLICATIONS,
-  CI_THETA,
+  PRECISION_BASELINE,
   COVERAGE_CAP,
   FLAGGED_RANGE,
   MEAN_BIAS_LIMIT,
@@ -34,8 +35,11 @@ import {
   fastEapMoments,
   fixedRun,
   makeValidator,
+  marginalRun,
+  precisionFailures,
   validationSalt,
   type FixedRow,
+  type MarginalRow,
   type Scenario,
 } from "./validate.ts";
 
@@ -56,7 +60,7 @@ describe("seeds", () => {
       }
     }
     for (const form of ["standard", "short"] as const) {
-      const table = rngFor(CORRECTION_SEED, `table:${form}:0`);
+      const table = rngFor(CORRECTION_SEED, "table:0");
       const check = rngFor(VALIDATION_SEED, validationSalt("fixed", form, 0, 0));
       const first = [table(), table(), table()];
       expect([check(), check(), check()]).not.toEqual(first);
@@ -102,78 +106,69 @@ describe("coverageFloor", () => {
     expect(coverageFloor(20_000)).toBeGreaterThanOrEqual(0.944);
     expect(coverageFloor(4_000)).toBeGreaterThanOrEqual(0.939);
   });
+
+  it("keeps R = 40,000 of the pre-registration when the tables use more replications", () => {
+    expect(BOUND_TABLE_REPLICATIONS).toBe(40_000);
+    expect(CORRECTION_REPLICATIONS).toBeGreaterThanOrEqual(BOUND_TABLE_REPLICATIONS);
+    expect(coverageFloor(20_000)).toBe(coverageFloor(20_000, 40_000));
+  });
 });
 
 /**
- * The regression run: both forms, 4,000 sessions at each θ of `CI_THETA` and
- * of the bias points, with seeds apart from the tables', against the
- * pre-registered bounds.
+ * A small run of the same code as the regression run and the precision floor
+ * in validate.slow.test.ts (`npm run test:slow`): the rows have the expected
+ * shape and their shares are proportions. The bounds are checked there, at
+ * the replication counts they were set for.
  */
-describe("regression run against the pre-registered bounds", () => {
-  const thetas = [...new Set<number>([...CI_THETA, ...BIAS_THETA])].sort((x, y) => x - y);
-  let rows: FixedRow[] = [];
-  // Run once inside a hook, so the run has its own timeout and a throw is
-  // reported against the hook rather than at collection.
+describe("a small fixed-θ and marginal run", () => {
+  const SMALL = 200;
+  let fixed: FixedRow[] = [];
+  let marginal: MarginalRow[] = [];
   beforeAll(() => {
-    rows = fixedRun(val, thetas, CI_REPLICATIONS);
+    fixed = fixedRun(val, [-2, 0], SMALL);
+    marginal = marginalRun(val, SMALL);
   }, RUN_TIMEOUT_MS);
-  const row = (form: string, theta: number) => {
-    const found = rows.find((r) => r.form === form && r.theta === theta);
-    if (!found) throw new Error(`no row for ${form} θ ${theta}`);
-    return found;
-  };
 
-  it("ran every form at every θ", () => {
-    expect(rows).toHaveLength(2 * thetas.length);
-  });
-
-  it("meets every bound", () => {
-    expect(boundFailures(val, rows)).toEqual([]);
-  });
-
-  it.each(["standard", "short"] as const)("covers at least %s's floor at every θ, at most 0.995 inside", (form) => {
-    for (const theta of CI_THETA) {
-      const r = row(form, theta);
-      expect(r.coverage, `θ ${theta}`).toBeGreaterThanOrEqual(coverageFloor(CI_REPLICATIONS));
-      if (Math.abs(theta) !== 4) expect(r.coverage, `θ ${theta}`).toBeLessThanOrEqual(0.995);
-    }
-  });
-
-  it("keeps the bias within the bounds", () => {
-    for (const theta of [-1, 0, 1]) {
-      expect(Math.abs(row("standard", theta).bias)).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(row("short", theta).bias)).toBeLessThanOrEqual(0.1);
-      expect(Math.abs(row("standard", theta).medianBias)).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(row("short", theta).medianBias)).toBeLessThanOrEqual(0.05);
-    }
-    for (const form of ["standard", "short"] as const) {
-      for (const theta of [-2, 2]) {
-        expect(Math.abs(row(form, theta).bias), `${form} θ ${theta}`).toBeLessThan(Math.abs(row(form, theta).eapBias));
+  it("gives one row per form and θ, with shares between 0 and 1", () => {
+    expect(fixed.map((r) => [r.form, r.theta, r.n]).sort()).toEqual(
+      [
+        ["short", -2, SMALL],
+        ["short", 0, SMALL],
+        ["standard", -2, SMALL],
+        ["standard", 0, SMALL],
+      ].sort(),
+    );
+    for (const r of fixed) {
+      for (const share of [r.coverage, r.oldCoverage, r.finite, r.flagged, r.openLower, r.openUpper]) {
+        expect(share).toBeGreaterThanOrEqual(0);
+        expect(share).toBeLessThanOrEqual(1);
       }
     }
+    expect(marginal.map((r) => [r.form, r.n])).toEqual([
+      ["standard", SMALL],
+      ["short", SMALL],
+    ]);
+  });
+});
+
+describe("precisionFailures", () => {
+  const row = (form: SessionMode, reliability: number, se: number, rmse: number) =>
+    ({ form, rmse, corrected: { errorVariance: reliability }, correctedErrorVarianceSe: se }) as MarginalRow;
+
+  it("keeps the baseline recorded for #38", () => {
+    expect(PRECISION_BASELINE).toEqual({ standard: { reliability: 0.859, rmse: 0.376 }, short: { reliability: 0.583, rmse: 0.645 } });
   });
 
-  it("opens the ends at the ends of the table", () => {
-    for (const form of ["standard", "short"] as const) {
-      expect(row(form, -4).openLower).toBeGreaterThanOrEqual(0.96);
-      expect(row(form, 4).openUpper).toBeGreaterThanOrEqual(0.96);
-      for (const theta of [-4, 4]) {
-        expect(row(form, theta).flagged).toBeGreaterThanOrEqual(0.015);
-        expect(row(form, theta).flagged).toBeLessThanOrEqual(0.985);
-      }
-    }
+  it("strict: needs reliability − 3·SE ≥ baseline + 0.01 and a lower RMSE", () => {
+    expect(precisionFailures([row("standard", 0.869 + 0.003, 0.001, 0.37)], "strict")).toEqual([]);
+    expect(precisionFailures([row("standard", 0.869 + 0.0029, 0.001, 0.37)], "strict")).toHaveLength(1);
+    expect(precisionFailures([row("short", 0.7, 0.001, 0.645)], "strict")).toEqual([expect.stringMatching(/RMSE/)]);
   });
 
-  it("fixes the old interval's under-coverage on the short form at θ = −2", () => {
-    const r = row("short", -2);
-    expect(r.oldCoverage).toBeLessThan(0.9);
-    expect(r.coverage).toBeGreaterThanOrEqual(coverageFloor(CI_REPLICATIONS));
-  });
-
-  it("finds the table's mean at the nodes", () => {
-    for (const r of rows.filter((x) => x.onNode)) {
-      expect(Math.abs(r.eapMean - r.tableMean), `${r.form} θ ${r.theta}`).toBeLessThanOrEqual((4 * r.eapSd) / Math.sqrt(r.n));
-    }
+  it("floor: needs reliability above the baseline and a lower RMSE, with no margin", () => {
+    expect(precisionFailures([row("standard", 0.8591, 0.5, 0.3759)], "floor")).toEqual([]);
+    expect(precisionFailures([row("standard", 0.859, 0, 0.3)], "floor")).toHaveLength(1);
+    expect(precisionFailures([row("short", 0.6, 0, 0.645)], "floor")).toHaveLength(1);
   });
 });
 
@@ -358,7 +353,7 @@ describe("timeouts", () => {
     let total = 0;
     for (let r = 0; r < 500; r++) {
       const rng = rngFor(VALIDATION_SEED, validationSalt("timeout", "standard", 40, r));
-      const { correct } = drawSession(val, rng, 40, readInputs().items.items.length, TIMEOUT_PROBABILITY);
+      const { correct } = drawSession(val, rng, 40, formLength(readInputs(), "standard"), TIMEOUT_PROBABILITY);
       wrong += correct.filter((c) => !c).length;
       total += correct.length;
     }

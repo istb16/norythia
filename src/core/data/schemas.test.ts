@@ -60,7 +60,7 @@ describe("bundled data", () => {
 
   it("keeps the documented constants", () => {
     expect(modelJson.quadrature).toEqual({ min: -4, max: 4, points: 81 });
-    expect(modelJson.form).toEqual({ blockSize: 8, shortBlocks: 3 });
+    expect(modelJson.cat).toEqual({ shortItems: 24, topK: 5 });
     expect(modelJson.timing).toEqual({ itemSeconds: 30, warningSeconds: 25 });
   });
 });
@@ -286,22 +286,41 @@ describe("other schemas", () => {
     }
   });
 
-  it("rejects a missing block size and the removed CAT settings", () => {
+  it("rejects missing selection settings, the removed fixed form and the removed stopping rule", () => {
     const model: Record<string, unknown> = clone(modelJson);
-    delete model.form;
+    delete model.cat;
     expect(valid(ModelSchema, model)).toBe(false);
-    expect(valid(ModelSchema, { ...clone(modelJson), form: { blockSize: 0, shortBlocks: 3 } })).toBe(false);
+    expect(valid(ModelSchema, { ...model, form: { blockSize: 8, shortBlocks: 3 } })).toBe(false);
+    expect(valid(ModelSchema, { ...clone(modelJson), form: { blockSize: 8, shortBlocks: 3 } })).toBe(false);
     expect(valid(ModelSchema, { ...clone(modelJson), stopping: { minItems: 1, maxItems: 2, seTarget: 0.3 } })).toBe(
       false,
     );
   });
 
   it.each([
-    ["missing", { blockSize: 8 }],
-    ["zero", { blockSize: 8, shortBlocks: 0 }],
-    ["fractional", { blockSize: 8, shortBlocks: 2.5 }],
-  ])("rejects a %s short-form block count", (_, form) => {
-    expect(valid(ModelSchema, { ...clone(modelJson), form })).toBe(false);
+    ["missing short length", { topK: 5 }],
+    ["missing topK", { shortItems: 24 }],
+    ["zero short length", { shortItems: 0, topK: 5 }],
+    ["zero topK", { shortItems: 24, topK: 0 }],
+    ["fractional short length", { shortItems: 2.5, topK: 5 }],
+    ["fractional topK", { shortItems: 24, topK: 1.5 }],
+    ["extra field", { shortItems: 24, topK: 5, blockSize: 8 }],
+  ])("rejects selection settings with a %s", (_, cat) => {
+    expect(valid(ModelSchema, { ...clone(modelJson), cat })).toBe(false);
+  });
+
+  it("accepts topK = 1 and shortItems = 1", () => {
+    expect(valid(ModelSchema, { ...clone(modelJson), cat: { shortItems: 1, topK: 1 } })).toBe(true);
+  });
+
+  it("rejects a bank with a (template, distractor) pair twice", () => {
+    const items = clone(itemsJson);
+    const [first, second] = items.items;
+    if (!first || !second) throw new Error("no items");
+    second.source = { ...first.source };
+    expect(valid(ItemsFileSchema, items)).toBe(false);
+    second.source = { ...first.source, distractor: first.source.distractor === "md" ? "pd" : "md" };
+    expect(valid(ItemsFileSchema, items)).toBe(true);
   });
 });
 

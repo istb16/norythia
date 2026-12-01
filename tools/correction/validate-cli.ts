@@ -1,5 +1,9 @@
 import {
   MARGINAL_REPLICATIONS,
+  PRECISION_BASELINE,
+  PRECISION_MARGIN,
+  PRECISION_SE_FACTOR,
+  RELIABILITY_BATCHES,
   REPORT_THETA,
   VALIDATION_REPLICATIONS,
   VALIDATION_THETA,
@@ -9,14 +13,16 @@ import {
   fixedRun,
   makeValidator,
   marginalRun,
+  precisionFailures,
   type FixedRow,
 } from "./validate.ts";
 
 // Usage: node tools/correction/validate-cli.ts
-// Simulates sessions with seeds apart from the tables', scores them through
-// the committed public/data/correction.v1.json and prints the tables for
+// Simulates sessions through the shipped selection rule with seeds apart from
+// the tables', scores them through the committed
+// public/data/correction.v1.json and prints the tables for
 // docs/reference/research-notes.md. Exits non-zero when a pre-registered bound
-// fails.
+// or the strict precision criterion (#44) fails.
 const started = performance.now();
 const val = makeValidator();
 
@@ -90,6 +96,24 @@ console.log(
     ]),
   ),
 );
+console.log(`\n### 精度の基準（#44、θ ~ N(0, 1)、各 ${MARGINAL_REPLICATIONS} 回）\n`);
+console.log(
+  table(
+    ["版", "θ* の信頼性", `SE（${RELIABILITY_BATCHES} 組）`, `信頼性 − ${PRECISION_SE_FACTOR}·SE`, "必要な値", "θ* の RMSE", "基準の RMSE"],
+    marginal.map((r) => {
+      const base = PRECISION_BASELINE[r.form];
+      return [
+        r.form,
+        f(r.corrected.errorVariance, 4),
+        f(r.correctedErrorVarianceSe, 4),
+        f(r.corrected.errorVariance - PRECISION_SE_FACTOR * r.correctedErrorVarianceSe, 4),
+        f(base.reliability + PRECISION_MARGIN, 3),
+        f(r.rmse, 4),
+        f(base.rmse, 3),
+      ];
+    }),
+  ),
+);
 
 const timeout = fixedRun(val, REPORT_THETA, VALIDATION_REPLICATIONS, "timeout");
 printFixed(`時間切れ（各問 0.10、報告だけ、各 ${VALIDATION_REPLICATIONS} 回）`, timeout);
@@ -112,10 +136,11 @@ console.log(
 );
 
 const failures = boundFailures(val, fixed);
+const precision = precisionFailures(marginal, "strict");
 console.log(`\nsimulated in ${((performance.now() - started) / 1000).toFixed(1)} s`);
-if (failures.length > 0) {
-  for (const line of failures) console.error(line);
-  console.error(`${failures.length} pre-registered bound(s) failed`);
-  process.exit(1);
-}
-console.log("every pre-registered bound holds");
+for (const line of failures) console.error(line);
+if (failures.length > 0) console.error(`${failures.length} pre-registered bound(s) failed`);
+for (const line of precision) console.error(line);
+if (precision.length > 0) console.error(`${precision.length} precision criterion row(s) failed`);
+if (failures.length > 0 || precision.length > 0) process.exit(1);
+console.log("every pre-registered bound and the precision criterion hold");

@@ -1,35 +1,37 @@
 // Shared bank, designs and session engine for the #42 precision study.
-// Reuses the app's IRT code and the item tools; reads public/data/ and ds-001.
+// Reuses the app's IRT code and the item tools; reads the quadrature from
+// public/data/model.v1.json and the parameters from ds-001.
+//
+// This is a record of #42. The app moved to adaptive selection in #44 with
+// its own rule (src/core/irt/cat.ts); this engine stays as it was. The study
+// ran on the fixed form of that time (64 items, one per template, MD on even
+// and PD on odd template index, blocks of 8, short form of 3 blocks), which is
+// rebuilt here from local constants, so the numbers in research-notes.md
+// reproduce as they did at commit 89ed34a.
 import { readFileSync } from "node:fs";
 import { makeGrid } from "../../src/core/irt/eap.ts";
 import { information, probability } from "../../src/core/irt/model.ts";
 import { rngFor } from "../../src/core/irt/rng.ts";
-import { formOrder } from "../../src/core/session/form.ts";
 import { cloneMean, readStats, GUESSING } from "../../tools/items/dataset.ts";
-import { itemId } from "../../tools/items/generate.ts";
+import { formOrder } from "./form.ts";
 
 /** The repository root, relative to this module. */
 const ROOT = new URL("../../", import.meta.url);
 /** Master seed of this study (#42). */
 export const SEED = 42_2026;
+/** Block size and short-form blocks of the fixed form the study compared against. */
+export const BLOCK_SIZE = 8;
+export const SHORT_BLOCKS = 3;
 
 /** The parts of model.v1.json this study uses. */
 interface StudyModel {
   quadrature: { min: number; max: number; points: number };
-  form: { blockSize: number; shortBlocks: number };
-}
-/** The parts of an items.v1.json entry this study uses. */
-interface ShippedItem {
-  id: string;
-  a: number;
-  b: number;
-  c: number;
-  source: { template: number; distractor: "md" | "pd" };
 }
 
 const readData = (name: string): unknown => JSON.parse(readFileSync(new URL(`public/data/${name}`, ROOT), "utf8"));
 export const model = readData("model.v1.json") as StudyModel;
-const shippedFile = readData("items.v1.json") as { items: ShippedItem[] };
+/** Item id of the fixed form, as the study used it in its block designs. */
+const legacyItemId = (template: number) => `t${String(template).padStart(2, "0")}`;
 
 // ---------- bank: 64 structures × {md, pd}; item index j = 2·s + v (v = 0 md, 1 pd)
 const stats = readStats();
@@ -49,15 +51,8 @@ TEMPLATES.forEach((t, s) => {
 export const structureOf = (j: number) => j >> 1;
 export const versionName = (j: number) => (j & 1 ? "pd" : "md");
 
-/** Shipped set: indices of the 64 items in items.v1.json, checked against cloneMean. */
-export const SHIPPED: number[] = shippedFile.items.map((it) => {
-  const s = TEMPLATES.indexOf(it.source.template);
-  const j = 2 * s + (it.source.distractor === "pd" ? 1 : 0);
-  if (s < 0 || Math.abs(A[j]! - it.a) > 1e-12 || Math.abs(B[j]! - it.b) > 1e-12 || it.c !== C) {
-    throw new Error(`shipped item ${it.id} does not match cloneMean`);
-  }
-  return j;
-});
+/** The fixed form's set: per template in ascending order, MD on even and PD on odd index. */
+export const SHIPPED: number[] = TEMPLATES.map((_, s) => 2 * s + (s % 2 === 0 ? 0 : 1));
 
 // ---------- quadrature (same grid as the app)
 export const GRID = Float64Array.from(makeGrid(model.quadrature));
@@ -115,7 +110,7 @@ const top = (set: number[], score: (j: number) => number, n: number) => [...set]
 export const expInfo = (j: number) => EXP_INFO[j]!;
 export const info0 = (j: number) => INFO0[j]!;
 
-export const SHORT = model.form.shortBlocks * model.form.blockSize; // 24
+export const SHORT = SHORT_BLOCKS * BLOCK_SIZE; // 24
 
 export const DESIGNS: Design[] = [
   { name: "D1-shipped-64", kind: "fixed", items: SHIPPED },
@@ -180,9 +175,9 @@ export function fixedItems(d: Design, aux: () => number): number[] {
   if (d.kind === "fixed") return d.items;
   if (d.kind === "block") {
     const seed = Math.floor(aux() * 4294967296);
-    const items = d.set.map((j) => ({ id: itemId(TEMPLATES[structureOf(j)]!), b: B[j]!, j }));
+    const items = d.set.map((j) => ({ id: legacyItemId(TEMPLATES[structureOf(j)]!), b: B[j]!, j }));
     const byId = new Map(items.map((x) => [x.id, x.j]));
-    return formOrder(items, seed, model.form.blockSize)
+    return formOrder(items, seed, BLOCK_SIZE)
       .slice(0, d.length)
       .map((id) => byId.get(id)!);
   }

@@ -1,10 +1,10 @@
 import type { LoadedData } from "../data/load.ts";
 import { OPTION_COUNT, SCHEMA_VERSION, type Item } from "../data/schemas.ts";
+import { makeCatBank, nextCatItemId, type CatBank, type CatSettings } from "../irt/cat.ts";
 import { correctEstimate, type CorrectedEstimate } from "../irt/correction.ts";
 import { estimateEap, makeGrid, type Estimate } from "../irt/eap.ts";
 import { rngFor, shuffled } from "../irt/rng.ts";
 import type { ScoredResponse } from "../irt/types.ts";
-import { formOrder } from "./form.ts";
 
 /** The parts of the loaded data a session needs. `LoadedData` satisfies it. */
 export type SessionData = Pick<LoadedData, "manifest" | "items" | "model" | "correction">;
@@ -21,8 +21,9 @@ export interface SessionResponse {
 export type SessionStatus = "in-progress" | "finished";
 
 /**
- * Version of the form: the standard form is every item of the bank, the short
- * form the first `model.form.shortBlocks` blocks of the same order.
+ * Version of the test: the standard version gives one item of every
+ * structure, the short version the first `model.cat.shortItems` items of the
+ * same adaptive selection.
  */
 export const SESSION_MODES = ["standard", "short"] as const;
 export type SessionMode = (typeof SESSION_MODES)[number];
@@ -81,19 +82,38 @@ export function itemLimitMs(data: Pick<SessionData, "model">): number {
   return data.model.timing.itemSeconds * 1000;
 }
 
-/**
- * Number of items of the version: every item of the bank for the standard
- * form, the first `shortBlocks` blocks for the short form.
- */
-export function formLength(data: Pick<SessionData, "items" | "model">, mode: SessionMode): number {
-  const all = data.items.items.length;
-  if (mode === "standard") return all;
-  return Math.min(all, data.model.form.shortBlocks * data.model.form.blockSize);
+const catBanks = new WeakMap<object, { quadrature: object; bank: CatBank }>();
+
+/** The bank prepared for selection, built once per loaded item list and quadrature. */
+export function catBankFor(data: Pick<SessionData, "items" | "model">): CatBank {
+  const { items } = data.items;
+  const { quadrature } = data.model;
+  const cached = catBanks.get(items);
+  if (cached && cached.quadrature === quadrature) return cached.bank;
+  const bank = makeCatBank(items, quadrature);
+  catBanks.set(items, { quadrature, bank });
+  return bank;
 }
 
-/** The item ids of the session's fixed form, in order. */
-export function sessionForm(data: Pick<SessionData, "items" | "model">, seed: number): string[] {
-  return formOrder(data.items.items, seed, data.model.form.blockSize);
+/** Number of structures in the bank (templates); a session gives at most one item of each. */
+export function structureCount(data: Pick<SessionData, "items">): number {
+  return new Set(data.items.items.map((item) => item.source.template)).size;
+}
+
+/**
+ * Number of items of the version: one item of every structure for the
+ * standard version, the first `model.cat.shortItems` for the short version
+ * (never more than the standard length).
+ */
+export function formLength(data: Pick<SessionData, "items" | "model">, mode: SessionMode): number {
+  const all = structureCount(data);
+  if (mode === "standard") return all;
+  return Math.min(all, data.model.cat.shortItems);
+}
+
+/** The selection settings of the version. */
+export function catSettings(data: Pick<SessionData, "items" | "model">, mode: SessionMode): CatSettings {
+  return { length: formLength(data, mode), topK: data.model.cat.topK };
 }
 
 /** Upper bound of the answering time of `itemCount` items, in whole minutes. */
@@ -132,19 +152,20 @@ function estimate(data: SessionData, responses: readonly SessionResponse[]): Est
 }
 
 /**
- * The first unanswered item of the version's part of the session's fixed form,
- * or null once every item of it is answered. The order depends only on the
- * seed, so a reload reproduces it, and the short form is a prefix of the
- * standard form.
+ * The item the adaptive rule (`src/core/irt/cat.ts`) gives after `responses`,
+ * or null once the version's length is reached. The responses are replayed
+ * in order (a timeout as incorrect), so the next item depends only on the
+ * seed and the ordered responses: a reload reproduces it, and the short
+ * version is the first part of the standard one. Throws when the responses
+ * cannot be replayed (an unknown item, a structure given twice, too many).
  */
-function nextItemId(
-  data: SessionData,
+export function nextItemId(
+  data: Pick<SessionData, "items" | "model">,
   seed: number,
   mode: SessionMode,
   responses: readonly SessionResponse[],
 ): string | null {
-  const answered = new Set(responses.map((r) => r.itemId));
-  return sessionForm(data, seed).slice(0, formLength(data, mode)).find((id) => !answered.has(id)) ?? null;
+  return nextCatItemId(catBankFor(data), catSettings(data, mode), seed, responses);
 }
 
 export function startSession(data: SessionData, seed: number, now: number, mode: SessionMode): Session {
@@ -165,9 +186,10 @@ export function startSession(data: SessionData, seed: number, now: number, mode:
 }
 
 /**
- * Continues a finished short form with the rest of the standard form. Returns
- * the session unchanged unless it is a finished short form with items left.
- * The answers are kept, so the result is recomputed from all of them.
+ * Continues a finished short session with the rest of the standard version:
+ * the next item is chosen by the same rule from the answers so far. Returns
+ * the session unchanged unless it is a finished short session with items
+ * left. The answers are kept, so the result is recomputed from all of them.
  */
 export function extendSession(session: Session, data: SessionData, now: number): Session {
   if (session.mode !== "short" || session.status !== "finished") return session;
@@ -256,8 +278,8 @@ function median(values: readonly number[]): number | null {
 
 /**
  * The EAP mapped through the table of the session's version. A continued
- * session is in standard mode and uses the standard table, since the EAP
- * ignores the order and uses every answer.
+ * session is in standard mode and uses the standard table: its items follow
+ * the same rule as a straight standard session, and the EAP uses every answer.
  */
 function correctedFor(session: Session, data: SessionData, eap: Estimate): CorrectedEstimate | null {
   if (session.responses.length !== formLength(data, session.mode) || !Number.isFinite(eap.theta)) return null;

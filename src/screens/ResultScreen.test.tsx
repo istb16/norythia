@@ -13,6 +13,7 @@ import {
   answer,
   computeResult,
   extendSession,
+  formLength,
   isFinished,
   type Session,
   type SessionResult,
@@ -142,7 +143,7 @@ describe("ResultScreen", () => {
     const data = shippedData();
     const session = finishedSession(data, 12345, "standard", MIXED);
     const result = computeResult(session, data);
-    expect(result.itemCount).toBe(data.items.items.length);
+    expect(result.itemCount).toBe(formLength(data, "standard"));
     expect(Object.keys(result).filter((key) => key.startsWith("band"))).toEqual([]);
     const corrected = corr(result);
     const lo = formatThetaBound(corrected.lo, tr("en"));
@@ -155,7 +156,7 @@ describe("ResultScreen", () => {
     expect(container.textContent).not.toContain(formatTheta(result.eap.theta));
     expect(screen.getByText(format(en["result.interval"], { lo, hi }))).toBeTruthy();
     expect(container.querySelector("[data-interval-note]")).toBeNull();
-    expect(screen.getByText(`Version: Standard (${data.items.items.length} items answered)`)).toBeTruthy();
+    expect(screen.getByText(`Version: Standard (${formLength(data, "standard")} items answered)`)).toBeTruthy();
     expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/band/i);
     // The score, the estimate and the share sections have headings.
@@ -315,6 +316,11 @@ describe("ResultDetailsScreen versions", () => {
         expect(container.querySelector("[data-norm-limits-short]")?.textContent ?? null, label).toBe(
           kind === "short" ? t("norm.details.limits.short") : null,
         );
+        // Every version's tables average over the item sets, so these appear for all kinds.
+        expect(container.querySelector("[data-interval-sets]")?.textContent, label).toBe(t("details.interval.sets"));
+        expect(container.querySelector("[data-norm-limits-sets]")?.textContent, label).toBe(
+          t("norm.details.limits.sets"),
+        );
         expect(container.textContent, label).not.toMatch(PLACEHOLDER);
         cleanup();
       }
@@ -329,7 +335,9 @@ describe("ResultDetailsScreen versions", () => {
       const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session, locale });
       // The version's own interval paragraph does not depend on the estimates.
       expect(container.querySelector("[data-interval-short]")?.textContent, locale).toBe(tr(locale)("details.interval.short"));
+      expect(container.querySelector("[data-interval-sets]")?.textContent, locale).toBe(tr(locale)("details.interval.sets"));
       expect(container.querySelector("[data-norms]"), locale).toBeNull();
+      expect(container.querySelector("[data-norm-limits-sets]"), locale).toBeNull();
       expect(container.querySelectorAll("[data-norm-details]"), locale).toHaveLength(0);
       expect(container.querySelector("[data-norm-limits-short]"), locale).toBeNull();
       expect(container.textContent, locale).not.toContain(tr(locale)("norm.details.limits.short"));

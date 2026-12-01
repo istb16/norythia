@@ -50,6 +50,10 @@ describe("workflow", () => {
     expect(workflow).toMatch(/^\s*- run: npm run gen:correction -- --check\s*$/m);
   });
 
+  it("runs the long simulations as a step of their own", () => {
+    expect(workflow).toMatch(/^\s*- run: npm run test:slow\s*$/m);
+  });
+
   it("least privilege", () => {
     expect(workflow).not.toMatch(/:\s*write\b/);
   });
