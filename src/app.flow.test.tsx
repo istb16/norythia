@@ -2,9 +2,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App.tsx";
+import { referenceById } from "./core/norms/norms.ts";
 import { formLength, startSession } from "./core/session/engine.ts";
 import { format } from "./i18n/index.ts";
 import { en } from "./i18n/messages/en.ts";
+import { ja } from "./i18n/messages/ja.ts";
 import { PREFS_KEY } from "./core/session/storage.ts";
 import { finishedSession, shippedData, storedSession } from "./screens/testing.tsx";
 
@@ -84,24 +86,64 @@ describe("app flow", () => {
     expect(window.location.pathname).toBe("/result");
     expect(main().getByRole("heading", { level: 1, name: "Result" })).toBeTruthy();
 
-    // The result carries the estimate block, computed from the shipped norms.
+    // In English the estimate block is relative to US adults, without the
+    // deviation score or the age select.
     const norms = data.scale.norms;
-    if (!norms) throw new Error("the shipped scale has norms");
+    const us = norms ? referenceById(norms, "us") : undefined;
+    if (!us) throw new Error("the test data has the US reference");
     expect(
       main().getByRole("heading", {
         level: 2,
-        name: format(en["norm.result.heading"], { ageMin: norms.population.ageMin, ageMax: norms.population.ageMax }),
+        name: format(en["norm.result.heading"], {
+          reference: en["norm.ref.us.name"],
+          ageMin: us.population.ageMin,
+          ageMax: us.population.ageMax,
+        }),
       }),
     ).toBeTruthy();
-    expect(main().getByText(en["norm.result.iq"])).toBeTruthy();
-    expect(main().getByText(en["norm.result.deviation"])).toBeTruthy();
-    expect(main().getByRole("combobox", { name: en["norm.age.label"] })).toBeTruthy();
+    expect(main().getByText(format(en["norm.result.iq"], { reference: en["norm.ref.us.name"] }))).toBeTruthy();
+    expect(screen.queryByText(/deviation score/i)).toBeNull();
+    expect(main().queryByRole("combobox")).toBeNull();
 
     fireEvent.click(main().getByRole("button", { name: "Delete saved data" }));
     fireEvent.click(main().getByRole("button", { name: "Delete" }));
     expect(localStorage.length).toBe(0);
     expect(window.location.pathname).toBe("/");
     expect(main().getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+  });
+
+  it("ja flow carries the age group to details", async () => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ locale: "ja" }));
+    const data = shippedData();
+    finishedSession(data);
+    renderApp("/result");
+    await screen.findByRole("heading", { level: 1, name: ja["result.title"] });
+    const jp = data.scale.norms ? referenceById(data.scale.norms, "jp") : undefined;
+    const band = jp?.ageGroups[2];
+    if (!jp || !band) throw new Error("the test data has Japanese age groups");
+
+    const storedBefore = { ...localStorage };
+    fireEvent.change(main().getByRole("combobox", { name: ja["norm.age.label"] }), { target: { value: band.id } });
+    fireEvent.click(main().getByRole("link", { name: ja["result.details"] }));
+    expect(window.location.pathname).toBe("/result/details");
+
+    const rowHeading = format(ja["norm.result.ageRow"], {
+      reference: ja["norm.ref.jp.name"],
+      ageMin: band.ageMin,
+      ageMax: band.ageMax,
+    });
+    expect(main().getByRole("heading", { level: 4, name: rowHeading })).toBeTruthy();
+    expect(document.querySelector("[data-norm-scope]")?.textContent).toBe(
+      format(ja["norm.details.sensitivity.scope.age"], { ageMin: band.ageMin, ageMax: band.ageMax }),
+    );
+    // Nothing about the age group was stored or put in the URL.
+    expect({ ...localStorage }).toEqual(storedBefore);
+    expect(window.location.search).toBe("");
+    expect(JSON.stringify({ ...localStorage })).not.toContain(band.id);
+
+    // Back on the result, the same age group is still chosen.
+    fireEvent.click(main().getByRole("link", { name: ja["details.back"] }));
+    expect((main().getByRole("combobox", { name: ja["norm.age.label"] }) as HTMLSelectElement).value).toBe(band.id);
   });
 
   it("sources links", async () => {

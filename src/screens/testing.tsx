@@ -5,29 +5,29 @@ import itemsJson from "../../public/data/items.v1.json";
 import manifestJson from "../../public/data/manifest.json";
 import modelJson from "../../public/data/model.v1.json";
 import practiceJson from "../../public/data/practice.v1.json";
-import scaleJson from "../../public/data/scale.v1.json";
 import type { LoadedData } from "../core/data/load.ts";
-import {
-  ItemsFileSchema,
-  ManifestSchema,
-  ModelSchema,
-  PracticeFileSchema,
-  ScaleSchema,
-} from "../core/data/schemas.ts";
+import { ItemsFileSchema, ManifestSchema, ModelSchema, PracticeFileSchema } from "../core/data/schemas.ts";
+import { scaleFileFixture } from "../core/norms/testing.ts";
 import { answer, isFinished, startSession, type Session } from "../core/session/engine.ts";
 import { SESSION_KEY, saveSession } from "../core/session/storage.ts";
 import { I18nProvider, type Locale } from "../i18n/index.ts";
 import { RouterProvider } from "../router/router.tsx";
 import { AppStateProvider } from "./AppState.tsx";
 
-/** The shipped data files, validated as the loader would. */
+/**
+ * The shipped items, practice items, model and manifest, validated as the
+ * loader would, with the fixture scale (`scaleFileFixture`) in place of the
+ * committed `scale.v1.json`. Screen tests check behaviour against known
+ * numbers; the committed scale is checked in `shipped-scale.test.tsx`.
+ */
 export function shippedData(): LoadedData {
+  const manifest = v.parse(ManifestSchema, manifestJson);
   return {
-    manifest: v.parse(ManifestSchema, manifestJson),
+    manifest,
     items: v.parse(ItemsFileSchema, itemsJson),
     practice: v.parse(PracticeFileSchema, practiceJson),
     model: v.parse(ModelSchema, modelJson),
-    scale: v.parse(ScaleSchema, scaleJson),
+    scale: scaleFileFixture(manifest.dataVersion),
   };
 }
 

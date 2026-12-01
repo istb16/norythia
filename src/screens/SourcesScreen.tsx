@@ -1,7 +1,9 @@
 import { Page } from "../components/layout/Page.tsx";
 import type { LoadedData } from "../core/data/load.ts";
+import type { Norms } from "../core/data/schemas.ts";
+import { referenceById, showsDeviation } from "../core/norms/norms.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
-import { useT, type FormatVars, type MessageKey } from "../i18n/index.ts";
+import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
 import { formatDecimal } from "./format.ts";
 import shared from "./screen.module.css";
@@ -19,16 +21,44 @@ const METHOD_SECTIONS = [
   ["notScored", null],
   ["status", null],
   ["norms", "norms"],
+  ["normsScale", null],
+  ["normsDeviation", null],
+  ["normsUs", null],
+  ["normsJp", null],
   ["normsLimits", null],
 ] as const satisfies readonly (readonly [string, SourceStep | null])[];
 
-/** Sections shown only when the scale file carries estimated norms. */
-const NORM_SECTIONS: ReadonlySet<string> = new Set(["norms", "normsLimits"]);
+type MethodSection = (typeof METHOD_SECTIONS)[number][0];
+
+/**
+ * Sections about the estimated values, each with the rule for showing it.
+ * Every one needs norms; the per-reference ones need that reference, and the
+ * deviation scale is shown only in the Japanese display with the Japanese reference.
+ */
+const NORM_SECTIONS: Partial<Record<MethodSection, (norms: Norms, locale: Locale) => boolean>> = {
+  norms: () => true,
+  normsScale: () => true,
+  normsDeviation: (norms, locale) => {
+    const jp = referenceById(norms, "jp");
+    return jp !== undefined && showsDeviation(jp, locale);
+  },
+  normsUs: (norms) => referenceById(norms, "us") !== undefined,
+  normsJp: (norms) => referenceById(norms, "jp") !== undefined,
+  normsLimits: () => true,
+};
+
+/** Whether `section` is shown for these norms (null: none) and this display language. */
+function showsSection(section: MethodSection, norms: Norms | null, locale: Locale): boolean {
+  const rule = NORM_SECTIONS[section];
+  if (rule === undefined) return true;
+  return norms !== null && rule(norms, locale);
+}
 
 /**
  * Placeholder values for the `method.*` text, all taken from the loaded
  * model, item bank and scale so the explanation cannot drift from the data.
- * The norm values are present only when the scale carries norms.
+ * The norm values are present only when the scale carries norms, and the
+ * Japanese values only when it carries the Japanese reference.
  */
 export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">): FormatVars {
   const { quadrature, form, timing } = data.model;
@@ -46,11 +76,23 @@ export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">):
   };
   const norms = data.scale.norms;
   if (!norms) return base;
-  const { calibration, us, bridge, selectionAllowance } = norms.chain;
+  const { calibration, us, bridge, allowances } = norms.chain;
+  const jp = referenceById(norms, "jp");
+  const jpVars: FormatVars = jp
+    ? {
+        popAgeMin: jp.population.ageMin,
+        popAgeMax: jp.population.ageMax,
+        jpAllowance: formatDecimal(jp.allowance),
+        bridgeYear: bridge.year,
+        gap: formatDecimal(bridge.gap.mean),
+        gapDomainSd: formatDecimal(bridge.gap.domainSd),
+        sdRatio: formatDecimal(bridge.sdRatio.mean),
+        sdRatioDomainSd: formatDecimal(bridge.sdRatio.domainSd),
+      }
+    : {};
   return {
     ...base,
-    popAgeMin: norms.population.ageMin,
-    popAgeMax: norms.population.ageMax,
+    ...jpVars,
     iqMean: norms.scores.iq.mean,
     iqSd: norms.scores.iq.sd,
     devMean: norms.scores.deviation.mean,
@@ -65,12 +107,8 @@ export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">):
     usAgeMax: us.ageMax,
     usMean: formatDecimal(us.mean),
     usSd: formatDecimal(us.sd),
-    bridgeYear: bridge.year,
-    gap: formatDecimal(bridge.gap.mean),
-    gapDomainSd: formatDecimal(bridge.gap.domainSd),
-    sdRatio: formatDecimal(bridge.sdRatio.mean),
-    sdRatioDomainSd: formatDecimal(bridge.sdRatio.domainSd),
-    allowance: formatDecimal(selectionAllowance),
+    selectionAllowance: formatDecimal(allowances.selection),
+    transferAllowance: formatDecimal(allowances.transfer),
     zMin: norms.display.zMin,
     zMax: norms.display.zMax,
   };
@@ -107,11 +145,12 @@ export type SourcesScreenProps = {
 
 export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const t = useT();
+  const [locale] = useLocale();
   const { data } = useAppState();
   const vars = methodVars(data);
   const norms = data.scale.norms;
   const hasNorms = norms !== null;
-  const sections = METHOD_SECTIONS.filter(([section]) => hasNorms || !NORM_SECTIONS.has(section));
+  const sections = METHOD_SECTIONS.filter(([section]) => showsSection(section, norms, locale));
 
   return (
     <Page title={t("sources.title")}>
@@ -150,6 +189,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
                 {t(heading)}
               </h3>
               <p>{t(body, vars)}</p>
+              {section === "normsDeviation" && <p>{t("method.normsDeviationScale", vars)}</p>}
               {section === "norms" && norms && <p data-attribution>{norms.attribution}</p>}
               {related.length > 0 && (
                 <p className={shared.muted}>

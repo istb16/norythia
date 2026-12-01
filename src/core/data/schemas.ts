@@ -307,40 +307,125 @@ export function ageBandsCoverPopulation(
   return bands.every((band, i) => i === 0 || band.ageMin === (bands[i - 1]?.ageMax ?? NaN) + 1);
 }
 
+/** Reference populations a scale may carry. Each id is its country code in lower case. */
+export const REFERENCE_IDS = ["jp", "us"] as const;
+export type ReferenceId = (typeof REFERENCE_IDS)[number];
+const REFERENCE_COUNTRIES = ["JP", "US"] as const;
+
 /**
- * Estimated reference values relative to an adult population. All means and
- * SDs are in θ units; `scores` turns z into the displayed scores.
+ * Slack for numbers written with 4 decimals. It covers rounding only: a US
+ * `meanSe` built with an allowance that differs from the stored one by more
+ * than about 0.0003 θ is rejected; a smaller difference cannot be detected.
+ */
+export const ROUNDING_TOLERANCE = 2e-4;
+/** Allowances are written as given, so their sums must hold up to float noise. */
+const ALLOWANCE_TOLERANCE = 1e-9;
+
+/**
+ * One reference population. `allowance` (δ, θ units) is the unvalidated
+ * margin already contained in every group's `meanSe` (as δ² on the variance
+ * of the mean), so no group may have a smaller `meanSe`. `ageGroups` may be
+ * empty; when present they must span the population.
+ */
+export const NormReferenceSchema = v.pipe(
+  v.strictObject({
+    id: v.picklist(REFERENCE_IDS),
+    population: v.pipe(
+      v.strictObject({ country: v.picklist(REFERENCE_COUNTRIES), ageMin: Age, ageMax: Age }),
+      v.check((p) => p.ageMin < p.ageMax, "ageMin must be below ageMax"),
+    ),
+    allowance: NonNegative,
+    overall: NormGroupSchema,
+    ageGroups: v.pipe(
+      v.array(AgeGroupSchema),
+      v.check((list) => new Set(list.map((g) => g.id)).size === list.length, "age group ids must be unique"),
+    ),
+  }),
+  v.check((r) => r.population.country === r.id.toUpperCase(), "population.country must match the reference id"),
+  v.check(
+    (r) => r.ageGroups.length === 0 || ageBandsCoverPopulation(r.population, r.ageGroups),
+    "age groups must be ordered, contiguous and span the population",
+  ),
+  v.check(
+    (r) => [r.overall, ...r.ageGroups].every((g) => g.meanSe >= r.allowance - ROUNDING_TOLERANCE),
+    "every group's meanSe must contain the allowance",
+  ),
+);
+export type NormReference = v.InferOutput<typeof NormReferenceSchema>;
+
+const ReferenceIdSchema = v.picklist(REFERENCE_IDS);
+
+type NormsShape = {
+  references: NormReference[];
+  defaultReference: { ja: ReferenceId; en: ReferenceId };
+  chain: {
+    us: v.InferOutput<typeof UsChainSchema>;
+    allowances: { selection: number; transfer: number };
+  };
+};
+
+const findReference = (n: NormsShape, id: ReferenceId) => n.references.find((r) => r.id === id);
+
+/** The stored allowances are their parts: US = selection, JP = selection + transfer. */
+function allowancesTie(n: NormsShape): boolean {
+  const { selection, transfer } = n.chain.allowances;
+  const us = findReference(n, "us");
+  const jp = findReference(n, "jp");
+  if (us && Math.abs(us.allowance - selection) > ALLOWANCE_TOLERANCE) return false;
+  if (jp && Math.abs(jp.allowance - (selection + transfer)) > ALLOWANCE_TOLERANCE) return false;
+  return true;
+}
+
+/**
+ * The US reference is `chain.us` with its allowance added as δ² to the
+ * variance of the mean; the covariance of the two errors is unchanged.
+ */
+function usReferenceTies(n: NormsShape): boolean {
+  const us = findReference(n, "us");
+  if (!us) return true;
+  const raw = n.chain.us;
+  const g = us.overall;
+  if (us.population.ageMin !== raw.ageMin || us.population.ageMax !== raw.ageMax) return false;
+  if (g.mean !== raw.mean || g.sd !== raw.sd || g.sdRelSe !== raw.sdRelSe) return false;
+  const meanSe = Math.sqrt(raw.meanSe * raw.meanSe + us.allowance * us.allowance);
+  if (Math.abs(g.meanSe - meanSe) > ROUNDING_TOLERANCE) return false;
+  return Math.abs(g.corr * g.meanSe - raw.corr * raw.meanSe) <= ROUNDING_TOLERANCE;
+}
+
+/**
+ * Estimated reference values relative to one or more adult populations. All
+ * means and SDs are in θ units; `scores` turns z into the displayed scores.
+ * `defaultReference` names the reference shown first for each display
+ * language. `chain.us` is the US step of the chain without any allowance.
  */
 export const NormsSchema = v.pipe(
   v.strictObject({
     status: v.literal("estimated"),
-    population: v.pipe(
-      v.strictObject({ country: v.literal("JP"), ageMin: Age, ageMax: Age }),
-      v.check((p) => p.ageMin < p.ageMax, "ageMin must be below ageMax"),
-    ),
     scores: v.strictObject({ iq: ScoreDefinitionSchema, deviation: ScoreDefinitionSchema }),
     display: v.pipe(
       v.strictObject({ zMin: Finite, zMax: Finite }),
       v.check((d) => d.zMin < d.zMax, "zMin must be below zMax"),
     ),
-    overall: NormGroupSchema,
-    ageGroups: v.pipe(
-      v.array(AgeGroupSchema),
+    references: v.pipe(
+      v.array(NormReferenceSchema),
       v.minLength(1),
-      v.check((list) => new Set(list.map((g) => g.id)).size === list.length, "age group ids must be unique"),
+      v.check((list) => new Set(list.map((r) => r.id)).size === list.length, "reference ids must be unique"),
     ),
+    defaultReference: v.strictObject({ ja: ReferenceIdSchema, en: ReferenceIdSchema }),
     chain: v.strictObject({
       calibration: CalibrationChainSchema,
       us: UsChainSchema,
       bridge: BridgeChainSchema,
-      selectionAllowance: NonNegative,
+      allowances: v.strictObject({ selection: NonNegative, transfer: NonNegative }),
     }),
     attribution: v.pipe(v.string(), v.minLength(1)),
   }),
   v.check(
-    (n) => ageBandsCoverPopulation(n.population, n.ageGroups),
-    "age groups must be ordered, contiguous and span the population",
+    (n) => Object.values(n.defaultReference).every((id) => findReference(n, id) !== undefined),
+    "every default reference must exist",
   ),
+  v.check((n) => allowancesTie(n), "reference allowances must match chain.allowances"),
+  v.check((n) => usReferenceTies(n), "the US reference must follow chain.us and its allowance"),
 );
 export type Norms = v.InferOutput<typeof NormsSchema>;
 

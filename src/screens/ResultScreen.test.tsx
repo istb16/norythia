@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { useEffect, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SITE_URL } from "../config.ts";
-import { estimateNormed, groupFor, sensitivity, type NormedScore } from "../core/norms/norms.ts";
-import { computeResult } from "../core/session/engine.ts";
-import { format, type MessageKey } from "../i18n/index.ts";
+import type { LoadedData } from "../core/data/load.ts";
+import type { NormGroup, NormReference, Norms, ReferenceId } from "../core/data/schemas.ts";
+import { estimateNormed, referenceById, sensitivity, type NormedScore } from "../core/norms/norms.ts";
+import { normsFixture, normsFixtureWith } from "../core/norms/testing.ts";
+import { computeResult, type SessionResult } from "../core/session/engine.ts";
+import { REFERENCE_NAMES } from "../i18n/claims.ts";
+import { format, useLocale, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja as jaMessages } from "../i18n/messages/ja.ts";
+import { useAppState } from "./AppState.tsx";
 import { formatBound, formatScoreBound, formatTheta } from "./format.ts";
 import { ResultDetailsScreen } from "./ResultDetailsScreen.tsx";
 import { ResultScreen } from "./ResultScreen.tsx";
@@ -16,6 +22,18 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 const OPEN = "Open the post on X";
+const CATALOG = { ja: jaMessages, en } as const;
+const LOCALES = ["ja", "en"] as const;
+const PLACEHOLDER = /\{\w+\}/;
+
+/** Formats a catalog text as the screens do. */
+function tr(locale: Locale) {
+  return (key: MessageKey, vars?: FormatVars) => format(CATALOG[locale][key], vars);
+}
+
+function refName(locale: Locale, id: ReferenceId): string {
+  return REFERENCE_NAMES[locale][id];
+}
 
 function setup() {
   const data = shippedData();
@@ -25,12 +43,22 @@ function setup() {
   return { theta };
 }
 
+/** The post text box; its label is looked up in both languages. */
 function textarea(): HTMLTextAreaElement {
-  return screen.getByRole("textbox", { name: "Text to post" }) as HTMLTextAreaElement;
+  const names = LOCALES.map((locale) => CATALOG[locale]["result.share.textLabel"]);
+  const box = names.map((name) => screen.queryByRole("textbox", { name })).find((el) => el !== null);
+  if (!box) throw new Error("no post text box");
+  return box as HTMLTextAreaElement;
 }
 
+/** The post link; its name is looked up in both languages. */
 function shareLink(): HTMLAnchorElement {
-  return screen.getByRole("link", { name: new RegExp(OPEN) }) as HTMLAnchorElement;
+  const names = LOCALES.map((locale) => CATALOG[locale]["result.share.open"]);
+  const link = names
+    .map((name) => screen.queryByRole("link", { name: (accessible) => accessible.startsWith(name) }))
+    .find((el) => el !== null);
+  if (!link) throw new Error("no post link");
+  return link as HTMLAnchorElement;
 }
 
 function decodedText(): string {
@@ -104,16 +132,19 @@ describe("ResultScreen", () => {
 
     const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session });
     expect(screen.getByText(formatTheta(result.theta))).toBeTruthy();
-    expect(screen.getByText(`Approx. 95% interval: ${lo} to ${hi}`)).toBeTruthy();
+    expect(screen.getByText(format(en["result.interval"], { lo, hi }))).toBeTruthy();
     expect(screen.getByText(`Items answered: ${data.items.items.length}`)).toBeTruthy();
     expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/band/i);
     // The score, the estimate and the share sections have headings.
-    const norms = data.scale.norms;
-    if (!norms) throw new Error("the shipped scale has norms");
+    const us = fixtureReference(data, "us");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       en["result.scoreLabel"],
-      format(en["norm.result.heading"], { ageMin: norms.population.ageMin, ageMax: norms.population.ageMax }),
+      format(en["norm.result.heading"], {
+        reference: refName("en", "us"),
+        ageMin: us.population.ageMin,
+        ageMax: us.population.ageMax,
+      }),
       en["result.share.heading"],
     ]);
     cleanup();
@@ -125,103 +156,209 @@ describe("ResultScreen", () => {
   });
 });
 
-/** The shipped data with its norms, and the expected whole-population estimate. */
-function shippedNorms() {
-  const data = shippedData();
+/** The reference `id` of the data's norms; throws if absent. */
+function fixtureReference(data: LoadedData, id: ReferenceId): NormReference {
   const norms = data.scale.norms;
-  if (!norms) throw new Error("the shipped scale has norms");
-  const session = finishedSession(data);
-  const result = computeResult(session, data);
-  return { data, norms, session, result, overall: estimateNormed(result, groupFor(norms, null), norms) };
+  const reference = norms ? referenceById(norms, id) : undefined;
+  if (!reference) throw new Error(`the data has no reference ${id}`);
+  return reference;
 }
 
-/** "value / lo to hi" of one displayed score, as the screen renders it (English). */
+/** Test data with `norms` (the fixture with both references by default), a finished session and its result. */
+function withNorms(norms: Norms | null = normsFixture()) {
+  const base = shippedData();
+  const data: LoadedData = { ...base, scale: { ...base.scale, norms } };
+  const session = finishedSession(data);
+  const result = computeResult(session, data);
+  return { data, session, result };
+}
+
+/** Switches the display language, as the header does. */
+function LocaleSwitch() {
+  const [, setLocale] = useLocale();
+  return (
+    <>
+      <button type="button" onClick={() => setLocale("ja")}>
+        to-ja
+      </button>
+      <button type="button" onClick={() => setLocale("en")}>
+        to-en
+      </button>
+    </>
+  );
+}
+
+/** Sets the app-level age group once, as choosing it on `/result` does. */
+function CarryAge({ id, children }: { readonly id: string; readonly children: ReactNode }) {
+  const { setAgeGroupId } = useAppState();
+  useEffect(() => setAgeGroupId(id), [id, setAgeGroupId]);
+  return <>{children}</>;
+}
+
+type RenderOptions = { readonly locale?: Locale; readonly norms?: Norms | null; readonly age?: string };
+
+function renderResult(options: RenderOptions = {}) {
+  const { data, session, result } = withNorms(options.norms);
+  const view = renderScreen(
+    <>
+      <LocaleSwitch />
+      <ResultScreen />
+    </>,
+    { path: "/result", data, session, locale: options.locale ?? "en" },
+  );
+  return { ...view, data, session, result };
+}
+
+function renderDetails(options: RenderOptions = {}) {
+  const { data, session, result } = withNorms(options.norms);
+  const screenUi = <ResultDetailsScreen />;
+  const view = renderScreen(
+    <>
+      <LocaleSwitch />
+      {options.age === undefined ? screenUi : <CarryAge id={options.age}>{screenUi}</CarryAge>}
+    </>,
+    { path: "/result/details", data, session, locale: options.locale ?? "en" },
+  );
+  return { ...view, data, session, result };
+}
+
+/** Label, value and interval of one displayed score. */
 function scoreTexts(block: Element, kind: "iq" | "deviation"): string[] {
   const row = block.querySelector(`[data-norm="${kind}"]`);
   return [...(row?.querySelectorAll("p") ?? [])].map((p) => p.textContent ?? "");
 }
 
-function expected(score: NormedScore): string[] {
-  const t = (key: MessageKey, vars?: Record<string, string | number>) => format(en[key], vars);
+function expectedScore(locale: Locale, label: string, score: NormedScore): string[] {
+  const t = tr(locale);
   return [
+    label,
     formatScoreBound(score.value, t),
-    `Approx. 95% interval: ${formatScoreBound(score.lo, t)} to ${formatScoreBound(score.hi, t)}`,
+    t("norm.result.interval", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) }),
   ];
 }
 
-function estimateBox(): HTMLInputElement {
-  return screen.getByRole("checkbox", { name: en["norm.share.include"] }) as HTMLInputElement;
+function iqLabel(locale: Locale, id: ReferenceId): string {
+  return tr(locale)("norm.result.iq", { reference: refName(locale, id) });
 }
 
-function ageSelect(): HTMLSelectElement {
-  return screen.getByRole("combobox", { name: en["norm.age.label"] }) as HTMLSelectElement;
+function deviationLabel(locale: Locale, id: ReferenceId): string {
+  return tr(locale)("norm.result.deviation", { reference: refName(locale, id) });
+}
+
+function includeLabel(locale: Locale, id: ReferenceId): string {
+  return tr(locale)("norm.share.include", { reference: refName(locale, id) });
+}
+
+function ageSelect(locale: Locale = "en"): HTMLSelectElement {
+  return screen.getByRole("combobox", { name: CATALOG[locale]["norm.age.label"] }) as HTMLSelectElement;
+}
+
+function normBlock(container: HTMLElement): Element {
+  const block = container.querySelector("[data-norms]");
+  if (!block) throw new Error("no estimate block");
+  return block;
 }
 
 describe("ResultScreen estimates", () => {
-  it("shows estimates from data", () => {
-    const { data, norms, session, overall } = shippedNorms();
-    const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session });
-    const block = container.querySelector("[data-norms]");
-    expect(block).not.toBeNull();
-    if (!block) return;
-    expect(scoreTexts(block, "iq")).toEqual([en["norm.result.iq"], ...expected(overall.iq)]);
-    expect(scoreTexts(block, "deviation")).toEqual([en["norm.result.deviation"], ...expected(overall.deviation)]);
+  it("en defaults to US adults", () => {
+    const { container, data, result } = renderResult({ locale: "en" });
+    const norms = data.scale.norms as Norms;
+    const us = fixtureReference(data, "us");
+    const block = normBlock(container);
+    const overall = estimateNormed(result, us.overall, norms);
+    expect(scoreTexts(block, "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), overall.iq));
+    expect(block.querySelector('[data-norm="deviation"]')).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(en["norm.share.scope"])).toBeNull();
     expect(block.textContent).toContain(en["norm.result.note"]);
     // Integers only, and the interval contains the value.
-    for (const score of [overall.iq, overall.deviation]) {
-      for (const point of [score.value, score.lo, score.hi]) expect(Number.isInteger(point.value)).toBe(true);
-      expect(score.lo.value).toBeLessThanOrEqual(score.value.value);
-      expect(score.value.value).toBeLessThanOrEqual(score.hi.value);
+    for (const point of [overall.iq.value, overall.iq.lo, overall.iq.hi]) {
+      expect(Number.isInteger(point.value)).toBe(true);
     }
-    // The select lists "not specified" and every band from the data.
-    expect([...ageSelect().options].map((o) => o.textContent)).toEqual([
-      en["norm.age.none"],
-      ...norms.ageGroups.map((g) => format(en["norm.age.option"], { ageMin: g.ageMin, ageMax: g.ageMax })),
-    ]);
-    expect(ageSelect().value).toBe("");
-    expect(screen.getByText(format(en["norm.age.hint"], { ageMax: norms.population.ageMax }))).toBeTruthy();
-    expect(screen.getByText(en["norm.share.scope"])).toBeTruthy();
+    expect(overall.iq.lo.value).toBeLessThanOrEqual(overall.iq.value.value);
+    expect(overall.iq.value.value).toBeLessThanOrEqual(overall.iq.hi.value);
+
+    // The other reference is only named, with a pointer to the details.
+    expect(container.querySelector("[data-norm-other]")?.textContent).toBe(
+      format(en["norm.result.other"], { reference: refName("en", "jp") }),
+    );
+    expect(container.textContent).not.toContain(iqLabel("en", "jp"));
+    expect(container.querySelectorAll('[data-norm="iq"]')).toHaveLength(1);
+    const jp = fixtureReference(data, "jp");
+    const jpValue = formatScoreBound(estimateNormed(result, jp.overall, norms).iq.value, tr("en"));
+    expect(scoreTexts(block, "iq")[1]).not.toBe(jpValue);
   });
 
-  it("hides the estimate block when the scale has no norms", () => {
-    const { data, session } = shippedNorms();
-    const bare = { ...data, scale: { ...data.scale, norms: null } };
-    const { container } = renderScreen(<ResultScreen />, { path: "/result", data: bare, session });
-    expect(container.querySelector("[data-norms]")).toBeNull();
-    expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: en["norm.share.include"] })).toBeNull();
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      en["result.scoreLabel"],
-      en["result.share.heading"],
+  it("ja defaults to Japanese adults", () => {
+    const { container, data, result } = renderResult({ locale: "ja" });
+    const norms = data.scale.norms as Norms;
+    const jp = fixtureReference(data, "jp");
+    const block = normBlock(container);
+    const overall = estimateNormed(result, jp.overall, norms);
+    expect(scoreTexts(block, "iq")).toEqual(expectedScore("ja", iqLabel("ja", "jp"), overall.iq));
+    expect(scoreTexts(block, "deviation")).toEqual(
+      expectedScore("ja", deviationLabel("ja", "jp"), overall.deviation),
+    );
+    // The select lists "not specified" and every band of the reference.
+    expect([...ageSelect("ja").options].map((o) => o.textContent)).toEqual([
+      jaMessages["norm.age.none"],
+      ...jp.ageGroups.map((g) => format(jaMessages["norm.age.option"], { ageMin: g.ageMin, ageMax: g.ageMax })),
     ]);
+    expect(ageSelect("ja").value).toBe("");
+    expect(screen.getByText(format(jaMessages["norm.age.hint"], { ageMax: jp.population.ageMax }))).toBeTruthy();
+    expect(screen.getByText(jaMessages["norm.share.scope"])).toBeTruthy();
+
+    expect(container.querySelector("[data-norm-other]")?.textContent).toBe(
+      format(jaMessages["norm.result.other"], { reference: refName("ja", "us") }),
+    );
+    expect(container.textContent).not.toContain("米国の成人基準");
+    expect(container.querySelectorAll('[data-norm="iq"]')).toHaveLength(1);
+  });
+
+  it("switching the language switches the reference and the value", () => {
+    const { container, data, result } = renderResult({ locale: "en" });
+    const norms = data.scale.norms as Norms;
+    const usIq = estimateNormed(result, fixtureReference(data, "us").overall, norms).iq;
+    const jpIq = estimateNormed(result, fixtureReference(data, "jp").overall, norms).iq;
+    expect(scoreTexts(normBlock(container), "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), usIq));
+
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    expect(scoreTexts(normBlock(container), "iq")).toEqual(expectedScore("ja", iqLabel("ja", "jp"), jpIq));
+    expect(normBlock(container).querySelector('[data-norm="deviation"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "to-en" }));
+    expect(scoreTexts(normBlock(container), "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), usIq));
   });
 
   it("age group", () => {
-    const { data, norms, session, result } = shippedNorms();
-    const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session });
+    const { container, data, result } = renderResult({ locale: "ja" });
+    const norms = data.scale.norms as Norms;
+    const jp = fixtureReference(data, "jp");
     const region = container.querySelector("[data-norm-age]");
-    expect(region?.getAttribute("aria-live")).toBe("polite");
-    expect(region?.textContent).toBe("");
+    if (!region) throw new Error("no age region");
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
 
     const storedBefore = { ...localStorage };
     const sessionBefore = { ...sessionStorage };
     const href = window.location.href;
     const shareBefore = textarea().value;
 
-    const band = norms.ageGroups[norms.ageGroups.length - 1];
-    if (!band) throw new Error("the shipped scale has age groups");
-    fireEvent.change(ageSelect(), { target: { value: band.id } });
-    expect(ageSelect().value).toBe(band.id);
-    const ageEstimate = estimateNormed(result, groupFor(norms, band.id), norms);
-    expect(region?.querySelector("h3")?.textContent).toBe(
-      format(en["norm.result.ageRow"], { ageMin: band.ageMin, ageMax: band.ageMax }),
+    const band = jp.ageGroups[jp.ageGroups.length - 1] as NormReference["ageGroups"][number];
+    fireEvent.change(ageSelect("ja"), { target: { value: band.id } });
+    expect(ageSelect("ja").value).toBe(band.id);
+    const ageEstimate = estimateNormed(result, band, norms);
+    expect(region.querySelector("h3")?.textContent).toBe(
+      format(jaMessages["norm.result.ageRow"], {
+        reference: refName("ja", "jp"),
+        ageMin: band.ageMin,
+        ageMax: band.ageMax,
+      }),
     );
-    if (!region) return;
-    expect(scoreTexts(region, "iq")).toEqual([en["norm.result.iq"], ...expected(ageEstimate.iq)]);
-    expect(scoreTexts(region, "deviation")).toEqual([
-      en["norm.result.deviation"],
-      ...expected(ageEstimate.deviation),
-    ]);
+    expect(scoreTexts(region, "iq")).toEqual(expectedScore("ja", iqLabel("ja", "jp"), ageEstimate.iq));
+    expect(scoreTexts(region, "deviation")).toEqual(
+      expectedScore("ja", deviationLabel("ja", "jp"), ageEstimate.deviation),
+    );
 
     // The choice is not stored, put in the URL or added to the share text.
     expect({ ...localStorage }).toEqual(storedBefore);
@@ -229,41 +366,215 @@ describe("ResultScreen estimates", () => {
     expect(window.location.href).toBe(href);
     expect(textarea().value).toBe(shareBefore);
 
-    fireEvent.change(ageSelect(), { target: { value: "" } });
+    fireEvent.change(ageSelect("ja"), { target: { value: "" } });
     expect(region.textContent).toBe("");
+  });
+
+  it("an age group chosen in ja is ignored in en", () => {
+    const { container, data, result } = renderResult({ locale: "ja" });
+    const norms = data.scale.norms as Norms;
+    const band = fixtureReference(data, "jp").ageGroups[1] as NormReference["ageGroups"][number];
+    fireEvent.change(ageSelect("ja"), { target: { value: band.id } });
+    expect(container.querySelector("[data-norm-age] h3")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "to-en" }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(container.querySelector("[data-norm-age]")).toBeNull();
+    expect(container.querySelectorAll('[data-norm="iq"]')).toHaveLength(1);
+    const usIq = estimateNormed(result, fixtureReference(data, "us").overall, norms).iq;
+    expect(scoreTexts(normBlock(container), "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), usIq));
+
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    expect(ageSelect("ja").value).toBe(band.id);
+    expect(container.querySelector("[data-norm-age] h3")?.textContent).toBe(
+      format(jaMessages["norm.result.ageRow"], {
+        reference: refName("ja", "jp"),
+        ageMin: band.ageMin,
+        ageMax: band.ageMax,
+      }),
+    );
   });
 
   it("share default", () => {
     setup();
-    expect(estimateBox().checked).toBe(false);
-    expect(textarea().value).not.toMatch(/IQ|reference value/);
+    expect((screen.getByRole("checkbox", { name: includeLabel("en", "us") }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect(textarea().value).not.toMatch(/IQ|reference/);
     expect(decodedText()).not.toMatch(/IQ/);
   });
 
-  it("share value", () => {
-    const { data, norms, session, overall } = shippedNorms();
-    renderScreen(<ResultScreen />, { path: "/result", data, session });
-    const band = norms.ageGroups[0];
-    if (!band) throw new Error("the shipped scale has age groups");
-    fireEvent.change(ageSelect(), { target: { value: band.id } });
-    fireEvent.click(estimateBox());
-    expect(estimateBox().checked).toBe(true);
+  it("share value names the reference", () => {
+    for (const locale of LOCALES) {
+      const { data, result } = renderResult({ locale });
+      const norms = data.scale.norms as Norms;
+      const id: ReferenceId = locale === "ja" ? "jp" : "us";
+      const reference = fixtureReference(data, id);
+      if (locale === "ja") {
+        // An age group does not change the shared value.
+        const band = reference.ageGroups[0] as NormReference["ageGroups"][number];
+        fireEvent.change(ageSelect("ja"), { target: { value: band.id } });
+      }
+      const box = screen.getByRole("checkbox", { name: includeLabel(locale, id) }) as HTMLInputElement;
+      fireEvent.click(box);
+      expect(box.checked).toBe(true);
 
-    const t = (key: MessageKey, vars?: Record<string, string | number>) => format(en[key], vars);
-    const line = format(en["norm.share.line"], {
-      ageMin: norms.population.ageMin,
-      ageMax: norms.population.ageMax,
-      iq: formatScoreBound(overall.iq.value, t),
-      lo: formatScoreBound(overall.iq.lo, t),
-      hi: formatScoreBound(overall.iq.hi, t),
+      const t = tr(locale);
+      const overall = estimateNormed(result, reference.overall, norms);
+      const line = t("norm.share.line", {
+        reference: refName(locale, id),
+        iq: formatScoreBound(overall.iq.value, t),
+        lo: formatScoreBound(overall.iq.lo, t),
+        hi: formatScoreBound(overall.iq.hi, t),
+      });
+      expect(textarea().value).toBe(`${t("result.share.line")}\n${line}\n${SITE_URL} #NORYTHIA`);
+      expect(decodedText()).toBe(textarea().value);
+
+      fireEvent.click(box);
+      expect(textarea().value).not.toContain(line);
+      cleanup();
+    }
+  });
+
+  it("share texts resolve for both references", () => {
+    const cases: readonly [Locale, ReferenceId, Norms][] = [
+      ["ja", "jp", normsFixture()],
+      ["ja", "us", normsFixtureWith(["us"])],
+      ["en", "us", normsFixture()],
+      ["en", "jp", normsFixtureWith(["jp"])],
+    ];
+    for (const [locale, id, norms] of cases) {
+      renderResult({ locale, norms });
+      const box = screen.getByRole("checkbox", { name: includeLabel(locale, id) });
+      expect(box.closest("label")?.textContent).toContain(refName(locale, id));
+      expect(box.closest("label")?.textContent).not.toMatch(PLACEHOLDER);
+      fireEvent.click(box);
+      const lines = textarea().value.split("\n");
+      const line = lines[1] ?? "";
+      expect(line, `${locale} ${id}`).toContain(refName(locale, id));
+      expect(line).not.toMatch(PLACEHOLDER);
+      cleanup();
+    }
+  });
+
+  it("an unedited share text follows a language change to the new default reference", () => {
+    const { data, result } = renderResult({ locale: "en" });
+    const norms = data.scale.norms as Norms;
+    fireEvent.click(screen.getByRole("checkbox", { name: includeLabel("en", "us") }));
+
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    const box = screen.getByRole("checkbox", { name: includeLabel("ja", "jp") }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    const t = tr("ja");
+    const jpIq = estimateNormed(result, fixtureReference(data, "jp").overall, norms).iq;
+    const line = t("norm.share.line", {
+      reference: refName("ja", "jp"),
+      iq: formatScoreBound(jpIq.value, t),
+      lo: formatScoreBound(jpIq.lo, t),
+      hi: formatScoreBound(jpIq.hi, t),
     });
-    expect(textarea().value).toBe(`${en["result.share.line"]}\n${line}\n${SITE_URL} #NORYTHIA`);
+    expect(textarea().value).toBe(`${t("result.share.line")}\n${line}\n${SITE_URL} #NORYTHIA`);
+    expect(textarea().value).toContain(refName("ja", "jp"));
+    expect(textarea().value).not.toContain(refName("en", "us"));
+    expect(textarea().value).not.toMatch(PLACEHOLDER);
     expect(decodedText()).toBe(textarea().value);
+  });
 
-    fireEvent.click(estimateBox());
-    expect(textarea().value).not.toContain(line);
+  it("an edited share text is kept across a language change", () => {
+    renderResult({ locale: "en" });
+    fireEvent.click(screen.getByRole("checkbox", { name: includeLabel("en", "us") }));
+    const edited = `${textarea().value} (edited)`;
+    fireEvent.change(textarea(), { target: { value: edited } });
+
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    expect((screen.getByRole("checkbox", { name: includeLabel("ja", "jp") }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(textarea().value).toBe(edited);
+    expect(decodedText()).toBe(edited);
+  });
+
+  it("null norms renders no estimate UI", () => {
+    const { container } = renderResult({ norms: null });
+    expect(container.querySelector("[data-norms]")).toBeNull();
+    expect(container.querySelector("[data-norm-other]")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      en["result.scoreLabel"],
+      en["result.share.heading"],
+    ]);
+  });
+
+  it("single reference", () => {
+    const jpOnly = renderResult({ locale: "en", norms: normsFixtureWith(["jp"]) });
+    expect(scoreTexts(normBlock(jpOnly.container), "iq")[0]).toBe(iqLabel("en", "jp"));
+    expect(jpOnly.container.querySelector('[data-norm="deviation"]')).toBeNull();
+    expect(jpOnly.container.querySelector("[data-norm-other]")).toBeNull();
+    expect(ageSelect("en")).toBeTruthy();
+    cleanup();
+
+    const usOnly = renderResult({ locale: "ja", norms: normsFixtureWith(["us"]) });
+    expect(scoreTexts(normBlock(usOnly.container), "iq")[0]).toBe(iqLabel("ja", "us"));
+    expect(usOnly.container.querySelector('[data-norm="deviation"]')).toBeNull();
+    expect(usOnly.container.querySelector("[data-norm-other]")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByText(jaMessages["norm.share.scope"])).toBeNull();
   });
 });
+
+/** The sensitivity body for `reference` and `group`, as the details screen renders it. */
+function sensitivityText(
+  locale: Locale,
+  reference: NormReference,
+  group: NormGroup,
+  result: SessionResult,
+  norms: Norms,
+): string {
+  const t = tr(locale);
+  const shifted = sensitivity(result, group, reference.allowance, norms);
+  const b = (score: NormedScore) => [score.value, score.lo, score.hi].map((p) => formatScoreBound(p, t));
+  const [ifLower, ifLowerLo, ifLowerHi] = b(shifted.meanLower.iq);
+  const [ifHigher, ifHigherLo, ifHigherHi] = b(shifted.meanHigher.iq);
+  const key: MessageKey = `norm.details.sensitivity.${reference.id}.body`;
+  return t(key, {
+    reference: refName(locale, reference.id),
+    allowance: reference.allowance.toFixed(2),
+    selectionAllowance: norms.chain.allowances.selection.toFixed(2),
+    transferAllowance: norms.chain.allowances.transfer.toFixed(2),
+    ifLower: ifLower ?? "",
+    ifLowerLo: ifLowerLo ?? "",
+    ifLowerHi: ifLowerHi ?? "",
+    ifHigher: ifHigher ?? "",
+    ifHigherLo: ifHigherLo ?? "",
+    ifHigherHi: ifHigherHi ?? "",
+  });
+}
+
+function sectionBody(container: HTMLElement, section: string): string {
+  const paragraphs = container.querySelectorAll(`[data-norm-details="${section}"] p`);
+  return paragraphs[paragraphs.length - 1]?.textContent ?? "";
+}
+
+function scopeLine(container: HTMLElement): string {
+  return container.querySelector("[data-norm-scope]")?.textContent ?? "";
+}
+
+function liveRegion(container: HTMLElement): Element {
+  const region = container.querySelector("[data-norm-live]");
+  if (!region) throw new Error("no live region");
+  return region;
+}
+
+function radio(locale: Locale, reference: NormReference): HTMLInputElement {
+  return screen.getByRole("radio", {
+    name: tr(locale)("norm.switch.option", {
+      reference: refName(locale, reference.id),
+      ageMin: reference.population.ageMin,
+      ageMax: reference.population.ageMax,
+    }),
+  }) as HTMLInputElement;
+}
 
 describe("ResultDetailsScreen", () => {
   it("has the reference-group section", () => {
@@ -275,45 +586,293 @@ describe("ResultDetailsScreen", () => {
     expect(screen.getByText(en["details.theta.body"])).toBeTruthy();
   });
 
-  it("explains the estimates, with the sensitivity computed from the data", () => {
-    const { data, norms, session, result } = shippedNorms();
-    const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session });
+  it("reference switch is an accessible group", () => {
+    const { container, data } = renderDetails({ locale: "en" });
+    const norms = data.scale.norms as Norms;
+    const group = screen.getByRole("group", { name: en["norm.switch.legend"] });
+    const radios = within(group).getAllByRole("radio") as HTMLInputElement[];
+    expect(radios).toHaveLength(norms.references.length);
+    // Each radio is named by its reference and ages.
+    expect(radios.map((r) => r.labels?.[0]?.textContent)).toEqual(
+      norms.references.map((reference) =>
+        format(en["norm.switch.option"], {
+          reference: refName("en", reference.id),
+          ageMin: reference.population.ageMin,
+          ageMax: reference.population.ageMax,
+        }),
+      ),
+    );
+    for (const reference of norms.references) {
+      expect(within(group).getByRole("radio", { name: radio("en", reference).labels?.[0]?.textContent ?? "" })).toBe(
+        radio("en", reference),
+      );
+    }
+    expect(radios.filter((r) => r.checked)).toHaveLength(1);
+    expect(radio("en", fixtureReference(data, "us")).checked).toBe(true);
+    expect(liveRegion(container).getAttribute("aria-live")).toBe("polite");
+    expect(within(group).getByText(en["norm.switch.hint"])).toBeTruthy();
+  });
+
+  it("explains the estimates for the default reference", () => {
+    const { container, data, result } = renderDetails({ locale: "en" });
+    const norms = data.scale.norms as Norms;
+    const us = fixtureReference(data, "us");
     const sections = [...container.querySelectorAll("[data-norm-details]")].map((s) =>
       s.getAttribute("data-norm-details"),
     );
     expect(sections).toEqual(["what", "chain", "assumptions", "limits", "population", "sensitivity"]);
-    for (const section of container.querySelectorAll("[data-norm-details] p")) {
-      expect(section.textContent).not.toMatch(/\{\w+\}/);
+    for (const p of container.querySelectorAll("[data-norm-details] p")) {
+      expect(p.textContent).not.toMatch(PLACEHOLDER);
     }
+    expect(scoreTexts(liveRegion(container), "iq")).toEqual(
+      expectedScore("en", iqLabel("en", "us"), estimateNormed(result, us.overall, norms).iq),
+    );
+    const what = container.querySelector('[data-norm-details="what"]')?.textContent ?? "";
+    expect(what).toContain(format(en["norm.details.what.body"], { reference: refName("en", "us") }));
+    expect(what).toContain(format(en["norm.details.what.scale"], { iqMean: 100, iqSd: 15 }));
+    expect(sectionBody(container, "assumptions")).toBe(
+      format(en["norm.details.assumptions.us.body"], { allowance: "0.15" }),
+    );
+  });
 
-    const shifted = sensitivity(result, norms);
-    const t = (key: MessageKey, vars?: Record<string, string | number>) => format(en[key], vars);
-    const text = container.querySelector('[data-norm-details="sensitivity"] p')?.textContent ?? "";
-    expect(text).toBe(
-      format(en["norm.details.sensitivity.body"], {
-        allowance: norms.chain.selectionAllowance.toFixed(2),
-        ifLower: formatScoreBound(shifted.usMeanLower.iq.value, t),
-        ifHigher: formatScoreBound(shifted.usMeanHigher.iq.value, t),
+  it("switching the reference changes value, interval and assumptions", () => {
+    const { container, data, result } = renderDetails({ locale: "ja" });
+    const norms = data.scale.norms as Norms;
+    const jp = fixtureReference(data, "jp");
+    const us = fixtureReference(data, "us");
+    const live = () => liveRegion(container);
+    expect(radio("ja", jp).checked).toBe(true);
+    expect(scoreTexts(live(), "iq")).toEqual(
+      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(result, jp.overall, norms).iq),
+    );
+    expect(scoreTexts(live(), "deviation")[0]).toBe(deviationLabel("ja", "jp"));
+    expect(container.textContent).toContain(
+      format(jaMessages["norm.details.what.deviation"], { reference: refName("ja", "jp") }),
+    );
+    expect(sectionBody(container, "assumptions")).toBe(jaMessages["norm.details.assumptions.jp.body"]);
+
+    fireEvent.click(radio("ja", us));
+    expect(radio("ja", us).checked).toBe(true);
+    expect(scoreTexts(live(), "iq")).toEqual(
+      expectedScore("ja", iqLabel("ja", "us"), estimateNormed(result, us.overall, norms).iq),
+    );
+    expect(live().querySelector('[data-norm="deviation"]')).toBeNull();
+    expect(container.textContent).not.toContain("偏差値");
+    expect(sectionBody(container, "assumptions")).toBe(
+      format(jaMessages["norm.details.assumptions.us.body"], { allowance: "0.15" }),
+    );
+    expect(sectionBody(container, "chain")).toBe(format(jaMessages["norm.details.chain.us.body"], { usYear: 2022 }));
+  });
+
+  it("en with the Japanese reference shows no deviation row or wording", () => {
+    const { container, data } = renderDetails({ locale: "en" });
+    fireEvent.click(radio("en", fixtureReference(data, "jp")));
+    expect(scoreTexts(liveRegion(container), "iq")[0]).toBe(iqLabel("en", "jp"));
+    expect(container.querySelector('[data-norm="deviation"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/deviation score/i);
+  });
+
+  it("an explicit choice survives a language change; no choice follows the language", () => {
+    const { data } = renderDetails({ locale: "en" });
+    const jp = fixtureReference(data, "jp");
+    const us = fixtureReference(data, "us");
+    expect(radio("en", us).checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    expect(radio("ja", jp).checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "to-en" }));
+    expect(radio("en", us).checked).toBe(true);
+
+    fireEvent.click(radio("en", jp));
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    expect(radio("ja", jp).checked).toBe(true);
+    fireEvent.click(radio("ja", us));
+    fireEvent.click(screen.getByRole("button", { name: "to-en" }));
+    expect(radio("en", us).checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
+    expect(radio("ja", us).checked).toBe(true);
+  });
+
+  it("the chosen reference is not stored", () => {
+    const { data } = renderDetails({ locale: "en" });
+    const storedBefore = { ...localStorage };
+    const sessionBefore = { ...sessionStorage };
+    const href = window.location.href;
+    const historyState: unknown = window.history.state;
+    fireEvent.click(radio("en", fixtureReference(data, "jp")));
+    expect({ ...localStorage }).toEqual(storedBefore);
+    expect({ ...sessionStorage }).toEqual(sessionBefore);
+    expect(window.location.href).toBe(href);
+    expect(window.history.state).toEqual(historyState);
+  });
+
+  it("shows the carried age group for the Japanese reference", () => {
+    const { container, data, result } = renderDetails({ locale: "ja", age: "25-34" });
+    const norms = data.scale.norms as Norms;
+    const jp = fixtureReference(data, "jp");
+    const band = jp.ageGroups.find((g) => g.id === "25-34") as NormReference["ageGroups"][number];
+    const row = liveRegion(container).querySelector("[data-norm-age]");
+    if (!row) throw new Error("no age row");
+    expect(row.querySelector("h4")?.textContent).toBe(
+      format(jaMessages["norm.result.ageRow"], { reference: refName("ja", "jp"), ageMin: 25, ageMax: 34 }),
+    );
+    expect(scoreTexts(row, "iq")).toEqual(
+      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(result, band, norms).iq),
+    );
+    expect(container.querySelector("[data-norm-age-note]")).toBeNull();
+
+    fireEvent.click(radio("ja", fixtureReference(data, "us")));
+    expect(liveRegion(container).querySelector("[data-norm-age]")).toBeNull();
+    expect(liveRegion(container).querySelector("[data-norm-age-note]")?.textContent).toBe(
+      jaMessages["norm.details.ageNote"],
+    );
+  });
+
+  it("a carried age group the reference lacks shows the whole population only, with no age note", () => {
+    const { container, data, result } = renderDetails({ locale: "ja", age: "66-99" });
+    const norms = data.scale.norms as Norms;
+    const jp = fixtureReference(data, "jp");
+    expect(jp.ageGroups.length).toBeGreaterThan(0);
+    expect(jp.ageGroups.some((g) => g.id === "66-99")).toBe(false);
+    expect(container.querySelector("[data-norm-age]")).toBeNull();
+    expect(container.querySelector("[data-norm-age-note]")).toBeNull();
+    expect(scoreTexts(liveRegion(container), "iq")).toEqual(
+      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(result, jp.overall, norms).iq),
+    );
+    expect(scopeLine(container)).toBe(
+      format(jaMessages["norm.details.sensitivity.scope.all"], {
+        ageMin: jp.population.ageMin,
+        ageMax: jp.population.ageMax,
       }),
     );
-    // A lower US mean puts the respondent higher relative to Japanese adults.
-    expect(shifted.usMeanLower.iq.value.value).toBeGreaterThanOrEqual(shifted.usMeanHigher.iq.value.value);
+    expect(sectionBody(container, "sensitivity")).toBe(sensitivityText("ja", jp, jp.overall, result, norms));
+  });
+
+  it("sensitivity per reference", () => {
+    const { container, data, result } = renderDetails({ locale: "en" });
+    const norms = data.scale.norms as Norms;
+    const us = fixtureReference(data, "us");
+    const jp = fixtureReference(data, "jp");
+
+    const usText = sectionBody(container, "sensitivity");
+    expect(usText).toBe(sensitivityText("en", us, us.overall, result, norms));
+    expect(usText).toContain("0.15");
+    expect(usText).not.toContain("0.30");
+
+    fireEvent.click(radio("en", jp));
+    const jpText = sectionBody(container, "sensitivity");
+    expect(jpText).toBe(sensitivityText("en", jp, jp.overall, result, norms));
+    expect(jpText).toContain("0.30");
+    expect(jpText.match(/0\.15/g)).toHaveLength(2);
+    // Both shifted values appear with their bounds.
+    const shifted = sensitivity(result, jp.overall, jp.allowance, norms);
+    const t = tr("en");
+    for (const score of [shifted.meanLower.iq, shifted.meanHigher.iq]) {
+      expect(jpText).toContain(`${formatScoreBound(score.value, t)} (`);
+      expect(jpText).toContain(`${formatScoreBound(score.lo, t)} to ${formatScoreBound(score.hi, t)}`);
+    }
+  });
+
+  it("sensitivity follows the carried age group", () => {
+    const withAge = renderDetails({ locale: "ja", age: "25-34" });
+    const norms = withAge.data.scale.norms as Norms;
+    const jp = fixtureReference(withAge.data, "jp");
+    const us = fixtureReference(withAge.data, "us");
+    const band = jp.ageGroups.find((g) => g.id === "25-34") as NormReference["ageGroups"][number];
+    expect(scopeLine(withAge.container)).toBe(
+      format(jaMessages["norm.details.sensitivity.scope.age"], { ageMin: 25, ageMax: 34 }),
+    );
+    expect(sectionBody(withAge.container, "sensitivity")).toBe(sensitivityText("ja", jp, band, withAge.result, norms));
+    expect(sectionBody(withAge.container, "sensitivity")).not.toBe(
+      sensitivityText("ja", jp, jp.overall, withAge.result, norms),
+    );
+
+    // The US reference has no bands: all adults, from the overall group.
+    fireEvent.click(radio("ja", us));
+    expect(scopeLine(withAge.container)).toBe(
+      format(jaMessages["norm.details.sensitivity.scope.all"], { ageMin: 18, ageMax: 64 }),
+    );
+    expect(sectionBody(withAge.container, "sensitivity")).toBe(
+      sensitivityText("ja", us, us.overall, withAge.result, norms),
+    );
+    cleanup();
+
+    const noAge = renderDetails({ locale: "ja" });
+    expect(scopeLine(noAge.container)).toBe(
+      format(jaMessages["norm.details.sensitivity.scope.all"], { ageMin: 16, ageMax: 65 }),
+    );
+    expect(sectionBody(noAge.container, "sensitivity")).toBe(
+      sensitivityText("ja", jp, jp.overall, noAge.result, norms),
+    );
   });
 
   it("states that the estimates are not guaranteed above the estimate sections", () => {
-    const { data, session } = shippedNorms();
-    const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session });
+    const { container } = renderDetails();
     const notice = screen.getByText(en["disclaimer.estimate"]);
-    const first = container.querySelector("[data-norm-details]");
+    const first = container.querySelector("[data-norm-value]");
     expect(first).not.toBeNull();
     expect(notice.compareDocumentPosition(first as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("has no estimate sections when the scale has no norms", () => {
-    const { data, session } = shippedNorms();
-    const bare = { ...data, scale: { ...data.scale, norms: null } };
-    const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data: bare, session });
+  it("null norms renders no switch, live region or sections", () => {
+    const { container } = renderDetails({ norms: null, age: "25-34" });
     expect(container.querySelectorAll("[data-norm-details]")).toHaveLength(0);
+    expect(container.querySelector("[data-norm-live]")).toBeNull();
+    expect(screen.queryByRole("group", { name: en["norm.switch.legend"] })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByText(en["disclaimer.estimate"])).toBeNull();
+  });
+
+  it("single reference hides the switch", () => {
+    for (const id of ["jp", "us"] as const) {
+      const { container, data } = renderDetails({ locale: "en", norms: normsFixtureWith([id]) });
+      expect(screen.queryByRole("group", { name: en["norm.switch.legend"] })).toBeNull();
+      expect(screen.queryByRole("radio")).toBeNull();
+      expect(scoreTexts(liveRegion(container), "iq")[0]).toBe(iqLabel("en", id));
+      const vars = { usYear: 2022 };
+      expect(sectionBody(container, "chain")).toBe(
+        id === "us" ? format(en["norm.details.chain.us.body"], vars) : en["norm.details.chain.jp.body"],
+      );
+      expect(data.scale.norms?.references).toHaveLength(1);
+      cleanup();
+    }
+  });
+
+  it("no unresolved placeholders", () => {
+    const sets: readonly (readonly ReferenceId[])[] = [["jp", "us"], ["jp"], ["us"]];
+    for (const locale of LOCALES) {
+      const names: readonly string[] = Object.values(REFERENCE_NAMES[locale]);
+      const hasName = (text: string) => names.some((name) => text.includes(name));
+      for (const ids of sets) {
+        const norms = normsFixtureWith(ids);
+        const label = `${locale} ${ids.join("+")}`;
+
+        const result = renderResult({ locale, norms });
+        const box = screen.getAllByRole("checkbox")[1];
+        if (box) fireEvent.click(box);
+        if (screen.queryByRole("combobox")) fireEvent.change(ageSelect(locale), { target: { value: "25-34" } });
+        expect(result.container.textContent, label).not.toMatch(PLACEHOLDER);
+        expect(textarea().value, label).not.toMatch(PLACEHOLDER);
+        for (const row of result.container.querySelectorAll('[data-norm="iq"] p:first-child')) {
+          expect(hasName(row.textContent ?? ""), label).toBe(true);
+        }
+        cleanup();
+
+        const details = renderDetails({ locale, norms, age: "25-34" });
+        const references = (details.data.scale.norms as Norms).references;
+        for (const reference of references) {
+          if (references.length > 1) fireEvent.click(radio(locale, reference));
+          const where = `${label} details ${reference.id}`;
+          expect(details.container.textContent, where).not.toMatch(PLACEHOLDER);
+          for (const row of details.container.querySelectorAll('[data-norm="iq"] p:first-child')) {
+            expect(hasName(row.textContent ?? ""), where).toBe(true);
+          }
+          const body = sectionBody(details.container, "sensitivity");
+          for (const sentence of body.split(/(?<=[。.])\s*/).filter((s) => /IQ/.test(s))) {
+            expect(hasName(sentence), `${where}: ${sentence}`).toBe(true);
+          }
+        }
+        cleanup();
+      }
+    }
   });
 });

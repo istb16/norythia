@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimateNormed } from "../../src/core/norms/norms.ts";
 import { normsFixture } from "../../src/core/norms/testing.ts";
-import { japanNorms, jacobian, normMoments, type BridgeInput, type Matrix } from "./bridge.ts";
+import { japanNorms, jacobian, normMoments, usReference, type BridgeInput, type Matrix } from "./bridge.ts";
 import { meanVector, readAggregates, sampleCovariance } from "./piaac.ts";
 
 const zero = (n: number): Matrix => Array.from({ length: n }, () => new Array<number>(n).fill(0));
@@ -122,5 +122,50 @@ describe("japanNorms", () => {
     expect(band?.meanSe).toBeCloseTo(Math.sqrt(varMean), 12);
     expect(band?.sdRelSe).toBeCloseTo(Math.sqrt(varLogSd), 12);
     expect(band?.corr).toBeCloseTo(cov / Math.sqrt(varMean * varLogSd), 12);
+  });
+});
+
+describe("usReference", () => {
+  it("usReference adds δ² to the mean variance only", () => {
+    // The shipped rounded inputs: meanSe 0.0665, sdRelSe 0.0383, corr −0.5785.
+    const c00 = 0.0665 ** 2;
+    const c11 = 0.0383 ** 2;
+    const c01 = -0.5785 * 0.0665 * 0.0383;
+    const usCov: Matrix = [
+      [c00, c01],
+      [c01, c11],
+    ];
+    const group = usReference(US, usCov, 0.15);
+    expect(group.mean).toBe(US.mean);
+    expect(group.sd).toBe(US.sd);
+    // √(0.0665² + 0.15²) = 0.16408; corr = −0.5785·0.0665/0.16408 = −0.23446.
+    expect(group.meanSe).toBeCloseTo(0.1641, 4);
+    expect(group.sdRelSe).toBeCloseTo(0.0383, 4);
+    expect(group.corr).toBeCloseTo(-0.2345, 4);
+    expect(group.corr * group.meanSe * group.sdRelSe).toBeCloseTo(c01, 12);
+
+    const raw = usReference(US, usCov, 0);
+    expect(raw.meanSe).toBeCloseTo(0.0665, 12);
+    expect(raw.sdRelSe).toBeCloseTo(0.0383, 12);
+    expect(raw.corr).toBeCloseTo(-0.5785, 12);
+    expect(usCov).toEqual([
+      [c00, c01],
+      [c01, c11],
+    ]);
+  });
+
+  it("usReference rejects a covariance that is not 2×2 or not finite", () => {
+    expect(() => usReference(US, [[1]], 0.15)).toThrow(/2×2/);
+    expect(() => usReference(US, diag([1, 1, 1]), 0.15)).toThrow(/2×2/);
+    expect(() => usReference(US, [[1, 0], [0]], 0.15)).toThrow(/2×2/);
+    expect(() => usReference(US, [[Number.NaN, 0], [0, 1]], 0.15)).toThrow(/2×2/);
+  });
+
+  it("usReference and japanNorms reject a negative or non-finite allowance", () => {
+    const usCov = diag([0.01, 0.001]);
+    for (const allowance of [-0.15, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => usReference(US, usCov, allowance), String(allowance)).toThrow(/allowance/);
+      expect(() => japanNorms(US, usCov, input(), allowance), String(allowance)).toThrow(/allowance/);
+    }
   });
 });

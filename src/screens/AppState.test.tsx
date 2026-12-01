@@ -88,6 +88,80 @@ function CommitElapsed() {
   );
 }
 
+/** Shows the app-level age group and offers the actions that may clear it. */
+function AgeProbe() {
+  const { data, session, ageGroupId, setAgeGroupId, beginSession, commitSession, discardSession, deleteAll } =
+    useAppState();
+  return (
+    <>
+      <button type="button" onClick={() => setAgeGroupId("25-34")}>
+        Set age
+      </button>
+      <button type="button" onClick={() => beginSession(startSession(data, 9, Date.now()))}>
+        Begin
+      </button>
+      <button type="button" onClick={() => session && commitSession({ ...session, currentElapsedMs: 1000 })}>
+        Commit
+      </button>
+      <button type="button" onClick={discardSession}>
+        Discard
+      </button>
+      <button type="button" onClick={deleteAll}>
+        Delete all
+      </button>
+      <p data-age>{ageGroupId ?? "none"}</p>
+    </>
+  );
+}
+
+function age(): string | null {
+  return document.querySelector("[data-age]")?.textContent ?? null;
+}
+
+/** Every `norythia.*` key with its value. */
+function appStorage(): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key?.startsWith("norythia.")) out[key] = localStorage.getItem(key);
+  }
+  return out;
+}
+
+describe("AppState age group", () => {
+  it("age group is memory only", () => {
+    const data = shippedData();
+    const session = savedSession(data);
+    const first = renderScreen(<AgeProbe />, { path: "/result", data, session });
+    expect(age()).toBe("none");
+
+    const storedBefore = appStorage();
+    const href = window.location.href;
+    const historyState: unknown = window.history.state;
+    fireEvent.click(screen.getByRole("button", { name: "Set age" }));
+    expect(age()).toBe("25-34");
+    expect(appStorage()).toEqual(storedBefore);
+    expect(JSON.stringify(appStorage())).not.toContain("25-34");
+    expect(window.location.href).toBe(href);
+    expect(window.history.state).toEqual(historyState);
+    first.unmount();
+
+    // A new provider (a reload) starts without it.
+    renderScreen(<AgeProbe />, { path: "/result", data, session });
+    expect(age()).toBe("none");
+  });
+
+  it.each([["Begin"], ["Discard"], ["Delete all"]])("age group is cleared with the session (%s)", (action) => {
+    const data = shippedData();
+    const session = savedSession(data);
+    renderScreen(<AgeProbe />, { path: "/result", data, session });
+    fireEvent.click(screen.getByRole("button", { name: "Set age" }));
+    expect(age()).toBe("25-34");
+    fireEvent.click(screen.getByRole("button", { name: action }));
+    expect(age()).toBe("none");
+  });
+});
+
 /** Writes a stored session as raw JSON, so values JSON cannot express (such as 1e999) can be used. */
 function writeRawSession(session: Session, currentElapsedMs: string) {
   const json = JSON.stringify({ ...session, updatedAt: Date.now(), currentElapsedMs: 0 });
@@ -278,6 +352,48 @@ describe("AppState across tabs", () => {
     expect(lastCommit).toBe("stale");
     expect(storedSession()?.seed).toBe(otherSeed);
     expect(storedSession()?.currentElapsedMs).toBe(20_000);
+  });
+
+  it("age group is cleared when another tab deletes everything", () => {
+    const data = shippedData();
+    const session = savedSession(data);
+    renderScreen(<AgeProbe />, { path: "/result", data, session });
+    fireEvent.click(screen.getByRole("button", { name: "Set age" }));
+    expect(age()).toBe("25-34");
+
+    localStorage.clear();
+    otherTabWrote(null);
+    expect(age()).toBe("none");
+  });
+
+  it("age group is cleared when another tab's replacement session is adopted", () => {
+    const data = shippedData();
+    const session = savedSession(data, 1);
+    renderScreen(<AgeProbe />, { path: "/result", data, session });
+    fireEvent.click(screen.getByRole("button", { name: "Set age" }));
+
+    saveSession(startSession(data, 2, Date.now()), Date.now());
+    otherTabWrote(SESSION_KEY);
+    expect(storedSession()?.seed).toBe(2);
+    expect(age()).toBe("none");
+  });
+
+  it("age group is kept when the same session is updated", () => {
+    const data = shippedData();
+    const session = savedSession(data, 1);
+    renderScreen(<AgeProbe />, { path: "/result", data, session });
+    fireEvent.click(screen.getByRole("button", { name: "Set age" }));
+
+    // This tab saves a later state of the session.
+    fireEvent.click(screen.getByRole("button", { name: "Commit" }));
+    expect(storedSession()?.currentElapsedMs).toBe(1000);
+    expect(age()).toBe("25-34");
+
+    // Another tab saves a later state of the same session.
+    saveSession(answer(session, data, 0, 1000), Date.now());
+    otherTabWrote(SESSION_KEY);
+    expect(storedSession()?.responses).toHaveLength(1);
+    expect(age()).toBe("25-34");
   });
 
   it.each<[string, string, (data: ReturnType<typeof shippedData>) => number]>([
