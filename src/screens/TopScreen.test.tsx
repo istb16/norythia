@@ -75,6 +75,27 @@ describe("TopScreen entries", () => {
   });
 });
 
+describe("TopScreen privacy statement", () => {
+  it("states once that nothing is sent to a server, with no retention or delete copy", () => {
+    const data = shippedData();
+    for (const session of [null, finishedSession(data)]) {
+      const label = session ? "finished" : "none";
+      const { container } = renderScreen(<TopScreen />, { path: "/", data, session });
+      expect(screen.getAllByText(en["top.intro"]), label).toHaveLength(1);
+      expect(container.textContent?.match(/server/g), label).toHaveLength(1);
+      expect(container.textContent, label).not.toMatch(/delete|24 hours|1 hour|shared device/i);
+      expect(screen.queryByRole("button", { name: en["common.deleteData"] }), label).toBeNull();
+      cleanup();
+      localStorage.clear();
+
+      const ja = renderScreen(<TopScreen />, { path: "/", data, session, locale: "ja" });
+      expect(ja.container.textContent?.match(/サーバー/g), label).toHaveLength(1);
+      cleanup();
+      localStorage.clear();
+    }
+  });
+});
+
 /** Continues the session, as the result screen's button does. */
 function ExtendButton() {
   const { data, session, commitSession } = useAppState();

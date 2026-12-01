@@ -166,14 +166,12 @@ export const en: Record<MessageKey, string> = {
     "You answer all {count} items in an order set when you begin, and you cannot go back to an earlier item.",
   "start.notice.short":
     "The Short form is the first {count} of the {standardCount} items of the Standard form. With fewer items, the interval of the result is wider. While the result is kept, you can continue with the remaining {remaining} items to get the Standard result.",
-  "start.notice.retention":
-    "Unfinished progress stays in this browser for 24 hours and a finished result for 1 hour. On a shared device, delete them when you are done.",
-  "start.notice.logs":
-    "Your answers and results are never sent to a server, but the hosting provider receives ordinary access logs, such as your IP address.",
+  "start.notice.local": "Your answers and results are processed in your browser and are not sent to a server.",
+  "start.notice.separator": " ",
+  "start.notice.privacyLink": "Privacy and terms",
   "start.consent.legend": "Please confirm",
   "start.consent.adult": "I am 18 or older",
   "start.consent.environment": "I am in a quiet place and can work without interruption",
-  "start.consent.local": "I understand that my answers and results are processed only in this browser",
   "start.begin": "Go to practice",
 
   "practice.title": "Practice",
@@ -211,10 +209,6 @@ export const en: Record<MessageKey, string> = {
   "complete.title": "The test is complete",
   "complete.body": "Thank you. Your result is ready.",
   "complete.viewResult": "View result",
-  "complete.shared.heading": "Using a shared device?",
-  "complete.shared.body":
-    "Your result is kept in this browser for 1 hour. On a device that others use, you can delete it now.",
-  "complete.shared.delete": "Delete now",
 
   "result.title": "Result",
   "result.scoreLabel": "NORYTHIA Gf θ (provisional)",
@@ -222,8 +216,6 @@ export const en: Record<MessageKey, string> = {
   "result.itemCount": "Version: {version} ({count} items answered)",
   "result.referenceNote":
     "θ uses item parameters from a calibration with US adults recruited online, applied approximately. They have not been verified for NORYTHIA's items, and the scale is not normed. Values for each reference population are shown separately as estimates (reference only), with the name of the reference population.",
-  "result.retention":
-    "This result is kept on this device for 1 hour and then removed. If you want to keep it, please note it down.",
   "result.details": "Detailed explanation",
   "result.extend.heading": "Continue with the remaining items",
   "result.extend.body":
@@ -243,7 +235,6 @@ export const en: Record<MessageKey, string> = {
   "norm.ref.us.name": "US adults",
   "norm.switch.legend": "Reference population",
   "norm.switch.option": "{reference} (aged {ageMin} to {ageMax})",
-  "norm.switch.hint": "Your choice is neither stored nor sent.",
   "norm.result.heading": "Estimated values relative to {reference} aged {ageMin} to {ageMax} (reference only)",
   "norm.result.iq": "Estimated IQ (reference only, {reference})",
   "norm.result.deviation": "Estimated deviation score (reference only, {reference})",
@@ -258,7 +249,7 @@ export const en: Record<MessageKey, string> = {
   "norm.age.none": "Not specified",
   "norm.age.option": "{ageMin} to {ageMax}",
   "norm.age.hint":
-    "Your choice is neither stored nor sent. There is no age group above {ageMax}; if you are older, please refer to the values for all adults.",
+    "There is no age group above {ageMax}; if you are older, please refer to the values for all adults.",
   "norm.share.include": "Include the Estimated IQ (reference only, {reference})",
   "norm.share.line":
     "Estimated IQ (reference only, {reference}): {iq} (about 95% interval {lo} to {hi}). An estimate, not guaranteed.",
@@ -329,10 +320,7 @@ export const en: Record<MessageKey, string> = {
   "privacy.local.body": "Your answers and results are processed in your browser and are never sent to any server.",
   "privacy.storage.heading": "What is stored",
   "privacy.storage.body":
-    "Unfinished progress is kept in this browser's localStorage for 24 hours after its last update, and a finished result for 1 hour. Your language setting is also stored.",
-  "privacy.expiry.body":
-    "Expired data is removed when you open this site. If you never open the site again, the data stays in your browser.",
-  "privacy.shared.body": "On a shared device, use the button below to delete your saved data when you are done.",
+    "Unfinished progress, a finished result and your language setting are stored in this browser's localStorage. Progress expires {sessionHours} hours after its last update and a result {resultMinutes} minutes after the test ends; expired data is removed the next time you open this site.",
   "privacy.logs.heading": "Access logs",
   "privacy.logs.body":
     "This site is served by Firebase Hosting. The hosting provider receives ordinary access logs, such as your IP address.",

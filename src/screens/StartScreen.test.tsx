@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { format } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
+import { ja } from "../i18n/messages/ja.ts";
 import { StartScreen } from "./StartScreen.tsx";
 import { renderScreen, shippedData, storedSession } from "./testing.tsx";
 
@@ -13,18 +14,16 @@ describe("StartScreen", () => {
   it("consent gate", () => {
     renderScreen(<StartScreen />, { path: "/start" });
     const begin = screen.getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
-    const boxes = [
-      "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
-      "I understand that my answers and results are processed only in this browser",
-    ].map((name) => screen.getByRole("checkbox", { name }));
+    const boxes = ["I am 18 or older", "I am in a quiet place and can work without interruption"].map((name) =>
+      screen.getByRole("checkbox", { name }),
+    );
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.queryByRole("checkbox", { name: /understand/ })).toBeNull();
 
     expect(begin.disabled).toBe(true);
     fireEvent.click(boxes[0]!);
     expect(begin.disabled).toBe(true);
     fireEvent.click(boxes[1]!);
-    expect(begin.disabled).toBe(true);
-    fireEvent.click(boxes[2]!);
     expect(begin.disabled).toBe(false);
     fireEvent.click(boxes[1]!);
     expect(begin.disabled).toBe(true);
@@ -65,15 +64,41 @@ describe("StartScreen", () => {
     // Right after the order notice.
     expect(items[items.indexOf(notice) - 1]).toMatch(/^You answer all 24 items/);
 
-    for (const name of [
-      "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
-      "I understand that my answers and results are processed only in this browser",
-    ]) {
+    for (const name of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
       fireEvent.click(screen.getByRole("checkbox", { name }));
     }
     fireEvent.click(screen.getByRole("button", { name: "Go to practice" }));
     expect(storedSession()).toMatchObject({ mode: "short", extended: false, status: "in-progress" });
+  });
+
+  it("states once that nothing is sent to a server, with a link to /privacy", () => {
+    for (const [mode, path] of [
+      ["standard", "/start"],
+      ["short", "/start/short"],
+    ] as const) {
+      const { container } = renderScreen(<StartScreen mode={mode} />, { path });
+      const items = screen.getAllByRole("listitem");
+      const local = items.filter((li) => li.textContent?.includes(en["start.notice.local"]));
+      expect(local, mode).toHaveLength(1);
+      expect(items.filter((li) => /server/.test(li.textContent ?? "")), mode).toEqual(local);
+      const link = within(local[0]!).getByRole("link", { name: en["start.notice.privacyLink"] });
+      expect(link.getAttribute("href"), mode).toBe("/privacy");
+      expect(en["start.notice.separator"]).toBe(" ");
+      expect(local[0]!.textContent, mode).toBe(
+        en["start.notice.local"] + en["start.notice.separator"] + en["start.notice.privacyLink"],
+      );
+      expect(container.textContent, mode).not.toMatch(/24 hours|1 hour|shared device|access logs|IP address/);
+      cleanup();
+    }
+
+    renderScreen(<StartScreen />, { path: "/start", locale: "ja" });
+    const items = screen.getAllByRole("listitem");
+    const local = items.filter((li) => /サーバー/.test(li.textContent ?? ""));
+    expect(local).toHaveLength(1);
+    expect(ja["start.notice.separator"]).toBe("");
+    expect(local[0]!.textContent).toBe(
+      ja["start.notice.local"] + ja["start.notice.separator"] + ja["start.notice.privacyLink"],
+    );
   });
 
   it("short form follows a modified shortBlocks", () => {

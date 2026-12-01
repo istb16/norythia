@@ -171,14 +171,12 @@ export const ja = {
   "start.notice.order": "全 {count} 問を、開始時に決まる順序で出題します。前の問題には戻れません。",
   "start.notice.short":
     "短縮版は、通常版（全 {standardCount} 問）の最初の {count} 問です。問題数が少ないため、結果の区間は通常版より広くなります。終了後、結果が残っている間は、残りの {remaining} 問を続けて通常版の結果にできます。",
-  "start.notice.retention":
-    "途中の進行状況はこのブラウザに 24 時間、終了後の結果は 1 時間保存されます。共有の端末では、終わったら保存データを削除してください。",
-  "start.notice.logs":
-    "回答と結果はサーバーに送信されませんが、ホスティング事業者は通常のアクセスログ（IP アドレスなど）を受け取ります。",
+  "start.notice.local": "回答と結果はお使いのブラウザ内で処理され、サーバーには送信されません。",
+  "start.notice.separator": "",
+  "start.notice.privacyLink": "プライバシーと利用条件",
   "start.consent.legend": "確認事項",
   "start.consent.adult": "18 歳以上です",
   "start.consent.environment": "静かな環境で、中断せずに取り組めます",
-  "start.consent.local": "回答と結果がこのブラウザ内でのみ処理されることを理解しました",
   "start.begin": "練習問題へ進む",
 
   "practice.title": "練習問題",
@@ -215,10 +213,6 @@ export const ja = {
   "complete.title": "測定が終わりました",
   "complete.body": "お疲れさまでした。結果を確認できます。",
   "complete.viewResult": "結果を見る",
-  "complete.shared.heading": "共有の端末をお使いですか",
-  "complete.shared.body":
-    "結果はこのブラウザに 1 時間保存されます。他の人も使う端末では、今すぐ削除できます。",
-  "complete.shared.delete": "今すぐ削除する",
 
   "result.title": "結果",
   "result.scoreLabel": "NORYTHIA Gf θ（暫定）",
@@ -226,8 +220,6 @@ export const ja = {
   "result.itemCount": "測定の版: {version}（回答した問題数: {count}）",
   "result.referenceNote":
     "θ は、オンラインで募集した米国の成人による較正の項目パラメータを近似的に当てはめて求めています。NORYTHIA の問題での同等性は確かめておらず、尺度も標準化していません。基準にした集団ごとの値は、別に推定値（参考値）として、基準の名前を添えて示します。",
-  "result.retention":
-    "この結果はこの端末に 1 時間保存され、その後は削除されます。残しておきたい場合は書き留めてください。",
   "result.details": "結果の詳しい説明",
   "result.extend.heading": "残りの問題を続ける",
   "result.extend.body":
@@ -246,7 +238,6 @@ export const ja = {
   "norm.ref.us.name": "米国の成人",
   "norm.switch.legend": "基準の切り替え",
   "norm.switch.option": "{reference}（{ageMin}〜{ageMax} 歳）",
-  "norm.switch.hint": "選んだ基準は保存も送信もしません。",
   "norm.result.heading": "{reference}（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）",
   "norm.result.iq": "推定 IQ（参考値・{reference}基準）",
   "norm.result.deviation": "推定偏差値（参考値・{reference}基準）",
@@ -261,7 +252,7 @@ export const ja = {
   "norm.age.none": "指定しない",
   "norm.age.option": "{ageMin}〜{ageMax} 歳",
   "norm.age.hint":
-    "選んだ年齢層は保存も送信もしません。{ageMax} 歳より上の方に当てはまる年齢層はないため、成人全体を基準にした値を参考にしてください。",
+    "{ageMax} 歳より上の方に当てはまる年齢層はないため、成人全体を基準にした値を参考にしてください。",
   "norm.share.include": "推定 IQ（参考値・{reference}基準）を含める",
   "norm.share.line":
     "推定 IQ（参考値・{reference}基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
@@ -333,10 +324,7 @@ export const ja = {
     "回答と結果はお使いのブラウザ内で処理され、サーバーに送信されることはありません。",
   "privacy.storage.heading": "保存されるデータ",
   "privacy.storage.body":
-    "途中の進行状況は最終更新から 24 時間、終了後の結果は 1 時間、このブラウザの localStorage に保存されます。表示言語の設定も保存されます。",
-  "privacy.expiry.body":
-    "期限切れのデータは、このサイトを開いたときに削除されます。サイトを再び開かない場合、データはブラウザに残ります。",
-  "privacy.shared.body": "共有の端末では、終わったら下のボタンで保存データを削除してください。",
+    "途中の進行状況、終了後の結果、表示言語の設定は、このブラウザの localStorage に保存されます。進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultMinutes} 分で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。",
   "privacy.logs.heading": "アクセスログ",
   "privacy.logs.body":
     "このサイトは Firebase Hosting で配信しています。ホスティング事業者は通常のアクセスログ（IP アドレスなど）を受け取ります。",

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Shell } from "./components/layout/Shell.tsx";
 import { loadAllData, type LoadedData } from "./core/data/load.ts";
 import type { Session } from "./core/session/engine.ts";
-import { clearAll, loadSession } from "./core/session/storage.ts";
+import { loadSession } from "./core/session/storage.ts";
 import { I18nProvider, useT } from "./i18n/index.ts";
 import { guardRedirect } from "./router/guards.ts";
-import { Redirect, RouterProvider, navigate, useRoute } from "./router/router.tsx";
+import { Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
 import { AppStateProvider, useAppState } from "./screens/AppState.tsx";
 import { CompleteScreen } from "./screens/CompleteScreen.tsx";
@@ -50,14 +50,8 @@ export function AppRoutes() {
 }
 
 function ReadyShell() {
-  const { deleteAll } = useAppState();
   return (
-    <Shell
-      onDeleteData={() => {
-        deleteAll();
-        navigate("/");
-      }}
-    >
+    <Shell>
       <AppRoutes />
     </Shell>
   );
@@ -104,9 +98,7 @@ function DataGate({ loadData }: { readonly loadData: () => Promise<LoadedData> }
       </AppStateProvider>
     );
   }
-  return (
-    <Shell onDeleteData={clearAll}>{state.kind === "error" ? <LoadErrorScreen /> : <Loading />}</Shell>
-  );
+  return <Shell>{state.kind === "error" ? <LoadErrorScreen /> : <Loading />}</Shell>;
 }
 
 function defaultLoadData(): Promise<LoadedData> {

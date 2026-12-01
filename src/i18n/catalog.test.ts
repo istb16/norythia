@@ -47,7 +47,7 @@ const NORM_KEYS = [
   ].map((k) => `norm.result.${k}`),
   "norm.ref.jp.name",
   "norm.ref.us.name",
-  ...["legend", "option", "hint"].map((k) => `norm.switch.${k}`),
+  ...["legend", "option"].map((k) => `norm.switch.${k}`),
   ...["label", "none", "option", "hint"].map((k) => `norm.age.${k}`),
   ...["include", "line", "scope"].map((k) => `norm.share.${k}`),
   "norm.details.ageNote",
@@ -89,8 +89,21 @@ const REQUIRED_KEYS = [
   "test.timer.warning",
 ];
 
-/** Keys of the removed band, item-selection, stopping, no-IQ and single-reference texts. */
+/**
+ * Keys of the removed band, item-selection, stopping, no-IQ and single-reference texts,
+ * and of the retention and deletion notices outside `/privacy`.
+ */
 const REMOVED_KEYS = [
+  "start.notice.retention",
+  "start.notice.logs",
+  "start.consent.local",
+  "complete.shared.heading",
+  "complete.shared.body",
+  "complete.shared.delete",
+  "result.retention",
+  "norm.switch.hint",
+  "privacy.expiry.body",
+  "privacy.shared.body",
   "result.band",
   "result.bandSpan",
   "result.bandNote",
@@ -202,6 +215,38 @@ describe("catalogs", () => {
     }
     const methodKeys = Object.keys(ja).filter((k) => k.startsWith("method."));
     expect(methodKeys.sort()).toEqual([...METHOD_KEYS].sort());
+  });
+
+  it("states that nothing is sent to a server only on the top, /start and /privacy", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      const entries = Object.entries(catalog);
+      const notSent = entries.filter(([, text]) => /サーバーに(?:は)?送信|sent to (?:a|any) server/.test(text));
+      expect(notSent.map(([key]) => key).sort(), name).toEqual(["privacy.local.body", "start.notice.local", "top.intro"]);
+      expect(
+        entries.filter(([, text]) => /保存も送信も|neither stored nor sent/.test(text)).map(([key]) => key),
+        name,
+      ).toEqual([]);
+    }
+    expect(en["start.notice.local"]).not.toMatch(/never|any server/);
+  });
+
+  it("takes the retention periods on /privacy from placeholders", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      const storage = catalog["privacy.storage.body"];
+      expect(placeholders(storage), name).toEqual(["resultMinutes", "sessionHours"]);
+      expect(storage.replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);
+      const entries = Object.entries(catalog);
+      expect(
+        entries
+          .filter(([, text]) => /(?:\d+|[０-９]+|\ban?|\bone)\s*(?:時間|分|hours?|minutes?|h\b)/i.test(text))
+          .map(([key]) => key),
+        name,
+      ).toEqual(["result.extend.body"]);
+      expect(
+        entries.filter(([, text]) => /\{(?:sessionHours|resultMinutes)\}/.test(text)).map(([key]) => key),
+        name,
+      ).toEqual(["privacy.storage.body"]);
+    }
   });
 
   it("has the same estimate keys in both languages, and only the listed ones", () => {

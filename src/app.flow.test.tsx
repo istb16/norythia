@@ -8,7 +8,7 @@ import { format } from "./i18n/index.ts";
 import { en } from "./i18n/messages/en.ts";
 import { ja } from "./i18n/messages/ja.ts";
 import { PREFS_KEY, SESSION_KEY, purgeExpired } from "./core/session/storage.ts";
-import { finishedSession, shippedData, storedSession } from "./screens/testing.tsx";
+import { finishedSession, savedSession, shippedData, storedSession } from "./screens/testing.tsx";
 
 beforeEach(() => {
   localStorage.clear();
@@ -40,11 +40,8 @@ describe("app flow", () => {
     fireEvent.click(main().getByRole("link", { name: "Begin" }));
     expect(window.location.pathname).toBe("/start");
     const begin = main().getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
-    for (const label of [
-      "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
-      "I understand that my answers and results are processed only in this browser",
-    ]) {
+    expect(main().getAllByRole("checkbox")).toHaveLength(2);
+    for (const label of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
       expect(begin.disabled).toBe(true);
       fireEvent.click(main().getByRole("checkbox", { name: label }));
     }
@@ -80,8 +77,9 @@ describe("app flow", () => {
     expect(storedSession()?.status).toBe("finished");
     expect(storedSession()?.responses).toHaveLength(formLength(data, "standard"));
 
-    // Complete → result → delete.
+    // Complete → result → privacy → delete.
     expect(window.location.pathname).toBe("/complete");
+    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
     fireEvent.click(main().getByRole("link", { name: "View result" }));
     expect(window.location.pathname).toBe("/result");
     expect(main().getByRole("heading", { level: 1, name: "Result" })).toBeTruthy();
@@ -105,11 +103,87 @@ describe("app flow", () => {
     expect(screen.queryByText(/deviation score/i)).toBeNull();
     expect(main().queryByRole("combobox")).toBeNull();
 
-    fireEvent.click(main().getByRole("button", { name: "Delete saved data" }));
+    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+
+    fireEvent.click(footerNav().getByRole("link", { name: "Privacy and terms" }));
+    expect(window.location.pathname).toBe("/privacy");
+    fireEvent.click(main().getByRole("button", { name: en["common.deleteData"] }));
     fireEvent.click(main().getByRole("button", { name: "Delete" }));
     expect(localStorage.length).toBe(0);
+    expect(window.location.pathname).toBe("/privacy");
+    expect(main().getByRole("status").textContent).toBe(en["common.deleted"]);
+
+    fireEvent.click(screen.getByRole("link", { name: en["header.home"] }));
     expect(window.location.pathname).toBe("/");
     expect(main().getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+    expect(main().queryByRole("link", { name: en["top.result.view"] })).toBeNull();
+    expect(main().queryByRole("heading", { name: en["top.result.heading"] })).toBeNull();
+    expect(main().queryByRole("heading", { name: en["top.resume.heading"] })).toBeNull();
+  });
+
+  it("has the delete button only on /privacy", async () => {
+    const paths = ["/", "/start", "/start/short", "/practice", "/test", "/about", "/sources", "/complete", "/result", "/result/details"];
+    for (const [locale, label] of [
+      ["en", en["common.deleteData"]],
+      ["ja", ja["common.deleteData"]],
+    ] as const) {
+      for (const path of [...paths, ...(locale === "ja" ? ["/privacy"] : [])]) {
+        localStorage.clear();
+        localStorage.setItem(PREFS_KEY, JSON.stringify({ locale }));
+        if (path === "/practice" || path === "/test") savedSession(shippedData());
+        else finishedSession(shippedData());
+        renderApp(path);
+        await screen.findByRole("heading", { level: 1 });
+        const where = `${locale} ${path}`;
+        const found = screen.queryAllByRole("button", { name: new RegExp(`${label}|delete|削除`, "i") });
+        if (path === "/privacy") {
+          expect(found, where).toHaveLength(1);
+        } else {
+          expect(window.location.pathname, where).toBe(path);
+          expect(found, where).toHaveLength(0);
+        }
+        cleanup();
+      }
+    }
+
+    localStorage.clear();
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ locale: "en" }));
+    finishedSession(shippedData());
+    renderApp("/privacy");
+    await screen.findByRole("heading", { level: 1, name: en["privacy.title"] });
+    const buttons = screen.getAllByRole("button", { name: en["common.deleteData"] });
+    expect(buttons).toHaveLength(1);
+    expect(screen.getByRole("main").contains(buttons[0]!)).toBe(true);
+  });
+
+  it("shows no delete button while the data is loading", () => {
+    window.history.replaceState(null, "", "/");
+    render(<App loadData={() => new Promise(() => {})} />);
+    expect(screen.getByRole("status").textContent).toBe(en["app.loading"]);
+    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+  });
+
+  it("offers reload and delete when the data cannot be loaded", async () => {
+    const data = shippedData();
+    finishedSession(data);
+    localStorage.setItem("other.app", "kept");
+    window.history.replaceState(null, "", "/");
+    render(<App loadData={() => Promise.reject(new Error("offline"))} />);
+    await screen.findByRole("heading", { level: 1, name: en["loadError.title"] });
+
+    expect(main().getAllByRole("button", { name: en["loadError.retry"] })).toHaveLength(1);
+    expect(main().getAllByRole("button", { name: en["common.deleteData"] })).toHaveLength(1);
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.queryByRole("button")).toBeNull();
+    for (const name of [en["footer.about"], en["footer.sources"], en["footer.privacy"]]) {
+      expect(footer.getByRole("link", { name })).toBeTruthy();
+    }
+
+    fireEvent.click(main().getByRole("button", { name: en["common.deleteData"] }));
+    fireEvent.click(main().getByRole("button", { name: en["common.deleteConfirm.confirm"] }));
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("norythia."))).toEqual([]);
+    expect(localStorage.getItem("other.app")).toBe("kept");
+    expect(main().getByRole("status").textContent).toBe(en["common.deleted"]);
   });
 
   it("short form, then continuing to the whole form", async () => {
@@ -118,11 +192,8 @@ describe("app flow", () => {
 
     fireEvent.click(main().getByRole("link", { name: en["top.startShort"] }));
     expect(window.location.pathname).toBe("/start/short");
-    for (const label of [
-      "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
-      "I understand that my answers and results are processed only in this browser",
-    ]) {
+    expect(main().getAllByRole("checkbox")).toHaveLength(2);
+    for (const label of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
       fireEvent.click(main().getByRole("checkbox", { name: label }));
     }
     fireEvent.click(main().getByRole("button", { name: "Go to practice" }));
