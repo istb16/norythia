@@ -1,12 +1,13 @@
 import type { LoadedData } from "../data/load.ts";
 import { OPTION_COUNT, SCHEMA_VERSION, type Item } from "../data/schemas.ts";
+import { correctEstimate, type CorrectedEstimate } from "../irt/correction.ts";
 import { estimateEap, makeGrid, type Estimate } from "../irt/eap.ts";
 import { rngFor, shuffled } from "../irt/rng.ts";
 import type { ScoredResponse } from "../irt/types.ts";
 import { formOrder } from "./form.ts";
 
 /** The parts of the loaded data a session needs. `LoadedData` satisfies it. */
-export type SessionData = Pick<LoadedData, "manifest" | "items" | "model">;
+export type SessionData = Pick<LoadedData, "manifest" | "items" | "model" | "correction">;
 
 export interface SessionResponse {
   itemId: string;
@@ -44,7 +45,31 @@ export interface Session {
   currentElapsedMs: number;
 }
 
-export interface SessionResult extends Estimate {
+/**
+ * Why a result is outside the scope of the about-95% claim of its interval:
+ * the tables assume a version taken from the start with every item answered in time.
+ */
+export interface OutsideClaim {
+  /** A short form continued to the standard form (chosen after seeing the short result). */
+  extended: boolean;
+  /** At least one item timed out. */
+  timedOut: boolean;
+}
+
+/** True when the result's interval is outside the claim and is shown as indicative. */
+export function isOutsideClaim(result: Pick<SessionResult, "outsideClaim">): boolean {
+  return result.outsideClaim.extended || result.outsideClaim.timedOut;
+}
+
+export interface SessionResult {
+  /** The EAP before correction, with its posterior SD and normal interval. */
+  eap: Estimate;
+  /**
+   * The EAP mapped through the version's correction table, with its interval.
+   * Null when the responses do not make up the whole version or the EAP is not finite.
+   */
+  corrected: CorrectedEstimate | null;
+  outsideClaim: OutsideClaim;
   itemCount: number;
   correctCount: number;
   /** Median response time of answered (not timed-out) items; not scored. */
@@ -229,10 +254,24 @@ function median(values: readonly number[]): number | null {
   return sorted.length % 2 === 1 ? hi : ((sorted[mid - 1] ?? 0) + hi) / 2;
 }
 
-/** Recomputes the result from the stored responses. */
+/**
+ * The EAP mapped through the table of the session's version. A continued
+ * session is in standard mode and uses the standard table, since the EAP
+ * ignores the order and uses every answer.
+ */
+function correctedFor(session: Session, data: SessionData, eap: Estimate): CorrectedEstimate | null {
+  if (session.responses.length !== formLength(data, session.mode) || !Number.isFinite(eap.theta)) return null;
+  const { correction } = data;
+  return correctEstimate(eap.theta, correction.forms[session.mode], correction.theta);
+}
+
+/** Recomputes the result from the stored responses. Never throws. */
 export function computeResult(session: Session, data: SessionData): SessionResult {
+  const eap = estimate(data, session.responses);
   return {
-    ...estimate(data, session.responses),
+    eap,
+    corrected: correctedFor(session, data, eap),
+    outsideClaim: { extended: session.extended, timedOut: session.responses.some((r) => r.timedOut) },
     itemCount: session.responses.length,
     correctCount: session.responses.filter((r) => r.correct).length,
     medianRtMs: median(session.responses.filter((r) => !r.timedOut).map((r) => r.rtMs)),

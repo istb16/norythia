@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.01-1",
+  "dataVersion": "2026.12.01-2",
   "parameterSource": {
     "dataset": "ds-001",
     "doi": "10.3758/s13428-023-02067-8",

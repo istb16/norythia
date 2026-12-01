@@ -23,6 +23,9 @@ const CATALOGS = [
   ["en", en],
 ] as const;
 
+/** The estimate lines: about 95% and indicative (a result outside the claim). */
+const LINE_KEYS = ["norm.share.line", "norm.share.line.outside"] as const;
+
 const SHIPPED_DATA = {
   items: v.parse(ItemsFileSchema, itemsJson),
   model: v.parse(ModelSchema, modelJson),
@@ -55,18 +58,21 @@ function linesAtLimits() {
     const bound = (value: number, key: "norm.result.atOrAbove" | "norm.result.atOrBelow") =>
       format(catalog[key], { value });
     for (const name of Object.values(REFERENCE_NAMES[locale])) {
-      for (const iqValue of [bound(top, "norm.result.atOrAbove"), bound(bottom, "norm.result.atOrBelow")]) {
-        const line = format(catalog["norm.share.line"], {
+      const pairs = LINE_KEYS.flatMap((key) =>
+        [bound(top, "norm.result.atOrAbove"), bound(bottom, "norm.result.atOrBelow")].map((v) => [key, v] as const),
+      );
+      for (const [key, iqValue] of pairs) {
+        const line = format(catalog[key], {
           reference: name,
           iq: iqValue,
           lo: bound(bottom, "norm.result.atOrBelow"),
           hi: bound(top, "norm.result.atOrAbove"),
         });
         lines.push(line);
+        // θ at its longest: a table end with the bound text, with two integer digits.
+        const theta = format(catalog["norm.result.atOrBelow"], { value: "-10.00" });
         for (const [version, count] of versions(catalog)) {
-          texts.push(
-            buildShareText(format(catalog["result.share.lineWithTheta"], { version, count, theta: "-10.00" }), line),
-          );
+          texts.push(buildShareText(format(catalog["result.share.lineWithTheta"], { version, count, theta }), line));
         }
       }
     }
@@ -116,7 +122,7 @@ describe("share", () => {
       "NORYTHIA の短縮版（24 問）で図形の推理課題に取り組みました。",
     );
     expect(format(en["result.share.lineWithTheta"], { version: en["form.short.name"], count: 24, theta: "0.42" })).toBe(
-      "I worked through the NORYTHIA figural reasoning tasks (Short, 24 items). Gf θ (provisional): 0.42",
+      "I took the NORYTHIA figural reasoning tasks (Short, 24 items). Gf θ (provisional): 0.42",
     );
   });
 
@@ -130,18 +136,23 @@ describe("share", () => {
     const vars = { iq: 104, lo: 82, hi: 126 };
     for (const [locale, catalog] of CATALOGS) {
       for (const name of Object.values(REFERENCE_NAMES[locale])) {
-        const line = format(catalog["norm.share.line"], { ...vars, reference: name });
-        expect(line).not.toMatch(/\{\w+\}/);
-        if (locale === "ja") {
-          expect(line).toContain(`推定 IQ（参考値・${name}基準）: 104`);
-          expect(line).toContain("約 95% 区間 82〜126");
-          expect(line).toContain("保証はありません");
-        } else {
-          expect(line).toContain(`Estimated IQ (reference only, ${name}): 104`);
-          expect(line).toContain("interval 82 to 126");
-          expect(line).toContain("not guaranteed");
+        for (const key of LINE_KEYS) {
+          const line = format(catalog[key], { ...vars, reference: name });
+          const outside = key === "norm.share.line.outside";
+          expect(line).not.toMatch(/\{\w+\}/);
+          if (locale === "ja") {
+            expect(line).toContain(`推定 IQ（参考値・${name}基準）: 104`);
+            expect(line).toContain(outside ? "目安の区間 82〜126" : "約 95% 区間 82〜126");
+            expect(line).toContain("保証はありません");
+          } else {
+            expect(line).toContain(`Estimated IQ (reference only, ${name}): 104`);
+            expect(line).toContain(outside ? "indicative interval 82 to 126" : "about 95% interval 82 to 126");
+            expect(line).toContain("not guaranteed");
+          }
+          if (outside) expect(line).not.toMatch(/95/);
+          expect(findUnqualifiedTerms(line, "value", "block"), line).toEqual([]);
+          expect(findCatalogViolations([[key, line]]), line).toEqual([]);
         }
-        expect(findUnqualifiedTerms(line, "value", "block"), line).toEqual([]);
       }
     }
   });
@@ -156,10 +167,10 @@ describe("share", () => {
 
   it("a nameless label in the posted text is rejected", () => {
     const vars = { iq: 104, lo: 82, hi: 126 };
-    const nameless = [
-      format(ja["norm.share.line"].replace("推定 IQ（参考値・{reference}基準）", "推定 IQ（参考値）"), vars),
-      format(en["norm.share.line"].replace("Estimated IQ (reference only, {reference})", "Estimated IQ (reference only)"), vars),
-    ];
+    const nameless = LINE_KEYS.flatMap((key) => [
+      format(ja[key].replace("推定 IQ（参考値・{reference}基準）", "推定 IQ（参考値）"), vars),
+      format(en[key].replace("Estimated IQ (reference only, {reference})", "Estimated IQ (reference only)"), vars),
+    ]);
     for (const line of nameless) {
       expect(findUnqualifiedTerms(line, "value", "block"), line).not.toEqual([]);
       expect(

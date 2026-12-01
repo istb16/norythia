@@ -33,13 +33,14 @@ import {
 } from "./structure.ts";
 
 /** Shared by every file in `public/data/`; bump it whenever any of them changes. */
-export const DATA_VERSION = "2026.12.01-1";
+export const DATA_VERSION = "2026.12.01-2";
 
 export const FILE_NAMES: Manifest["files"] = {
   items: "items.v1.json",
   practice: "practice.v1.json",
   model: "model.v1.json",
   scale: "scale.v1.json",
+  correction: "correction.v1.json",
 };
 
 /** Tone is a function of fill, so colour never carries information on its own. */

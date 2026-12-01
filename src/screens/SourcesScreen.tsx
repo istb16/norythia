@@ -58,11 +58,11 @@ function showsSection(section: MethodSection, norms: Norms | null, locale: Local
 
 /**
  * Placeholder values for the `method.*` text, all taken from the loaded
- * model, item bank and scale so the explanation cannot drift from the data.
+ * model, item bank, correction tables and scale so the explanation cannot drift from the data.
  * The norm values are present only when the scale carries norms, and the
  * Japanese values only when it carries the Japanese reference.
  */
-export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">): FormatVars {
+export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale" | "correction">): FormatVars {
   const { quadrature, form, timing } = data.model;
   // Every item of the bank shares one guessing value; list them all if not.
   const guesses = [...new Set(data.items.items.map((item) => item.c))].sort((x, y) => x - y);
@@ -77,6 +77,9 @@ export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">):
     shortBlocks: form.shortBlocks,
     shortCount: formLength(data, "short"),
     guess: guesses.map(String).join(", "),
+    thetaMin: data.correction.theta[0] ?? NaN,
+    thetaMax: data.correction.theta[data.correction.theta.length - 1] ?? NaN,
+    correctionReplications: data.correction.method.replications,
   };
   const norms = data.scale.norms;
   if (!norms) return base;

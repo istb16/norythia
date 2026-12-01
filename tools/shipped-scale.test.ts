@@ -12,7 +12,15 @@ import {
   type ReferenceId,
   type Scale,
 } from "../src/core/data/schemas.ts";
-import { estimateNormed, referenceById, sensitivity, withoutAllowance } from "../src/core/norms/norms.ts";
+import type { CorrectedEstimate } from "../src/core/irt/correction.ts";
+import { Z_95 } from "../src/core/irt/eap.ts";
+import {
+  estimateNormed,
+  referenceById,
+  sensitivity,
+  withoutAllowance,
+  type NormedEstimate,
+} from "../src/core/norms/norms.ts";
 import { attributionNotice } from "./norms/piaac.ts";
 
 /**
@@ -41,8 +49,18 @@ const PREVIOUS_JP_BANDS: readonly AgeGroup[] = [
   { id: "55-65", ageMin: 55, ageMax: 65, mean: -0.046, sd: 0.7848, meanSe: 0.3421, sdRelSe: 0.0566, corr: -0.1841 },
 ];
 
-/** A θ estimate in the middle of the scale, used to compare interval widths. */
-const ESTIMATE = { theta: 0, se: 0.3 };
+/**
+ * A corrected θ in the middle of the scale with a symmetric interval (θ* = 0,
+ * ±1.96·0.3), used only as a numeric example to compare interval widths.
+ */
+const ESTIMATE: CorrectedEstimate = {
+  theta: { value: 0, bound: null },
+  lo: { value: -Z_95 * 0.3, bound: null },
+  hi: { value: Z_95 * 0.3, bound: null },
+};
+
+/** Half-width of the upper side of z's interval. */
+const upper = (e: NormedEstimate) => e.zHi - e.z;
 
 const scaleJson = readJson("scale.v1.json");
 const manifestJson = readJson("manifest.json") as { schemaVersion: number; dataVersion: string };
@@ -88,7 +106,7 @@ describe("shipped scale.v1.json", () => {
   });
 
   it("the loader accepts the bundled files", async () => {
-    const files = ["manifest.json", "items.v1.json", "practice.v1.json", "model.v1.json", "scale.v1.json"];
+    const files = ["manifest.json", "items.v1.json", "practice.v1.json", "model.v1.json", "scale.v1.json", "correction.v1.json"];
     const served = Object.fromEntries(files.map((name) => [`/data/${name}`, readFileSync(new URL(name, DATA_DIR), "utf8")]));
     const fetchImpl: FetchLike = async (input) =>
       input in served
@@ -155,8 +173,8 @@ describe("shipped scale.v1.json", () => {
 
     const main = estimateNormed(ESTIMATE, jp.overall, norms);
     const shifted = sensitivity(ESTIMATE, jp.overall, jp.allowance, norms);
-    expect(shifted.meanLower.zSe).toBeLessThan(main.zSe);
-    expect(shifted.meanHigher.zSe).toBeLessThan(main.zSe);
+    expect(upper(shifted.meanLower)).toBeLessThan(upper(main));
+    expect(upper(shifted.meanHigher)).toBeLessThan(upper(main));
 
     // The allowance comes from the reference (0.30), not from the selection part alone.
     expectNear(withoutAllowance(jp.overall, 0.15).meanSe, 0.2746, 0.001, "meanSe' with 0.15");
@@ -173,8 +191,8 @@ describe("shipped scale.v1.json", () => {
       expect(removed.corr, band.id).toBeLessThan(1);
       const main = estimateNormed(ESTIMATE, band, norms);
       const shifted = sensitivity(ESTIMATE, band, jp.allowance, norms);
-      expect(shifted.meanLower.zSe, band.id).toBeLessThan(main.zSe);
-      expect(shifted.meanHigher.zSe, band.id).toBeLessThan(main.zSe);
+      expect(upper(shifted.meanLower), band.id).toBeLessThan(upper(main));
+      expect(upper(shifted.meanHigher), band.id).toBeLessThan(upper(main));
     }
     const band35 = jp.ageGroups.find((g) => g.id === "35-44") as AgeGroup;
     const removed = withoutAllowance(band35, jp.allowance);

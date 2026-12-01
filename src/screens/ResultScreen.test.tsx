@@ -6,6 +6,7 @@ import { AppRoutes } from "../App.tsx";
 import { RESULT_TTL_MS, SITE_URL } from "../config.ts";
 import type { LoadedData } from "../core/data/load.ts";
 import type { NormGroup, NormReference, Norms, ReferenceId } from "../core/data/schemas.ts";
+import type { CorrectedEstimate } from "../core/irt/correction.ts";
 import { estimateNormed, referenceById, sensitivity, type NormedScore } from "../core/norms/norms.ts";
 import { normsFixture, normsFixtureWith } from "../core/norms/testing.ts";
 import {
@@ -22,10 +23,10 @@ import { format, useLocale, type FormatVars, type Locale, type MessageKey } from
 import { en } from "../i18n/messages/en.ts";
 import { ja as jaMessages } from "../i18n/messages/ja.ts";
 import { useAppState } from "./AppState.tsx";
-import { formatBound, formatScoreBound, formatTheta } from "./format.ts";
+import { formatScoreBound, formatTheta, formatThetaBound } from "./format.ts";
 import { ResultDetailsScreen } from "./ResultDetailsScreen.tsx";
 import { ResultScreen } from "./ResultScreen.tsx";
-import { finishedSession, renderScreen, shippedData, storedSession } from "./testing.tsx";
+import { MIXED, finishedSession, renderScreen, shippedData, storedSession, timedOutSession } from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -40,14 +41,20 @@ function tr(locale: Locale) {
   return (key: MessageKey, vars?: FormatVars) => format(CATALOG[locale][key], vars);
 }
 
+/** The corrected estimate of a finished result; throws if there is none. */
+function corr(result: SessionResult): CorrectedEstimate {
+  if (!result.corrected) throw new Error("the result has no corrected value");
+  return result.corrected;
+}
+
 function refName(locale: Locale, id: ReferenceId): string {
   return REFERENCE_NAMES[locale][id];
 }
 
 function setup() {
   const data = shippedData();
-  const session = finishedSession(data);
-  const theta = formatTheta(computeResult(session, data).theta);
+  const session = finishedSession(data, 12345, "standard", MIXED);
+  const theta = formatThetaBound(corr(computeResult(session, data)).theta, tr("en"));
   renderScreen(<ResultScreen />, { path: "/result", data, session });
   return { theta };
 }
@@ -133,16 +140,21 @@ describe("ResultScreen", () => {
 
   it("shows θ, the interval and the reference line, and no band", () => {
     const data = shippedData();
-    const session = finishedSession(data);
+    const session = finishedSession(data, 12345, "standard", MIXED);
     const result = computeResult(session, data);
     expect(result.itemCount).toBe(data.items.items.length);
     expect(Object.keys(result).filter((key) => key.startsWith("band"))).toEqual([]);
-    const lo = formatBound(result.lo);
-    const hi = formatBound(result.hi);
+    const corrected = corr(result);
+    const lo = formatThetaBound(corrected.lo, tr("en"));
+    const hi = formatThetaBound(corrected.hi, tr("en"));
 
     const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session });
-    expect(screen.getByText(formatTheta(result.theta))).toBeTruthy();
+    // The corrected θ is shown, not the EAP.
+    expect(screen.getByText(formatThetaBound(corrected.theta, tr("en")))).toBeTruthy();
+    expect(formatTheta(corrected.theta.value)).not.toBe(formatTheta(result.eap.theta));
+    expect(container.textContent).not.toContain(formatTheta(result.eap.theta));
     expect(screen.getByText(format(en["result.interval"], { lo, hi }))).toBeTruthy();
+    expect(container.querySelector("[data-interval-note]")).toBeNull();
     expect(screen.getByText(`Version: Standard (${data.items.items.length} items answered)`)).toBeTruthy();
     expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/band/i);
@@ -160,7 +172,9 @@ describe("ResultScreen", () => {
     cleanup();
 
     const ja = renderScreen(<ResultScreen />, { path: "/result", data, session, locale: "ja" });
-    expect(screen.getByText(`約 95% 区間: ${lo} 〜 ${hi}`)).toBeTruthy();
+    const jaLo = formatThetaBound(corrected.lo, tr("ja"));
+    const jaHi = formatThetaBound(corrected.hi, tr("ja"));
+    expect(screen.getByText(`約 95% 区間: ${jaLo} 〜 ${jaHi}`)).toBeTruthy();
     expect(screen.getByText(jaMessages["result.referenceNote"])).toBeTruthy();
     expect(ja.container.textContent).not.toContain("段階");
   });
@@ -336,7 +350,7 @@ function fixtureReference(data: LoadedData, id: ReferenceId): NormReference {
 function withNorms(norms: Norms | null = normsFixture()) {
   const base = shippedData();
   const data: LoadedData = { ...base, scale: { ...base.scale, norms } };
-  const session = finishedSession(data);
+  const session = finishedSession(data, 12345, "standard", MIXED);
   const result = computeResult(session, data);
   return { data, session, result };
 }
@@ -433,7 +447,7 @@ describe("ResultScreen estimates", () => {
     const norms = data.scale.norms as Norms;
     const us = fixtureReference(data, "us");
     const block = normBlock(container);
-    const overall = estimateNormed(result, us.overall, norms);
+    const overall = estimateNormed(corr(result), us.overall, norms);
     expect(scoreTexts(block, "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), overall.iq));
     expect(block.querySelector('[data-norm="deviation"]')).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
@@ -453,7 +467,7 @@ describe("ResultScreen estimates", () => {
     expect(container.textContent).not.toContain(iqLabel("en", "jp"));
     expect(container.querySelectorAll('[data-norm="iq"]')).toHaveLength(1);
     const jp = fixtureReference(data, "jp");
-    const jpValue = formatScoreBound(estimateNormed(result, jp.overall, norms).iq.value, tr("en"));
+    const jpValue = formatScoreBound(estimateNormed(corr(result), jp.overall, norms).iq.value, tr("en"));
     expect(scoreTexts(block, "iq")[1]).not.toBe(jpValue);
   });
 
@@ -462,7 +476,7 @@ describe("ResultScreen estimates", () => {
     const norms = data.scale.norms as Norms;
     const jp = fixtureReference(data, "jp");
     const block = normBlock(container);
-    const overall = estimateNormed(result, jp.overall, norms);
+    const overall = estimateNormed(corr(result), jp.overall, norms);
     expect(scoreTexts(block, "iq")).toEqual(expectedScore("ja", iqLabel("ja", "jp"), overall.iq));
     expect(scoreTexts(block, "deviation")).toEqual(
       expectedScore("ja", deviationLabel("ja", "jp"), overall.deviation),
@@ -503,8 +517,8 @@ describe("ResultScreen estimates", () => {
   it("switching the language switches the reference and the value", () => {
     const { container, data, result } = renderResult({ locale: "en" });
     const norms = data.scale.norms as Norms;
-    const usIq = estimateNormed(result, fixtureReference(data, "us").overall, norms).iq;
-    const jpIq = estimateNormed(result, fixtureReference(data, "jp").overall, norms).iq;
+    const usIq = estimateNormed(corr(result), fixtureReference(data, "us").overall, norms).iq;
+    const jpIq = estimateNormed(corr(result), fixtureReference(data, "jp").overall, norms).iq;
     expect(scoreTexts(normBlock(container), "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), usIq));
 
     fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
@@ -532,7 +546,7 @@ describe("ResultScreen estimates", () => {
     const band = jp.ageGroups[jp.ageGroups.length - 1] as NormReference["ageGroups"][number];
     fireEvent.change(ageSelect("ja"), { target: { value: band.id } });
     expect(ageSelect("ja").value).toBe(band.id);
-    const ageEstimate = estimateNormed(result, band, norms);
+    const ageEstimate = estimateNormed(corr(result), band, norms);
     expect(region.querySelector("h3")?.textContent).toBe(
       format(jaMessages["norm.result.ageRow"], {
         reference: refName("ja", "jp"),
@@ -566,7 +580,7 @@ describe("ResultScreen estimates", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(container.querySelector("[data-norm-age]")).toBeNull();
     expect(container.querySelectorAll('[data-norm="iq"]')).toHaveLength(1);
-    const usIq = estimateNormed(result, fixtureReference(data, "us").overall, norms).iq;
+    const usIq = estimateNormed(corr(result), fixtureReference(data, "us").overall, norms).iq;
     expect(scoreTexts(normBlock(container), "iq")).toEqual(expectedScore("en", iqLabel("en", "us"), usIq));
 
     fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
@@ -605,7 +619,7 @@ describe("ResultScreen estimates", () => {
       expect(box.checked).toBe(true);
 
       const t = tr(locale);
-      const overall = estimateNormed(result, reference.overall, norms);
+      const overall = estimateNormed(corr(result), reference.overall, norms);
       const line = t("norm.share.line", {
         reference: refName(locale, id),
         iq: formatScoreBound(overall.iq.value, t),
@@ -651,7 +665,7 @@ describe("ResultScreen estimates", () => {
     const box = screen.getByRole("checkbox", { name: includeLabel("ja", "jp") }) as HTMLInputElement;
     expect(box.checked).toBe(true);
     const t = tr("ja");
-    const jpIq = estimateNormed(result, fixtureReference(data, "jp").overall, norms).iq;
+    const jpIq = estimateNormed(corr(result), fixtureReference(data, "jp").overall, norms).iq;
     const line = t("norm.share.line", {
       reference: refName("ja", "jp"),
       iq: formatScoreBound(jpIq.value, t),
@@ -715,13 +729,16 @@ function sensitivityText(
   group: NormGroup,
   result: SessionResult,
   norms: Norms,
+  outside = false,
 ): string {
   const t = tr(locale);
-  const shifted = sensitivity(result, group, reference.allowance, norms);
+  const shifted = sensitivity(corr(result), group, reference.allowance, norms);
   const b = (score: NormedScore) => [score.value, score.lo, score.hi].map((p) => formatScoreBound(p, t));
   const [ifLower, ifLowerLo, ifLowerHi] = b(shifted.meanLower.iq);
   const [ifHigher, ifHigherLo, ifHigherHi] = b(shifted.meanHigher.iq);
-  const key: MessageKey = `norm.details.sensitivity.${reference.id}.body`;
+  const key: MessageKey = outside
+    ? `norm.details.sensitivity.${reference.id}.body.outside`
+    : `norm.details.sensitivity.${reference.id}.body`;
   return t(key, {
     reference: refName(locale, reference.id),
     allowance: reference.allowance.toFixed(2),
@@ -818,7 +835,7 @@ describe("ResultDetailsScreen", () => {
       expect(p.textContent).not.toMatch(PLACEHOLDER);
     }
     expect(scoreTexts(liveRegion(container), "iq")).toEqual(
-      expectedScore("en", iqLabel("en", "us"), estimateNormed(result, us.overall, norms).iq),
+      expectedScore("en", iqLabel("en", "us"), estimateNormed(corr(result), us.overall, norms).iq),
     );
     const what = container.querySelector('[data-norm-details="what"]')?.textContent ?? "";
     expect(what).toContain(format(en["norm.details.what.body"], { reference: refName("en", "us") }));
@@ -836,7 +853,7 @@ describe("ResultDetailsScreen", () => {
     const live = () => liveRegion(container);
     expect(radio("ja", jp).checked).toBe(true);
     expect(scoreTexts(live(), "iq")).toEqual(
-      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(result, jp.overall, norms).iq),
+      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(corr(result), jp.overall, norms).iq),
     );
     expect(scoreTexts(live(), "deviation")[0]).toBe(deviationLabel("ja", "jp"));
     expect(container.textContent).toContain(
@@ -847,7 +864,7 @@ describe("ResultDetailsScreen", () => {
     fireEvent.click(radio("ja", us));
     expect(radio("ja", us).checked).toBe(true);
     expect(scoreTexts(live(), "iq")).toEqual(
-      expectedScore("ja", iqLabel("ja", "us"), estimateNormed(result, us.overall, norms).iq),
+      expectedScore("ja", iqLabel("ja", "us"), estimateNormed(corr(result), us.overall, norms).iq),
     );
     expect(live().querySelector('[data-norm="deviation"]')).toBeNull();
     expect(container.textContent).not.toContain("偏差値");
@@ -909,7 +926,7 @@ describe("ResultDetailsScreen", () => {
       format(jaMessages["norm.result.ageRow"], { reference: refName("ja", "jp"), ageMin: 25, ageMax: 34 }),
     );
     expect(scoreTexts(row, "iq")).toEqual(
-      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(result, band, norms).iq),
+      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(corr(result), band, norms).iq),
     );
     expect(container.querySelector("[data-norm-age-note]")).toBeNull();
 
@@ -929,7 +946,7 @@ describe("ResultDetailsScreen", () => {
     expect(container.querySelector("[data-norm-age]")).toBeNull();
     expect(container.querySelector("[data-norm-age-note]")).toBeNull();
     expect(scoreTexts(liveRegion(container), "iq")).toEqual(
-      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(result, jp.overall, norms).iq),
+      expectedScore("ja", iqLabel("ja", "jp"), estimateNormed(corr(result), jp.overall, norms).iq),
     );
     expect(scopeLine(container)).toBe(
       format(jaMessages["norm.details.sensitivity.scope.all"], {
@@ -957,7 +974,7 @@ describe("ResultDetailsScreen", () => {
     expect(jpText).toContain("0.30");
     expect(jpText.match(/0\.15/g)).toHaveLength(2);
     // Both shifted values appear with their bounds.
-    const shifted = sensitivity(result, jp.overall, jp.allowance, norms);
+    const shifted = sensitivity(corr(result), jp.overall, jp.allowance, norms);
     const t = tr("en");
     for (const score of [shifted.meanLower.iq, shifted.meanHigher.iq]) {
       expect(jpText).toContain(`${formatScoreBound(score.value, t)} (`);
@@ -1066,6 +1083,175 @@ describe("ResultDetailsScreen", () => {
         }
         cleanup();
       }
+    }
+  });
+});
+
+describe("corrected θ and the interval label", () => {
+  const ABOUT_95 = /95\s*%/;
+
+  type Kind = "standard" | "short" | "extended" | "timeout" | "both";
+
+  /** The five kinds of finished result; the last three are outside the claim. */
+  function kindsOf(data: LoadedData): [Kind, Session][] {
+    const short = finishedSession(data, 4321, "short", MIXED);
+    return [
+      ["standard", finishedSession(data, 777, "standard", MIXED)],
+      ["short", short],
+      ["extended", extendedFinished(data, short)],
+      ["timeout", timedOutSession(data, 99, "standard")],
+      // A short form with a timed-out item, then continued: both reasons at once.
+      ["both", extendedFinished(data, timedOutSession(data, 55, "short"))],
+    ];
+  }
+  const isExtended = (kind: Kind) => kind === "extended" || kind === "both";
+  const isTimedOut = (kind: Kind) => kind === "timeout" || kind === "both";
+
+  function fixtureData(): LoadedData {
+    const base = shippedData();
+    return { ...base, scale: { ...base.scale, norms: normsFixture() } };
+  }
+
+  it("labels θ, the estimates, the age row and the share line by the kind of result", () => {
+    for (const locale of LOCALES) {
+      const t = tr(locale);
+      const data = fixtureData();
+      const norms = data.scale.norms as Norms;
+      for (const [kind, session] of kindsOf(data)) {
+        const label = `${locale} ${kind}`;
+        const result = computeResult(session, data);
+        const corrected = corr(result);
+        const outside = isExtended(kind) || isTimedOut(kind);
+        expect(result.outsideClaim, label).toEqual({ extended: isExtended(kind), timedOut: isTimedOut(kind) });
+        const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session, locale });
+
+        // θ and its interval.
+        expect(container.querySelector("[data-theta]")?.textContent, label).toBe(formatThetaBound(corrected.theta, t));
+        expect(container.querySelector("[data-theta-interval]")?.textContent, label).toBe(
+          t(outside ? "result.interval.outside" : "result.interval", {
+            lo: formatThetaBound(corrected.lo, t),
+            hi: formatThetaBound(corrected.hi, t),
+          }),
+        );
+        expect(container.querySelector('[data-interval-note="extended"]')?.textContent ?? null, label).toBe(
+          isExtended(kind) ? t("result.interval.note.extended") : null,
+        );
+        expect(container.querySelector('[data-interval-note="timeout"]')?.textContent ?? null, label).toBe(
+          isTimedOut(kind) ? t("result.interval.note.timeout") : null,
+        );
+
+        // The estimates, with the age row when the reference has bands.
+        const reference = fixtureReference(data, locale === "ja" ? "jp" : "us");
+        const band = reference.ageGroups[0];
+        if (band) fireEvent.change(ageSelect(locale), { target: { value: band.id } });
+        const rows = [...container.querySelectorAll("[data-norm]")];
+        expect(rows.length, label).toBe(band ? 4 : 1);
+        const intervalKey: MessageKey = outside ? "norm.result.interval.outside" : "norm.result.interval";
+        const overall = estimateNormed(corrected, reference.overall, norms);
+        expect(scoreTexts(normBlock(container), "iq")[2], label).toBe(
+          t(intervalKey, { lo: formatScoreBound(overall.iq.lo, t), hi: formatScoreBound(overall.iq.hi, t) }),
+        );
+        for (const row of rows) {
+          const interval = row.querySelectorAll("p")[2]?.textContent ?? "";
+          expect(interval.startsWith(t(intervalKey, { lo: "", hi: "" }).split(" ")[0] ?? ""), `${label}: ${interval}`).toBe(true);
+        }
+
+        // The share text, with θ and the estimate.
+        fireEvent.click(screen.getByRole("checkbox", { name: t("result.share.includeTheta") }));
+        fireEvent.click(screen.getByRole("checkbox", { name: includeLabel(locale, reference.id) }));
+        const line = t(outside ? "norm.share.line.outside" : "norm.share.line", {
+          reference: refName(locale, reference.id),
+          iq: formatScoreBound(overall.iq.value, t),
+          lo: formatScoreBound(overall.iq.lo, t),
+          hi: formatScoreBound(overall.iq.hi, t),
+        });
+        const first = t("result.share.lineWithTheta", {
+          version: t(`form.${session.mode}.name`),
+          count: result.itemCount,
+          theta: formatThetaBound(corrected.theta, t),
+        });
+        expect(textarea().value, label).toBe(`${first}\n${line}\n${SITE_URL} #NORYTHIA`);
+
+        if (outside) {
+          expect(container.textContent, label).not.toMatch(ABOUT_95);
+          expect(textarea().value, label).not.toMatch(ABOUT_95);
+        } else {
+          expect(container.textContent, label).toMatch(ABOUT_95);
+          expect(container.querySelector("[data-interval-note]"), label).toBeNull();
+        }
+        cleanup();
+      }
+    }
+  });
+
+  it("a θ at a table end shows the bound wording on the screen and in the share text", () => {
+    for (const locale of LOCALES) {
+      const t = tr(locale);
+      const data = shippedData();
+      const session = finishedSession(data, 2468, "short", () => true);
+      const corrected = corr(computeResult(session, data));
+      expect(corrected.theta.bound).toBe("atOrAbove");
+      expect(corrected.hi.bound).toBe("atOrAbove");
+      const shown = formatThetaBound(corrected.theta, t);
+      expect(shown).toBe(t("norm.result.atOrAbove", { value: formatTheta(corrected.theta.value) }));
+      const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session, locale });
+      expect(container.querySelector("[data-theta]")?.textContent).toBe(shown);
+      expect(container.querySelector("[data-theta-interval]")?.textContent).toContain(
+        formatThetaBound(corrected.hi, t),
+      );
+      fireEvent.click(screen.getByRole("checkbox", { name: t("result.share.includeTheta") }));
+      expect(textarea().value).toContain(shown);
+      cleanup();
+    }
+  });
+
+  it("the details show the corrected θ with the EAP, and the interval text of each kind", () => {
+    for (const locale of LOCALES) {
+      const t = tr(locale);
+      const data = fixtureData();
+      const norms = data.scale.norms as Norms;
+      for (const [kind, session] of kindsOf(data)) {
+        const label = `${locale} ${kind}`;
+        const result = computeResult(session, data);
+        const corrected = corr(result);
+        const outside = isExtended(kind) || isTimedOut(kind);
+        const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session, locale });
+        expect(container.querySelector("[data-theta-values]")?.textContent, label).toBe(
+          t(outside ? "details.theta.values.outside" : "details.theta.values", {
+            theta: formatThetaBound(corrected.theta, t),
+            lo: formatThetaBound(corrected.lo, t),
+            hi: formatThetaBound(corrected.hi, t),
+            eap: formatTheta(result.eap.theta),
+          }),
+        );
+        expect(container.querySelector("[data-interval-short]") !== null, label).toBe(kind === "short");
+        expect(container.querySelector("[data-interval-extended]")?.textContent ?? null, label).toBe(
+          isExtended(kind) ? t("details.interval.extended") : null,
+        );
+        expect(container.querySelector("[data-interval-timeout]")?.textContent ?? null, label).toBe(
+          isTimedOut(kind) ? t("details.interval.timeout") : null,
+        );
+        const reference = fixtureReference(data, locale === "ja" ? "jp" : "us");
+        expect(sectionBody(container, "sensitivity"), label).toBe(
+          sensitivityText(locale, reference, reference.overall, result, norms, outside),
+        );
+        if (outside) expect(container.textContent, label).not.toMatch(ABOUT_95);
+        cleanup();
+      }
+    }
+  });
+
+  it("a just-continued session renders neither θ nor an estimate, without throwing", () => {
+    const data = fixtureData();
+    const session = extendSession(finishedSession(data, 4321, "short", MIXED), data, Date.now());
+    expect(session).toMatchObject({ mode: "standard", status: "in-progress" });
+    expect(computeResult(session, data).corrected).toBeNull();
+    for (const ui of [<ResultScreen key="r" />, <ResultDetailsScreen key="d" />]) {
+      const { container } = renderScreen(ui, { path: "/result", data, session });
+      expect(container.querySelector("[data-theta]")).toBeNull();
+      expect(container.querySelector("[data-theta-values]")).toBeNull();
+      expect(container.querySelector("[data-norm]")).toBeNull();
+      cleanup();
     }
   });
 });

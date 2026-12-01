@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.01-1",
+  "dataVersion": "2026.12.01-2",
   "quadrature": { "min": -4, "max": 4, "points": 81 },
   "form": { "blockSize": 8, "shortBlocks": 3 },
   "timing": { "itemSeconds": 30, "warningSeconds": 25 }

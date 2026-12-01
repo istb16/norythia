@@ -1,8 +1,11 @@
 import * as v from "valibot";
+import { correctionInputsHash, correctionTablesHash } from "../irt/correction.ts";
+import { SESSION_MODES, formLength } from "../session/engine.ts";
 import {
   DATA_FILE_SCHEMAS,
   FILE_NAME_PATTERN,
   ManifestSchema,
+  type CorrectionFile,
   type DataFileKey,
   type ItemsFile,
   type Manifest,
@@ -34,6 +37,7 @@ export interface LoadedData {
   practice: PracticeFile;
   model: Model;
   scale: Scale;
+  correction: CorrectionFile;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -98,10 +102,53 @@ async function loadFile<K extends DataFileKey>(
 }
 
 /**
+ * Ties the correction tables to the other files: both hashes must match, each
+ * form's item count must be the form's length, and the true-θ nodes must
+ * reach every display bound of every reference group, also after the
+ * sensitivity shift by the reference's allowance.
+ */
+function checkCorrection(manifest: Manifest, items: ItemsFile, model: Model, scale: Scale, correction: CorrectionFile): void {
+  const file = manifest.files.correction;
+  const fail = (message: string): never => {
+    throw new DataLoadError("schema", file, message);
+  };
+  if (correction.method.inputsHash !== correctionInputsHash(items.items, model)) {
+    fail(`method.inputsHash does not match ${manifest.files.items} and ${manifest.files.model}`);
+  }
+  if (correction.method.tablesHash !== correctionTablesHash(correction)) {
+    fail("method.tablesHash does not match the tables");
+  }
+  for (const mode of SESSION_MODES) {
+    const expected = formLength({ items, model }, mode);
+    if (correction.forms[mode].items !== expected) {
+      fail(`forms.${mode}.items ${correction.forms[mode].items} is not the form length ${expected}`);
+    }
+  }
+  const norms = scale.norms;
+  if (norms === null) return;
+  const thetaMin = correction.theta[0] ?? NaN;
+  const thetaMax = correction.theta[correction.theta.length - 1] ?? NaN;
+  const { zMin, zMax } = norms.display;
+  for (const reference of norms.references) {
+    const delta = reference.allowance;
+    for (const group of [reference.overall, ...reference.ageGroups]) {
+      const low = group.mean - delta + zMin * group.sd;
+      const high = group.mean + delta + zMax * group.sd;
+      if (!(thetaMin <= low && thetaMax >= high)) {
+        fail(
+          `theta ${thetaMin} to ${thetaMax} does not reach ${low} to ${high} needed by reference ${reference.id} in ${manifest.files.scale}`,
+        );
+      }
+    }
+  }
+}
+
+/**
  * Fetches the manifest and every data file it lists, and validates them.
  * Throws `DataLoadError` on non-JSON responses, unsafe file names, version
  * mismatches and schema failures, including a bank whose size is not a
- * multiple of the form's block size.
+ * multiple of the form's block size and correction tables that do not fit
+ * the other files.
  */
 export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   const rawManifest = await fetchJson(fetchImpl, MANIFEST_FILE);
@@ -116,11 +163,12 @@ export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   }
   const manifest = parse(ManifestSchema, MANIFEST_FILE, rawManifest);
 
-  const [items, practice, model, scale] = await Promise.all([
+  const [items, practice, model, scale, correction] = await Promise.all([
     loadFile(fetchImpl, manifest, "items"),
     loadFile(fetchImpl, manifest, "practice"),
     loadFile(fetchImpl, manifest, "model"),
     loadFile(fetchImpl, manifest, "scale"),
+    loadFile(fetchImpl, manifest, "correction"),
   ]);
 
   // The fixed form cuts the bank into blocks, so this spans two files.
@@ -140,5 +188,6 @@ export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
       `form.shortBlocks ${shortBlocks} must be below the ${items.items.length / blockSize} blocks of ${manifest.files.items}`,
     );
   }
-  return { manifest, items, practice, model, scale };
+  checkCorrection(manifest, items, model, scale, correction);
+  return { manifest, items, practice, model, scale, correction };
 }

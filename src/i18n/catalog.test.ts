@@ -39,6 +39,7 @@ const NORM_KEYS = [
     "iq",
     "deviation",
     "interval",
+    "interval.outside",
     "note",
     "ageRow",
     "atOrAbove",
@@ -49,7 +50,7 @@ const NORM_KEYS = [
   "norm.ref.us.name",
   ...["legend", "option"].map((k) => `norm.switch.${k}`),
   ...["label", "none", "option", "hint"].map((k) => `norm.age.${k}`),
-  ...["include", "line", "scope"].map((k) => `norm.share.${k}`),
+  ...["include", "line", "line.outside", "scope"].map((k) => `norm.share.${k}`),
   "norm.details.ageNote",
   ...["heading", "body", "scale", "deviation", "deviationScale"].map((k) => `norm.details.what.${k}`),
   ...["chain", "assumptions", "limits", "population", "sensitivity"].flatMap((k) => [
@@ -58,6 +59,8 @@ const NORM_KEYS = [
     `norm.details.${k}.us.body`,
   ]),
   "norm.details.limits.short",
+  "norm.details.sensitivity.jp.body.outside",
+  "norm.details.sensitivity.us.body.outside",
   "norm.details.sensitivity.scope.all",
   "norm.details.sensitivity.scope.age",
   ...["note", "link", "default", "switch", "deviation", "separator"].map((k) => `norm.top.${k}`),
@@ -154,6 +157,9 @@ const METHOD_PLACEHOLDERS = [
   "jpAllowance",
   "zMin",
   "zMax",
+  "thetaMin",
+  "thetaMax",
+  "correctionReplications",
 ];
 
 const SENSITIVITY_PLACEHOLDERS = [
@@ -163,6 +169,14 @@ const SENSITIVITY_PLACEHOLDERS = [
   "ifHigher",
   "ifHigherLo",
   "ifHigherHi",
+];
+
+/** The sensitivity bodies, with the variants for a result outside the claim. */
+const SENSITIVITY_KEYS = [
+  "norm.details.sensitivity.jp.body",
+  "norm.details.sensitivity.us.body",
+  "norm.details.sensitivity.jp.body.outside",
+  "norm.details.sensitivity.us.body.outside",
 ];
 
 const DEVIATION_KEYS = [
@@ -375,9 +389,12 @@ describe("catalogs", () => {
       "norm.result.heading",
       "norm.result.ageRow",
       "norm.share.line",
+      "norm.share.line.outside",
       "norm.share.include",
       "norm.details.sensitivity.jp.body",
       "norm.details.sensitivity.us.body",
+      "norm.details.sensitivity.jp.body.outside",
+      "norm.details.sensitivity.us.body.outside",
     ];
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const key of keys) {
@@ -389,10 +406,11 @@ describe("catalogs", () => {
   it("every value placeholder has its bounds after it in the same sentence", () => {
     const pairs: [string, string, string, string][] = [
       ["norm.share.line", "iq", "lo", "hi"],
-      ["norm.details.sensitivity.jp.body", "ifLower", "ifLowerLo", "ifLowerHi"],
-      ["norm.details.sensitivity.jp.body", "ifHigher", "ifHigherLo", "ifHigherHi"],
-      ["norm.details.sensitivity.us.body", "ifLower", "ifLowerLo", "ifLowerHi"],
-      ["norm.details.sensitivity.us.body", "ifHigher", "ifHigherLo", "ifHigherHi"],
+      ["norm.share.line.outside", "iq", "lo", "hi"],
+      ...SENSITIVITY_KEYS.flatMap((key): [string, string, string, string][] => [
+        [key, "ifLower", "ifLowerLo", "ifLowerHi"],
+        [key, "ifHigher", "ifHigherLo", "ifHigherHi"],
+      ]),
     ];
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const [key, value, lo, hi] of pairs) {
@@ -410,7 +428,7 @@ describe("catalogs", () => {
 
   it("the sensitivity bodies use the six value placeholders, one sentence per direction", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
-      for (const key of ["norm.details.sensitivity.jp.body", "norm.details.sensitivity.us.body"]) {
+      for (const key of SENSITIVITY_KEYS) {
         const used = placeholders(textOf(catalog, key));
         for (const p of SENSITIVITY_PLACEHOLDERS) {
           expect(used.filter((u) => u === p), `${name}: ${key} {${p}}`).toHaveLength(1);
@@ -423,6 +441,33 @@ describe("catalogs", () => {
     expect(placeholders(ja["norm.details.sensitivity.jp.body"])).toEqual(
       expect.arrayContaining(["allowance", "selectionAllowance", "transferAllowance"]),
     );
+  });
+
+  it("each text labelling a session's own interval has an indicative variant without 95", () => {
+    const labelled = [
+      "result.interval",
+      "norm.result.interval",
+      "norm.share.line",
+      "details.theta.values",
+      "norm.details.sensitivity.jp.body",
+      "norm.details.sensitivity.us.body",
+    ];
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const key of labelled) {
+        const about = textOf(catalog, key);
+        const outside = textOf(catalog, `${key}.outside`);
+        expect(about, `${name}: ${key}`).toMatch(/約 95% 区間|about 95% interval/i);
+        expect(outside, `${name}: ${key}.outside`).not.toMatch(/95/);
+        expect(outside, `${name}: ${key}.outside`).toMatch(/目安の区間|indicative interval/i);
+        // Only the label changes.
+        expect(outside, `${name}: ${key}.outside`).toBe(
+          about.replace(/約 95% 区間/g, "目安の区間").replace(/About 95% interval/g, "Indicative interval").replace(/about 95% interval/g, "indicative interval"),
+        );
+      }
+      for (const key of ["result.interval.note.extended", "result.interval.note.timeout", "details.interval.timeout", "details.interval.extended"]) {
+        expect(textOf(catalog, key), `${name}: ${key}`).not.toMatch(/95/);
+      }
+    }
   });
 
   it("the other-reference pointer shows no value", () => {

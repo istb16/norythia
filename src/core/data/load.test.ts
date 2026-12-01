@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import practiceJson from "../../../public/data/practice.v1.json";
+import { correctionInputsHash, correctionTablesHash } from "../irt/correction.ts";
 import { normsFixture, scaleFileFixture } from "../norms/testing.ts";
 import { DataLoadError, loadAllData, type DataLoadErrorReason, type FetchLike } from "./load.ts";
+import type { CorrectionFile, ItemsFile, Scale } from "./schemas.ts";
 
 const JSON_TYPE = "application/json; charset=utf-8";
 const INDEX_HTML = "<!doctype html><html><body><div id=\"root\"></div></body></html>";
@@ -16,6 +19,7 @@ function bundled(): Record<string, unknown> {
     "/data/practice.v1.json": practiceJson,
     "/data/model.v1.json": modelJson,
     "/data/scale.v1.json": scaleFileFixture(manifestJson.dataVersion),
+    "/data/correction.v1.json": correctionJson,
   });
 }
 
@@ -60,6 +64,8 @@ describe("loadAllData", () => {
     expect(data.scale.norms?.status).toBe("estimated");
     expect(data.scale.norms?.references.map((r) => r.id)).toEqual(normsFixture().references.map((r) => r.id));
     expect(data.scale.norms?.references).toEqual(normsFixture().references);
+    expect(data.correction.forms.standard.items).toBe(64);
+    expect(data.correction.forms.short.items).toBe(24);
     expect(data).not.toHaveProperty("resultTexts");
     expect(data.manifest.files).not.toHaveProperty("resultTexts");
     expect(requests.map(([url]) => url).sort()).toEqual(Object.keys(bundled()).sort());
@@ -151,8 +157,173 @@ describe("loadAllData", () => {
 
   it("accepts a short form one block below the bank's block count", async () => {
     const files = bundled();
-    (files["/data/model.v1.json"] as typeof modelJson).form.shortBlocks = 7;
+    const model = files["/data/model.v1.json"] as typeof modelJson;
+    model.form.shortBlocks = 7;
+    // Tables built for that form, so only the block count is under test.
+    const correction = files["/data/correction.v1.json"] as CorrectionFile;
+    correction.method.inputsHash = correctionInputsHash((files["/data/items.v1.json"] as ItemsFile).items, model);
+    correction.forms.short.items = 56;
+    correction.method.tablesHash = correctionTablesHash(correction);
     const data = await loadAllData(fakeFetch(files));
     expect(data.model.form.shortBlocks).toBe(7);
+  });
+});
+
+describe("loadAllData with the correction tables", () => {
+  const correctionOf = (files: Record<string, unknown>) => files["/data/correction.v1.json"] as CorrectionFile;
+  const scaleOf = (files: Record<string, unknown>) => files["/data/scale.v1.json"] as Scale;
+  const rehash = (c: CorrectionFile) => {
+    c.method.tablesHash = correctionTablesHash(c);
+  };
+
+  async function expectCorrectionError(files: Record<string, unknown>, pattern: RegExp): Promise<void> {
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("correction.v1.json");
+    expect(error.message).toMatch(pattern);
+  }
+
+  it("rejects a correction file whose data version differs", async () => {
+    const files = bundled();
+    correctionOf(files).dataVersion = "1999.01.01-1";
+    const error = await expectReason(fakeFetch(files), "version");
+    expect(error.file).toBe("correction.v1.json");
+  });
+
+  it("rejects a correction file that fails its schema", async () => {
+    const files = bundled();
+    correctionOf(files).theta[1] = correctionOf(files).theta[0] ?? 0;
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("correction.v1.json");
+  });
+
+  it("rejects a form whose item count is not the form length", async () => {
+    const files = bundled();
+    const c = correctionOf(files);
+    c.forms.short.items = 32;
+    rehash(c);
+    await expectCorrectionError(files, /forms\.short\.items 32 is not the form length 24/);
+  });
+
+  it("rejects the standard form with a wrong item count", async () => {
+    const files = bundled();
+    const c = correctionOf(files);
+    c.forms.standard.items = 63;
+    rehash(c);
+    await expectCorrectionError(files, /forms\.standard\.items/);
+  });
+
+  it("rejects tables built for another item parameter, with the version unchanged", async () => {
+    const files = bundled();
+    const first = (files["/data/items.v1.json"] as typeof itemsJson).items[0];
+    if (!first) throw new Error("no items");
+    first.b += 0.001;
+    await expectCorrectionError(files, /inputsHash/);
+  });
+
+  it("rejects tables built for another short form, with the version unchanged", async () => {
+    const files = bundled();
+    (files["/data/model.v1.json"] as typeof modelJson).form.shortBlocks = 4;
+    await expectCorrectionError(files, /inputsHash/);
+  });
+
+  it("rejects tables built with another form order, with the version unchanged", async () => {
+    vi.resetModules();
+    vi.doMock("../session/form.ts", async (importOriginal) => {
+      const actual = await importOriginal<typeof import("../session/form.ts")>();
+      return {
+        ...actual,
+        formOrder: (...args: Parameters<typeof actual.formOrder>) => actual.formOrder(...args).reverse(),
+      };
+    });
+    try {
+      const fresh = await import("./load.ts");
+      const error = await fresh.loadAllData(fakeFetch(bundled())).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(fresh.DataLoadError);
+      expect((error as DataLoadError).reason).toBe("schema");
+      expect((error as DataLoadError).message).toMatch(/inputsHash/);
+    } finally {
+      vi.doUnmock("../session/form.ts");
+      vi.resetModules();
+    }
+  });
+
+  it("rejects an edited curve value that keeps the curves valid", async () => {
+    const files = bundled();
+    const mean = correctionOf(files).forms.standard.mean;
+    const k = 40;
+    const next = mean[k + 1] ?? NaN;
+    const edited = Math.round(((mean[k] ?? NaN) + next) * 5000) / 10000;
+    expect(edited).not.toBe(mean[k]);
+    mean[k] = edited;
+    await expectCorrectionError(files, /tablesHash/);
+  });
+
+  it.each([
+    ["upper", 1.5, /reach .* needed by reference jp/],
+    ["lower", -1.5, /reach .* needed by reference jp/],
+  ])("rejects tables whose %s end misses a display bound only through the allowance", async (_, mean, pattern) => {
+    const files = bundled();
+    const scale = scaleOf(files);
+    const jp = scale.norms?.references.find((r) => r.id === "jp");
+    if (!jp || !scale.norms) throw new Error("fixture needs the jp reference");
+    jp.overall.mean = mean;
+    const { zMin, zMax } = scale.norms.display;
+    const end = mean > 0 ? mean + zMax * jp.overall.sd : mean + zMin * jp.overall.sd;
+    // Without the allowance the group would fit inside the ±4 table.
+    expect(Math.abs(end)).toBeLessThanOrEqual(4);
+    expect(Math.abs(end) + jp.allowance).toBeGreaterThan(4);
+    await expectCorrectionError(files, pattern);
+  });
+
+  /** Every group of every shipped reference: the overall one and each age group. */
+  const groups = (() => {
+    const norms = scaleOf(bundled()).norms;
+    if (!norms) throw new Error("fixture needs norms");
+    return norms.references.flatMap((r) => [
+      [r.id, "overall", -1] as const,
+      ...r.ageGroups.map((g, i) => [r.id, `age group ${g.id}`, i] as const),
+    ]);
+  })();
+
+  it("has an age group and a second reference to check", () => {
+    expect(groups.some(([, , i]) => i >= 0)).toBe(true);
+    expect(groups.some(([id]) => id === "us")).toBe(true);
+  });
+
+  describe.each(groups)("for reference %s, %s", (id, _name, index) => {
+    it.each(["upper", "lower"] as const)("rejects tables whose %s end misses a display bound only through the allowance", async (side) => {
+      const files = bundled();
+      const scale = scaleOf(files);
+      const reference = scale.norms?.references.find((r) => r.id === id);
+      if (!reference || !scale.norms) throw new Error(`fixture needs the ${id} reference`);
+      const group = index < 0 ? reference.overall : reference.ageGroups[index];
+      if (!group) throw new Error(`fixture needs age group ${index}`);
+      const correction = correctionOf(files);
+      const thetaMin = correction.theta[0] ?? NaN;
+      const thetaMax = correction.theta[correction.theta.length - 1] ?? NaN;
+      const { zMin, zMax } = scale.norms.display;
+      const delta = reference.allowance;
+      expect(delta).toBeGreaterThan(0);
+      // Half the allowance from the table end: inside without it, outside with it.
+      group.mean = side === "upper" ? thetaMax - zMax * group.sd - delta / 2 : thetaMin - zMin * group.sd + delta / 2;
+      // The US reference must stay tied to the chain's US step.
+      if (id === "us" && index < 0) scale.norms.chain.us.mean = group.mean;
+      const end = side === "upper" ? group.mean + zMax * group.sd : group.mean + zMin * group.sd;
+      expect(end).toBeGreaterThanOrEqual(thetaMin);
+      expect(end).toBeLessThanOrEqual(thetaMax);
+      expect(side === "upper" ? end + delta > thetaMax : end - delta < thetaMin).toBe(true);
+      await expectCorrectionError(files, new RegExp(`reach .* needed by reference ${id} `));
+    });
+  });
+
+  it("skips the range check when no norms are shipped", async () => {
+    const files = bundled();
+    scaleOf(files).norms = null;
+    const data = await loadAllData(fakeFetch(files));
+    expect(data.scale.norms).toBeNull();
+    expect(data.correction.theta[0]).toBe(-4);
   });
 });

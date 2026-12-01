@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { format, type Translate } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
-import { formatDecimal, formatScore, formatScoreBound } from "./format.ts";
+import { formatDecimal, formatScore, formatScoreBound, formatThetaBound } from "./format.ts";
 
 const t: Translate = (key, vars) => format(en[key], vars);
 
@@ -41,5 +41,14 @@ describe("formatScoreBound", () => {
     );
     expect(formatScoreBound({ value: 103, bound: null }, t)).toBe("103");
     expect(formatScoreBound({ value: -0.2, bound: null }, t)).toBe("0");
+  });
+});
+
+describe("formatThetaBound", () => {
+  it("adds the bound text at a table end and none for a plain value", () => {
+    expect(formatThetaBound({ value: 4, bound: "atOrAbove" }, t)).toBe("+4.00 or above");
+    expect(formatThetaBound({ value: -4, bound: "atOrBelow" }, t)).toBe("-4.00 or below");
+    expect(formatThetaBound({ value: 0.254, bound: null }, t)).toBe("+0.25");
+    expect(formatThetaBound({ value: -0.001, bound: null }, t)).toBe("0.00");
   });
 });
