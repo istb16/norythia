@@ -12,7 +12,7 @@ No sign-up is required. Open the site in a browser and start the test right afte
 
 - **Now**: The result is shown as θ with an interval, together with an Estimated IQ (reference only), which is always shown with the name of its reference population (US adults by default in English and Japanese adults in Japanese; the result details can switch between them). Each value comes with an interval and a link to how it is calculated (the result details and `/sources`). In Japanese with the Japanese reference, an estimated deviation score is also shown in the same way.
 - **Limits**: The scale has not been standardized and has not been validated. Item parameters are approximate values from a calibration with US adults recruited online, applied to NORYTHIA's own drawings, and their equivalence has not been verified. The estimates chain public data together, include allowances that are unvalidated judgements, are not values measured by an intelligence test, and are not guaranteed. For these reasons, this service is not an IQ test.
-- **Goal**: We keep improving the accuracy of the Estimated IQ (reference only, Japanese adults) and of the estimated deviation score shown in Japanese, and aim to become an IQ test (#18). This cannot be guaranteed. Improvements come only from public data and automated processing; no data is entered by people.
+- **Goal**: We keep improving the accuracy of the Estimated IQ (reference only, Japanese adults) and of the estimated deviation score shown in Japanese, and aim to become an IQ test (#18). This cannot be guaranteed. Improvements come only from public data and automated processing; no data is entered by people. The criteria for the name are in [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md).
 - **Unchanged**: It is not intended for medical or clinical use, and it does not provide a diagnosis. The estimates are not clinical, diagnostic or certified values. A result is a rough guide from a single measurement; it says nothing about a person's worth, and it does not rank people. Answers and results are never sent.
 
 ## Features
@@ -54,6 +54,7 @@ The documents under `docs/` are written in Japanese.
 | [`docs/development/guide.md`](./docs/development/guide.md) | Tech stack, layout, commands, tests, item data generation |
 | [`docs/development/deployment.md`](./docs/development/deployment.md) | Deployment settings, site URL, pinned actions, header checks |
 | [`docs/design/brand-design.md`](./docs/design/brand-design.md) | Brand, colors, copy and wording rules |
+| [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md) | Acceptance criteria for the name, interim targets, standardization criteria |
 | [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | Architecture, data formats, measurement specification, privacy |
 | [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | References, research background, calibration plans |
 | [`AGENTS.md`](./AGENTS.md) | Working rules for this repository, including the release process |

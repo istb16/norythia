@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SITE_URL } from "../src/config.ts";
+import { withoutAllowance } from "../src/core/norms/norms.ts";
 import {
   ALLOWED_PHRASES,
   findShortFormsWithoutNaming,
@@ -172,6 +173,184 @@ describe("repo claims", () => {
     for (const item of practice.items) {
       expect(Object.hasOwn(ja, item.explainKey), `ja ${item.explainKey}`).toBe(true);
       expect(Object.hasOwn(en, item.explainKey), `en ${item.explainKey}`).toBe(true);
+    }
+  });
+});
+
+describe("naming criteria", () => {
+  const DOC = "docs/design/iq-readiness.md";
+  const FIXED = "「IQ テスト」の呼称は、受け入れ基準を満たすまで使用しない。";
+  const doc = readRootFile(DOC);
+  const lines = doc.split("\n");
+
+  /** From the line `heading` to the next `##`/`###` heading, or the end. */
+  function section(text: string, heading: string): string {
+    const all = text.split("\n");
+    const start = all.indexOf(heading);
+    expect(start, heading).toBeGreaterThanOrEqual(0);
+    const rest = all.slice(start + 1);
+    const end = rest.findIndex((line) => /^#{2,3} /.test(line));
+    return rest.slice(0, end < 0 ? undefined : end).join("\n");
+  }
+
+  it("stale wording is gone", () => {
+    for (const [name, text] of checkedFiles()) {
+      expect(text, name).not.toContain("#17 の基準");
+    }
+    for (const name of ["AGENTS.md", "docs/design/brand-design.md", "docs/reference/research-notes.md", DOC]) {
+      expect(readRootFile(name), name).toContain(FIXED);
+    }
+  });
+
+  it("structure and decision rows", () => {
+    expect(lines).toContain("## 段階");
+    expect(lines).toContain("## 呼称の解禁: 共通の基準");
+    expect(lines.some((l) => l.startsWith("## 道筋 A"))).toBe(true);
+    expect(lines.some((l) => l.startsWith("## 道筋 B"))).toBe(true);
+    expect(lines.filter((l) => l.startsWith("| 今の状態 |"))).toHaveLength(2);
+
+    const pinned = [
+      `NORYTHIA が検査としての呼称を名乗ってよい条件を決める資料です。${FIXED}以下、この呼称を「呼称」と書きます。`,
+      "| 区間 | 必須 | 日本の成人の基準の `allowance` が 0 になったあとの `overall.meanSe`（`scale.v1.json`、θ の単位）が 0.16 以下になる。`allowance` が 0 でない間は未達とする。年齢層の `meanSe` はこの目標に含めない |",
+      "| 信頼性 | 版ごとに 0.90 以上。判定に使うのは、結果に示す θ の周辺信頼性で、人の回答から求めた値に限る。シミュレーションの値は数えない。内的一貫性と再検査の値も報告する |",
+      "| 範囲 | 流動性推理だけで解禁できる。その場合は呼称に必ず領域の名前を入れる。複数領域の合成の値と、領域の名前を省いた呼称は、複数の領域が同じ基準を満たすまで解禁しない |",
+      "| 対象外 | 医療・臨床・診断の道具を名乗ることは、どちらの道筋でも解禁しない |",
+    ];
+    for (const text of pinned) {
+      expect(lines, text).toContain(text);
+      expect(docHits("pinned", text)).toEqual([]);
+    }
+    for (const text of ["18 歳以上", "必須", "条件つき"]) {
+      expect(doc).toContain(text);
+    }
+  });
+
+  type Group = { id: string; ageMin: number; ageMax: number; mean: number; sd: number; meanSe: number; sdRelSe: number; corr: number };
+  function japanReference() {
+    const scale = readJson("public/data/scale.v1.json") as {
+      norms: {
+        references: {
+          id: string;
+          allowance: number;
+          overall: Omit<Group, "id" | "ageMin" | "ageMax">;
+          ageGroups: Group[];
+        }[];
+      };
+    };
+    const jp = scale.norms.references.find((r) => r.id === "jp");
+    if (!jp) throw new Error("no jp reference");
+    return jp;
+  }
+
+  const STATUS_PREFIX = "段階の状態: ";
+  const CONDITIONAL_GOALS = ["項目の同等性", "独立した確認"];
+
+  it("stage status", () => {
+    const at = lines.findIndex((l) => l.startsWith(STATUS_PREFIX));
+    expect(lines.filter((l) => l.startsWith(STATUS_PREFIX))).toHaveLength(1);
+    const value = lines[at]?.slice(STATUS_PREFIX.length);
+    expect(["未達", "条件つきで達成", "達成"]).toContain(value);
+
+    if (value === "条件つきで達成") {
+      const unmetLine = lines[at + 1] ?? "";
+      expect(unmetLine.startsWith("満たしていない目標: "), "unmet goals line").toBe(true);
+      const unmet = unmetLine
+        .slice("満たしていない目標: ".length)
+        .split("、")
+        .map((g) => g.trim());
+      expect(unmet.length).toBeGreaterThan(0);
+      for (const goal of unmet) {
+        expect(CONDITIONAL_GOALS, goal).toContain(goal);
+      }
+
+      const record = section(readRootFile("docs/reference/research-notes.md"), "### 公開データの探索の記録");
+      expect(record).not.toContain("まだ記録はありません。");
+      const entries = record
+        .replace(/^```[\s\S]*?^```$/gm, "")
+        .split(/^- 日付: /m)
+        .slice(1)
+        .map((e) => e.split("\n"));
+      const recorded: string[] = [];
+      for (const entry of entries) {
+        expect(entry[0] ?? "", "date").toMatch(/^\d{4}-\d{2}-\d{2}\s*$/);
+        const fields = new Map<string, string>();
+        for (const line of entry.slice(1)) {
+          const m = /^ {2}- (目標|探した場所|検索の語|見つかった候補): (.*)$/.exec(line);
+          if (m) fields.set(m[1] ?? "", (m[2] ?? "").trim());
+        }
+        for (const label of ["目標", "探した場所", "検索の語", "見つかった候補"]) {
+          expect(fields.get(label) ?? "", label).not.toBe("");
+        }
+        recorded.push(fields.get("目標") ?? "");
+      }
+      for (const goal of unmet) {
+        expect(recorded, goal).toContain(goal);
+      }
+    }
+  });
+
+  it("status agrees with the shipped data, and documented numbers follow it", () => {
+    const jp = japanReference();
+    const value = lines.find((l) => l.startsWith(STATUS_PREFIX))?.slice(STATUS_PREFIX.length);
+    const removed = withoutAllowance(jp.overall, jp.allowance).meanSe;
+    // Other required targets can keep the stage unmet, so only a met status is tied to the data.
+    if (value !== "未達") {
+      expect(jp.allowance, "status says met but allowance is not 0").toBe(0);
+      expect(removed, "status says met but meanSe is above 0.16").toBeLessThanOrEqual(0.16);
+    }
+    expect(doc).toContain(jp.overall.meanSe.toFixed(4));
+    expect(doc).toContain(`判断の見込み幅 ${jp.allowance.toFixed(2)} を含みます`);
+    expect(doc).toContain(removed.toFixed(4));
+    expect(doc).toContain(`約 ${Math.sqrt(0.16 ** 2 - removed ** 2).toFixed(2)}`);
+
+    const notes = readRootFile("docs/reference/research-notes.md");
+    for (const g of jp.ageGroups) {
+      const row = `| ${g.ageMin}〜${g.ageMax} 歳 | ${g.meanSe.toFixed(4)} | ${withoutAllowance(g, jp.allowance).meanSe.toFixed(4)} |`;
+      expect(notes.split("\n"), row).toContain(row);
+    }
+  });
+
+  it("links", () => {
+    const targets = [...doc.matchAll(/\]\((\.\.?\/[^)\s]*)\)/g)].map((m) => m[1] ?? "");
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) {
+      expect(target, target).not.toContain("#");
+      expect(existsSync(new URL(`../docs/design/${target}`, import.meta.url)), target).toBe(true);
+    }
+    expect(existsSync(new URL("../public/data/scale.v1.json", import.meta.url))).toBe(true);
+
+    expect(section(readRootFile("docs/design/brand-design.md"), "### 文言チェック")).toContain("](./iq-readiness.md)");
+    expect(readRootFile("docs/README.md")).toContain("](./design/iq-readiness.md)");
+    expect(readRootFile("docs/design/README.md")).toContain("](./iq-readiness.md)");
+    expect(readRootFile("docs/reference/research-notes.md")).toContain("](../design/iq-readiness.md)");
+    for (const name of ["AGENTS.md", "README.md", "README.ja.md"]) {
+      expect(readRootFile(name), name).toContain("docs/design/iq-readiness.md");
+    }
+  });
+
+  it("dataset notices", () => {
+    const exempt = ["ds-001", "ds-002", "ds-003", "ds-004", "ds-005", "ds-006"];
+    const dirs = readdirSync(new URL("../docs/reference/datasets/", import.meta.url), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && /^ds-\d+$/.test(d.name))
+      .map((d) => d.name);
+    for (const name of exempt) {
+      expect(dirs).toContain(name);
+    }
+    for (const name of dirs.filter((d) => !exempt.includes(d))) {
+      const notice = readRootFile(`docs/reference/datasets/${name}/NOTICE.md`);
+      const all = notice.split("\n");
+      const start = all.indexOf("## 個人の情報の確認");
+      expect(start, `${name} section`).toBeGreaterThanOrEqual(0);
+      const afterStart = all.slice(start + 1);
+      const sectionEnd = afterStart.findIndex((l) => /^## /.test(l));
+      const body = afterStart.slice(0, sectionEnd < 0 ? undefined : sectionEnd);
+      for (const label of ["列の一覧", "確認の結果", "同意または倫理審査の根拠"]) {
+        const at = body.findIndex((l) => /^###+ /.test(l) && l.includes(label));
+        expect(at, `${name} heading ${label}`).toBeGreaterThanOrEqual(0);
+        const rest = body.slice(at + 1);
+        const end = rest.findIndex((l) => /^###+ /.test(l));
+        expect(rest.slice(0, end < 0 ? undefined : end).join("").trim(), `${name} ${label} text`).not.toBe("");
+      }
     }
   });
 });
