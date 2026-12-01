@@ -46,7 +46,7 @@ npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIA
 
 ## アーキテクチャ
 
-- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
+- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、`precision/` 出題の形を比べるシミュレーション（#42。結果は `docs/reference/research-notes.md`）、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
 - `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から基準集団ごとの推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
 - 測定に使う数値（ブロックの大きさ、短縮版のブロック数、制限時間と警告の時点、格子、基準集団ごとの推定値の平均・標準偏差・誤差と見込み幅、表示の上限と下限、補正表の節点と反復の数など）の正は `public/data/model.v1.json`、`scale.v1.json`、`correction.v1.json`。通常版の問題数（64）は項目バンク `items.v1.json` の大きさで、固定の形式で全問を出題する。短縮版は同じ順序の先頭 `form.shortBlocks` ブロックで、問題数と時間は `formLength(data, mode)`・`maxFormMinutes(data, mode)`（`src/core/session/engine.ts`）で求める。版の呼び方は「通常版」「短縮版」（英語は "Standard" / "Short"）。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
