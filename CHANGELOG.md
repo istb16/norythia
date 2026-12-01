@@ -30,6 +30,7 @@
 - `/sources` の測定方法に短縮版の節を足した（#28）。
 - 結果の詳細の θ の節に、補正した θ とその区間と並べて、補正前の推定値（EAP）を示す（#38）。
 - 版ごとの EAP の補正表 `correction.v1.json` と、その生成（`npm run gen:correction`、CI の `-- --check`）と検証（`npm run sim:correction`）のツールを足した（#38）。
+- 外部データ: MaRs-IB の検証調査の回答と除外の判定、年齢・学歴だけに減らした参加者の情報、正誤だけに減らした Raven の回答（ds-007、MIT）。列を減らすツール（`tools/validation/reduce.ts`）と、項目パラメータのずれを判定する基準を、分析の前に調査ノートに決めて足した（#49）。
 
 ### Changed
 
