@@ -1,7 +1,8 @@
 /**
  * Statistics for the validation analysis (#49): the normal distribution,
  * multiple-testing corrections and the detectable difference of the
- * pre-registered rule.
+ * pre-registered rule; correlation, reliability and the bootstrap of the
+ * report.
  */
 
 /**
@@ -113,4 +114,111 @@ export function zNeeded(m: number, q: number, k: number): number {
  */
 export function detectable(n: number, m: number, q: number, k: number): number {
   return (zNeeded(m, q, k) * 0.5) / Math.sqrt(n);
+}
+
+// Correlation, reliability and the bootstrap (report only)
+
+/** Normal quantile of the 95% intervals of the report. */
+export const Z_95 = 1.96;
+
+export function mean(xs: readonly number[]): number {
+  if (xs.length === 0) throw new Error("mean of no values");
+  return xs.reduce((s, x) => s + x, 0) / xs.length;
+}
+
+/** Population variance (divides by n). */
+export function variance(xs: readonly number[]): number {
+  const m = mean(xs);
+  return xs.reduce((s, x) => s + (x - m) * (x - m), 0) / xs.length;
+}
+
+/** Pearson's r. */
+export function pearson(xs: readonly number[], ys: readonly number[]): number {
+  if (xs.length !== ys.length || xs.length < 2) throw new Error("pearson: need two paired samples of length ≥ 2");
+  const [mx, my] = [mean(xs), mean(ys)];
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  xs.forEach((x, i) => {
+    const dx = x - mx;
+    const dy = (ys[i] as number) - my;
+    sxy += dx * dy;
+    sxx += dx * dx;
+    syy += dy * dy;
+  });
+  if (!(sxx > 0 && syy > 0)) throw new Error("pearson: a variable is constant");
+  return sxy / Math.sqrt(sxx * syy);
+}
+
+export interface Interval {
+  estimate: number;
+  lo: number;
+  hi: number;
+}
+
+/** Fisher-z interval of r: tanh(atanh(r) ± z/√(n − 3)). */
+export function fisherInterval(r: number, n: number, z = Z_95): Interval {
+  if (n <= 3) throw new Error("fisherInterval: n must exceed 3");
+  const centre = Math.atanh(r);
+  const half = z / Math.sqrt(n - 3);
+  return { estimate: r, lo: Math.tanh(centre - half), hi: Math.tanh(centre + half) };
+}
+
+/** Pearson's r with its Fisher-z interval. */
+export function correlation(xs: readonly number[], ys: readonly number[], z = Z_95): Interval & { n: number } {
+  return { ...fisherInterval(pearson(xs, ys), xs.length, z), n: xs.length };
+}
+
+/** Cronbach's α of a persons × items score matrix (population variances). */
+export function cronbachAlpha(scores: readonly (readonly number[])[]): number {
+  const k = scores[0]?.length ?? 0;
+  if (scores.length < 2 || k < 2 || scores.some((row) => row.length !== k)) {
+    throw new Error("cronbachAlpha: need at least 2 persons and 2 items in a full matrix");
+  }
+  const itemVariance = Array.from({ length: k }, (_, j) => variance(scores.map((row) => row[j] as number)));
+  const totalVariance = variance(scores.map((row) => row.reduce((s, x) => s + x, 0)));
+  if (!(totalVariance > 0)) throw new Error("cronbachAlpha: the total score is constant");
+  return (k / (k - 1)) * (1 - itemVariance.reduce((s, v) => s + v, 0) / totalVariance);
+}
+
+/** r corrected for the unreliability of both measures: r / √(relX·relY). Indicative only. */
+export function disattenuate(r: number, relX: number, relY: number): number {
+  if (!(relX > 0 && relY > 0)) throw new Error("disattenuate: reliabilities must be positive");
+  return r / Math.sqrt(relX * relY);
+}
+
+/** Quantile of sorted values with linear interpolation between order statistics (type 7). */
+export function quantile(sorted: readonly number[], p: number): number {
+  if (sorted.length === 0) throw new Error("quantile of no values");
+  const h = (sorted.length - 1) * p;
+  const lo = Math.floor(h);
+  const hi = Math.ceil(h);
+  const x = sorted[lo] as number;
+  return x + (h - lo) * ((sorted[hi] as number) - x);
+}
+
+export interface BootstrapOptions {
+  reps: number;
+  /** Replicate r draws its n indices from `rngFor(r)`. */
+  rngFor: (r: number) => () => number;
+  /** Coverage of the percentile interval. */
+  level?: number;
+}
+
+/**
+ * Percentile bootstrap over n units: each replicate resamples n indices with
+ * replacement and evaluates `statistic` on them. The estimate is the statistic
+ * on the original indices 0…n−1.
+ */
+export function bootstrap(n: number, statistic: (indices: readonly number[]) => number, options: BootstrapOptions): Interval {
+  const level = options.level ?? 0.95;
+  const original = Array.from({ length: n }, (_, i) => i);
+  const values: number[] = [];
+  for (let r = 0; r < options.reps; r++) {
+    const rng = options.rngFor(r);
+    values.push(statistic(original.map(() => Math.min(n - 1, Math.floor(rng() * n)))));
+  }
+  values.sort((x, y) => x - y);
+  const tail = (1 - level) / 2;
+  return { estimate: statistic(original), lo: quantile(values, tail), hi: quantile(values, 1 - tail) };
 }

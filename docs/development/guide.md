@@ -141,6 +141,14 @@ ds-006 の `piaac-aggregates.json` は、PIAAC 第 2 サイクルの公開用個
 5. 続けて `npm run gen:norms` を実行し、`scale.v1.json` も作り直します。
 6. 個票ファイルや、その行単位の抜き出しは、コミットしません。コミットしてよいのは `piaac-aggregates.json` と `NOTICE.md` だけです。
 
+## 検証調査のデータ（ds-007）の作り直しと報告
+
+ds-007 は、MaRs-IB の検証調査の回答です（内容と出典は ds-007 の `NOTICE.md`）。分析の方法、事前に決めた基準、結果は [調査ノート](../reference/research-notes.md) の「検証調査のデータでの確認（#49）」にあります。
+
+- **列を減らす作業（一度だけ、ローカル）**: 上流のコミットの `04_Validation/data/` をリポジトリの外に取得し、`node tools/validation/reduce.ts <取得した 04_Validation/data のパス>` を実行します。8 つの入力の SHA-256・見出し・値をすべて確かめてから書き出し、1 つでも外れたら何も書きません。元の `metadata.csv`・`rpm.csv`・`surveys.csv`・`timing.csv` はコミットしません。
+- **報告**: `npm run report:validation`（`tools/validation/cli.ts`）が、コミット済みの ds-007 だけを読み、標本ごとの事前分布、族 A と族 B の判定の表、難しさの再推定、能力による当てはまりの違い、信頼性、Raven との相関の表を Markdown で出力します。ネットワークは使わず、bootstrap はシードを固定しているので、同じ入力からは同じ出力になります。手元の実行で数秒です。
+- **テスト**: `tools/validation/analysis.test.ts` と `cli.test.ts` が、判定に当たった単位、事前分布、相関、信頼性などの値を固定しています。データやコードを変えて値が動いたら、理由を確かめてから、テストの値と調査ノートの表を出力に合わせて直します。事前に決めた基準（`tools/validation/rule.ts`）は、結果を見て変えません。
+
 ## 配色
 
 色は `src/styles/tokens.css` の変数から取る。画面の色（`--color-*`）はライトとダークの値を持ち、`@media (prefers-color-scheme: dark)` で切り替える。課題の図形の色（`--item-*`）は、テーマによって刺激が変わらないよう明暗どちらでも同じ値にしている。コンポーネントに色の値を直に書かない。文字と背景のコントラストは 4.5:1 以上、入力欄の枠は 3:1 以上にし、`src/styles/tokens.test.ts` で確かめている。値の一覧は [`brand-design.md`](../design/brand-design.md)。

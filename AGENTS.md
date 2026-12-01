@@ -40,6 +40,7 @@ npm run gen:correction # public/data/correction.v1.json（版ごとの EAP の�
 npm run sim:correction # 補正表の検証（被覆率・偏り・信頼性の表を出力し、事前に決めた基準か精度の基準を外れたら失敗）
 npm run gen:norms      # public/data/scale.v1.json を ds-004・ds-005・ds-006 から再生成
 npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIAAC の個票から作り直す（ローカルだけ。個票はコミットしない）
+npm run report:validation  # ds-007 での項目パラメータの安定性・信頼性・Raven との相関の表を出力する（#49。結果は docs/reference/research-notes.md）
 ```
 
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`

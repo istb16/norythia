@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
+import { rngFor } from "../../src/core/irt/rng.ts";
 import {
   benjaminiHochberg,
+  bootstrap,
+  correlation,
+  cronbachAlpha,
   detectable,
+  disattenuate,
+  fisherInterval,
   holmAdjusted,
+  mean,
   normalCdf,
   normalQuantile,
+  pearson,
+  quantile,
   twoSidedP,
+  variance,
   zNeeded,
 } from "./stats.ts";
 
@@ -91,5 +101,80 @@ describe("detectable", () => {
       expect(Math.abs(detectable(100, 84, q, k) - n100), `${q} ${k}`).toBeLessThanOrEqual(0.001);
       expect(Math.abs(detectable(150, 84, q, k) - n150), `${q} ${k}`).toBeLessThanOrEqual(0.001);
     }
+  });
+});
+
+describe("correlation", () => {
+  it("Pearson's r on a hand-worked pair", () => {
+    // x = 1..4, y = 2, 1, 4, 3: Σdxdy = 3, Σdx² = Σdy² = 5, r = 0.6.
+    expect(pearson([1, 2, 3, 4], [2, 1, 4, 3])).toBeCloseTo(0.6, 12);
+    expect(pearson([1, 2, 3], [3, 2, 1])).toBeCloseTo(-1, 12);
+    expect(() => pearson([1, 1, 1], [1, 2, 3])).toThrow();
+  });
+
+  it("Fisher-z: r = 0.5 with n = 103 gives (0.339, 0.632)", () => {
+    const { lo, hi, estimate } = fisherInterval(0.5, 103);
+    expect(estimate).toBe(0.5);
+    expect(lo).toBeCloseTo(0.339, 3);
+    expect(hi).toBeCloseTo(0.632, 3);
+    const c = correlation([1, 2, 3, 4], [2, 1, 4, 3]);
+    expect(c.n).toBe(4);
+    expect(c.estimate).toBeCloseTo(0.6, 12);
+    expect(() => fisherInterval(0.5, 3)).toThrow();
+  });
+
+  it("disattenuation: 0.5 / √(0.8 × 0.5) = 0.791", () => {
+    expect(disattenuate(0.5, 0.8, 0.5)).toBeCloseTo(0.791, 3);
+    expect(() => disattenuate(0.5, 0, 0.5)).toThrow();
+  });
+});
+
+describe("cronbachAlpha", () => {
+  it("matches a hand-worked matrix", () => {
+    // Item variances (population): 0.1875, 0.25, 0.1875, sum 0.625.
+    // Totals 3, 2, 1, 0: variance 1.25. α = 3/2 · (1 − 0.625/1.25) = 0.75.
+    const scores = [
+      [1, 1, 1],
+      [1, 1, 0],
+      [1, 0, 0],
+      [0, 0, 0],
+    ];
+    expect(cronbachAlpha(scores)).toBeCloseTo(0.75, 12);
+    expect(mean([1, 2, 3])).toBe(2);
+    expect(variance([1, 2, 3])).toBeCloseTo(2 / 3, 12);
+    expect(() => cronbachAlpha([[1, 0]])).toThrow();
+    expect(() => cronbachAlpha([[1], [0]])).toThrow();
+  });
+});
+
+describe("bootstrap", () => {
+  const data = [0.2, 0.9, 0.4, 0.7, 0.1, 0.5];
+  const meanOf = (idx: readonly number[]) => mean(idx.map((i) => data[i] as number));
+  const rngs = (name: string) => (r: number) => rngFor(492026, `boot:${name}:${r}`);
+
+  it("the same seed gives identical output, another seed a different one", () => {
+    const first = bootstrap(data.length, meanOf, { reps: 200, rngFor: rngs("x") });
+    expect(bootstrap(data.length, meanOf, { reps: 200, rngFor: rngs("x") })).toEqual(first);
+    expect(bootstrap(data.length, meanOf, { reps: 200, rngFor: rngs("y") })).not.toEqual(first);
+    expect(first.estimate).toBeCloseTo(mean(data), 12);
+    expect(first.lo).toBeLessThan(first.estimate);
+    expect(first.hi).toBeGreaterThan(first.estimate);
+  });
+
+  it("a constant sample gives a zero-width interval", () => {
+    const constant = (idx: readonly number[]) => mean(idx.map(() => 3));
+    expect(bootstrap(5, constant, { reps: 100, rngFor: rngs("c") })).toEqual({ estimate: 3, lo: 3, hi: 3 });
+  });
+
+  it("known answer: the mean of the two values 0 and 1 resamples to 0, 0.5 or 1", () => {
+    const two = [0, 1];
+    const result = bootstrap(2, (idx) => mean(idx.map((i) => two[i] as number)), { reps: 2000, rngFor: rngs("two") });
+    expect(result).toEqual({ estimate: 0.5, lo: 0, hi: 1 });
+  });
+
+  it("quantile interpolates between order statistics", () => {
+    expect(quantile([0, 10], 0.25)).toBe(2.5);
+    expect(quantile([1, 2, 3, 4, 5], 0.5)).toBe(3);
+    expect(quantile([7], 0.975)).toBe(7);
   });
 });
