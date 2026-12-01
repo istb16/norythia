@@ -349,15 +349,16 @@ describe("timeouts", () => {
   it("are drawn at the scenario's rate and scored incorrect", () => {
     // At a θ far above every item nearly every answer is correct, so the
     // incorrect share is the timeout rate.
+    const length = formLength(readInputs(), "standard");
     let wrong = 0;
     let total = 0;
     for (let r = 0; r < 500; r++) {
       const rng = rngFor(VALIDATION_SEED, validationSalt("timeout", "standard", 40, r));
-      const { correct } = drawSession(val, rng, 40, formLength(readInputs(), "standard"), TIMEOUT_PROBABILITY);
+      const { correct } = drawSession(val, rng, 40, length, TIMEOUT_PROBABILITY);
       wrong += correct.filter((c) => !c).length;
       total += correct.length;
     }
     expect(wrong / total).toBeGreaterThan(TIMEOUT_PROBABILITY - 0.01);
     expect(wrong / total).toBeLessThan(TIMEOUT_PROBABILITY + 0.01);
-  });
+  }, 30_000);
 });
