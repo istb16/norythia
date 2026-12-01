@@ -22,5 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["tools", "vite.config.ts", "vitest.browser.config.ts"]
+  "include": ["tools", "vite.config.ts", "vitest.browser.config.ts", "vitest.slow.config.ts"]
 }
