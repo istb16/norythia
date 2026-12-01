@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { RESULT_TTL_MS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
 import { OPTION_COUNT, SCHEMA_VERSION } from "../data/schemas.ts";
-import { itemLimitMs, sessionForm, type Session, type SessionData } from "./engine.ts";
+import { SESSION_MODES, formLength, itemLimitMs, sessionForm, type Session, type SessionData } from "./engine.ts";
 
 export const SESSION_KEY = `${STORAGE_PREFIX}session.v1`;
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
@@ -22,10 +22,22 @@ const SessionSchema = v.strictObject({
   seed: v.number(),
   consent: v.literal(true),
   status: v.picklist(["in-progress", "finished"]),
+  mode: v.picklist(SESSION_MODES),
+  extended: v.boolean(),
   updatedAt: v.pipe(v.number(), v.finite()),
   responses: v.array(ResponseSchema),
   currentItemId: v.nullable(v.string()),
   currentElapsedMs: v.number(),
+});
+
+/**
+ * What the startup purge needs: enough to apply the TTL. A session from an
+ * older release passes it and is left for `loadSession`, which discards it
+ * with a reason so the user is told.
+ */
+const EnvelopeSchema = v.looseObject({
+  status: v.picklist(["in-progress", "finished"]),
+  updatedAt: v.pipe(v.number(), v.finite()),
 });
 
 const PrefsSchema = v.strictObject({
@@ -70,9 +82,20 @@ export function isExpired(session: Pick<Session, "status" | "updatedAt">, now: n
   return now - session.updatedAt >= ttl;
 }
 
+function parseEnvelope(raw: string): v.InferOutput<typeof EnvelopeSchema> | null {
+  try {
+    const result = v.safeParse(EnvelopeSchema, JSON.parse(raw));
+    return result.success ? result.output : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Runs before the first render: removes an expired or malformed session and
- * any `norythia.*` key the app does not know. Never throws.
+ * Runs before the first render: removes an expired session, stored data
+ * without a status and a finite `updatedAt`, and any `norythia.*` key the app
+ * does not know. An unexpired session of another shape is left for
+ * `loadSession`, which reports why it is discarded. Never throws.
  */
 export function purgeExpired(now: number): void {
   try {
@@ -88,8 +111,8 @@ export function purgeExpired(now: number): void {
         removeKey(key);
       } else if (key === SESSION_KEY) {
         const raw = store.getItem(key);
-        const session = raw === null ? null : parseSession(raw);
-        if (session === null || isExpired(session, now)) removeKey(key);
+        const envelope = raw === null ? null : parseEnvelope(raw);
+        if (envelope === null || isExpired(envelope, now)) removeKey(key);
       }
     }
   } catch {
@@ -113,13 +136,18 @@ function formOf(session: Session, data: SessionData): string[] | null {
 /**
  * True when the session is consistent with the loaded item bank and model: the
  * responses follow the session's fixed form in order, a finished session has
- * answered every item, and an unfinished one shows the next item of the form.
+ * answered every item of its version, and an unfinished one shows the next
+ * item of the form. A continued session is a standard one that has at least
+ * the short form's answers.
  */
 export function checkAgainstBank(session: Session, data: SessionData): boolean {
   if (session.dataVersion !== data.manifest.dataVersion) return false;
   if (!isNonNegative(session.seed)) return false;
   if (!isNonNegative(session.currentElapsedMs) || session.currentElapsedMs > itemLimitMs(data)) return false;
-  const total = data.items.items.length;
+  if (session.extended && (session.mode !== "standard" || session.responses.length < formLength(data, "short"))) {
+    return false;
+  }
+  const total = formLength(data, session.mode);
   if (session.responses.length > total) return false;
   const form = formOf(session, data);
   if (form === null) return false;
@@ -179,7 +207,10 @@ export function loadSession(
 }
 
 /** What another tab may have left in storage, as far as a stale-write check needs it. */
-export type StoredSessionHead = Pick<Session, "seed" | "dataVersion" | "status" | "currentElapsedMs"> & {
+export type StoredSessionHead = Pick<
+  Session,
+  "seed" | "dataVersion" | "status" | "mode" | "currentElapsedMs" | "updatedAt"
+> & {
   readonly responseCount: number;
 };
 
@@ -201,7 +232,9 @@ export function peekSession(): StoredSessionHead | null | undefined {
     seed: session.seed,
     dataVersion: session.dataVersion,
     status: session.status,
+    mode: session.mode,
     currentElapsedMs: session.currentElapsedMs,
+    updatedAt: session.updatedAt,
     responseCount: session.responses.length,
   };
 }

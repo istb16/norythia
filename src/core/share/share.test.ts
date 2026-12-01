@@ -1,5 +1,10 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import itemsJson from "../../../public/data/items.v1.json";
+import modelJson from "../../../public/data/model.v1.json";
 import { HASHTAG, SERVICE_NAME, SITE_URL } from "../../config.ts";
+import { ItemsFileSchema, ModelSchema } from "../data/schemas.ts";
+import { SESSION_MODES, formLength, type SessionMode } from "../session/engine.ts";
 import { findCatalogViolations, findUnqualifiedTerms, REFERENCE_NAMES } from "../../i18n/claims.ts";
 import { format } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
@@ -17,6 +22,22 @@ const CATALOGS = [
   ["ja", ja],
   ["en", en],
 ] as const;
+
+const SHIPPED_DATA = {
+  items: v.parse(ItemsFileSchema, itemsJson),
+  model: v.parse(ModelSchema, modelJson),
+};
+
+/** The shipped item count of each version. */
+const SHIPPED: Readonly<Record<SessionMode, number>> = {
+  standard: formLength(SHIPPED_DATA, "standard"),
+  short: formLength(SHIPPED_DATA, "short"),
+};
+
+/** Each version's name in the catalog with its shipped item count. */
+function versions(catalog: typeof ja | typeof en): [string, number][] {
+  return SESSION_MODES.map((mode) => [catalog[`form.${mode}.name`], SHIPPED[mode]]);
+}
 
 /**
  * The estimate line with the value and both bounds at the display limits (from
@@ -42,7 +63,11 @@ function linesAtLimits() {
           hi: bound(top, "norm.result.atOrAbove"),
         });
         lines.push(line);
-        texts.push(buildShareText(format(catalog["result.share.lineWithTheta"], { theta: "-10.00" }), line));
+        for (const [version, count] of versions(catalog)) {
+          texts.push(
+            buildShareText(format(catalog["result.share.lineWithTheta"], { version, count, theta: "-10.00" }), line),
+          );
+        }
       }
     }
   }
@@ -62,12 +87,37 @@ describe("share", () => {
   });
 
   it("defaults", () => {
-    const text = buildShareText(ja["result.share.line"]);
-    expect(text).toBe(`${ja["result.share.line"]}\n${SITE_URL} ${HASHTAG}`);
+    const line = format(ja["result.share.line"], { version: ja["form.standard.name"], count: SHIPPED.standard });
+    const text = buildShareText(line);
+    expect(text).toBe(`${line}\n${SITE_URL} ${HASHTAG}`);
     expect(text).toContain(SERVICE_NAME);
     expect(text).toContain(SITE_URL);
     expect(text).toContain("#NORYTHIA");
     expect(text).not.toMatch(/θ|\d\.\d/);
+  });
+
+  it("names the version and its item count, with and without θ", () => {
+    expect(SHIPPED).toEqual({ standard: 64, short: 24 });
+    for (const [locale, catalog] of CATALOGS) {
+      for (const [version, count] of versions(catalog)) {
+        for (const line of [
+          format(catalog["result.share.line"], { version, count }),
+          format(catalog["result.share.lineWithTheta"], { version, count, theta: "0.42" }),
+        ]) {
+          const label = `${locale}: ${line}`;
+          expect(line, label).toContain(version);
+          expect(line, label).toContain(String(count));
+          expect(line, label).not.toMatch(/\{\w+\}/);
+          expect(findUnqualifiedTerms(line, "value", "block"), label).toEqual([]);
+        }
+      }
+    }
+    expect(format(ja["result.share.line"], { version: ja["form.short.name"], count: 24 })).toBe(
+      "NORYTHIA の短縮版（24 問）で図形の推理課題に取り組みました。",
+    );
+    expect(format(en["result.share.lineWithTheta"], { version: en["form.short.name"], count: 24, theta: "0.42" })).toBe(
+      "I worked through the NORYTHIA figural reasoning tasks (Short, 24 items). Gf θ (provisional): 0.42",
+    );
   });
 
   it("second line", () => {

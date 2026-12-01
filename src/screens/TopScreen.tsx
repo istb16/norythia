@@ -1,17 +1,29 @@
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { defaultReference, showsDeviation } from "../core/norms/norms.ts";
-import { useLocale, useT } from "../i18n/index.ts";
+import { formLength, maxFormMinutes, type SessionMode } from "../core/session/engine.ts";
+import { useLocale, useT, type MessageKey } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import { referenceName } from "./NormScores.tsx";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
 
+/** The two entries: the standard form first and as the primary action. */
+const FORM_ENTRIES: readonly {
+  readonly mode: SessionMode;
+  readonly to: string;
+  readonly label: MessageKey;
+  readonly variant: "primary" | "secondary";
+}[] = [
+  { mode: "standard", to: "/start", label: "top.start", variant: "primary" },
+  { mode: "short", to: "/start/short", label: "top.startShort", variant: "secondary" },
+];
+
 export function TopScreen() {
   const t = useT();
   const [locale] = useLocale();
-  const { data, session, discardSession, sessionDiscarded } = useAppState();
+  const { data, session, discardSession, sessionDiscarded, resultExpired } = useAppState();
   const norms = data.scale.norms;
   const reference = norms ? defaultReference(norms, locale) : null;
   const inProgress = session?.status === "in-progress";
@@ -44,6 +56,12 @@ export function TopScreen() {
         </p>
       )}
 
+      {resultExpired && (
+        <p className={shared.notice} role="status">
+          {t("notice.resultExpired")}
+        </p>
+      )}
+
       {inProgress && (
         <section className={shared.section} aria-labelledby="top-resume">
           <h2 id="top-resume" className={shared.sectionTitle}>
@@ -73,14 +91,30 @@ export function TopScreen() {
       )}
 
       {!inProgress && (
-        <div className={shared.actions}>
-          <Link to="/start" className={buttonClass()}>
-            {t("top.start")}
-          </Link>
-          <Link to="/about" className={shared.textLink}>
-            {t("top.about")}
-          </Link>
-        </div>
+        <>
+          <div className={styles.forms}>
+            {FORM_ENTRIES.map(({ mode, to, label, variant }) => (
+              <div key={mode} className={styles.form}>
+                <Link to={to} className={buttonClass(variant)} aria-describedby={`top-form-${mode}`}>
+                  {t(label)}
+                </Link>
+                <p id={`top-form-${mode}`} className={shared.muted}>
+                  {t("top.form.note", {
+                    version: t(`form.${mode}.name`),
+                    count: formLength(data, mode),
+                    maxMinutes: maxFormMinutes(data, mode),
+                  })}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p>{t("top.form.compare")}</p>
+          <div className={shared.actions}>
+            <Link to="/about" className={shared.textLink}>
+              {t("top.about")}
+            </Link>
+          </div>
+        </>
       )}
     </Page>
   );

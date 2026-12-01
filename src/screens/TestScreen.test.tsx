@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formLength, optionOrder } from "../core/session/engine.ts";
+import { extendSession, formLength, optionOrder } from "../core/session/engine.ts";
 import { SESSION_KEY, loadSession, saveSession } from "../core/session/storage.ts";
 import { en } from "../i18n/messages/en.ts";
 import { navigate, useRoute } from "../router/router.tsx";
 import { TestScreen } from "./TestScreen.tsx";
-import { renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
+import { finishedSession, renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
 import { SAVE_INTERVAL_MS } from "./useItemTimer.ts";
 
 /** Shows the test only on `/test`, as the app's routes do. */
@@ -274,7 +274,7 @@ describe("TestScreen", () => {
   it("timing out every item goes to /complete, and pagehide after expiry saves nothing", () => {
     const data = shippedData();
     const limit = data.model.timing.itemSeconds * 1000;
-    const total = formLength(data);
+    const total = formLength(data, "standard");
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
 
@@ -339,7 +339,7 @@ describe("TestScreen", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
-    const total = formLength(data);
+    const total = formLength(data, "standard");
     expect(total).toBe(64);
     for (let i = 0; i < total; i++) {
       fireEvent.keyDown(document.body, { key: "1" });
@@ -349,5 +349,33 @@ describe("TestScreen", () => {
     const stored = storedSession();
     expect(stored?.status).toBe("finished");
     expect(stored?.responses).toHaveLength(total);
+  });
+
+  it("the short form shows its own length and finishes after it", () => {
+    const data = shippedData();
+    const session = savedSession(data, 12345, "short");
+    renderScreen(<TestScreen />, { path: "/test", data, session });
+    const total = formLength(data, "short");
+    expect(total).toBe(24);
+    expect(screen.getByText("Item 1 of 24")).toBeTruthy();
+    expect(document.querySelector("progress")?.getAttribute("max")).toBe("24");
+    for (let i = 0; i < total; i++) {
+      fireEvent.keyDown(document.body, { key: "1" });
+      fireEvent.keyDown(document.body, { key: "Enter" });
+    }
+    expect(window.location.pathname).toBe("/complete");
+    expect(storedSession()).toMatchObject({ mode: "short", status: "finished" });
+    expect(storedSession()?.responses).toHaveLength(total);
+  });
+
+  it("after continuing, the progress counts to the whole form from item 25", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 12345, "short");
+    const extended = extendSession(short, data, Date.now());
+    saveSession(extended, Date.now());
+    renderScreen(<TestScreen />, { path: "/test", data, session: extended });
+    expect(heading().textContent).toBe("Item 25");
+    expect(screen.getByText("Item 25 of 64")).toBeTruthy();
+    expect(document.querySelector("progress")?.getAttribute("max")).toBe("64");
   });
 });

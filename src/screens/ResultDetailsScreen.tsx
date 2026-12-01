@@ -10,7 +10,7 @@ import {
   showsDeviation,
   type NormedScore,
 } from "../core/norms/norms.ts";
-import { computeResult, type SessionResult } from "../core/session/engine.ts";
+import { computeResult, type SessionMode, type SessionResult } from "../core/session/engine.ts";
 import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -88,6 +88,9 @@ export function ResultDetailsScreen() {
 
   return (
     <Page title={t("details.title")}>
+      <p className={shared.muted} data-item-count>
+        {t("result.itemCount", { version: t(`form.${session.mode}.name`), count: result.itemCount })}
+      </p>
       <section className={shared.section} aria-labelledby="details-theta">
         <h2 id="details-theta" className={shared.sectionTitle}>
           {t("details.theta.heading")}
@@ -99,6 +102,8 @@ export function ResultDetailsScreen() {
           {t("details.interval.heading")}
         </h2>
         <p>{t("details.interval.body")}</p>
+        {session.mode === "short" && <p data-interval-short>{t("details.interval.short")}</p>}
+        {session.extended && <p data-interval-extended>{t("details.interval.extended")}</p>}
       </section>
       <section className={shared.section} aria-labelledby="details-reference">
         <h2 id="details-reference" className={shared.sectionTitle}>
@@ -111,6 +116,7 @@ export function ResultDetailsScreen() {
           norms={norms}
           reference={reference}
           result={result}
+          mode={session.mode}
           ageGroupId={ageGroupId}
           onSelect={setSelected}
           radioName={radioName}
@@ -143,6 +149,7 @@ type NormDetailsProps = {
   readonly norms: Norms;
   readonly reference: NormReference;
   readonly result: SessionResult;
+  readonly mode: SessionMode;
   readonly ageGroupId: string | null;
   readonly onSelect: (id: ReferenceId) => void;
   readonly radioName: string;
@@ -150,7 +157,7 @@ type NormDetailsProps = {
 };
 
 /** The switch, the value for the effective reference and that reference's explanation. */
-function NormDetails({ norms, reference, result, ageGroupId, onSelect, radioName, hintId }: NormDetailsProps) {
+function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, radioName, hintId }: NormDetailsProps) {
   const t = useT();
   const [locale] = useLocale();
   const deviation = showsDeviation(reference, locale);
@@ -261,6 +268,9 @@ function NormDetails({ norms, reference, result, ageGroupId, onSelect, radioName
               </p>
             )}
             <p>{t(body, vars)}</p>
+            {section === "limits" && mode === "short" && (
+              <p data-norm-limits-short>{t("norm.details.limits.short")}</p>
+            )}
           </section>
         );
       })}

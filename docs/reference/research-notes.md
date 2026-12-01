@@ -205,7 +205,7 @@ ds-004 の `data.csv` には除外前の 1,584 人が入っています。論文
 ### 9. ブラウザでの換算
 
 - z = (θ̂ − μ_g)/σ_g、Var(z) = (se_θ² + meanSe²)/σ_g² + z²·sdRelSe² + 2z·corr·meanSe·sdRelSe/σ_g、区間は z ± 1.96·√Var(z) です。値と区間の両端は、換算のあとで整数に丸めます。z が ±3（`display`）以上・以下のときは境界の文で示します。
-- θ̂ は結果に示す EAP（事前分布 N(0,1)）そのものです。事前分布のない推定は全問正答などで不安定になるため使わず、EAP の 0 への縮み（64 問では θ のおよそ 1 割）は補正しません。これは限界として画面に書きます。
+- θ̂ は結果に示す EAP（事前分布 N(0,1)）そのものです。事前分布のない推定は全問正答などで不安定になるため使わず、EAP の 0 への縮み（シミュレーションで、64 問の通常版では θ のおよそ 1 割、24 問の短縮版ではおよそ 2.4 割。「短縮版の精度（#28）」）は補正しません。これは限界として画面に書きます。
 - 区間は広くなります。たとえば θ = 0（SE 0.297）では、推定 IQ（参考値・日本の成人基準）は 95（約 95% 区間 79〜111）です。日本の成人全体の平均の θ では、推定 IQ（参考値・日本の成人基準）は 100（約 95% 区間 84〜116）です。この幅は推定のつながりの不確かさを表すもので、狭く見せるために削りません。
 
 ### 仮定
@@ -228,7 +228,7 @@ ds-004 の `data.csv` には除外前の 1,584 人が入っています。論文
 - PIAAC は行列推理を測っていません。日米の差が行列推理に移るという公開の根拠はなく、領域間のばらつきで幅を持たせているだけです。
 - PIAAC の回答率: 米国は加重の全体回答率 27.8%（NCES の技術ノート）。日本の回答率は一次資料で確認できなかったので数値を書かない（ds-006 の `NOTICE.md` と同じ）。
 - NORYTHIA の問題と元の問題の同等性は確かめていません。
-- EAP の縮みは補正していません。
+- EAP の縮みは補正していません。問題数の少ない短縮版では、縮みが通常版より強くなります。
 - 当てはめに使う較正の標本のうち 55〜64 歳（21 人）と 65 歳以上（10 人）は少なく、その不確かさは bootstrap の共分散にだけ表れます。
 - これは標準化ではありません。日本の成人の標本で NORYTHIA の問題を測ったものではないので、`normed` は `false` のままです。
 
@@ -266,9 +266,187 @@ ds-004 の `data.csv` には除外前の 1,584 人が入っています。論文
 
 - **年齢層はありません**（`ageGroups` は空）。結果の画面で年齢層を選んでいても、米国の成人を基準にしたときは成人全体の値を示します。
 - **仮定**: 段階 1〜5 の仮定（パラメータの転用、正規分布、年齢と学歴での補正、年齢の範囲、時間切れの採点、一次の誤差伝播）だけに依ります。差・標準偏差の比・年齢による違いの移転と、領域の平均の仮定は使いません。
-- **限界**: 標本の選ばれ方は補正しておらず、見込み幅で幅を持たせているだけです。問題の同等性は確かめていません。EAP の縮みは補正していません。対象は CPS の年齢の範囲（18〜64 歳）だけです。
+- **限界**: 標本の選ばれ方は補正しておらず、見込み幅で幅を持たせているだけです。問題の同等性は確かめていません。EAP の縮みは補正していません（短縮版では縮みが強くなります）。対象は CPS の年齢の範囲（18〜64 歳）だけです。
 - 区間が日本の成人の基準より狭いのは、日本へ当てはめる段階（PIAAC の領域間のばらつきと、日本へ当てはめる分の見込み幅）を含まないためです。どちらの基準も、検証していない判断の見込み幅に依る推定値です。
 - これも標準化ではありません。米国の成人の標本で NORYTHIA の問題を測ったものではありません。
+
+## 短縮版の精度（#28）
+
+短縮版は、固定の形式の先頭 `form.shortBlocks` 個のブロック（いまは 3 ブロック、24 問、最大 12 分）です。どのブロックも難しさの全域を含むので、短縮版でも難しさの全域から出題されます。ただし、どの問題がどのブロックに入るかは測定ごとに違うので、短縮版で回答する 24 問は測定ごとに違います。下の値は、その違いも含めた平均です。
+
+### 方法
+
+- アプリの EAP（`src/core/irt/eap.ts` の `makeGrid`・`estimateEap`）、3PL の確率（`model.ts` の `probability`）、乱数（`rng.ts` の `rngFor`）、出題順（`src/core/session/form.ts` の `formOrder`）をそのまま使い、`items.v1.json` と `model.v1.json` を読みます。
+- **θ を固定した実行**: θ ∈ {−2, −1, 0, 1, 2} とブロック数 k ∈ {2, 3, 4, 8} の組ごとに 20,000 回繰り返します。r 回目は、出題順のシードを r とし、回答を `rngFor(20261201, "sim:" + θ + ":" + r)` で出題順に引いて、先頭の k × `blockSize` 問で EAP を求めます。回答を出題順に引くので、k = 3 の回答は k = 8 の回答の先頭と一致します（続きを受けたときと同じ関係）。結果に示す SE（事後標準偏差）の平均、RMSE、偏り（θ̂ − θ の平均）、θ̂ ± 1.96·SE が θ を含む割合（被覆率）を求めます。
+- **θ を N(0,1) から引いた実行**: k ごとに 100,000 回繰り返します。r 回目は `rngFor(20261201, "marginal:" + r)` の最初の 2 つの乱数から Box–Muller で θ を引き、同じ乱数で続けて回答を引きます。SE の平均、RMSE、θ̂ の θ に対する回帰の傾きを求めます。1 − 傾きが、事前分布の平均の側への引き寄せの大きさです。
+- マスターシード 20261201、`dataVersion` 2026.12.01-1、コミット ba3b530 に #28 の変更を加えた作業ツリー、Node v26.7.0 で一回だけ実行しました。手順はツールとしてリポジトリに置かず、下にスクリプトを載せます。
+
+### 結果（θ を固定）
+
+| ブロック | 問題数 | θ | SE の平均 | RMSE | 偏り | 被覆率 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2 | 16 | −2 | 0.605 | 0.934 | 0.824 | 0.784 |
+| 2 | 16 | −1 | 0.584 | 0.548 | 0.288 | 0.951 |
+| 2 | 16 | 0 | 0.559 | 0.480 | −0.054 | 0.980 |
+| 2 | 16 | 1 | 0.548 | 0.530 | −0.264 | 0.965 |
+| 2 | 16 | 2 | 0.573 | 0.707 | −0.584 | 0.882 |
+| 3 | 24 | −2 | 0.555 | 0.786 | 0.663 | 0.815 |
+| 3 | 24 | −1 | 0.520 | 0.480 | 0.203 | 0.950 |
+| 3 | 24 | 0 | 0.478 | 0.431 | −0.052 | 0.974 |
+| 3 | 24 | 1 | 0.461 | 0.453 | −0.184 | 0.961 |
+| 3 | 24 | 2 | 0.495 | 0.566 | −0.420 | 0.898 |
+| 4 | 32 | −2 | 0.520 | 0.687 | 0.555 | 0.837 |
+| 4 | 32 | −1 | 0.475 | 0.440 | 0.153 | 0.949 |
+| 4 | 32 | 0 | 0.423 | 0.395 | −0.048 | 0.972 |
+| 4 | 32 | 1 | 0.404 | 0.397 | −0.139 | 0.960 |
+| 4 | 32 | 2 | 0.445 | 0.488 | −0.329 | 0.906 |
+| 8 | 64 | −2 | 0.436 | 0.496 | 0.337 | 0.880 |
+| 8 | 64 | −1 | 0.368 | 0.348 | 0.072 | 0.953 |
+| 8 | 64 | 0 | 0.307 | 0.296 | −0.030 | 0.963 |
+| 8 | 64 | 1 | 0.289 | 0.289 | −0.071 | 0.953 |
+| 8 | 64 | 2 | 0.336 | 0.348 | −0.171 | 0.926 |
+
+### 結果（θ を N(0,1) から引く）
+
+| ブロック | 問題数 | SE の平均 | RMSE | 傾き | 1 − 傾き |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 16 | 0.566 | 0.568 | 0.679 | 0.321 |
+| 3 | 24 | 0.490 | 0.491 | 0.759 | 0.241 |
+| 4 | 32 | 0.438 | 0.440 | 0.807 | 0.193 |
+| 8 | 64 | 0.327 | 0.330 | 0.892 | 0.108 |
+
+### 情報量による近似との比較
+
+#28 で問題数を決めたときの値は、テスト情報量による近似（`1/√(1 + ブロック数 × 層ごとの平均情報量の和)`、事前分布 N(0,1)）で、シミュレーションで確かめた値ではありません。比べるために並べます。
+
+| ブロック | 問題数 | 近似の SE（θ = −2 / −1 / 0 / 1 / 2） | シミュレーションの SE の平均（同じ θ） |
+| --- | --- | --- | --- |
+| 2 | 16 | 0.76 / 0.62 / 0.53 / 0.50 / 0.59 | 0.605 / 0.584 / 0.559 / 0.548 / 0.573 |
+| 3 | 24 | 0.69 / 0.55 / 0.45 / 0.43 / 0.51 | 0.555 / 0.520 / 0.478 / 0.461 / 0.495 |
+| 4 | 32 | 0.64 / 0.49 / 0.40 / 0.38 / 0.46 | 0.520 / 0.475 / 0.423 / 0.404 / 0.445 |
+| 8 | 64 | 0.51 / 0.37 / 0.30 / 0.28 / 0.34 | 0.436 / 0.368 / 0.307 / 0.289 / 0.336 |
+
+### 読み方
+
+- 資料に載せる値はシミュレーションの値です。近似は θ = 0 付近ではシミュレーションとほぼ同じですが、θ = ±2 では SE を大きく見積もっています。シミュレーションの SE は、真の θ ではなく、事前分布の平均の側に引き寄せられた θ̂ での事後標準偏差なので、情報量の多い中央寄りの値になるためです。
+- 短縮版（24 問）の θ = 0 付近の SE は約 0.48 で、通常版（64 問）の約 0.31 の約 1.6 倍です。
+- 引き寄せ（1 − 傾き）は、短縮版で約 24%、通常版で約 11% です。結果の詳細と `/sources` の限界の文（短縮版では引き寄せが通常版より強い）は、この値に基づきます。換算ではこの縮みを補正しません。
+- θ の両端では偏りが大きく、被覆率も 95% を下回ります（短縮版の θ = −2 で 0.815、θ = 2 で 0.898）。問題数が少ないほど、この傾向は強くなります。中央付近では被覆率が 95% を上回ります。
+- 4 択の当て推量（c = 0.25）があるため、低い側の偏りは高い側より大きくなります。
+- 値はどれも、項目パラメータが正しく、回答が 3PL に従うという仮定の上のものです（「(b) 仮説」）。
+
+### スクリプト
+
+下のスクリプトを `short-form-se.ts` という名前で保存し、`node short-form-se.ts <repo-root>` で実行します（`<repo-root>` はリポジトリのルート）。Node 24 以上は TypeScript をそのまま実行できます。
+
+```ts
+// EAP simulation of the short form (#28). Usage: node short-form-se.ts <repo-root>
+// Uses the app's own EAP, item response model, generator and form order.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+type Item = { id: string; a: number; b: number; c: number };
+type Scored = Item & { itemId: string; correct: boolean };
+type Rng = () => number;
+
+const root = process.argv[2];
+if (root === undefined) throw new Error("usage: node short-form-se.ts <repo-root>");
+const load = (path: string) => import(pathToFileURL(resolve(root, path)).href);
+const readJson = (path: string) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
+
+const { makeGrid, estimateEap } = await load("src/core/irt/eap.ts");
+const { probability } = await load("src/core/irt/model.ts");
+const { rngFor } = await load("src/core/irt/rng.ts");
+const { formOrder } = await load("src/core/session/form.ts");
+
+const itemsFile = readJson("public/data/items.v1.json");
+const model = readJson("public/data/model.v1.json");
+const items: Item[] = itemsFile.items;
+const bank = new Map(items.map((item) => [item.id, item]));
+const grid: number[] = makeGrid(model.quadrature);
+const blockSize: number = model.form.blockSize;
+
+const MASTER_SEED = 20261201;
+const BLOCKS = [2, 3, 4, 8];
+const THETAS = [-2, -1, 0, 1, 2];
+const CONDITIONAL_REPS = 20_000;
+const MARGINAL_REPS = 100_000;
+
+/** Answers to the whole form of `seed`, drawn in form order, so a shorter form's answers are a prefix. */
+function answers(theta: number, seed: number, rng: Rng): Scored[] {
+  return formOrder(items, seed, blockSize).map((id: string) => {
+    const item = bank.get(id) as Item;
+    return { ...item, itemId: id, correct: rng() < probability(theta, item.a, item.b, item.c) };
+  });
+}
+
+/** EAP and posterior SD from the first `k` blocks. */
+function estimate(all: Scored[], k: number): { theta: number; se: number } {
+  return estimateEap(grid, all.slice(0, k * blockSize));
+}
+
+const fixed = (x: number, digits = 3) => x.toFixed(digits);
+
+console.log(`dataVersion ${model.dataVersion}, master seed ${MASTER_SEED}, Node ${process.version}`);
+
+// Conditional on θ: mean posterior SD, RMSE, bias, and coverage of θ̂ ± 1.96·SE.
+console.log(`\nconditional, ${CONDITIONAL_REPS} replications per θ`);
+console.log("| blocks | items | θ | mean SE | RMSE | bias | coverage |");
+console.log("| --- | --- | --- | --- | --- | --- | --- |");
+for (const k of BLOCKS) {
+  for (const theta of THETAS) {
+    let se = 0;
+    let sq = 0;
+    let bias = 0;
+    let covered = 0;
+    for (let r = 0; r < CONDITIONAL_REPS; r++) {
+      const all = answers(theta, r, rngFor(MASTER_SEED, `sim:${theta}:${r}`));
+      const e = estimate(all, k);
+      se += e.se;
+      sq += (e.theta - theta) ** 2;
+      bias += e.theta - theta;
+      if (Math.abs(e.theta - theta) <= 1.96 * e.se) covered += 1;
+    }
+    const n = CONDITIONAL_REPS;
+    console.log(
+      `| ${k} | ${k * blockSize} | ${theta} | ${fixed(se / n)} | ${fixed(Math.sqrt(sq / n))} | ${fixed(bias / n)} | ${fixed(covered / n)} |`,
+    );
+  }
+}
+
+// Marginal over θ ~ N(0, 1): mean SE, RMSE, and the slope of θ̂ on θ.
+console.log(`\nmarginal, θ ~ N(0, 1), ${MARGINAL_REPS} replications`);
+console.log("| blocks | items | mean SE | RMSE | slope | 1 − slope |");
+console.log("| --- | --- | --- | --- | --- | --- |");
+const sums = BLOCKS.map(() => ({ se: 0, sq: 0, xy: 0, y: 0 }));
+let sx = 0;
+let sxx = 0;
+for (let r = 0; r < MARGINAL_REPS; r++) {
+  const rng = rngFor(MASTER_SEED, `marginal:${r}`);
+  // Box–Muller; 1 − u keeps the logarithm finite.
+  const theta = Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
+  sx += theta;
+  sxx += theta * theta;
+  const all = answers(theta, r, rng);
+  BLOCKS.forEach((k, i) => {
+    const e = estimate(all, k);
+    const s = sums[i] as (typeof sums)[number];
+    s.se += e.se;
+    s.sq += (e.theta - theta) ** 2;
+    s.xy += theta * e.theta;
+    s.y += e.theta;
+  });
+}
+const n = MARGINAL_REPS;
+BLOCKS.forEach((k, i) => {
+  const s = sums[i] as (typeof sums)[number];
+  const slope = (s.xy / n - (sx / n) * (s.y / n)) / (sxx / n - (sx / n) ** 2);
+  console.log(
+    `| ${k} | ${k * blockSize} | ${fixed(s.se / n)} | ${fixed(Math.sqrt(s.sq / n))} | ${fixed(slope)} | ${fixed(1 - slope)} |`,
+  );
+});
+```
 
 ## (b) 仮説
 
@@ -278,6 +456,8 @@ ds-004 の `data.csv` には除外前の 1,584 人が入っています。論文
 - **当て推量**: 4 択で c = 0.25 に固定した較正の値は、NORYTHIA の描画でもそのまま当てはまる。
 - **色の冗長化**: 元の問題の色の規則を塗りと色の組で描いても、課題の難しさは大きく変わらない。色覚の違いによる差も生じない。
 - **項目バンクの大きさ**: 64 問すべてに回答すれば、期待 SE は θ = 0 で約 0.30、θ = ±2 で約 0.34〜0.51 になる（値は `docs/design/implementation-design.md` の「測定の精度」）。
+- **短縮版の精度**: 先頭 3 ブロック（24 問）の短縮版の SE と偏りは、「短縮版の精度（#28）」のシミュレーションの値に近い。シミュレーションは、項目パラメータが正しく、回答が 3PL に従うと仮定しているので、パラメータの転用が外れれば実際の精度は違う。
+- **続きを受けた結果**: 短縮版のあとに間を空けて残りを受けても、通しで 64 問を受けた場合と同じ θ が得られる（疲れ、練習、時間の空き方の影響を確かめていない）。
 - **時間制限**: 1 問 30 秒は較正の条件と同じで、NORYTHIA の描画でも同じように働く。
 - **反応時間**: 端末と入力の遅延の差が大きいため、MVP の環境では反応時間を採点に使っても精度は上がらない。
 - **選択肢の並べ替え**: セッションごとに選択肢の順序を変えれば、位置の偏りは推定に影響しない。

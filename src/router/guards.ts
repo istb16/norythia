@@ -17,7 +17,9 @@ export function guardRedirect(path: string, session: Session | null): string | n
     return null;
   }
   if (FINISHED_PATHS.has(path)) {
-    return session?.status === "finished" ? null : "/";
+    if (session?.status === "finished") return null;
+    // A short form continued (in this tab or another) goes on in the test.
+    return session?.status === "in-progress" && session.extended ? "/test" : "/";
   }
   return null;
 }

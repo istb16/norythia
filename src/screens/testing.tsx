@@ -8,7 +8,7 @@ import practiceJson from "../../public/data/practice.v1.json";
 import type { LoadedData } from "../core/data/load.ts";
 import { ItemsFileSchema, ManifestSchema, ModelSchema, PracticeFileSchema } from "../core/data/schemas.ts";
 import { scaleFileFixture } from "../core/norms/testing.ts";
-import { answer, isFinished, startSession, type Session } from "../core/session/engine.ts";
+import { answer, isFinished, startSession, type Session, type SessionMode } from "../core/session/engine.ts";
 import { SESSION_KEY, saveSession } from "../core/session/storage.ts";
 import { I18nProvider, type Locale } from "../i18n/index.ts";
 import { RouterProvider } from "../router/router.tsx";
@@ -32,15 +32,15 @@ export function shippedData(): LoadedData {
 }
 
 /** A new in-progress session, saved to storage. */
-export function savedSession(data: LoadedData, seed = 12345): Session {
-  const session = startSession(data, seed, Date.now());
+export function savedSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
+  const session = startSession(data, seed, Date.now(), mode);
   saveSession(session, Date.now());
   return session;
 }
 
 /** A session answered to the end (always the first display position), saved to storage. */
-export function finishedSession(data: LoadedData, seed = 12345): Session {
-  let session = startSession(data, seed, Date.now());
+export function finishedSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
+  let session = startSession(data, seed, Date.now(), mode);
   while (!isFinished(session)) {
     session = answer(session, data, 0, 4000);
   }

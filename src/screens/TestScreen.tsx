@@ -40,7 +40,7 @@ export function TestScreen() {
   }
 
   const current = session.responses.length + 1;
-  const maxItems = formLength(data);
+  const maxItems = formLength(data, session.mode);
 
   return (
     <Page title={t("test.heading", { current })} documentTitle={t("test.title")} focusKey={item.id}>

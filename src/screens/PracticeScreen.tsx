@@ -17,7 +17,8 @@ import shared from "./screen.module.css";
  */
 export function PracticeScreen() {
   const t = useT();
-  const { data } = useAppState();
+  // The guard lets this screen show only with a session.
+  const { data, session } = useAppState();
   const items = data.practice.items;
   const total = items.length;
   const [index, setIndex] = useState(0);
@@ -73,7 +74,9 @@ export function PracticeScreen() {
         <div className={shared.actions}>
           {isLast ? (
             <>
-              <p className={shared.muted}>{t("practice.toTestNote", { itemSeconds, count: formLength(data) })}</p>
+              <p className={shared.muted}>
+                {t("practice.toTestNote", { itemSeconds, count: formLength(data, session?.mode ?? "standard") })}
+              </p>
               <Button onClick={() => navigate("/test")}>{t("practice.toTest")}</Button>
             </>
           ) : (

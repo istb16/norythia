@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answer, itemLimitMs, startSession, type Session } from "../core/session/engine.ts";
+import { RESULT_TTL_MS } from "../config.ts";
+import { answer, extendSession, itemLimitMs, startSession, type Session } from "../core/session/engine.ts";
 import { SESSION_KEY, loadSession, saveSession } from "../core/session/storage.ts";
 import { useAppState, type CommitResult } from "./AppState.tsx";
 import { TestScreen } from "./TestScreen.tsx";
-import { renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
+import { finishedSession, renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
 
 beforeEach(() => {
   localStorage.clear();
@@ -53,7 +54,7 @@ function BeginThenTest() {
   const { data, beginSession } = useAppState();
   return (
     <>
-      <button type="button" onClick={() => beginSession(startSession(data, 7, Date.now()))}>
+      <button type="button" onClick={() => beginSession(startSession(data, 7, Date.now(), "standard"))}>
         Begin
       </button>
       <TestScreen />
@@ -97,7 +98,7 @@ function AgeProbe() {
       <button type="button" onClick={() => setAgeGroupId("25-34")}>
         Set age
       </button>
-      <button type="button" onClick={() => beginSession(startSession(data, 9, Date.now()))}>
+      <button type="button" onClick={() => beginSession(startSession(data, 9, Date.now(), "standard"))}>
         Begin
       </button>
       <button type="button" onClick={() => session && commitSession({ ...session, currentElapsedMs: 1000 })}>
@@ -112,6 +113,51 @@ function AgeProbe() {
       <p data-age>{ageGroupId ?? "none"}</p>
     </>
   );
+}
+
+/** Commits states of a short-form session and shows the version, status, answer count and expiry flag. */
+function ShortProbe() {
+  const { data, session, commitSession, beginSession, resultExpired } = useAppState();
+  const commit = (next: (current: Session) => Session) => {
+    if (session) lastCommit = commitSession(next(session));
+  };
+  return (
+    <>
+      <button type="button" onClick={() => commit((s) => extendSession(s, data, Date.now()))}>
+        Extend
+      </button>
+      <button type="button" onClick={() => commit((s) => s)}>
+        Commit as is
+      </button>
+      <button type="button" onClick={() => commit((s) => ({ ...s, currentElapsedMs: 1000 }))}>
+        Commit 1 s
+      </button>
+      <button type="button" onClick={() => commit((s) => ({ ...s, status: "finished" }))}>
+        Finish
+      </button>
+      <button type="button" onClick={() => beginSession(startSession(data, 11, Date.now(), "short"))}>
+        Begin short
+      </button>
+      <p data-probe>
+        {session ? `${session.mode} ${session.status} ${session.responses.length}` : "none"}
+        {resultExpired ? " expired" : ""}
+      </p>
+    </>
+  );
+}
+
+/** Commits a given session, as a closure over an older state would. */
+function CommitGiven({ next }: { readonly next: Session }) {
+  const { commitSession } = useAppState();
+  return (
+    <button type="button" onClick={() => (lastCommit = commitSession(next))}>
+      Commit given
+    </button>
+  );
+}
+
+function probe(): string | null {
+  return document.querySelector("[data-probe]")?.textContent ?? null;
 }
 
 function age(): string | null {
@@ -201,7 +247,7 @@ describe("AppState across tabs", () => {
     const session = savedSession(data, 1);
     renderScreen(<TestScreen />, { path: "/test", data, session });
 
-    const other = answer(startSession(data, 2, Date.now()), data, 0, 1000);
+    const other = answer(startSession(data, 2, Date.now(), "standard"), data, 0, 1000);
     saveSession(other, Date.now());
     advance(5000);
     expect(storedSession()?.seed).toBe(2);
@@ -261,8 +307,8 @@ describe("AppState across tabs", () => {
 
     // Another seed whose form starts with the same item.
     let otherSeed = 3;
-    while (startSession(data, otherSeed, Date.now()).currentItemId !== session.currentItemId) otherSeed++;
-    const other = startSession(data, otherSeed, Date.now());
+    while (startSession(data, otherSeed, Date.now(), "standard").currentItemId !== session.currentItemId) otherSeed++;
+    const other = startSession(data, otherSeed, Date.now(), "standard");
     expect(other.currentItemId).toBe(session.currentItemId);
     saveSession(other, Date.now());
     fireEvent.keyDown(document.body, { key: "1" });
@@ -343,11 +389,11 @@ describe("AppState across tabs", () => {
 
     // Another seed whose form starts with the same item, with more time on it.
     let otherSeed = 2;
-    while (otherSeed < 500 && startSession(data, otherSeed, Date.now()).currentItemId !== session.currentItemId) {
+    while (otherSeed < 500 && startSession(data, otherSeed, Date.now(), "standard").currentItemId !== session.currentItemId) {
       otherSeed++;
     }
     if (otherSeed >= 500) throw new Error("no seed found whose form starts with the same item");
-    saveSession({ ...startSession(data, otherSeed, Date.now()), currentElapsedMs: 20_000 }, Date.now());
+    saveSession({ ...startSession(data, otherSeed, Date.now(), "standard"), currentElapsedMs: 20_000 }, Date.now());
     fireEvent.click(screen.getByRole("button", { name: "Commit 5 s" }));
     expect(lastCommit).toBe("stale");
     expect(storedSession()?.seed).toBe(otherSeed);
@@ -372,7 +418,7 @@ describe("AppState across tabs", () => {
     renderScreen(<AgeProbe />, { path: "/result", data, session });
     fireEvent.click(screen.getByRole("button", { name: "Set age" }));
 
-    saveSession(startSession(data, 2, Date.now()), Date.now());
+    saveSession(startSession(data, 2, Date.now(), "standard"), Date.now());
     otherTabWrote(SESSION_KEY);
     expect(storedSession()?.seed).toBe(2);
     expect(age()).toBe("none");
@@ -394,6 +440,207 @@ describe("AppState across tabs", () => {
     otherTabWrote(SESSION_KEY);
     expect(storedSession()?.responses).toHaveLength(1);
     expect(age()).toBe("25-34");
+  });
+
+  it("a commit of the finished short form after another tab continued it is stale", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+
+    // Another tab continued; this tab has not heard yet and saves its state.
+    const extended = extendSession(short, data, Date.now());
+    saveSession(extended, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Commit as is" }));
+    expect(lastCommit).toBe("stale");
+    expect(storedSession()).toMatchObject({ mode: "standard", extended: true, status: "in-progress" });
+    expect(probe()).toBe("standard in-progress 24");
+  });
+
+  it("a commit of the finished short form over this tab's own continuation is stale", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    // Storage holds the continuation this tab knows, so only the rollback rule refuses.
+    const extended = extendSession(short, data, Date.now());
+    saveSession(extended, Date.now());
+    const before = localStorage.getItem(SESSION_KEY);
+    renderScreen(
+      <>
+        <CommitGiven next={short} />
+        <ShortProbe />
+      </>,
+      { path: "/test", data, session: extended },
+    );
+    expect(short.responses).toHaveLength(extended.responses.length);
+    fireEvent.click(screen.getByRole("button", { name: "Commit given" }));
+    expect(lastCommit).toBe("stale");
+    expect(localStorage.getItem(SESSION_KEY)).toBe(before);
+    expect(probe()).toBe("standard in-progress 24");
+  });
+
+  it("the second tab to continue gets stale and adopts the first one's state", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+
+    const first = extendSession(short, data, Date.now());
+    saveSession({ ...first, currentElapsedMs: 3000 }, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(lastCommit).toBe("stale");
+    expect(storedSession()?.currentElapsedMs).toBe(3000);
+    expect(probe()).toBe("standard in-progress 24");
+  });
+
+  it("a continuation in another tab is adopted through the storage event, keeping the age group", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(
+      <>
+        <AgeProbe />
+        <ShortProbe />
+      </>,
+      { path: "/result", data, session: short },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Set age" }));
+    saveSession(extendSession(short, data, Date.now()), Date.now());
+    otherTabWrote(SESSION_KEY);
+    expect(probe()).toBe("standard in-progress 24");
+    expect(age()).toBe("25-34");
+  });
+
+  it("time stored for the finished short form is not carried to the continuation", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+    // Storage holds the same session and answer count with a large elapsed time.
+    saveSession({ ...short, currentElapsedMs: 20_000 }, Date.now());
+    fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(lastCommit).toBe("saved");
+    expect(storedSession()).toMatchObject({ mode: "standard", currentElapsedMs: 0 });
+  });
+
+  it.each([["short", false], ["continued", true]] as const)(
+    "repeated elapsed commits of a %s session at the same count are saved",
+    (_, extended) => {
+      const data = shippedData();
+      let session = startSession(data, 6, Date.now(), "short");
+      if (extended) {
+        while (session.status === "in-progress") session = answer(session, data, 0, 1000);
+        session = extendSession(session, data, Date.now());
+      }
+      saveSession(session, Date.now());
+      renderScreen(<CommitElapsed />, { path: "/test", data, session });
+      for (const name of ["Commit 5 s", "Commit 22 s", "Commit 5 s"]) {
+        fireEvent.click(screen.getByRole("button", { name }));
+        expect(lastCommit, name).toBe("saved");
+      }
+      expect(storedSession()?.currentElapsedMs).toBe(22_000);
+      expect(storedSession()?.mode).toBe(session.mode);
+    },
+  );
+
+  describe("continuing an expired result", () => {
+    it("is refused at the TTL: the stored result is removed and the flag is set", () => {
+      const data = shippedData();
+      const short = finishedSession(data, 4, "short");
+      renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
+      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+      expect(lastCommit).toBe("stale");
+      expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+      expect(probe()).toBe("none expired");
+    });
+
+    it("is saved just inside the TTL", () => {
+      const data = shippedData();
+      const short = finishedSession(data, 4, "short");
+      renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS - 1);
+      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+      expect(lastCommit).toBe("saved");
+      expect(storedSession()?.extended).toBe(true);
+      expect(probe()).toBe("standard in-progress 24");
+    });
+
+    it("adopts a fresh continuation another tab stored, without the flag", () => {
+      const data = shippedData();
+      const short = finishedSession(data, 4, "short");
+      renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS + 1000);
+      saveSession(extendSession(short, data, Date.now()), Date.now());
+      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+      expect(lastCommit).toBe("stale");
+      expect(storedSession()).toMatchObject({ mode: "standard", extended: true });
+      expect(probe()).toBe("standard in-progress 24");
+    });
+
+    it("the flag is cleared when a session begins", () => {
+      const data = shippedData();
+      const short = finishedSession(data, 4, "short");
+      renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
+      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+      expect(probe()).toBe("none expired");
+      fireEvent.click(screen.getByRole("button", { name: "Begin short" }));
+      expect(probe()).toBe("short in-progress 0");
+    });
+  });
+
+  it("a continuation whose write failed is saved once storage works again", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(lastCommit).toBe("failed");
+    expect(probe()).toBe("standard in-progress 24");
+    expect(storedSession()).toMatchObject({ mode: "short", status: "finished" });
+
+    setItem.mockRestore();
+    fireEvent.click(screen.getByRole("button", { name: "Commit 1 s" }));
+    expect(lastCommit).toBe("saved");
+    expect(storedSession()).toMatchObject({ mode: "standard", extended: true, status: "in-progress", currentElapsedMs: 1000 });
+  });
+
+  it("a continuation whose write failed is not saved once the stored result has expired", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(lastCommit).toBe("failed");
+    expect(probe()).toBe("standard in-progress 24");
+
+    // Storage works again, but only after the stored short result's retention.
+    setItem.mockRestore();
+    vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
+    fireEvent.click(screen.getByRole("button", { name: "Commit 1 s" }));
+    expect(lastCommit).toBe("stale");
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(probe()).toBe("none expired");
+  });
+
+  it("a continuation finished after failed writes is not saved once the stored result has expired", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 4, "short");
+    renderScreen(<ShortProbe />, { path: "/result", data, session: short });
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+    expect(lastCommit).toBe("failed");
+
+    // Storage works again only when the continuation's last write arrives,
+    // after the stored short result's retention.
+    setItem.mockRestore();
+    vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(lastCommit).toBe("stale");
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(probe()).toBe("none expired");
   });
 
   it.each<[string, string, (data: ReturnType<typeof shippedData>) => number]>([

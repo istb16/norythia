@@ -1,7 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { LoadedData } from "../core/data/load.ts";
 import { itemLimitMs, type Session } from "../core/session/engine.ts";
-import { SESSION_KEY, clearAll, loadSession, peekSession, saveSession } from "../core/session/storage.ts";
+import {
+  SESSION_KEY,
+  clearAll,
+  isExpired,
+  loadSession,
+  peekSession,
+  saveSession,
+  type DiscardReason,
+} from "../core/session/storage.ts";
 
 /**
  * - `saved`: written to storage.
@@ -21,11 +29,16 @@ type AppStateValue = {
   readonly beginSession: (next: Session) => boolean;
   /**
    * Saves a later state of the current session. Refuses (`stale`) when the
-   * current session is gone, belongs to another seed, or storage already holds
-   * a later state of it, so a tab never resurrects deleted answers or rolls
-   * back another tab's progress. For the same answer count it writes the
-   * larger of its own and the stored elapsed time (the stored one capped at
-   * the item limit).
+   * current session is gone, belongs to another seed, `next` is behind it
+   * (fewer answers, or back from the standard to the short form), or storage
+   * holds another state than this tab last wrote or read (version, status or
+   * answer count), so a tab never resurrects deleted answers or rolls back
+   * another tab's progress. Reopening a finished session whose result has
+   * expired (in memory, or in storage after a failed write of the
+   * continuation) is also refused: storage is re-read, which removes the
+   * expired result, and `resultExpired` is set. For the same version and answer count
+   * it writes the larger of its own and the stored elapsed time (the stored
+   * one capped at the item limit).
    */
   readonly commitSession: (next: Session) => CommitResult;
   /** Removes the session (keeps the language preference). */
@@ -34,6 +47,11 @@ type AppStateValue = {
   readonly deleteAll: () => void;
   /** True when a saved session was dropped at load (for example after a data update). */
   readonly sessionDiscarded: boolean;
+  /**
+   * True when continuing a result was refused because the result had expired
+   * (and was removed). Cleared when a session begins or everything is deleted.
+   */
+  readonly resultExpired: boolean;
   /**
    * The age group chosen on the result screen, carried to the result details.
    * Memory only: never stored, sent or put in the URL. Cleared whenever the
@@ -58,6 +76,17 @@ function sameSession(a: SessionIdentity, b: SessionIdentity): boolean {
   return a.seed === b.seed && a.dataVersion === b.dataVersion;
 }
 
+/** The progress of a stored state: two states of one session differ in at least one of these. */
+type ProgressHead = Pick<Session, "mode" | "status"> & { readonly responseCount: number };
+
+function headOf(session: Session): ProgressHead {
+  return { mode: session.mode, status: session.status, responseCount: session.responses.length };
+}
+
+function sameHead(a: ProgressHead, b: ProgressHead | null): boolean {
+  return b !== null && a.mode === b.mode && a.status === b.status && a.responseCount === b.responseCount;
+}
+
 export function AppStateProvider({
   data,
   initialSession,
@@ -66,6 +95,7 @@ export function AppStateProvider({
 }: AppStateProviderProps) {
   const [session, setSession] = useState<Session | null>(initialSession);
   const [discarded, setDiscarded] = useState(sessionDiscarded);
+  const [resultExpired, setResultExpired] = useState(false);
   const [ageGroupId, setAgeGroupId] = useState<string | null>(null);
   // Read synchronously by `commitSession`, which can run from an unmount
   // cleanup after the session was cleared in the same tick.
@@ -73,9 +103,10 @@ export function AppStateProvider({
   // True once the current session is known to be in storage, so its absence
   // there means another tab deleted it.
   const persistedRef = useRef(initialSession !== null);
-  // Answer count of the state this tab last wrote or read from storage. A failed
-  // write leaves it behind `sessionRef`, so it is what storage must still hold.
-  const storedCountRef = useRef(initialSession?.responses.length ?? 0);
+  // Version, status and answer count of the state this tab last wrote or read
+  // from storage. A failed write leaves it behind `sessionRef`, so it is what
+  // storage must still hold.
+  const storedHeadRef = useRef<ProgressHead | null>(initialSession === null ? null : headOf(initialSession));
 
   const adopt = useCallback((next: Session | null, persisted: boolean, inStorage = persisted) => {
     const current = sessionRef.current;
@@ -83,7 +114,7 @@ export function AppStateProvider({
     if (next === null || current === null || !sameSession(current, next)) setAgeGroupId(null);
     sessionRef.current = next;
     persistedRef.current = persisted;
-    if (next !== null && inStorage) storedCountRef.current = next.responses.length;
+    if (next !== null && inStorage) storedHeadRef.current = headOf(next);
     setSession(next);
   }, []);
 
@@ -105,6 +136,7 @@ export function AppStateProvider({
       const now = Date.now();
       const saved = saveSession(next, now);
       adopt({ ...next, updatedAt: now }, saved);
+      setResultExpired(false);
       return saved;
     },
     [adopt],
@@ -114,14 +146,37 @@ export function AppStateProvider({
     (next: Session): CommitResult => {
       const current = sessionRef.current;
       const stored = peekSession();
+      const now = Date.now();
+      // A result may be reopened (continued) only while it is kept; writing it
+      // back would revive it with a new TTL. This covers the result in memory
+      // and, when earlier writes of the continuation failed, the result still
+      // in storage, whether the continuation is still running or has just
+      // finished. Re-reading storage removes it there, unless another tab
+      // already continued it.
+      const reopensExpired =
+        (next.status === "in-progress" && current !== null && current.status === "finished" && isExpired(current, now)) ||
+        (stored !== null &&
+          stored !== undefined &&
+          stored.status === "finished" &&
+          sameSession(stored, next) &&
+          isExpired(stored, now) &&
+          (next.status !== "finished" || next.mode !== stored.mode || next.responses.length !== stored.responseCount));
+      if (reopensExpired) {
+        const reasons: DiscardReason[] = [];
+        const loaded = loadSession(Date.now(), data, (r) => reasons.push(r));
+        adopt(loaded, loaded !== null);
+        if (reasons.includes("expired")) setResultExpired(true);
+        return "stale";
+      }
       const stale =
         current === null ||
         !sameSession(current, next) ||
         // A closure over an older state (for example a timer unmounting after
         // another tab's progress was adopted) must not roll the session back.
         next.responses.length < current.responses.length ||
+        (current.mode === "standard" && next.mode === "short") ||
         (stored === null && persistedRef.current) ||
-        (stored !== null && stored !== undefined && (!sameSession(stored, next) || stored.responseCount !== storedCountRef.current));
+        (stored !== null && stored !== undefined && (!sameSession(stored, next) || !sameHead(stored, storedHeadRef.current)));
       if (stale) {
         resync();
         return "stale";
@@ -130,10 +185,13 @@ export function AppStateProvider({
       // clock shows; time spent on an item never goes backwards. The stored
       // value is only shape-checked, so it is capped at the item limit rather
       // than copied as is (an out-of-range value would get the session discarded).
+      // A finished short form and its continuation share the answer count but
+      // not the item, so the version must match too.
       const storedElapsed =
         stored !== null &&
         stored !== undefined &&
         sameSession(stored, next) &&
+        stored.mode === next.mode &&
         stored.responseCount === next.responses.length &&
         Number.isFinite(stored.currentElapsedMs)
           ? Math.min(stored.currentElapsedMs, itemLimitMs(data))
@@ -142,7 +200,6 @@ export function AppStateProvider({
         storedElapsed !== null && storedElapsed > next.currentElapsedMs
           ? { ...next, currentElapsedMs: storedElapsed }
           : next;
-      const now = Date.now();
       const saved = saveSession(toSave, now);
       adopt({ ...toSave, updatedAt: now }, persistedRef.current || saved, saved);
       return saved ? "saved" : "failed";
@@ -163,6 +220,7 @@ export function AppStateProvider({
     clearAll();
     adopt(null, false);
     setDiscarded(false);
+    setResultExpired(false);
   }, [adopt]);
 
   const value = useMemo<AppStateValue>(
@@ -174,10 +232,11 @@ export function AppStateProvider({
       discardSession,
       deleteAll,
       sessionDiscarded: discarded,
+      resultExpired,
       ageGroupId,
       setAgeGroupId,
     }),
-    [data, session, beginSession, commitSession, discardSession, deleteAll, discarded, ageGroupId],
+    [data, session, beginSession, commitSession, discardSession, deleteAll, discarded, resultExpired, ageGroupId],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

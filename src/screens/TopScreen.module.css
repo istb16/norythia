@@ -3,3 +3,17 @@
   font-weight: 600;
   line-height: 1.4;
 }
+
+.forms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+}
+
+.form {
+  display: grid;
+  flex: 1 1 14rem;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+}

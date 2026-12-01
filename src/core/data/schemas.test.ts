@@ -55,7 +55,7 @@ describe("bundled data", () => {
 
   it("keeps the documented constants", () => {
     expect(modelJson.quadrature).toEqual({ min: -4, max: 4, points: 81 });
-    expect(modelJson.form).toEqual({ blockSize: 8 });
+    expect(modelJson.form).toEqual({ blockSize: 8, shortBlocks: 3 });
     expect(modelJson.timing).toEqual({ itemSeconds: 30, warningSeconds: 25 });
   });
 });
@@ -231,10 +231,18 @@ describe("other schemas", () => {
     const model: Record<string, unknown> = clone(modelJson);
     delete model.form;
     expect(valid(ModelSchema, model)).toBe(false);
-    expect(valid(ModelSchema, { ...clone(modelJson), form: { blockSize: 0 } })).toBe(false);
+    expect(valid(ModelSchema, { ...clone(modelJson), form: { blockSize: 0, shortBlocks: 3 } })).toBe(false);
     expect(valid(ModelSchema, { ...clone(modelJson), stopping: { minItems: 1, maxItems: 2, seTarget: 0.3 } })).toBe(
       false,
     );
+  });
+
+  it.each([
+    ["missing", { blockSize: 8 }],
+    ["zero", { blockSize: 8, shortBlocks: 0 }],
+    ["fractional", { blockSize: 8, shortBlocks: 2.5 }],
+  ])("rejects a %s short-form block count", (_, form) => {
+    expect(valid(ModelSchema, { ...clone(modelJson), form })).toBe(false);
   });
 });
 

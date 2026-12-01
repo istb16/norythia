@@ -140,4 +140,19 @@ describe("loadAllData", () => {
     expect(error.file).toBe("items.v1.json");
     expect(error.message).toMatch(/block size/);
   });
+
+  it.each([8, 9])("rejects a short form of %i blocks, which is not below the 8 blocks of the bank", async (shortBlocks) => {
+    const files = bundled();
+    (files["/data/model.v1.json"] as typeof modelJson).form.shortBlocks = shortBlocks;
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("model.v1.json");
+    expect(error.message).toMatch(/shortBlocks/);
+  });
+
+  it("accepts a short form one block below the bank's block count", async () => {
+    const files = bundled();
+    (files["/data/model.v1.json"] as typeof modelJson).form.shortBlocks = 7;
+    const data = await loadAllData(fakeFetch(files));
+    expect(data.model.form.shortBlocks).toBe(7);
+  });
 });

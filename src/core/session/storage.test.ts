@@ -54,7 +54,7 @@ class MemoryStorage implements Storage {
 let store: MemoryStorage;
 
 function inProgress(): Session {
-  let s = startSession(DATA, SEED, NOW);
+  let s = startSession(DATA, SEED, NOW, "standard");
   for (let i = 0; i < 3; i++) s = answer(s, DATA, 0, 2000);
   return s;
 }
@@ -76,7 +76,7 @@ function correctAnswers(ids: readonly string[], count: number): SessionResponse[
 /** A session with `count` correct answers that follow the form. */
 function onForm(count: number, status: Session["status"] = count === TOTAL ? "finished" : "in-progress"): Session {
   return {
-    ...startSession(DATA, SEED, NOW),
+    ...startSession(DATA, SEED, NOW, "standard"),
     updatedAt: NOW,
     status,
     responses: correctAnswers(FORM, count),
@@ -190,7 +190,9 @@ describe("storage", () => {
       seed: s.seed,
       dataVersion: s.dataVersion,
       status: "in-progress",
+      mode: "standard",
       currentElapsedMs: 2500,
+      updatedAt: NOW,
       responseCount: 3,
     });
     store.setItem(SESSION_KEY, "{not json");
@@ -280,7 +282,7 @@ describe("storage", () => {
 
     // A bank whose size is not a multiple of the block size cannot form a
     // session; the check reports a mismatch instead of throwing.
-    const unformable: SessionData = { ...DATA, model: { ...DATA.model, form: { blockSize: 6 } } };
+    const unformable: SessionData = { ...DATA, model: { ...DATA.model, form: { blockSize: 6, shortBlocks: 3 } } };
     expect(TOTAL % 6).not.toBe(0);
     expect(() => sessionForm(unformable, SEED)).toThrow();
     expect(checkAgainstBank(onForm(0), unformable)).toBe(false);
@@ -312,6 +314,120 @@ describe("storage", () => {
       expect(reasons, name).toEqual(["mismatch"]);
       expect(store.getItem(SESSION_KEY), name).toBeNull();
     }
+  });
+
+  describe("short form and continuation", () => {
+    const SHORT = DATA.model.form.shortBlocks * DATA.model.form.blockSize;
+
+    /** A session of `mode` with `count` correct answers that follow the form. */
+    function inMode(
+      mode: Session["mode"],
+      count: number,
+      status: Session["status"],
+      extended = false,
+      data: SessionData = DATA,
+    ): Session {
+      return {
+        ...startSession(data, SEED, NOW, mode),
+        updatedAt: NOW,
+        status,
+        extended,
+        responses: correctAnswers(FORM, count),
+        currentItemId: status === "finished" ? null : (FORM[count] ?? null),
+      };
+    }
+
+    it("loads a finished short session", () => {
+      const s = inMode("short", SHORT, "finished");
+      expect(checkAgainstBank(s, DATA)).toBe(true);
+      saveSession(s, NOW);
+      expect(loadSession(NOW + 1, DATA)).toEqual(s);
+    });
+
+    it("accepts a continuation in progress at the first and the last remaining item", () => {
+      for (const count of [SHORT, TOTAL - 1]) {
+        expect(checkAgainstBank(inMode("standard", count, "in-progress", true), DATA), String(count)).toBe(true);
+      }
+      expect(checkAgainstBank(inMode("standard", TOTAL, "finished", true), DATA)).toBe(true);
+    });
+
+    it("rejects sessions that do not fit their version", () => {
+      const bad: [string, Session][] = [
+        ["short with an answer past the short form", inMode("short", SHORT + 1, "in-progress")],
+        ["short finished early", inMode("short", SHORT - 1, "finished")],
+        ["short in progress past its end", { ...inMode("short", SHORT, "in-progress") }],
+        ["extended short", inMode("short", SHORT, "finished", true)],
+        ["extended before the short form ended", inMode("standard", SHORT - 1, "in-progress", true)],
+      ];
+      for (const [name, s] of bad) {
+        expect(checkAgainstBank(s, DATA), name).toBe(false);
+        writeRaw(s);
+        expect(loadSession(NOW, DATA), name).toBeNull();
+      }
+    });
+
+    it("follows a modified shortBlocks", () => {
+      const two: SessionData = { ...DATA, model: { ...DATA.model, form: { ...DATA.model.form, shortBlocks: 2 } } };
+      expect(checkAgainstBank(inMode("short", 16, "finished", false, two), two)).toBe(true);
+      expect(checkAgainstBank(inMode("short", 24, "finished", false, two), two)).toBe(false);
+      expect(checkAgainstBank(inMode("standard", 16, "in-progress", true, two), two)).toBe(true);
+    });
+
+    it("rejects data without a version", () => {
+      const noMode: Partial<Session> = finished();
+      delete noMode.mode;
+      writeRaw(noMode);
+      const reasons: DiscardReason[] = [];
+      expect(loadSession(NOW + 1, DATA, (r) => reasons.push(r))).toBeNull();
+      expect(reasons).toEqual(["invalid"]);
+    });
+
+    it("peek reports the version", () => {
+      saveSession(inMode("short", SHORT, "finished"), NOW);
+      expect(peekSession()).toMatchObject({ mode: "short", status: "finished", responseCount: SHORT });
+    });
+  });
+
+  describe("sessions saved before the version was stored", () => {
+    /** A finished 64-item session as the previous release wrote it. */
+    function preUpdate(savedAt: number): Record<string, unknown> {
+      const old: Partial<Session> = { ...finished(), dataVersion: "2026.11.30-4", updatedAt: savedAt };
+      delete old.mode;
+      delete old.extended;
+      return old;
+    }
+
+    it("are kept at startup while unexpired, then discarded on load with a reason", () => {
+      writeRaw(preUpdate(NOW - 1000));
+      purgeExpired(NOW);
+      expect(store.getItem(SESSION_KEY)).not.toBeNull();
+      const reasons: DiscardReason[] = [];
+      expect(loadSession(NOW, DATA, (r) => reasons.push(r))).toBeNull();
+      expect(reasons).toEqual(["invalid"]);
+      expect(store.getItem(SESSION_KEY)).toBeNull();
+    });
+
+    it("are removed at startup once expired", () => {
+      writeRaw(preUpdate(NOW - RESULT_TTL_MS - 1));
+      purgeExpired(NOW);
+      expect(store.getItem(SESSION_KEY)).toBeNull();
+    });
+
+    it("junk without a usable envelope is removed at startup", () => {
+      const junk: [string, unknown][] = [
+        ["no updatedAt", { status: "finished" }],
+        ["unknown status", { status: "paused", updatedAt: NOW - 1000 }],
+        ["string updatedAt", { status: "finished", updatedAt: String(NOW - 1000) }],
+        ["null updatedAt (non-finite in JSON)", { status: "finished", updatedAt: Number.POSITIVE_INFINITY }],
+        ["an array", [1, 2, 3]],
+        ["a number", 42],
+      ];
+      for (const [name, value] of junk) {
+        writeRaw(value);
+        purgeExpired(NOW);
+        expect(store.getItem(SESSION_KEY), name).toBeNull();
+      }
+    });
   });
 
   it("storage throws", () => {

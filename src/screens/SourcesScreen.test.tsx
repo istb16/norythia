@@ -20,6 +20,7 @@ const METHOD_KEYS = [
   "estimation",
   "interval",
   "order",
+  "short",
   "timing",
   "reference",
   "notScored",
@@ -79,7 +80,7 @@ function fixtureData(): LoadedData {
     items: { ...data.items, items: data.items.items.map((item) => ({ ...item, c: 0.2 })) },
     model: {
       ...data.model,
-      form: { blockSize: 7 },
+      form: { blockSize: 7, shortBlocks: 5 },
       timing: { itemSeconds: 45, warningSeconds: 37 },
     },
   };
@@ -140,6 +141,8 @@ describe("SourcesScreen", () => {
     expect(methodText(container, "timing")).toContain("45");
     expect(methodText(container, "timing")).toContain("37");
     expect(methodText(container, "model")).toContain("0.2");
+    expect(methodText(container, "short")).toContain("first 5 blocks (35 items)");
+    expect(methodText(container, "short")).toContain(bankSize);
 
     // None of the shipped values (8 per block, 30 s, warning at 25 s, c = 0.25) leak through.
     const all = METHOD_KEYS.map((k) => methodText(container, k)).join("\n");
@@ -147,6 +150,8 @@ describe("SourcesScreen", () => {
     expect(all).not.toMatch(/(?<![\d.])30(?![\d.])/);
     expect(all).not.toMatch(/(?<![\d.])25(?![\d.])/);
     expect(all).not.toContain("0.25");
+    // Nor the shipped short form (3 blocks, 24 items).
+    expect(methodText(container, "short")).not.toMatch(/(?<![\d.])(?:3|24)(?![\d.])/);
     expect(all).not.toMatch(/\{\w+\}/);
 
     expect(methodVars({ ...data, scale: { ...data.scale, norms: null } })).toEqual({
@@ -157,6 +162,8 @@ describe("SourcesScreen", () => {
       gridPoints: data.model.quadrature.points,
       bankSize: data.items.items.length,
       blockSize: 7,
+      shortBlocks: 5,
+      shortCount: 35,
       guess: "0.2",
     });
   });
@@ -193,6 +200,8 @@ describe("SourcesScreen", () => {
       itemSeconds: 30,
       warningSeconds: 25,
       blockSize: 8,
+      shortBlocks: 3,
+      shortCount: 24,
       guess: "0.25",
     });
     expect(methodText(container, "model")).toContain("0.25");

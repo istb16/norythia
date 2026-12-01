@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SITE_URL } from "../config.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppRoutes } from "../App.tsx";
+import { RESULT_TTL_MS, SITE_URL } from "../config.ts";
 import type { LoadedData } from "../core/data/load.ts";
 import type { NormGroup, NormReference, Norms, ReferenceId } from "../core/data/schemas.ts";
 import { estimateNormed, referenceById, sensitivity, type NormedScore } from "../core/norms/norms.ts";
 import { normsFixture, normsFixtureWith } from "../core/norms/testing.ts";
-import { computeResult, type SessionResult } from "../core/session/engine.ts";
+import {
+  answer,
+  computeResult,
+  extendSession,
+  isFinished,
+  type Session,
+  type SessionResult,
+} from "../core/session/engine.ts";
+import { SESSION_KEY, saveSession } from "../core/session/storage.ts";
 import { REFERENCE_NAMES } from "../i18n/claims.ts";
 import { format, useLocale, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
@@ -16,7 +25,7 @@ import { useAppState } from "./AppState.tsx";
 import { formatBound, formatScoreBound, formatTheta } from "./format.ts";
 import { ResultDetailsScreen } from "./ResultDetailsScreen.tsx";
 import { ResultScreen } from "./ResultScreen.tsx";
-import { finishedSession, renderScreen, shippedData } from "./testing.tsx";
+import { finishedSession, renderScreen, shippedData, storedSession } from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -133,7 +142,7 @@ describe("ResultScreen", () => {
     const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session });
     expect(screen.getByText(formatTheta(result.theta))).toBeTruthy();
     expect(screen.getByText(format(en["result.interval"], { lo, hi }))).toBeTruthy();
-    expect(screen.getByText(`Items answered: ${data.items.items.length}`)).toBeTruthy();
+    expect(screen.getByText(`Version: Standard (${data.items.items.length} items answered)`)).toBeTruthy();
     expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/band/i);
     // The score, the estimate and the share sections have headings.
@@ -153,6 +162,164 @@ describe("ResultScreen", () => {
     expect(screen.getByText(`約 95% 区間: ${lo} 〜 ${hi}`)).toBeTruthy();
     expect(screen.getByText(jaMessages["result.referenceNote"])).toBeTruthy();
     expect(ja.container.textContent).not.toContain("段階");
+  });
+});
+
+/** A finished short form continued and answered to the end (first display position). */
+function extendedFinished(data: LoadedData, short: Session): Session {
+  let session = extendSession(short, data, Date.now());
+  while (!isFinished(session)) session = answer(session, data, 0, 4000);
+  return session;
+}
+
+describe("ResultScreen versions and continuing", () => {
+  const NOW = Date.UTC(2026, 11, 1, 12);
+  const SHORT = 24;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: NOW });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  function renderShort(path = "/result") {
+    const data = shippedData();
+    const session = finishedSession(data, 12345, "short");
+    const view = renderScreen(<AppRoutes />, { path, data, session });
+    return { ...view, data, session };
+  }
+
+  function continueButton(count = 64 - SHORT) {
+    return screen.queryByRole("button", { name: format(en["result.extend.begin"], { count }) });
+  }
+
+  it("names the version and offers continuing only for the short form", () => {
+    const { data, container } = renderShort();
+    expect(container.querySelector("[data-item-count]")?.textContent).toBe(`Version: Short (${SHORT} items answered)`);
+    expect(screen.getByRole("heading", { level: 2, name: en["result.extend.heading"] })).toBeTruthy();
+    expect(screen.getByText(format(en["result.extend.body"], { count: 40, total: 64, maxMinutes: 20 }))).toBeTruthy();
+    expect(continueButton()).toBeTruthy();
+    // The share text names the version and count.
+    expect(textarea().value).toContain(format(en["result.share.line"], { version: "Short", count: SHORT }));
+    cleanup();
+
+    const standard = finishedSession(data);
+    renderScreen(<ResultScreen />, { path: "/result", data, session: standard });
+    expect(screen.getByText("Version: Standard (64 items answered)")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: en["result.extend.heading"] })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Continue with the remaining/ })).toBeNull();
+    cleanup();
+
+    renderScreen(<ResultScreen />, { path: "/result", data, session: extendedFinished(data, finishedSession(data, 12345, "short")), locale: "ja" });
+    expect(screen.getByText("測定の版: 通常版（回答した問題数: 64）")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: jaMessages["result.extend.heading"] })).toBeNull();
+  });
+
+  it("continuing stores the extended session and moves to the test at item 25 of 64", () => {
+    renderShort();
+    fireEvent.click(continueButton() as HTMLElement);
+    expect(window.location.pathname).toBe("/test");
+    expect(storedSession()).toMatchObject({ mode: "standard", extended: true, status: "in-progress" });
+    expect(storedSession()?.responses).toHaveLength(SHORT);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Item ${SHORT + 1}`);
+    expect(screen.getByText(format(en["test.progress"], { current: SHORT + 1, max: 64 }))).toBeTruthy();
+  });
+
+  it("continues just inside the result's retention", () => {
+    renderShort();
+    vi.setSystemTime(NOW + RESULT_TTL_MS - 1);
+    fireEvent.click(continueButton() as HTMLElement);
+    expect(window.location.pathname).toBe("/test");
+    expect(storedSession()?.extended).toBe(true);
+  });
+
+  it("an expired result in an open tab is removed instead of continued, with a notice on the top screen", () => {
+    renderShort();
+    vi.setSystemTime(NOW + RESULT_TTL_MS);
+    fireEvent.click(continueButton() as HTMLElement);
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(window.location.pathname).toBe("/");
+    expect(screen.getByText(en["notice.resultExpired"])).toBeTruthy();
+  });
+
+  it("continuing after another tab continued first follows that tab's state to the test", () => {
+    const { data, session } = renderShort();
+    // Another tab continued and has spent 3 s on item 25; this tab has not heard yet.
+    saveSession({ ...extendSession(session, data, Date.now()), currentElapsedMs: 3000 }, Date.now());
+    const entries = window.history.length;
+    fireEvent.click(continueButton() as HTMLElement);
+    expect(window.location.pathname).toBe("/test");
+    // The guard replaced `/result`; the screen did not push `/test` itself.
+    expect(window.history.length).toBe(entries);
+    expect(storedSession()).toMatchObject({ mode: "standard", extended: true, currentElapsedMs: 3000 });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Item ${SHORT + 1}`);
+  });
+
+  it("continuing while storage refuses the write still moves to the test", () => {
+    const { session } = renderShort();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    fireEvent.click(continueButton() as HTMLElement);
+    expect(window.location.pathname).toBe("/test");
+    // Storage still holds the finished short form.
+    expect(storedSession()).toMatchObject({ mode: "short", status: "finished" });
+    expect(storedSession()?.responses).toEqual(session.responses);
+  });
+});
+
+describe("ResultDetailsScreen versions", () => {
+  function kinds(data: LoadedData): [string, Session][] {
+    const short = finishedSession(data, 12345, "short");
+    return [
+      ["standard", finishedSession(data, 777)],
+      ["short", short],
+      ["extended", extendedFinished(data, short)],
+    ];
+  }
+
+  it("shows the version line and the paragraphs of each kind, in both languages", () => {
+    for (const locale of LOCALES) {
+      const t = tr(locale);
+      const data = shippedData();
+      for (const [kind, session] of kinds(data)) {
+        const label = `${locale} ${kind}`;
+        const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session, locale });
+        const mode = kind === "short" ? "short" : "standard";
+        expect(container.querySelector("[data-item-count]")?.textContent, label).toBe(
+          t("result.itemCount", { version: t(`form.${mode}.name`), count: session.responses.length }),
+        );
+        expect(container.querySelector("[data-interval-short]")?.textContent ?? null, label).toBe(
+          kind === "short" ? t("details.interval.short") : null,
+        );
+        expect(container.querySelector("[data-interval-extended]")?.textContent ?? null, label).toBe(
+          kind === "extended" ? t("details.interval.extended") : null,
+        );
+        expect(container.querySelector("[data-norm-limits-short]")?.textContent ?? null, label).toBe(
+          kind === "short" ? t("norm.details.limits.short") : null,
+        );
+        expect(container.textContent, label).not.toMatch(PLACEHOLDER);
+        cleanup();
+      }
+    }
+  });
+
+  it("the short form's estimate limits are hidden with the estimates when norms is null", () => {
+    for (const locale of LOCALES) {
+      const base = shippedData();
+      const data: LoadedData = { ...base, scale: { ...base.scale, norms: null } };
+      const session = finishedSession(data, 12345, "short");
+      const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session, locale });
+      // The version's own interval paragraph does not depend on the estimates.
+      expect(container.querySelector("[data-interval-short]")?.textContent, locale).toBe(tr(locale)("details.interval.short"));
+      expect(container.querySelector("[data-norms]"), locale).toBeNull();
+      expect(container.querySelectorAll("[data-norm-details]"), locale).toHaveLength(0);
+      expect(container.querySelector("[data-norm-limits-short]"), locale).toBeNull();
+      expect(container.textContent, locale).not.toContain(tr(locale)("norm.details.limits.short"));
+      cleanup();
+    }
   });
 });
 
@@ -427,7 +594,7 @@ describe("ResultScreen estimates", () => {
         lo: formatScoreBound(overall.iq.lo, t),
         hi: formatScoreBound(overall.iq.hi, t),
       });
-      expect(textarea().value).toBe(`${t("result.share.line")}\n${line}\n${SITE_URL} #NORYTHIA`);
+      expect(textarea().value).toBe(`${t("result.share.line", { version: t("form.standard.name"), count: result.itemCount })}\n${line}\n${SITE_URL} #NORYTHIA`);
       expect(decodedText()).toBe(textarea().value);
 
       fireEvent.click(box);
@@ -473,7 +640,7 @@ describe("ResultScreen estimates", () => {
       lo: formatScoreBound(jpIq.lo, t),
       hi: formatScoreBound(jpIq.hi, t),
     });
-    expect(textarea().value).toBe(`${t("result.share.line")}\n${line}\n${SITE_URL} #NORYTHIA`);
+    expect(textarea().value).toBe(`${t("result.share.line", { version: t("form.standard.name"), count: result.itemCount })}\n${line}\n${SITE_URL} #NORYTHIA`);
     expect(textarea().value).toContain(refName("ja", "jp"));
     expect(textarea().value).not.toContain(refName("en", "us"));
     expect(textarea().value).not.toMatch(PLACEHOLDER);

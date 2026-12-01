@@ -6,7 +6,7 @@ NORYTHIA is a cognitive measurement service for adults that measures fluid reaso
 
 **Website: [https://norythia.tk3.biz](https://norythia.tk3.biz)**
 
-No sign-up is required. Open the site in a browser and start the test right after a couple of practice items (it takes about 20 to 35 minutes). Results are shown as a score with an interval, together with an explanation of what it means and where its limits are. The references and how the score is calculated are on the site's "[References and method](https://norythia.tk3.biz/sources)" page.
+No sign-up is required. Open the site in a browser and start the test right after a couple of practice items (the Standard form takes about 20 to 35 minutes; the Short form, its first part, takes about 10 to 15 minutes). Results are shown as a score with an interval, together with an explanation of what it means and where its limits are. The references and how the score is calculated are on the site's "[References and method](https://norythia.tk3.biz/sources)" page.
 
 ## Current position, limits, and goal
 
@@ -18,7 +18,8 @@ No sign-up is required. Open the site in a browser and start the test right afte
 ## Features
 
 - 64 figural matrix items built from the calibrated item structures of the MIT-licensed MaRs-IB dataset and drawn by NORYTHIA's own renderer (4 options, 30 seconds each), plus 2 practice items
-- A fixed form: everyone answers all 64 items, in an order set when each session starts
+- A fixed form: in the Standard form everyone answers all 64 items, in an order set when each session starts
+- A Short form: the first 24 items (3 blocks) of the same order, with a wider interval; while its result is kept, you can continue with the remaining 40 items to get the Standard result
 - EAP estimation with 3PL item response theory, computed in the browser
 - Results shown as "NORYTHIA Gf θ (provisional)" with an approximately 95% interval and a statement about the reference group behind the item parameters
 - An Estimated IQ (reference only), always shown with the name of its reference population and an interval (US adults by default in English, Japanese adults in Japanese, switchable on the details page), an estimated deviation score in Japanese with the Japanese reference, an optional age group that is never stored or sent, and the method and assumptions on the details page and `/sources`

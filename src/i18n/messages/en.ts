@@ -36,12 +36,21 @@ export const en: Record<MessageKey, string> = {
 
   "notice.sessionDiscarded":
     "Your saved progress could no longer be used, for example because the item data was updated, so it was removed.",
+  "notice.resultExpired":
+    "The result was past its retention period, so it was removed. The remaining items can no longer be continued.",
+
+  "form.standard.name": "Standard",
+  "form.short.name": "Short",
 
   "top.title": "NORYTHIA",
   "top.catch": "How do you reason through the unfamiliar?",
   "top.intro":
     "NORYTHIA measures fluid reasoning (Gf) in adults through figural rule-finding tasks. Your answers and results are processed in your browser and are never sent to any server.",
   "top.start": "Begin",
+  "top.startShort": "Begin the Short form",
+  "top.form.note": "{version}: {count} items, at most {maxMinutes} minutes of answering",
+  "top.form.compare":
+    "The Short form is the first part of the Standard form. With fewer items, its result has a wider interval. Afterwards you can continue with the rest to get the Standard result.",
   "top.about": "About the measurement",
   "top.resume.heading": "You have an unfinished session",
   "top.resume.body": "You can continue where you left off, or discard it and start over.",
@@ -66,7 +75,7 @@ export const en: Record<MessageKey, string> = {
     "NORYTHIA measures fluid reasoning (Gf): the ability to find a rule in a problem you have not seen before and apply it to reach an answer. It uses figural matrix items.",
   "about.how.heading": "How it works",
   "about.how.body":
-    "Everyone answers the same set of items, in an order drawn for each session so that every stretch of the test runs from easier to harder items. The result is an ability estimate together with an interval that shows its uncertainty.",
+    "In the Standard form everyone answers the same set of items; the Short form uses a part of that set. The items come in an order drawn for each session so that every stretch of the test runs from easier to harder items. The result is an ability estimate together with an interval that shows its uncertainty.",
   "about.limits.heading": "Limitations",
   "about.limits.body":
     "The item parameters come from a calibration of the original items with adults living in the United States recruited online, and are applied approximately to NORYTHIA's own drawings. Whether the two are equally difficult has not been verified, and the scale is not normed. Values for each reference population are only shown as reference-only estimates, derived by chaining public data and always with the name of the reference population, and they are not guaranteed.",
@@ -98,6 +107,7 @@ export const en: Record<MessageKey, string> = {
   "sources.section.estimation": "Ability estimation",
   "sources.section.interval": "Standard error and interval",
   "sources.section.order": "Order of the items",
+  "sources.section.short": "Short form",
   "sources.section.timing": "Time limit",
   "sources.section.reference": "Item parameters and the reference group",
   "sources.section.notScored": "What is not scored",
@@ -118,7 +128,9 @@ export const en: Record<MessageKey, string> = {
   "method.interval":
     "The standard error is the standard deviation of the posterior. The interval shown with the result is an approximate 95% interval derived from the estimate and the standard error under a normal approximation, clipped so that it stays within the grid range ({gridMin} to {gridMax}).",
   "method.order":
-    "Everyone answers all {bankSize} items, and the answers do not change which items follow. The items, sorted by difficulty b, are divided into {blockSize} groups of equal size. The test runs in blocks of {blockSize} items: each block takes one item from every group and shows them from easier to harder. Which items share a block is drawn at random for each session, so every stretch of the test covers the whole range of difficulty. You cannot go back to an earlier item.",
+    "In the Standard form you answer all {bankSize} items, and the answers do not change which items follow. The items, sorted by difficulty b, are divided into {blockSize} groups of equal size. The test runs in blocks of {blockSize} items: each block takes one item from every group and shows them from easier to harder. Which items share a block is drawn at random for each session, so every stretch of the test covers the whole range of difficulty. You cannot go back to an earlier item.",
+  "method.short":
+    "The Short form ends after the first {shortBlocks} blocks ({shortCount} items) of the same order. Every block runs from easier to harder items, so the Short form also covers the whole range of difficulty. With fewer items, the interval is wider than in the Standard form. While the Short result is kept, you can continue with the remaining items to get the result from all {bankSize} items. A break is then possible in between, so the conditions are not exactly the same as answering in one sitting.",
   "method.timing":
     "Each item has a limit of {itemSeconds} seconds. After {warningSeconds} seconds a written warning appears and is announced once to screen readers. An item left unanswered when the time runs out counts as incorrect. The clock pauses while the tab is closed, so timing is only loosely standardised.",
   "method.reference":
@@ -139,10 +151,11 @@ export const en: Record<MessageKey, string> = {
   "method.normsJp":
     "The distribution for Japanese adults aged {popAgeMin} to {popAgeMax} adds a third step to the two steps that give the distribution for US adults. For the three domains of the international adult skills survey PIAAC ({bridgeYear}), literacy, numeracy and adaptive problem solving, the survey gives the gap between the Japanese and US means in US SD units (mean over the three domains {gap}, SD across domains {gapDomainSd}), the ratio of the SDs (mean {sdRatio}, SD across domains {sdRatioDomainSd}) and the position of each Japanese age group; assuming that these carry over to matrix reasoning, they give the mean and SD for all Japanese adults and for each age group. The interval includes, besides the estimation error of each step and the differences between the three domains, an allowance made of the part for how the calibration sample was selected ({selectionAllowance} in θ units) and the part for applying the result to Japan ({transferAllowance}), added up to {jpAllowance}. Both are judgements that have not been validated. PIAAC does not measure matrix reasoning, so whether the gap between Japan and the US and the differences by age carry over to matrix reasoning has not been verified. Biases in who responded to the surveys, including differences in response rates, are not fully corrected. The US population statistics cover ages {usAgeMin} to {usAgeMax}, which differs slightly from the Japanese target ages.",
   "method.normsLimits":
-    "These values are estimates and are not guaranteed. They are not measured by an intelligence test, and nothing has been normed. Whether NORYTHIA's items are as difficult as the original items has not been verified either. Because of the prior, θ is an estimate pulled slightly toward the mean of the calibration sample, and this conversion does not correct for that. The allowances are judgements that have not been validated, and the direction of any bias is unknown, so the centre is not shifted and only the interval is widened.",
+    "These values are estimates and are not guaranteed. They are not measured by an intelligence test, and nothing has been normed. Whether NORYTHIA's items are as difficult as the original items has not been verified either. Because of the prior, θ is an estimate pulled slightly toward the mean of the calibration sample, and this conversion does not correct for that. With the fewer items of the Short form, this pull is stronger than in the Standard form. The allowances are judgements that have not been validated, and the direction of any bias is unknown, so the centre is not shifted and only the interval is widened.",
 
   "start.title": "Before you begin",
   "start.intro": "Please read the following before you start.",
+  "start.version": "You are about to begin the {version} form ({count} items).",
   "start.notice.vision":
     "The test requires vision because you answer by looking at figures, but it never requires telling colours apart.",
   "start.notice.screenReader": "The test cannot be taken with a screen reader.",
@@ -151,6 +164,8 @@ export const en: Record<MessageKey, string> = {
     "Each item has a limit of {itemSeconds} seconds, and an item that runs out of time counts as incorrect.",
   "start.notice.order":
     "You answer all {count} items in an order set when you begin, and you cannot go back to an earlier item.",
+  "start.notice.short":
+    "The Short form is the first {count} of the {standardCount} items of the Standard form. With fewer items, the interval of the result is wider. While the result is kept, you can continue with the remaining {remaining} items to get the Standard result.",
   "start.notice.retention":
     "Unfinished progress stays in this browser for 24 hours and a finished result for 1 hour. On a shared device, delete them when you are done.",
   "start.notice.logs":
@@ -204,20 +219,25 @@ export const en: Record<MessageKey, string> = {
   "result.title": "Result",
   "result.scoreLabel": "NORYTHIA Gf θ (provisional)",
   "result.interval": "About 95% interval: {lo} to {hi}",
-  "result.itemCount": "Items answered: {count}",
+  "result.itemCount": "Version: {version} ({count} items answered)",
   "result.referenceNote":
     "θ uses item parameters from a calibration with US adults recruited online, applied approximately. They have not been verified for NORYTHIA's items, and the scale is not normed. Values for each reference population are shown separately as estimates (reference only), with the name of the reference population.",
   "result.retention":
     "This result is kept on this device for 1 hour and then removed. If you want to keep it, please note it down.",
   "result.details": "Detailed explanation",
+  "result.extend.heading": "Continue with the remaining items",
+  "result.extend.body":
+    "Answering the remaining {count} items gives the Standard result from all {total} items (at most {maxMinutes} more minutes of answering). Once you start, the Short result is not shown again until the remaining items are finished. An interrupted session can be resumed for 24 hours. You can continue only while this result is kept.",
+  "result.extend.begin": "Continue with the remaining {count} items",
   "result.share.heading": "Share",
   "result.share.includeTheta": "Include my θ",
   "result.share.textLabel": "Text to post",
   "result.share.counter": "{count} / {max}",
   "result.share.tooLong": "The text is over the limit.",
   "result.share.open": "Open the post on X",
-  "result.share.line": "I worked through the NORYTHIA figural reasoning tasks.",
-  "result.share.lineWithTheta": "I worked through the NORYTHIA figural reasoning tasks. Gf θ (provisional): {theta}",
+  "result.share.line": "I worked through the NORYTHIA figural reasoning tasks ({version}, {count} items).",
+  "result.share.lineWithTheta":
+    "I worked through the NORYTHIA figural reasoning tasks ({version}, {count} items). Gf θ (provisional): {theta}",
 
   "norm.ref.jp.name": "Japanese adults",
   "norm.ref.us.name": "US adults",
@@ -251,6 +271,10 @@ export const en: Record<MessageKey, string> = {
   "details.interval.heading": "About the interval",
   "details.interval.body":
     "The interval shows the uncertainty of the estimate. Because the number of items is limited, the interval has a certain width.",
+  "details.interval.short":
+    "The Short form has fewer items than the Standard form, so its interval is wider. Continuing with the remaining items from the result screen gives the Standard result.",
+  "details.interval.extended":
+    "This result was obtained by continuing with the remaining items after the Short form. Because a break is possible in between, the conditions are not exactly the same as taking the Standard form in one sitting.",
   "details.reference.heading": "About the reference group",
   "details.reference.body":
     "The item parameters come from a calibration of the original MaRs-IB items with adults living in the United States, recruited online. NORYTHIA draws its own figures from the same structures and uses those parameters as an approximation. Whether the two sets of items are equally difficult has not been verified, and the scale is not normed, so θ itself is not a comparison with that group or any other. The estimates (reference only) for each reference population start from the distribution of θ in that group.",
@@ -285,6 +309,8 @@ export const en: Record<MessageKey, string> = {
     "On top of the limits of the two steps that give the distribution for US adults, the third step has limits of its own. Biases in who responded to the surveys, including differences in response rates, are not fully corrected. Whether NORYTHIA's items are as difficult as the original items has not been verified. Because of the prior, θ is an estimate pulled slightly toward the mean of the calibration sample, and this is not corrected. The US population statistics cover ages {usAgeMin} to {usAgeMax}, which differs slightly from the Japanese target ages ({ageMin} to {ageMax}).",
   "norm.details.limits.us.body":
     "How the calibration sample was selected is not fully corrected, and the direction of any bias is unknown. Whether NORYTHIA's items are as difficult as the original items has not been verified. Because of the prior, θ is an estimate pulled slightly toward the mean of the calibration sample, and this is not corrected. No values by age group are shown.",
+  "norm.details.limits.short":
+    "The Short form has fewer items, so θ is pulled toward the mean of the calibration sample more strongly than in the Standard form. This conversion does not correct for that.",
   "norm.details.population.heading": "The reference population",
   "norm.details.population.jp.body":
     "The reference is adults aged {ageMin} to {ageMax} living in Japan, the same target population as the Japanese part of PIAAC ({year}). If you are older than {ageMax}, please refer to the values for all adults.",
