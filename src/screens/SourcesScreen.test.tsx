@@ -83,6 +83,12 @@ function fixtureData(): LoadedData {
       form: { blockSize: 7, shortBlocks: 5 },
       timing: { itemSeconds: 45, warningSeconds: 37 },
     },
+    // Only the explanation reads these; the tables themselves are not used here.
+    correction: {
+      ...data.correction,
+      theta: data.correction.theta.map((t) => Math.round(t * 9) / 10),
+      method: { ...data.correction.method, replications: 12345 },
+    },
   };
 }
 
@@ -143,6 +149,8 @@ describe("SourcesScreen", () => {
     expect(methodText(container, "model")).toContain("0.2");
     expect(methodText(container, "short")).toContain("first 5 blocks (35 items)");
     expect(methodText(container, "short")).toContain(bankSize);
+    expect(methodText(container, "estimation")).toContain("from θ = -3.6 to 3.6");
+    expect(methodText(container, "estimation")).toContain("12345 times");
 
     // None of the shipped values (8 per block, 30 s, warning at 25 s, c = 0.25) leak through.
     const all = METHOD_KEYS.map((k) => methodText(container, k)).join("\n");
@@ -165,6 +173,9 @@ describe("SourcesScreen", () => {
       shortBlocks: 5,
       shortCount: 35,
       guess: "0.2",
+      thetaMin: -3.6,
+      thetaMax: 3.6,
+      correctionReplications: 12345,
     });
   });
 
@@ -203,6 +214,9 @@ describe("SourcesScreen", () => {
       shortBlocks: 3,
       shortCount: 24,
       guess: "0.25",
+      thetaMin: -4,
+      thetaMax: 4,
+      correctionReplications: 40000,
     });
     expect(methodText(container, "model")).toContain("0.25");
     expect(methodText(container, "reference")).toBe(en["method.reference"]);

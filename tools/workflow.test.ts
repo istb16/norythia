@@ -46,6 +46,10 @@ describe("workflow", () => {
     expect(grepWholeLine(decoy, guardLine(other))).toBe(false);
   });
 
+  it("regenerates the correction tables in full and fails on drift", () => {
+    expect(workflow).toMatch(/^\s*- run: npm run gen:correction -- --check\s*$/m);
+  });
+
   it("least privilege", () => {
     expect(workflow).not.toMatch(/:\s*write\b/);
   });

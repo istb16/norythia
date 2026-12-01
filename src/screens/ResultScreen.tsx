@@ -4,19 +4,19 @@ import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
 import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
-import { computeResult, extendSession, formLength, maxMinutes } from "../core/session/engine.ts";
+import { computeResult, extendSession, formLength, isOutsideClaim, maxMinutes } from "../core/session/engine.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { formatBound, formatScoreBound, formatTheta } from "./format.ts";
+import { formatScoreBound, formatThetaBound } from "./format.ts";
 import { NormScores, referenceName } from "./NormScores.tsx";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
 
 /** The share line for the reference's whole population; never an age group's value. */
-function normShareLine(t: Translate, reference: NormReference, estimate: NormedEstimate): string {
-  return t("norm.share.line", {
+function normShareLine(t: Translate, reference: NormReference, estimate: NormedEstimate, outside: boolean): string {
+  return t(outside ? "norm.share.line.outside" : "norm.share.line", {
     reference: referenceName(t, reference),
     iq: formatScoreBound(estimate.iq.value, t),
     lo: formatScoreBound(estimate.iq.lo, t),
@@ -38,7 +38,10 @@ export function ResultScreen() {
   const selectId = useId();
   const hintId = useId();
 
-  if (!session || !result) return null;
+  // A just-continued session (standard mode, short-form answers) has no corrected value yet.
+  if (!session || !result?.corrected) return null;
+  const corrected = result.corrected;
+  const outside = isOutsideClaim(result);
 
   const total = formLength(data, "standard");
   const remaining = total - session.responses.length;
@@ -57,18 +60,18 @@ export function ResultScreen() {
   const reference = norms ? defaultReference(norms, locale) : null;
   const other = norms && reference ? (norms.references.find((r) => r.id !== reference.id) ?? null) : null;
   const deviation = reference ? showsDeviation(reference, locale) : false;
-  const overall = norms && reference ? estimateNormed(result, reference.overall, norms) : null;
+  const overall = norms && reference ? estimateNormed(corrected, reference.overall, norms) : null;
   const hasBands = reference !== null && reference.ageGroups.length > 0;
   // An id this reference lacks shows the whole population only; the id itself is kept.
   const ageGroup = reference?.ageGroups.find((band) => band.id === ageGroupId) ?? null;
-  const ageEstimate = norms && ageGroup ? estimateNormed(result, ageGroup, norms) : null;
+  const ageEstimate = norms && ageGroup ? estimateNormed(corrected, ageGroup, norms) : null;
 
   const version = t(`form.${session.mode}.name`);
-  const theta = formatTheta(result.theta);
+  const theta = formatThetaBound(corrected.theta, t);
   const shareVars = { version, count: result.itemCount };
   const generated = buildShareText(
     includeTheta ? t("result.share.lineWithTheta", { ...shareVars, theta }) : t("result.share.line", shareVars),
-    includeEstimate && reference && overall ? normShareLine(t, reference, overall) : null,
+    includeEstimate && reference && overall ? normShareLine(t, reference, overall, outside) : null,
   );
   const text = edited ?? generated;
   const length = weightedLength(text);
@@ -83,7 +86,22 @@ export function ResultScreen() {
         <p className={styles.scoreValue} data-theta>
           {theta}
         </p>
-        <p>{t("result.interval", { lo: formatBound(result.lo), hi: formatBound(result.hi) })}</p>
+        <p data-theta-interval>
+          {t(outside ? "result.interval.outside" : "result.interval", {
+            lo: formatThetaBound(corrected.lo, t),
+            hi: formatThetaBound(corrected.hi, t),
+          })}
+        </p>
+        {result.outsideClaim.extended && (
+          <p className={shared.muted} data-interval-note="extended">
+            {t("result.interval.note.extended")}
+          </p>
+        )}
+        {result.outsideClaim.timedOut && (
+          <p className={shared.muted} data-interval-note="timeout">
+            {t("result.interval.note.timeout")}
+          </p>
+        )}
         <p className={shared.muted} data-item-count>
           {t("result.itemCount", { version, count: result.itemCount })}
         </p>
@@ -101,7 +119,7 @@ export function ResultScreen() {
               ageMax: reference.population.ageMax,
             })}
           </h2>
-          <NormScores estimate={overall} reference={reference} showDeviation={deviation} />
+          <NormScores estimate={overall} reference={reference} showDeviation={deviation} outside={outside} />
           <p className={shared.muted}>{t("norm.result.note")}</p>
 
           {hasBands && (
@@ -142,7 +160,7 @@ export function ResultScreen() {
                         ageMax: ageGroup.ageMax,
                       })}
                     </h3>
-                    <NormScores estimate={ageEstimate} reference={reference} showDeviation={deviation} />
+                    <NormScores estimate={ageEstimate} reference={reference} showDeviation={deviation} outside={outside} />
                   </div>
                 )}
               </div>

@@ -1,8 +1,8 @@
 import type { AgeGroup, NormGroup, NormReference, Norms, ReferenceId } from "../data/schemas.ts";
-import { Z_95, type Estimate } from "../irt/eap.ts";
+import type { CorrectedEstimate, ScoreBound } from "../irt/correction.ts";
+import { Z_95 } from "../irt/eap.ts";
 
-/** Which display bound a score reached, if any. */
-export type ScoreBound = "atOrAbove" | "atOrBelow" | null;
+export type { ScoreBound };
 
 /** One displayed score: an integer, and whether it sits at a display bound. */
 export interface ScorePoint {
@@ -12,28 +12,29 @@ export interface ScorePoint {
 
 export interface NormedScore {
   value: ScorePoint;
-  /** Lower end of the approx. 95% interval. */
+  /** Lower end of the interval. */
   lo: ScorePoint;
-  /** Upper end of the approx. 95% interval. */
+  /** Upper end of the interval. */
   hi: ScorePoint;
 }
 
 export interface NormedEstimate {
-  /** Position relative to the group, in group SDs (not clamped). */
+  /** Position of the corrected θ relative to the group, in group SDs (not clamped). */
   z: number;
-  /** Standard error of `z`, from θ's error and the group's mean and SD errors. */
-  zSe: number;
+  /** Lower end of z's interval; −∞ when the θ interval is open below. */
+  zLo: number;
+  /** Upper end of z's interval; +∞ when the θ interval is open above. */
+  zHi: number;
   iq: NormedScore;
   deviation: NormedScore;
 }
 
-type ThetaEstimate = Pick<Estimate, "theta" | "se">;
 type ScoreDefinition = Norms["scores"]["iq"];
 
 /**
- * Turns z into a displayed score. At or beyond a display bound the score is
- * the bound's value and carries the bound flag. The score is rounded to the
- * nearest integer after the transform (ties round up).
+ * Turns z into a displayed score. At or beyond a display bound (also ±∞) the
+ * score is the bound's value and carries the bound flag. The score is rounded
+ * to the nearest integer after the transform (ties round up).
  */
 function toScore(z: number, score: ScoreDefinition, display: Norms["display"]): ScorePoint {
   let bound: ScoreBound = null;
@@ -48,34 +49,47 @@ function toScore(z: number, score: ScoreDefinition, display: Norms["display"]): 
   return { value: Math.round(score.mean + score.sd * clamped), bound };
 }
 
-function toNormedScore(z: number, zSe: number, score: ScoreDefinition, display: Norms["display"]): NormedScore {
+function toNormedScore(estimate: Pick<NormedEstimate, "z" | "zLo" | "zHi">, score: ScoreDefinition, display: Norms["display"]): NormedScore {
   return {
-    value: toScore(z, score, display),
-    lo: toScore(z - Z_95 * zSe, score, display),
-    hi: toScore(z + Z_95 * zSe, score, display),
+    value: toScore(estimate.z, score, display),
+    lo: toScore(estimate.zLo, score, display),
+    hi: toScore(estimate.zHi, score, display),
   };
 }
 
 /**
- * Position of a θ estimate relative to `group` and the two scores with their
- * approx. 95% intervals.
+ * Position of the corrected θ relative to `group` and the two scores with
+ * their intervals.
  *
- * z = (θ̂ − μ)/σ. Its variance combines θ's standard error with the group's
- * uncertainty to first order, including the correlation of the mean and ln σ
- * errors: Var(z) = (se² + meanSe²)/σ² + z²·sdRelSe² + 2z·corr·meanSe·sdRelSe/σ.
+ * z = (θ* − μ)/σ. The group's uncertainty enters to first order, including the
+ * correlation of the mean and ln σ errors:
+ * V_n = meanSe²/σ² + z²·sdRelSe² + 2z·corr·meanSe·sdRelSe/σ (floored at 0).
+ * Each side combines the θ interval's distance with it in quadrature:
+ * h_lo = √(((θ* − θ_L)/σ)² + Z²·V_n), h_hi = √(((θ_U − θ*)/σ)² + Z²·V_n),
+ * and the interval is [z − h_lo, z + h_hi]. With a symmetric θ interval of
+ * ±Z·se this is the normal interval of Var(z) = se²/σ² + V_n.
+ *
+ * An open end of the θ interval (lower `atOrBelow`, upper `atOrAbove`) gives
+ * an infinite end here, by a branch; a finite end always includes Z²·V_n, also
+ * when its θ distance is 0.
  */
-export function estimateNormed(estimate: ThetaEstimate, group: NormGroup, norms: Norms): NormedEstimate {
-  const z = (estimate.theta - group.mean) / group.sd;
-  const variance =
-    (estimate.se * estimate.se + group.meanSe * group.meanSe) / (group.sd * group.sd) +
-    z * z * group.sdRelSe * group.sdRelSe +
-    (2 * z * group.corr * group.meanSe * group.sdRelSe) / group.sd;
-  const zSe = Math.sqrt(Math.max(0, variance));
+export function estimateNormed(estimate: CorrectedEstimate, group: NormGroup, norms: Norms): NormedEstimate {
+  const theta = estimate.theta.value;
+  const z = (theta - group.mean) / group.sd;
+  const groupVariance = Math.max(
+    0,
+    (group.meanSe * group.meanSe) / (group.sd * group.sd) +
+      z * z * group.sdRelSe * group.sdRelSe +
+      (2 * z * group.corr * group.meanSe * group.sdRelSe) / group.sd,
+  );
+  const half = (distance: number) => Math.sqrt((distance / group.sd) ** 2 + Z_95 * Z_95 * groupVariance);
+  const zLo = estimate.lo.bound === "atOrBelow" ? -Infinity : z - half(theta - estimate.lo.value);
+  const zHi = estimate.hi.bound === "atOrAbove" ? Infinity : z + half(estimate.hi.value - theta);
+  const normed = { z, zLo, zHi };
   return {
-    z,
-    zSe,
-    iq: toNormedScore(z, zSe, norms.scores.iq, norms.display),
-    deviation: toNormedScore(z, zSe, norms.scores.deviation, norms.display),
+    ...normed,
+    iq: toNormedScore(normed, norms.scores.iq, norms.display),
+    deviation: toNormedScore(normed, norms.scores.deviation, norms.display),
   };
 }
 
@@ -134,7 +148,7 @@ export interface Sensitivity {
  * The shift stands in for the allowance, so δ is first removed from the
  * group's error (`withoutAllowance`); the SD and its error stay as they are.
  */
-export function sensitivity(estimate: ThetaEstimate, group: NormGroup, allowance: number, norms: Norms): Sensitivity {
+export function sensitivity(estimate: CorrectedEstimate, group: NormGroup, allowance: number, norms: Norms): Sensitivity {
   const base = withoutAllowance(group, allowance);
   const shifted = (shift: number): NormedEstimate =>
     estimateNormed(estimate, { ...base, mean: base.mean + shift }, norms);

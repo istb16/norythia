@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { Z_95 } from "../../src/core/irt/eap.ts";
 import { estimateNormed } from "../../src/core/norms/norms.ts";
 import { normsFixture } from "../../src/core/norms/testing.ts";
 import { japanNorms, jacobian, normMoments, usReference, type BridgeInput, type Matrix } from "./bridge.ts";
@@ -85,8 +86,11 @@ describe("japanNorms", () => {
     const r = VBAR[1] as number;
     for (const z of [-1, 0, 2]) {
       const theta = jp.overall.mean + z * jp.overall.sd;
-      const { zSe } = estimateNormed({ theta, se: 0 }, jp.overall, normsFixture());
-      expect(zSe * zSe).toBeCloseTo((z + g / r) ** 2 * s2, 10);
+      // A zero-width corrected interval leaves only the group's uncertainty.
+      const at = { value: theta, bound: null };
+      const { z: zz, zLo, zHi } = estimateNormed({ theta: at, lo: at, hi: at }, jp.overall, normsFixture());
+      expect(((zHi - zz) / Z_95) ** 2).toBeCloseTo((z + g / r) ** 2 * s2, 10);
+      expect(((zz - zLo) / Z_95) ** 2).toBeCloseTo((z + g / r) ** 2 * s2, 10);
     }
   });
 

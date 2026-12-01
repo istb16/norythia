@@ -1,10 +1,11 @@
 import * as v from "valibot";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
-import { ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
+import { CorrectionFileSchema, ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
 import { answer, sessionForm, startSession, type Session, type SessionData, type SessionResponse } from "./engine.ts";
 import { formOrder } from "./form.ts";
 import {
@@ -25,6 +26,7 @@ const DATA: SessionData = {
   manifest: v.parse(ManifestSchema, manifestJson),
   items: v.parse(ItemsFileSchema, itemsJson),
   model: v.parse(ModelSchema, modelJson),
+  correction: v.parse(CorrectionFileSchema, correctionJson),
 };
 
 const NOW = Date.UTC(2026, 10, 30, 12);

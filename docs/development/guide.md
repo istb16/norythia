@@ -75,7 +75,7 @@ npm run test:all       # 単体テストと実ブラウザテストの両方
 ```
 
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替えのように、jsdom では確かめられないものに限っています。
-- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、実ブラウザテスト、ビルドを実行します。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、実ブラウザテスト、ビルドを実行します。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -86,7 +86,28 @@ npm run gen:items
 
 `public/data/` の `items.v1.json`・`practice.v1.json`・`manifest.json` を `tools/items/` の仕様から生成します。生成したファイルはコミットし、生成結果と一致することをテストで確かめています。
 
-`DATA_VERSION`（`tools/items/generate.ts`）を上げたときは、続けて `npm run gen:norms` も実行し、手書きの `model.v1.json` の `dataVersion` もそろえます。
+`DATA_VERSION`（`tools/items/generate.ts`）を上げたときや、項目・`model.v1.json` を変えたときは、次の順に作り直します。
+
+1. `npm run gen:items`
+2. 手書きの `model.v1.json` の `dataVersion` をそろえる
+3. `npm run gen:correction`（補正表。項目と `model.v1.json` を読むので、この二つのあと）
+4. `npm run gen:norms`
+
+## 補正表の再生成
+
+```bash
+npm run gen:correction            # public/data/correction.v1.json を書き出す
+npm run gen:correction -- --check # 作り直してコミット済みのファイルと比べる（書き出さない）
+npm run sim:correction            # コミット済みの表を検証し、結果の表を出力する
+```
+
+`public/data/correction.v1.json`（版ごとの EAP の縮みの補正表）を、コミット済みの `items.v1.json` と `model.v1.json` から `tools/correction/` のシミュレーションで作ります。形と作り方は [`implementation-design.md`](../design/implementation-design.md) の「`correction.v1.json`」にあります。
+
+- ネットワークは使いません。シードを固定しているので、同じ入力からは同じファイルになります。手元の実行で 20〜40 秒ほどかかります。
+- 生成したファイルはコミットします。読み込み時に、項目と `model.v1.json` から求め直した `inputsHash` と、表から求め直した `tablesHash` が一致しなければ拒否します。項目や `model.v1.json` を変えて作り直し忘れると、テストとアプリの読み込みが失敗します。
+- 実行すると、節点ごとの平均と分位点とそのモンテカルロ誤差、表の範囲、実行時間を表示します。
+- `--check` は全体を作り直し、構造、版、`method` の定数、`inputsHash`、節点、問題数が一致し、表の値が 1e-3 以内であることを確かめ、ずれがあれば 0 以外で終わります。ジェネレーターのコードの変更はハッシュでは見つからないので、CI はこれを単体テストとは別の段階として実行します。単体テスト（`tools/correction/generate.test.ts`）は、10 点ごとの節点を先頭 4,000 反復で作り直す、短い検査だけを行います。
+- `sim:correction`（`tools/correction/validate-cli.ts`）は、表とは別のシードで受検をシミュレーションし、コミット済みの表で補正した θ と区間の被覆率、偏り、周辺信頼性、時間切れと続けた結果の場合を表にして出力します。手元の実行で 30〜60 秒ほどかかります。事前に決めた基準（[調査ノート](../reference/research-notes.md) の「EAP の縮みの補正（#38）」）を一つでも外れると 0 以外で終わります。表や項目を変えたら実行し、調査ノートの表を出力に合わせて直します。単体テスト（`tools/correction/validate.test.ts`）は、同じ基準を各 4,000 回の短い実行で確かめます。
 
 ## 推定値のデータの再生成
 

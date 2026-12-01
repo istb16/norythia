@@ -1,3 +1,4 @@
+import type { ThetaPoint } from "../core/irt/correction.ts";
 import type { ScorePoint } from "../core/norms/norms.ts";
 import { CATALOGS, type MessageKey, type Translate } from "../i18n/index.ts";
 
@@ -7,9 +8,6 @@ export function formatTheta(theta: number): string {
   if (rounded === 0) return "0.00";
   return `${rounded > 0 ? "+" : ""}${rounded.toFixed(2)}`;
 }
-
-/** Interval bound with 2 decimals, signed like `formatTheta`. */
-export const formatBound = formatTheta;
 
 /** A data value with a fixed number of decimals (2 by default), for explanatory text. */
 export function formatDecimal(value: number, digits = 2): string {
@@ -26,6 +24,14 @@ export function formatScore(value: number): string {
 /** An estimated score, with the bound text ("145 or above") when it sits at a display bound. */
 export function formatScoreBound(point: ScorePoint, t: Translate): string {
   const value = formatScore(point.value);
+  if (point.bound === "atOrAbove") return t("norm.result.atOrAbove", { value });
+  if (point.bound === "atOrBelow") return t("norm.result.atOrBelow", { value });
+  return value;
+}
+
+/** A θ point, with the bound text ("+4.00 or above") when it stands for everything beyond it. */
+export function formatThetaBound(point: ThetaPoint, t: Translate): string {
+  const value = formatTheta(point.value);
   if (point.bound === "atOrAbove") return t("norm.result.atOrAbove", { value });
   if (point.bound === "atOrBelow") return t("norm.result.atOrBelow", { value });
   return value;

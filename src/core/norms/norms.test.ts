@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormGroup, NormReference, Norms, ReferenceId } from "../data/schemas.ts";
+import type { CorrectedEstimate, ScoreBound } from "../irt/correction.ts";
 import { Z_95 } from "../irt/eap.ts";
 import {
   defaultReference,
@@ -9,6 +10,7 @@ import {
   sensitivity,
   showsDeviation,
   withoutAllowance,
+  type NormedEstimate,
 } from "./norms.ts";
 import { normsFixture, normsFixtureWith } from "./testing.ts";
 
@@ -25,6 +27,55 @@ const US = reference(NORMS, "us");
 /** A group with no uncertainty of its own. */
 const exact = (mean: number, sd: number): NormGroup => ({ mean, sd, meanSe: 0, sdRelSe: 0, corr: 0 });
 
+/** A corrected estimate with the given ends and flags. */
+function corrected(
+  theta: number,
+  lo: number,
+  hi: number,
+  bounds: { theta?: ScoreBound; lo?: ScoreBound; hi?: ScoreBound } = {},
+): CorrectedEstimate {
+  return {
+    theta: { value: theta, bound: bounds.theta ?? null },
+    lo: { value: lo, bound: bounds.lo ?? null },
+    hi: { value: hi, bound: bounds.hi ?? null },
+  };
+}
+
+/** A zero-width interval: only the group's uncertainty is left. */
+const point = (theta: number) => corrected(theta, theta, theta);
+
+/** The old symmetric interval θ ± 1.96·se. */
+const symmetric = (theta: number, se: number) => corrected(theta, theta - Z_95 * se, theta + Z_95 * se);
+
+/** The old formula: Var(z) = (se² + meanSe²)/σ² + z²·sdRelSe² + 2z·corr·meanSe·sdRelSe/σ. */
+function oldZSe(theta: number, se: number, group: NormGroup): number {
+  const z = (theta - group.mean) / group.sd;
+  return Math.sqrt(
+    Math.max(
+      0,
+      (se ** 2 + group.meanSe ** 2) / group.sd ** 2 +
+        z ** 2 * group.sdRelSe ** 2 +
+        (2 * z * group.corr * group.meanSe * group.sdRelSe) / group.sd,
+    ),
+  );
+}
+
+/** Every shown score is a finite integer, and the ends are ordered. */
+function expectShowable(result: NormedEstimate) {
+  expect(Number.isNaN(result.z)).toBe(false);
+  expect(Number.isNaN(result.zLo)).toBe(false);
+  expect(Number.isNaN(result.zHi)).toBe(false);
+  expect(result.zLo).toBeLessThanOrEqual(result.z);
+  expect(result.z).toBeLessThanOrEqual(result.zHi);
+  for (const score of [result.iq, result.deviation]) {
+    for (const p of [score.lo, score.value, score.hi]) {
+      expect(Number.isInteger(p.value)).toBe(true);
+    }
+    expect(score.lo.value).toBeLessThanOrEqual(score.value.value);
+    expect(score.value.value).toBeLessThanOrEqual(score.hi.value);
+  }
+}
+
 describe("estimateNormed", () => {
   it("z and scores", () => {
     const group = exact(0.5, 0.8);
@@ -35,76 +86,144 @@ describe("estimateNormed", () => {
       [0.5 - 1.6, 70, 30],
     ];
     for (const [theta, iq, deviation] of cases) {
-      const result = estimateNormed({ theta, se: 0 }, group, NORMS);
+      const result = estimateNormed(point(theta), group, NORMS);
       expect(result.iq.value).toEqual({ value: iq, bound: null });
       expect(result.deviation.value).toEqual({ value: deviation, bound: null });
     }
-    expect(estimateNormed({ theta: 0.5, se: 0 }, group, NORMS).z).toBe(0);
+    expect(estimateNormed(point(0.5), group, NORMS).z).toBe(0);
   });
 
-  it("interval", () => {
-    const group = JP.overall;
-    const theta = -0.3;
-    const se = 0.4;
-    const result = estimateNormed({ theta, se }, group, NORMS);
+  it("combines each side of θ's interval with the group's uncertainty (hand values)", () => {
+    // Japanese group: μ 0.5, σ 0.8, meanSe 0.3, sdRelSe 0.1, corr 0.4. θ* 1.3 in [0.9, 2.1].
+    const result = estimateNormed(corrected(1.3, 0.9, 2.1), JP.overall, NORMS);
+    // z = 1; V_n = 0.09/0.64 + 0.01 + 2·0.4·0.3·0.1/0.8 = 0.180625.
+    const vn = 0.180625;
+    expect(result.z).toBeCloseTo(1, 12);
+    expect(result.z - result.zLo).toBeCloseTo(Math.sqrt(0.5 ** 2 + Z_95 ** 2 * vn), 12);
+    expect(result.zHi - result.z).toBeCloseTo(Math.sqrt(1 + Z_95 ** 2 * vn), 12);
+    expect(result.z - result.zLo).toBeCloseTo(0.9715, 4);
+    expect(result.zHi - result.z).toBeCloseTo(1.3015, 4);
+    expect(result.iq).toEqual({
+      value: { value: 115, bound: null },
+      lo: { value: 100, bound: null },
+      hi: { value: 135, bound: null },
+    });
+    // The lopsided θ interval gives a lopsided score interval.
+    expect(result.zHi - result.z).toBeGreaterThan(result.z - result.zLo);
+  });
 
-    const z = (theta - group.mean) / group.sd;
-    const variance =
-      (se ** 2 + group.meanSe ** 2) / group.sd ** 2 +
-      z ** 2 * group.sdRelSe ** 2 +
-      (2 * z * group.corr * group.meanSe * group.sdRelSe) / group.sd;
-    expect(result.z).toBeCloseTo(-1, 12);
-    expect(result.zSe).toBeCloseTo(Math.sqrt(variance), 12);
-    // Hand value: (0.16 + 0.09)/0.64 + 0.01 − 2·0.4·0.3·0.1/0.8 = 0.370625.
-    expect(result.zSe).toBeCloseTo(Math.sqrt(0.370625), 12);
-
-    // The correlation term matters: without it the interval is wider for negative z.
-    const uncorrelated = estimateNormed({ theta, se }, { ...group, corr: 0 }, NORMS);
-    expect(uncorrelated.zSe).toBeGreaterThan(result.zSe);
-
-    expect(result.iq.lo.value).toBe(Math.round(100 + 15 * (result.z - Z_95 * result.zSe)));
-    expect(result.iq.hi.value).toBe(Math.round(100 + 15 * (result.z + Z_95 * result.zSe)));
-    expect(result.deviation.lo.value).toBe(Math.round(50 + 10 * (result.z - Z_95 * result.zSe)));
-    expect(result.deviation.hi.value).toBe(Math.round(50 + 10 * (result.z + Z_95 * result.zSe)));
-
-    for (const score of [result.iq, result.deviation]) {
-      expect(score.lo.value).toBeLessThan(score.value.value);
-      expect(score.value.value).toBeLessThan(score.hi.value);
+  it("a symmetric θ interval gives the old normal interval", () => {
+    for (const [theta, se, group] of [
+      [-0.3, 0.4, JP.overall],
+      [0.4, 0.3, US.overall],
+      [0.7, 0.5, JP.ageGroups[4] ?? JP.overall],
+      [0, 0, US.overall],
+    ] as const) {
+      const result = estimateNormed(symmetric(theta, se), group, NORMS);
+      const zSe = oldZSe(theta, se, group);
+      expect(result.zHi - result.z).toBeCloseTo(Z_95 * zSe, 12);
+      expect(result.z - result.zLo).toBeCloseTo(Z_95 * zSe, 12);
+      expect(result.iq.lo.value).toBe(Math.round(100 + 15 * (result.z - Z_95 * zSe)));
+      expect(result.iq.hi.value).toBe(Math.round(100 + 15 * (result.z + Z_95 * zSe)));
+      expect(result.deviation.lo.value).toBe(Math.round(50 + 10 * (result.z - Z_95 * zSe)));
+      expect(result.deviation.hi.value).toBe(Math.round(50 + 10 * (result.z + Z_95 * zSe)));
     }
+    // Hand value of the old formula: (0.16 + 0.09)/0.64 + 0.01 − 2·0.4·0.3·0.1/0.8 = 0.370625.
+    expect(oldZSe(-0.3, 0.4, JP.overall)).toBeCloseTo(Math.sqrt(0.370625), 12);
+    // The correlation term matters: without it the interval is wider for negative z.
+    const withCorr = estimateNormed(symmetric(-0.3, 0.4), JP.overall, NORMS);
+    const noCorr = estimateNormed(symmetric(-0.3, 0.4), { ...JP.overall, corr: 0 }, NORMS);
+    expect(noCorr.zHi - noCorr.z).toBeGreaterThan(withCorr.zHi - withCorr.z);
   });
 
-  it("never returns a negative or NaN standard error at corr = -1", () => {
-    // Var(z) = (meanSe/sd − z·sdRelSe)² here, which is 0 at z = 1; the clamp keeps rounding noise out of the sqrt.
+  it("an open end gives an infinite z end and a flagged score; the finite end keeps the group's uncertainty", () => {
+    const group = JP.overall;
+    const vn = 0.180625; // at z = 1, as above
+    const openLow = estimateNormed(corrected(1.3, -4, 2.1, { lo: "atOrBelow" }), group, NORMS);
+    expect(openLow.zLo).toBe(-Infinity);
+    expect(openLow.zHi - openLow.z).toBeCloseTo(Math.sqrt(1 + Z_95 ** 2 * vn), 12);
+    expect(openLow.iq.lo).toEqual({ value: 55, bound: "atOrBelow" });
+    expect(openLow.deviation.lo).toEqual({ value: 20, bound: "atOrBelow" });
+    expect(openLow.iq.hi).toEqual({ value: 135, bound: null });
+    expectShowable(openLow);
+
+    const openHigh = estimateNormed(corrected(1.3, 0.9, 4, { hi: "atOrAbove" }), group, NORMS);
+    expect(openHigh.zHi).toBe(Infinity);
+    expect(openHigh.z - openHigh.zLo).toBeCloseTo(Math.sqrt(0.25 + Z_95 ** 2 * vn), 12);
+    expect(openHigh.iq.hi).toEqual({ value: 145, bound: "atOrAbove" });
+    expect(openHigh.iq.lo).toEqual({ value: 100, bound: null });
+    expectShowable(openHigh);
+
+    const both = estimateNormed(corrected(1.3, -4, 4, { lo: "atOrBelow", hi: "atOrAbove" }), group, NORMS);
+    expect(both.zLo).toBe(-Infinity);
+    expect(both.zHi).toBe(Infinity);
+    expect(both.iq.lo).toEqual({ value: 55, bound: "atOrBelow" });
+    expect(both.iq.hi).toEqual({ value: 145, bound: "atOrAbove" });
+    expectShowable(both);
+  });
+
+  it("the two empty-set results are flagged throughout, with the group's uncertainty on the finite end", () => {
+    const group = exact(0, 1);
+    const withError: NormGroup = { mean: 0, sd: 1, meanSe: 0.3, sdRelSe: 0.1, corr: 0.4 };
+    // Everything at or below θ_0 = −4: lower end open, upper end at −4 with distance 0.
+    const below = corrected(-4, -4, -4, { theta: "atOrBelow", lo: "atOrBelow", hi: "atOrBelow" });
+    const low = estimateNormed(below, group, NORMS);
+    expect(low.zLo).toBe(-Infinity);
+    expect(low.zHi).toBe(-4);
+    expect(low.iq).toEqual({
+      value: { value: 55, bound: "atOrBelow" },
+      lo: { value: 55, bound: "atOrBelow" },
+      hi: { value: 55, bound: "atOrBelow" },
+    });
+    expectShowable(low);
+    const lowError = estimateNormed(below, withError, NORMS);
+    // V_n at z = −4: 0.09 + 16·0.01 − 8·0.4·0.3·0.1 = 0.154.
+    expect(lowError.zHi - lowError.z).toBeCloseTo(Z_95 * Math.sqrt(0.154), 12);
+    expectShowable(lowError);
+
+    // Everything at or above θ_K = 4: upper end open, lower end at 4 with distance 0.
+    const above = corrected(4, 4, 4, { theta: "atOrAbove", lo: "atOrAbove", hi: "atOrAbove" });
+    const high = estimateNormed(above, group, NORMS);
+    expect(high.zHi).toBe(Infinity);
+    expect(high.zLo).toBe(4);
+    expect(high.iq).toEqual({
+      value: { value: 145, bound: "atOrAbove" },
+      lo: { value: 145, bound: "atOrAbove" },
+      hi: { value: 145, bound: "atOrAbove" },
+    });
+    expectShowable(high);
+    const highError = estimateNormed(above, withError, NORMS);
+    // V_n at z = 4: 0.09 + 0.16 + 0.096 = 0.346.
+    expect(highError.z - highError.zLo).toBeCloseTo(Z_95 * Math.sqrt(0.346), 12);
+    expectShowable(highError);
+  });
+
+  it("never returns NaN at corr = -1", () => {
+    // V_n = (meanSe/sd − z·sdRelSe)² here, which is 0 at z = 1; the floor keeps rounding noise out of the sqrt.
     const group: NormGroup = { mean: 0.3, sd: 0.3, meanSe: 0.3, sdRelSe: 1, corr: -1 };
     for (const theta of [0.6, 0.6 + 1e-9, 0.6 - 1e-9, -2, 3]) {
-      const result = estimateNormed({ theta, se: 0 }, group, NORMS);
-      expect(Number.isFinite(result.zSe)).toBe(true);
-      expect(result.zSe).toBeGreaterThanOrEqual(0);
-      expect(Number.isFinite(result.iq.lo.value)).toBe(true);
-      expect(Number.isFinite(result.iq.hi.value)).toBe(true);
+      expectShowable(estimateNormed(point(theta), group, NORMS));
     }
   });
 
-  it("clamps a rounding-induced negative variance to zero", () => {
-    // Unclamped, the variance here is about -2.2e-16.
+  it("floors a rounding-induced negative variance at zero", () => {
+    // Unfloored, the variance here is about -2.2e-16.
     const group: NormGroup = { mean: 0.3, sd: 0.1, meanSe: 0.1, sdRelSe: 0.4, corr: -1 };
-    const result = estimateNormed({ theta: 0.5499999999, se: 0 }, group, NORMS);
-    expect(result.zSe).toBe(0);
-    expect(Number.isFinite(result.iq.lo.value)).toBe(true);
-    expect(Number.isFinite(result.iq.hi.value)).toBe(true);
-    expect(Number.isFinite(result.deviation.lo.value)).toBe(true);
-    expect(Number.isFinite(result.deviation.hi.value)).toBe(true);
+    const result = estimateNormed(point(0.5499999999), group, NORMS);
+    expect(result.zHi - result.z).toBe(0);
+    expect(result.z - result.zLo).toBe(0);
+    expectShowable(result);
   });
 
   it("rounding", () => {
     const group = exact(0, 1);
     // 107.5 and 52.5 are exact ties and round up.
-    expect(estimateNormed({ theta: 0.5, se: 0 }, group, NORMS).iq.value.value).toBe(108);
-    expect(estimateNormed({ theta: 0.25, se: 0 }, group, NORMS).deviation.value.value).toBe(53);
-    expect(estimateNormed({ theta: -0.5, se: 0 }, group, NORMS).iq.value.value).toBe(93);
+    expect(estimateNormed(point(0.5), group, NORMS).iq.value.value).toBe(108);
+    expect(estimateNormed(point(0.25), group, NORMS).deviation.value.value).toBe(53);
+    expect(estimateNormed(point(-0.5), group, NORMS).iq.value.value).toBe(93);
 
     // z = 0.1 ± 1.96·0.3: IQ 92.68–110.32, deviation 45.12–56.88.
-    const result = estimateNormed({ theta: 0.1, se: 0.3 }, group, NORMS);
+    const result = estimateNormed(symmetric(0.1, 0.3), group, NORMS);
     expect(result.iq.lo.value).toBe(93);
     expect(result.iq.value.value).toBe(102);
     expect(result.iq.hi.value).toBe(110);
@@ -115,7 +234,7 @@ describe("estimateNormed", () => {
 
   it("clamping", () => {
     const group = exact(0, 1);
-    const at = (theta: number) => estimateNormed({ theta, se: 0 }, group, NORMS);
+    const at = (theta: number) => estimateNormed(point(theta), group, NORMS);
 
     expect(at(3).iq.value).toEqual({ value: 145, bound: "atOrAbove" });
     expect(at(3).deviation.value).toEqual({ value: 80, bound: "atOrAbove" });
@@ -128,7 +247,7 @@ describe("estimateNormed", () => {
     expect(at(-2.99).iq.value.bound).toBeNull();
 
     // Interval ends are clamped on their own.
-    const wide = estimateNormed({ theta: 2, se: 1 }, group, NORMS);
+    const wide = estimateNormed(symmetric(2, 1), group, NORMS);
     expect(wide.iq.value.bound).toBeNull();
     expect(wide.iq.hi).toEqual({ value: 145, bound: "atOrAbove" });
     expect(wide.iq.lo.bound).toBeNull();
@@ -136,19 +255,12 @@ describe("estimateNormed", () => {
 
   it("extreme θ", () => {
     for (const theta of [-3, 3]) {
-      const result = estimateNormed({ theta, se: 0.6 }, JP.overall, NORMS);
-      expect(Number.isFinite(result.z)).toBe(true);
-      expect(Number.isFinite(result.zSe)).toBe(true);
-      for (const score of [result.iq, result.deviation]) {
-        for (const point of [score.lo, score.value, score.hi]) {
-          expect(Number.isInteger(point.value)).toBe(true);
-        }
-      }
+      expectShowable(estimateNormed(symmetric(theta, 0.6), JP.overall, NORMS));
     }
-    const high = estimateNormed({ theta: 3, se: 0.6 }, JP.overall, NORMS);
+    const high = estimateNormed(symmetric(3, 0.6), JP.overall, NORMS);
     expect(high.iq.value).toEqual({ value: 145, bound: "atOrAbove" });
     expect(high.iq.hi).toEqual({ value: 145, bound: "atOrAbove" });
-    const low = estimateNormed({ theta: -3, se: 0.6 }, JP.overall, NORMS);
+    const low = estimateNormed(symmetric(-3, 0.6), JP.overall, NORMS);
     expect(low.iq.value).toEqual({ value: 55, bound: "atOrBelow" });
     expect(low.deviation.lo).toEqual({ value: 20, bound: "atOrBelow" });
   });
@@ -186,14 +298,14 @@ describe("references", () => {
   });
 
   it("US reference conversion and interval", () => {
-    // US group: mean −0.1, sd 1.03, meanSe 0.1581, sdRelSe 0.04, corr 0.0316.
-    const result = estimateNormed({ theta: 0.4, se: 0.3 }, US.overall, NORMS);
+    // US group: mean −0.1, sd 1.03, meanSe 0.1581, sdRelSe 0.04, corr 0.0316. Symmetric θ interval 0.4 ± 1.96·0.3.
+    const result = estimateNormed(symmetric(0.4, 0.3), US.overall, NORMS);
     const z = 0.5 / 1.03;
     const variance = (0.09 + 0.1581 ** 2) / 1.03 ** 2 + z ** 2 * 0.04 ** 2 + (2 * z * 0.0316 * 0.1581 * 0.04) / 1.03;
     expect(result.z).toBeCloseTo(0.485437, 6);
-    expect(result.zSe).toBeCloseTo(Math.sqrt(variance), 12);
-    // zSe ≈ 0.3301: IQ 100 + 15·0.4854 = 107.28, interval 107.28 ∓ 15·1.96·0.3301 = 97.58 to 116.99.
-    expect(result.zSe).toBeCloseTo(0.3301, 4);
+    expect(result.zHi - result.z).toBeCloseTo(Z_95 * Math.sqrt(variance), 12);
+    // √variance ≈ 0.3301: IQ 100 + 15·0.4854 = 107.28, interval 107.28 ∓ 15·1.96·0.3301 = 97.58 to 116.99.
+    expect(Math.sqrt(variance)).toBeCloseTo(0.3301, 4);
     expect(result.iq.value).toEqual({ value: 107, bound: null });
     expect(result.iq.lo).toEqual({ value: 98, bound: null });
     expect(result.iq.hi).toEqual({ value: 117, bound: null });
@@ -237,7 +349,7 @@ describe("withoutAllowance", () => {
 });
 
 describe("sensitivity", () => {
-  const estimate = { theta: 0.9, se: 0.4 };
+  const estimate = corrected(1.3, 0.9, 2.1);
 
   it("uses the given allowance and moves z by ∓δ/σ", () => {
     for (const [group, allowance] of [
@@ -255,37 +367,37 @@ describe("sensitivity", () => {
     }
   });
 
-  it("removes the allowance from the shifted error", () => {
-    // Japanese whole population: meanSe 0.3 and δ 0.3 leave no error on the mean.
+  it("hand values on the Japanese group, with the allowance taken out of the error", () => {
+    // meanSe 0.3 and δ 0.3 leave meanSe' = 0 and corr' = 0, so V_n = z²·0.01.
     const jp = sensitivity(estimate, JP.overall, 0.3, NORMS);
-    const jpZ = (0.9 - (0.5 - 0.3)) / 0.8;
-    // Var(z) = se²/σ² + z²·sdRelSe² with meanSe' = 0 and corr' = 0.
-    expect(jp.meanLower.z).toBeCloseTo(jpZ, 12);
-    expect(jp.meanLower.zSe).toBeCloseTo(Math.sqrt(0.16 / 0.64 + jpZ ** 2 * 0.01), 12);
+    // Mean lower (μ 0.2): z = 1.375, V_n = 0.01890625.
+    expect(jp.meanLower.z).toBeCloseTo(1.375, 12);
+    expect(jp.meanLower.z - jp.meanLower.zLo).toBeCloseTo(Math.sqrt(0.25 + Z_95 ** 2 * 0.01890625), 12);
+    expect(jp.meanLower.zHi - jp.meanLower.z).toBeCloseTo(Math.sqrt(1 + Z_95 ** 2 * 0.01890625), 12);
+    expect(jp.meanLower.z - jp.meanLower.zLo).toBeCloseTo(0.568, 3);
+    expect(jp.meanLower.zHi - jp.meanLower.z).toBeCloseTo(1.0357, 4);
+    expect([jp.meanLower.iq.value.value, jp.meanLower.iq.lo.value, jp.meanLower.iq.hi.value]).toEqual([121, 112, 136]);
+    // Mean higher (μ 0.8): z = 0.625, V_n = 0.00390625.
+    expect(jp.meanHigher.z).toBeCloseTo(0.625, 12);
+    expect(jp.meanHigher.z - jp.meanHigher.zLo).toBeCloseTo(0.5148, 4);
+    expect(jp.meanHigher.zHi - jp.meanHigher.z).toBeCloseTo(1.0075, 4);
+    expect([jp.meanHigher.iq.value.value, jp.meanHigher.iq.lo.value, jp.meanHigher.iq.hi.value]).toEqual([109, 102, 124]);
+  });
 
-    // US: meanSe 0.1581 and δ 0.15 leave meanSe' ≈ 0.05 with corr' = corr·0.1581/meanSe'.
+  it("US: the shifted error keeps meanSe' and corr'", () => {
     const meanSe = Math.sqrt(0.1581 ** 2 - 0.15 ** 2);
     const corr = (0.0316 * 0.1581) / meanSe;
-    const us = sensitivity(estimate, US.overall, 0.15, NORMS);
+    const us = sensitivity(symmetric(0.9, 0.4), US.overall, 0.15, NORMS);
     const usZ = (0.9 - (-0.1 - 0.15)) / 1.03;
     const variance = (0.16 + meanSe ** 2) / 1.03 ** 2 + usZ ** 2 * 0.04 ** 2 + (2 * usZ * corr * meanSe * 0.04) / 1.03;
     expect(us.meanLower.z).toBeCloseTo(usZ, 12);
-    expect(us.meanLower.zSe).toBeCloseTo(Math.sqrt(variance), 12);
-
-    for (const [result, group] of [
-      [jp, JP.overall],
-      [us, US.overall],
-    ] as const) {
-      const main = estimateNormed(estimate, group, NORMS);
-      expect(result.meanLower.zSe).toBeLessThan(main.zSe);
-      expect(result.meanHigher.zSe).toBeLessThan(main.zSe);
-    }
+    expect(us.meanLower.zHi - us.meanLower.z).toBeCloseTo(Z_95 * Math.sqrt(variance), 12);
   });
 
   it("works on an age band", () => {
     const band = groupFor(JP, "16-24");
     expect(band).toMatchObject({ mean: 0.7, sd: 0.75, meanSe: 0.32 });
-    const result = sensitivity(estimate, band, 0.3, NORMS);
+    const result = sensitivity(symmetric(0.9, 0.4), band, 0.3, NORMS);
     const meanSe = Math.sqrt(0.32 ** 2 - 0.3 ** 2);
     // 0.35·0.32/meanSe is just above 1 for these made-up numbers, so it is clamped.
     const corr = Math.min(1, (0.35 * 0.32) / meanSe);
@@ -297,7 +409,25 @@ describe("sensitivity", () => {
       const z = (0.9 - mean) / 0.75;
       const variance = (0.16 + meanSe ** 2) / 0.75 ** 2 + z ** 2 * 0.12 ** 2 + (2 * z * corr * meanSe * 0.12) / 0.75;
       expect(shifted.z).toBeCloseTo(z, 12);
-      expect(shifted.zSe).toBeCloseTo(Math.sqrt(variance), 12);
+      expect(shifted.zHi - shifted.z).toBeCloseTo(Z_95 * Math.sqrt(variance), 12);
+    }
+  });
+
+  it("with an open end: finite or flagged, and ordered", () => {
+    for (const est of [
+      corrected(1.3, -4, 2.1, { lo: "atOrBelow" }),
+      corrected(1.3, 0.9, 4, { hi: "atOrAbove" }),
+      corrected(4, 4, 4, { theta: "atOrAbove", lo: "atOrAbove", hi: "atOrAbove" }),
+      corrected(-4, -4, -4, { theta: "atOrBelow", lo: "atOrBelow", hi: "atOrBelow" }),
+    ]) {
+      for (const group of [JP.overall, US.overall]) {
+        const result = sensitivity(est, group, 0.3, NORMS);
+        for (const shifted of [result.meanLower, result.meanHigher]) {
+          expectShowable(shifted);
+          if (est.lo.bound === "atOrBelow") expect(shifted.iq.lo.bound).toBe("atOrBelow");
+          if (est.hi.bound === "atOrAbove") expect(shifted.iq.hi.bound).toBe("atOrAbove");
+        }
+      }
     }
   });
 
@@ -305,11 +435,7 @@ describe("sensitivity", () => {
     // Not loadable data (the schema requires meanSe ≥ allowance); called directly.
     const group: NormGroup = { mean: 0.2, sd: 0.9, meanSe: 0.1, sdRelSe: 0.05, corr: -0.6 };
     expect(withoutAllowance(group, 0.3)).toMatchObject({ meanSe: 0, corr: 0 });
-    const result = sensitivity({ theta: 0.5, se: 0.3 }, group, 0.3, NORMS);
-    for (const shifted of [result.meanLower, result.meanHigher]) {
-      expect(Number.isFinite(shifted.z)).toBe(true);
-      expect(Number.isFinite(shifted.zSe)).toBe(true);
-      for (const point of [shifted.iq.lo, shifted.iq.value, shifted.iq.hi]) expect(Number.isFinite(point.value)).toBe(true);
-    }
+    const result = sensitivity(symmetric(0.5, 0.3), group, 0.3, NORMS);
+    for (const shifted of [result.meanLower, result.meanHigher]) expectShowable(shifted);
   });
 });

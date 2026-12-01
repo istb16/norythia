@@ -10,11 +10,12 @@ import {
   showsDeviation,
   type NormedScore,
 } from "../core/norms/norms.ts";
-import { computeResult, type SessionMode, type SessionResult } from "../core/session/engine.ts";
+import type { CorrectedEstimate } from "../core/irt/correction.ts";
+import { computeResult, isOutsideClaim, type SessionMode } from "../core/session/engine.ts";
 import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { formatDecimal, formatScoreBound, formatSeconds } from "./format.ts";
+import { formatDecimal, formatScoreBound, formatSeconds, formatTheta, formatThetaBound } from "./format.ts";
 import { NormScores, referenceName } from "./NormScores.tsx";
 import styles from "./ResultDetailsScreen.module.css";
 import shared from "./screen.module.css";
@@ -29,13 +30,13 @@ const NORM_SECTIONS = ["chain", "assumptions", "limits", "population", "sensitiv
  */
 function normVars(
   t: Translate,
-  result: SessionResult,
+  corrected: CorrectedEstimate,
   reference: NormReference,
   ageGroupId: string | null,
   norms: Norms,
 ): FormatVars {
   const group = groupFor(reference, ageGroupId);
-  const shifted = sensitivity(result, group, reference.allowance, norms);
+  const shifted = sensitivity(corrected, group, reference.allowance, norms);
   const score = (s: NormedScore): readonly [string, string, string] => [
     formatScoreBound(s.value, t),
     formatScoreBound(s.lo, t),
@@ -77,7 +78,10 @@ export function ResultDetailsScreen() {
   // memory only. Unselected follows the display language's default.
   const [selected, setSelected] = useState<ReferenceId | null>(null);
   const radioName = useId();
-  if (!session || !result) return null;
+  // A just-continued session (standard mode, short-form answers) has no corrected value yet.
+  if (!session || !result?.corrected) return null;
+  const corrected = result.corrected;
+  const outside = isOutsideClaim(result);
   const timedOutCount = session.responses.filter((r) => r.timedOut).length;
 
   const norms = data.scale.norms;
@@ -95,6 +99,14 @@ export function ResultDetailsScreen() {
           {t("details.theta.heading")}
         </h2>
         <p>{t("details.theta.body")}</p>
+        <p data-theta-values>
+          {t(outside ? "details.theta.values.outside" : "details.theta.values", {
+            theta: formatThetaBound(corrected.theta, t),
+            lo: formatThetaBound(corrected.lo, t),
+            hi: formatThetaBound(corrected.hi, t),
+            eap: formatTheta(result.eap.theta),
+          })}
+        </p>
       </section>
       <section className={shared.section} aria-labelledby="details-interval">
         <h2 id="details-interval" className={shared.sectionTitle}>
@@ -103,6 +115,7 @@ export function ResultDetailsScreen() {
         <p>{t("details.interval.body")}</p>
         {session.mode === "short" && <p data-interval-short>{t("details.interval.short")}</p>}
         {session.extended && <p data-interval-extended>{t("details.interval.extended")}</p>}
+        {result.outsideClaim.timedOut && <p data-interval-timeout>{t("details.interval.timeout")}</p>}
       </section>
       <section className={shared.section} aria-labelledby="details-reference">
         <h2 id="details-reference" className={shared.sectionTitle}>
@@ -114,7 +127,8 @@ export function ResultDetailsScreen() {
         <NormDetails
           norms={norms}
           reference={reference}
-          result={result}
+          corrected={corrected}
+          outside={outside}
           mode={session.mode}
           ageGroupId={ageGroupId}
           onSelect={setSelected}
@@ -146,7 +160,9 @@ export function ResultDetailsScreen() {
 type NormDetailsProps = {
   readonly norms: Norms;
   readonly reference: NormReference;
-  readonly result: SessionResult;
+  readonly corrected: CorrectedEstimate;
+  /** The result is outside the claim; its intervals are labelled as indicative. */
+  readonly outside: boolean;
   readonly mode: SessionMode;
   readonly ageGroupId: string | null;
   readonly onSelect: (id: ReferenceId) => void;
@@ -154,18 +170,18 @@ type NormDetailsProps = {
 };
 
 /** The switch, the value for the effective reference and that reference's explanation. */
-function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, radioName }: NormDetailsProps) {
+function NormDetails({ norms, reference, corrected, outside, mode, ageGroupId, onSelect, radioName }: NormDetailsProps) {
   const t = useT();
   const [locale] = useLocale();
   const deviation = showsDeviation(reference, locale);
   const name = referenceName(t, reference);
-  const overall = estimateNormed(result, reference.overall, norms);
+  const overall = estimateNormed(corrected, reference.overall, norms);
   // The carried age group: its row for a reference with that band, a note for a reference without bands.
   // The band `groupFor` picks for the sensitivity too; null means the whole population.
   const ageGroup = reference.ageGroups.find((band) => band.id === ageGroupId) ?? null;
-  const ageEstimate = ageGroup ? estimateNormed(result, ageGroup, norms) : null;
+  const ageEstimate = ageGroup ? estimateNormed(corrected, ageGroup, norms) : null;
   const showAgeNote = ageGroupId !== null && reference.ageGroups.length === 0;
-  const vars = normVars(t, result, reference, ageGroupId, norms);
+  const vars = normVars(t, corrected, reference, ageGroupId, norms);
   const scope = ageGroup ?? reference.population;
 
   return (
@@ -209,13 +225,13 @@ function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, rad
               ageMax: reference.population.ageMax,
             })}
           </h3>
-          <NormScores estimate={overall} reference={reference} showDeviation={deviation} />
+          <NormScores estimate={overall} reference={reference} showDeviation={deviation} outside={outside} />
           {ageGroup && ageEstimate && (
             <div className={styles.ageRow} data-norm-age>
               <h4 className={styles.valueHeading}>
                 {t("norm.result.ageRow", { reference: name, ageMin: ageGroup.ageMin, ageMax: ageGroup.ageMax })}
               </h4>
-              <NormScores estimate={ageEstimate} reference={reference} showDeviation={deviation} />
+              <NormScores estimate={ageEstimate} reference={reference} showDeviation={deviation} outside={outside} />
             </div>
           )}
           {showAgeNote && (
@@ -242,7 +258,10 @@ function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, rad
       </section>
       {NORM_SECTIONS.map((section) => {
         const heading: MessageKey = `norm.details.${section}.heading`;
-        const body: MessageKey = `norm.details.${section}.${reference.id}.body`;
+        const body: MessageKey =
+          section === "sensitivity" && outside
+            ? `norm.details.sensitivity.${reference.id}.body.outside`
+            : `norm.details.${section}.${reference.id}.body`;
         return (
           <section
             key={section}

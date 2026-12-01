@@ -1,9 +1,11 @@
 import * as v from "valibot";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
-import { ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
+import { CorrectionFileSchema, ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
+import { correctEstimate } from "../irt/correction.ts";
 import { logistic } from "../irt/model.ts";
 import {
   answer,
@@ -13,6 +15,7 @@ import {
   formLength,
   maxFormMinutes,
   isFinished,
+  isOutsideClaim,
   optionOrder,
   startSession,
   timeout,
@@ -26,6 +29,7 @@ const DATA: SessionData = {
   manifest: v.parse(ManifestSchema, manifestJson),
   items: v.parse(ItemsFileSchema, itemsJson),
   model: v.parse(ModelSchema, modelJson),
+  correction: v.parse(CorrectionFileSchema, correctionJson),
 };
 
 const NOW = Date.UTC(2026, 10, 30, 12);
@@ -148,11 +152,11 @@ describe("engine", () => {
     const done = runToEnd(startSession(DATA, 12345, NOW, "standard"));
     const result = computeResult(done, DATA);
     // Frozen from `referenceEap` (Simpson, 4001 nodes on [−8, 8]) with the shipped c = 0.25.
-    expect(Math.abs(result.theta - 0.17816758856)).toBeLessThan(1e-6);
-    expect(Math.abs(result.se - 0.34014086683)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.theta - 0.17816758856)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.se - 0.34014086683)).toBeLessThan(1e-6);
     const ref = referenceEap(done, DATA);
-    expect(Math.abs(result.theta - ref.mean)).toBeLessThan(1e-6);
-    expect(Math.abs(result.se - ref.sd)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.theta - ref.mean)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.se - ref.sd)).toBeLessThan(1e-6);
 
     // The same responses scored without guessing give a clearly different estimate.
     expect(DATA.items.items.every((item) => item.c > 0)).toBe(true);
@@ -160,7 +164,7 @@ describe("engine", () => {
       ...DATA,
       items: { ...DATA.items, items: DATA.items.items.map((item) => ({ ...item, c: 0 })) },
     };
-    expect(Math.abs(computeResult(done, noGuessing).theta - result.theta)).toBeGreaterThan(0.01);
+    expect(Math.abs(computeResult(done, noGuessing).eap.theta - result.eap.theta)).toBeGreaterThan(0.01);
   });
 
   it("optionOrder", () => {
@@ -277,10 +281,17 @@ describe("engine", () => {
       expect(done.responses.map((r) => r.itemId)).toEqual(order);
       expect(done.extended).toBe(true);
 
-      // The result is the one of a straight standard session with the same answers.
+      // The result is the one of a straight standard session with the same answers,
+      // from the standard table; only the continuation flag differs.
       const straight = runToEnd(startSession(DATA, seed, NOW, "standard"));
       expect(straight.responses).toEqual(done.responses);
-      expect(computeResult(done, DATA)).toEqual(computeResult(straight, DATA));
+      const continued = computeResult(done, DATA);
+      const direct = computeResult(straight, DATA);
+      expect(continued).toEqual({ ...direct, outsideClaim: { ...direct.outsideClaim, extended: true } });
+      expect(direct.outsideClaim.extended).toBe(false);
+      const { correction } = DATA;
+      expect(continued.corrected).toEqual(correctEstimate(continued.eap.theta, correction.forms.standard, correction.theta));
+      expect(continued.corrected).not.toEqual(correctEstimate(continued.eap.theta, correction.forms.short, correction.theta));
     });
 
     it("extendSession leaves other sessions unchanged", () => {
@@ -292,6 +303,79 @@ describe("engine", () => {
       expect(extendSession(extended, DATA, NOW)).toBe(extended);
       const extendedDone = runToEnd(extended);
       expect(extendSession(extendedDone, DATA, NOW)).toBe(extendedDone);
+    });
+  });
+
+  describe("corrected result", () => {
+    const { correction } = DATA;
+
+    /** A finished session of `mode` answered by `correct(step)`. */
+    function answered(mode: "standard" | "short", seed: number, correct: (n: number) => boolean): Session {
+      let s = startSession(DATA, seed, NOW, mode);
+      while (!isFinished(s)) s = answer(s, DATA, positionFor(s, correct(s.responses.length)), 2000);
+      return s;
+    }
+
+    it("a straight standard session uses the standard table and is inside the claim", () => {
+      const done = runToEnd(startSession(DATA, 99, NOW, "standard"));
+      const result = computeResult(done, DATA);
+      expect(result.corrected).toEqual(correctEstimate(result.eap.theta, correction.forms.standard, correction.theta));
+      expect(result.outsideClaim).toEqual({ extended: false, timedOut: false });
+      expect(isOutsideClaim(result)).toBe(false);
+    });
+
+    it("a short session uses the short table", () => {
+      const done = runToEnd(startSession(DATA, 99, NOW, "short"));
+      const result = computeResult(done, DATA);
+      expect(result.corrected).toEqual(correctEstimate(result.eap.theta, correction.forms.short, correction.theta));
+      expect(result.corrected).not.toEqual(correctEstimate(result.eap.theta, correction.forms.standard, correction.theta));
+    });
+
+    it("moves the all-correct and near-chance short results farther from 0 than the EAP", () => {
+      for (const [label, rule] of [
+        ["all correct", () => true],
+        ["one in four correct", (n: number) => n % 4 === 0],
+      ] as const) {
+        const result = computeResult(answered("short", 4242, rule), DATA);
+        const corrected = result.corrected;
+        if (!corrected) throw new Error(`${label}: no corrected value`);
+        expect(Math.abs(corrected.theta.value), label).toBeGreaterThan(Math.abs(result.eap.theta));
+        expect(Math.sign(corrected.theta.value), label).toBe(Math.sign(result.eap.theta));
+      }
+    });
+
+    it("a just-continued session has no corrected value and keeps the EAP and counts", () => {
+      const short = runToEnd(startSession(DATA, 7, NOW, "short"));
+      const extended = extendSession(short, DATA, NOW + 1);
+      expect(extended.mode).toBe("standard");
+      const before = computeResult(short, DATA);
+      const after = computeResult(extended, DATA);
+      expect(after.corrected).toBeNull();
+      expect(after.eap).toEqual(before.eap);
+      expect([after.itemCount, after.correctCount, after.medianRtMs]).toEqual([before.itemCount, before.correctCount, before.medianRtMs]);
+      expect(after.outsideClaim.extended).toBe(true);
+    });
+
+    it("a non-finite EAP gives no corrected value, without throwing", () => {
+      const done = runToEnd(startSession(DATA, 5, NOW, "short"));
+      const broken: SessionData = {
+        ...DATA,
+        items: { ...DATA.items, items: DATA.items.items.map((item) => ({ ...item, a: Number.NaN })) },
+      };
+      const result = computeResult(done, broken);
+      expect(Number.isFinite(result.eap.theta)).toBe(false);
+      expect(result.corrected).toBeNull();
+    });
+
+    it("flags a session with a timed-out item", () => {
+      let s = startSession(DATA, 11, NOW, "short");
+      s = timeout(s, DATA);
+      s = runToEnd(s);
+      const result = computeResult(s, DATA);
+      expect(result.outsideClaim).toEqual({ extended: false, timedOut: true });
+      expect(isOutsideClaim(result)).toBe(true);
+      expect(result.corrected).not.toBeNull();
+      expect(computeResult(runToEnd(startSession(DATA, 11, NOW, "short")), DATA).outsideClaim.timedOut).toBe(false);
     });
   });
 

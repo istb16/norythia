@@ -1,10 +1,12 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
 import practiceJson from "../../../public/data/practice.v1.json";
 import {
+  CorrectionFileSchema,
   ItemSchema,
   ItemsFileSchema,
   ManifestSchema,
@@ -13,6 +15,7 @@ import {
   PracticeFileSchema,
   PracticeItemSchema,
   ScaleSchema,
+  type CorrectionFile,
   type Item,
   type ItemsFile,
   type NormReference,
@@ -32,24 +35,26 @@ describe("bundled data", () => {
     ["items.v1.json", ItemsFileSchema, itemsJson],
     ["practice.v1.json", PracticeFileSchema, practiceJson],
     ["model.v1.json", ModelSchema, modelJson],
+    ["correction.v1.json", CorrectionFileSchema, correctionJson],
   ] as const)("%s passes its schema", (_, schema, json) => {
     const result = v.safeParse(schema, json);
     expect(result.issues?.map((i) => i.message)).toBeUndefined();
   });
 
   it("shares one data version", () => {
-    for (const json of [itemsJson, practiceJson, modelJson]) {
+    for (const json of [itemsJson, practiceJson, modelJson, correctionJson]) {
       expect(json.dataVersion).toBe(manifestJson.dataVersion);
       expect(json.schemaVersion).toBe(manifestJson.schemaVersion);
     }
   });
 
-  it("lists the four files", () => {
+  it("lists the five files", () => {
     expect(manifestJson.files).toEqual({
       items: "items.v1.json",
       practice: "practice.v1.json",
       model: "model.v1.json",
       scale: "scale.v1.json",
+      correction: "correction.v1.json",
     });
   });
 
@@ -57,6 +62,60 @@ describe("bundled data", () => {
     expect(modelJson.quadrature).toEqual({ min: -4, max: 4, points: 81 });
     expect(modelJson.form).toEqual({ blockSize: 8, shortBlocks: 3 });
     expect(modelJson.timing).toEqual({ itemSeconds: 30, warningSeconds: 25 });
+  });
+});
+
+describe("correction schema", () => {
+  const base = (): CorrectionFile => ({
+    schemaVersion: 1,
+    dataVersion: "x",
+    method: { seed: 1, replications: 10, tail: 0.025, inputsHash: "0123456789abcdef", tablesHash: "fedcba9876543210" },
+    theta: [-1, 0, 1],
+    forms: {
+      standard: { items: 4, mean: [-0.5, 0, 0.5], lower: [-1, -0.5, 0], upper: [0, 0.5, 1] },
+      short: { items: 2, mean: [-0.3, 0, 0.3], lower: [-1, -0.5, -0.5], upper: [0.5, 0.5, 1] },
+    },
+  });
+
+  it("accepts a valid file, including flat stretches", () => {
+    expect(v.safeParse(CorrectionFileSchema, base()).issues).toBeUndefined();
+  });
+
+  it.each<[string, (c: CorrectionFile) => void]>([
+    ["a non-finite curve value", (c) => (c.forms.standard.mean[1] = NaN)],
+    ["an infinite node", (c) => (c.theta[2] = Infinity)],
+    ["an infinite tail", (c) => (c.method.tail = Infinity)],
+    ["a single node", (c) => {
+      c.theta = [0];
+      for (const f of Object.values(c.forms)) {
+        f.mean = [0];
+        f.lower = [0];
+        f.upper = [0];
+      }
+    }],
+    ["a non-increasing theta", (c) => (c.theta = [-1, 0, 0])],
+    ["a decreasing theta", (c) => (c.theta = [1, 0, -1])],
+    ["a non-monotone mean", (c) => (c.forms.standard.mean = [-0.5, 0.6, 0.5])],
+    ["a non-monotone lower curve", (c) => (c.forms.short.lower = [-1, -0.4, -0.5])],
+    ["a non-monotone upper curve", (c) => (c.forms.short.upper = [0.5, 0.6, 0.55])],
+    ["a curve whose first value equals its last", (c) => (c.forms.short.mean = [0, 0, 0])],
+    ["lower above mean", (c) => (c.forms.standard.lower = [-1, 0.1, 0.1])],
+    ["mean above upper", (c) => (c.forms.standard.upper = [-0.6, 0.5, 1])],
+    ["a curve of the wrong length", (c) => (c.forms.standard.upper = [0, 0.5, 1, 2])],
+    ["curves of a different length than theta", (c) => (c.theta = [-1, 0, 1, 2])],
+    ["zero items", (c) => (c.forms.short.items = 0)],
+    ["fractional items", (c) => (c.forms.short.items = 2.5)],
+    ["zero replications", (c) => (c.method.replications = 0)],
+    ["a fractional seed", (c) => (c.method.seed = 1.5)],
+    ["a tail of 0", (c) => (c.method.tail = 0)],
+    ["a tail of 0.5", (c) => (c.method.tail = 0.5)],
+    ["an upper-case hash", (c) => (c.method.inputsHash = "0123456789ABCDEF")],
+    ["a short hash", (c) => (c.method.tablesHash = "0123")],
+    ["a missing form", (c) => delete (c.forms as Partial<CorrectionFile["forms"]>).short],
+  ])("rejects %s", (_, mutate) => {
+    const file = base();
+    mutate(file);
+    expect(valid(CorrectionFileSchema, file)).toBe(false);
   });
 });
 
