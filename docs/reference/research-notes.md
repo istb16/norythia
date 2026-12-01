@@ -669,7 +669,7 @@ npx vitest run tools/correction/validate.test.ts  # CI の回帰テスト（各 
   - 探した場所: OECD の PIAAC の個票の配布ページ、慶應義塾大学パネルデータ設計・解析センター（JHPS）、NILS-LSA の論文、Crossref、OSF、Harvard Dataverse（SAPA）、J-STAGE と CiNii の検索結果、Web 検索（英語と日本語）
   - 検索の語: PIAAC Cycle 2 adaptive problem solving Japan、Japanese adults Raven matrices norms、cross-cultural matrix reasoning Japan United States same test adults、Japan household panel survey reasoning、「レーヴン 標準漸進マトリックス 日本 成人 標準化」「レーヴン 色彩マトリックス 地域在住 中高年」「SSJDA 認知能力 推論 テスト 成人」
   - 見つかった候補: 日米の成人に同じ行列推理の課題を出し、データか表を公開したものは見つからなかった。候補と、条件に合わない理由は次のとおり。
-    - PIAAC Cycle 2（2023）: 日本と米国の個票が公開されている（OECD の配布ページで確認）。新しい領域の adaptive problem solving は行列推理ではない。Cycle 1 の問題解決の代わりに、日米差の感度の確認に使える見込みはある。
+    - PIAAC Cycle 2（2023）: 日本と米国の個票は、すでに ds-006 として推定に使っている（3 領域の平均を中心にし、領域間のばらつきを不確かさとして扱う）。どの領域も行列推理ではないので、行列推理の日米差を直接は与えない。
     - 日本版と米国版の WAIS-IV の比較（Fujii, Kaseda, & Sakamoto-Pomeroy 2024、doi:10.1093/arclin/acae080、Crossref で確認）: 行列推理の下位検査を含むが、比べているのは各国の規準で標準化した得点で、規準のデータは出版社のもので公開されていない。本文は未確認。
     - JHPS（全国の 20 歳以上の確率標本）: 推論の課題は三段論法の 5 問で、行列推理ではない。個票は利用申請制。
     - NILS-LSA: 認知の検査は WAIS-R の短縮版などで、行列推理を含むものは確認できなかった。
@@ -697,7 +697,7 @@ npx vitest run tools/correction/validate.test.ts  # CI の回帰テスト（各 
   - 目標: 独立した確認
   - 探した場所: 上の「橋渡しの領域」と同じ場所
   - 検索の語: 上の「橋渡しの領域」と同じ語
-  - 見つかった候補: 推定に使っていない日本の公開データで、行列推理を測ったものは見つからなかった。PIAAC Cycle 2 の個票（日本と米国）は推定に使っていないが、行列推理ではないので、推定のつながりの予測を直接は確かめられない。
+  - 見つかった候補: 推定に使っていない日本の公開データで、行列推理を測ったものは見つからなかった。PIAAC Cycle 2 の個票（日本と米国）は ds-006 として推定にすでに使っているので、独立した確認には使えない。
 
 ### 測定領域を足す候補（#13）
 
