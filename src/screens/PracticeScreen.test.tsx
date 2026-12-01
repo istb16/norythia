@@ -58,4 +58,16 @@ describe("PracticeScreen", () => {
     expect(storedSession()).toEqual(before);
     expect(storedSession()?.responses).toEqual([]);
   });
+
+  it("names the short form's item count before the test", () => {
+    const data = shippedData();
+    const session = savedSession(data, 12345, "short");
+    renderScreen(<PracticeScreen />, { path: "/practice", data, session });
+    for (let i = 0; i < data.practice.items.length; i += 1) {
+      fireEvent.click(screen.getByRole("radio", { name: "Option 1" }));
+      fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+      if (i < data.practice.items.length - 1) fireEvent.click(screen.getByRole("button", { name: "Next practice item" }));
+    }
+    expect(screen.getByText("The test has 24 items, each with a limit of 30 seconds.")).toBeTruthy();
+  });
 });

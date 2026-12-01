@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
-import { formLength, maxFormMinutes, newSeed, startSession } from "../core/session/engine.ts";
+import { formLength, maxFormMinutes, newSeed, startSession, type SessionMode } from "../core/session/engine.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -22,7 +22,14 @@ const NOTICES = [
 const CONSENTS = ["adult", "environment", "local"] as const;
 type Consent = (typeof CONSENTS)[number];
 
-export function StartScreen() {
+/** The notices of the version, in order: the short form adds its own after the order. */
+function noticesFor(mode: SessionMode): readonly MessageKey[] {
+  if (mode === "standard") return NOTICES;
+  const at = NOTICES.indexOf("start.notice.order") + 1;
+  return [...NOTICES.slice(0, at), "start.notice.short", ...NOTICES.slice(at)];
+}
+
+export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode }) {
   const t = useT();
   const { data, beginSession } = useAppState();
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({
@@ -31,23 +38,28 @@ export function StartScreen() {
     local: false,
   });
   const ready = CONSENTS.every((c) => checked[c]);
+  const count = formLength(data, mode);
+  const standardCount = formLength(data, "standard");
   const noticeVars = {
     itemSeconds: data.model.timing.itemSeconds,
-    count: formLength(data),
-    maxMinutes: maxFormMinutes(data),
+    count,
+    maxMinutes: maxFormMinutes(data, mode),
+    standardCount,
+    remaining: standardCount - count,
   };
 
   function begin() {
     if (!ready) return;
-    beginSession(startSession(data, newSeed(), Date.now()));
+    beginSession(startSession(data, newSeed(), Date.now(), mode));
     navigate("/practice");
   }
 
   return (
     <Page title={t("start.title")}>
       <p>{t("start.intro")}</p>
+      <p>{t("start.version", { version: t(`form.${mode}.name`), count })}</p>
       <ul className={shared.list}>
-        {NOTICES.map((key) => (
+        {noticesFor(mode).map((key) => (
           <li key={key}>{t(key, noticeVars)}</li>
         ))}
       </ul>

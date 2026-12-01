@@ -206,6 +206,11 @@ export const ModelSchema = v.pipe(
     form: v.strictObject({
       /** Items per block of the fixed form. The bank size must be a multiple of it. */
       blockSize: Integer(1, 1000),
+      /**
+       * Blocks of the short form, which ends after the first `shortBlocks`
+       * blocks of the same order. It must be below the bank's block count.
+       */
+      shortBlocks: Integer(1, 1000),
     }),
     timing: v.pipe(
       v.strictObject({

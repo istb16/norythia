@@ -1,10 +1,11 @@
 import { useId, useMemo, useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
+import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
 import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
-import { computeResult } from "../core/session/engine.ts";
+import { computeResult, extendSession, formLength, maxMinutes } from "../core/session/engine.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
@@ -28,7 +29,7 @@ export function ResultScreen() {
   const t = useT();
   const [locale] = useLocale();
   // The age group lives only in memory (app state), shared with the result details.
-  const { data, session, deleteAll, ageGroupId, setAgeGroupId } = useAppState();
+  const { data, session, commitSession, deleteAll, ageGroupId, setAgeGroupId } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
   const [includeEstimate, setIncludeEstimate] = useState(false);
@@ -38,7 +39,19 @@ export function ResultScreen() {
   const selectId = useId();
   const hintId = useId();
 
-  if (!result) return null;
+  if (!session || !result) return null;
+
+  const total = formLength(data, "standard");
+  const remaining = total - session.responses.length;
+
+  function extend() {
+    if (!session) return;
+    const next = extendSession(session, data, Date.now());
+    if (next === session) return;
+    // `stale` means storage was re-read (another tab continued first, or the
+    // result had expired); the guard then follows the adopted state.
+    if (commitSession(next) !== "stale") navigate("/test");
+  }
 
   const norms = data.scale.norms;
   // The default reference of the display language; the other one is only named.
@@ -51,9 +64,11 @@ export function ResultScreen() {
   const ageGroup = reference?.ageGroups.find((band) => band.id === ageGroupId) ?? null;
   const ageEstimate = norms && ageGroup ? estimateNormed(result, ageGroup, norms) : null;
 
+  const version = t(`form.${session.mode}.name`);
   const theta = formatTheta(result.theta);
+  const shareVars = { version, count: result.itemCount };
   const generated = buildShareText(
-    includeTheta ? t("result.share.lineWithTheta", { theta }) : t("result.share.line"),
+    includeTheta ? t("result.share.lineWithTheta", { ...shareVars, theta }) : t("result.share.line", shareVars),
     includeEstimate && reference && overall ? normShareLine(t, reference, overall) : null,
   );
   const text = edited ?? generated;
@@ -70,7 +85,9 @@ export function ResultScreen() {
           {theta}
         </p>
         <p>{t("result.interval", { lo: formatBound(result.lo), hi: formatBound(result.hi) })}</p>
-        <p className={shared.muted}>{t("result.itemCount", { count: result.itemCount })}</p>
+        <p className={shared.muted} data-item-count>
+          {t("result.itemCount", { version, count: result.itemCount })}
+        </p>
         <p className={shared.muted} data-reference-note>
           {t("result.referenceNote")}
         </p>
@@ -148,6 +165,20 @@ export function ResultScreen() {
           {t("result.details")}
         </Link>
       </p>
+
+      {session.mode === "short" && remaining > 0 && (
+        <section className={shared.section} aria-labelledby="result-extend" data-extend>
+          <h2 id="result-extend" className={shared.sectionTitle}>
+            {t("result.extend.heading")}
+          </h2>
+          <p>
+            {t("result.extend.body", { count: remaining, total, maxMinutes: maxMinutes(data, remaining) })}
+          </p>
+          <div className={shared.actions}>
+            <Button onClick={extend}>{t("result.extend.begin", { count: remaining })}</Button>
+          </div>
+        </section>
+      )}
 
       <section className={shared.section} aria-labelledby="result-share">
         <h2 id="result-share" className={shared.sectionTitle}>

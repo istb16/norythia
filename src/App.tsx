@@ -20,12 +20,17 @@ import { StartScreen } from "./screens/StartScreen.tsx";
 import { TestScreen } from "./screens/TestScreen.tsx";
 import { TopScreen } from "./screens/TopScreen.tsx";
 
+function ShortStartScreen() {
+  return <StartScreen mode="short" />;
+}
+
 /** Route table. Guards are in `router/guards.ts`; anything else is NotFound. */
 export const ROUTES: Readonly<Record<string, ComponentType>> = {
   "/": TopScreen,
   "/about": AboutScreen,
   "/sources": SourcesScreen,
   "/start": StartScreen,
+  "/start/short": ShortStartScreen,
   "/practice": PracticeScreen,
   "/test": TestScreen,
   "/complete": CompleteScreen,

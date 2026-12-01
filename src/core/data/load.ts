@@ -124,12 +124,20 @@ export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   ]);
 
   // The fixed form cuts the bank into blocks, so this spans two files.
-  const { blockSize } = model.form;
+  const { blockSize, shortBlocks } = model.form;
   if (items.items.length % blockSize !== 0) {
     throw new DataLoadError(
       "schema",
       manifest.files.items,
       `${items.items.length} items is not a multiple of the block size ${blockSize} in ${manifest.files.model}`,
+    );
+  }
+  // The short form must be a proper part of the fixed form.
+  if (shortBlocks >= items.items.length / blockSize) {
+    throw new DataLoadError(
+      "schema",
+      manifest.files.model,
+      `form.shortBlocks ${shortBlocks} must be below the ${items.items.length / blockSize} blocks of ${manifest.files.items}`,
     );
   }
   return { manifest, items, practice, model, scale };

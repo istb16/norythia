@@ -19,6 +19,13 @@ export interface SessionResponse {
 
 export type SessionStatus = "in-progress" | "finished";
 
+/**
+ * Version of the form: the standard form is every item of the bank, the short
+ * form the first `model.form.shortBlocks` blocks of the same order.
+ */
+export const SESSION_MODES = ["standard", "short"] as const;
+export type SessionMode = (typeof SESSION_MODES)[number];
+
 /** What `norythia.session.v1` holds. The result is always recomputed from `responses`. */
 export interface Session {
   schemaVersion: typeof SCHEMA_VERSION;
@@ -26,6 +33,9 @@ export interface Session {
   seed: number;
   consent: true;
   status: SessionStatus;
+  mode: SessionMode;
+  /** True once a finished short form was continued to the standard form. */
+  extended: boolean;
   updatedAt: number;
   responses: SessionResponse[];
   /** The item on screen; null once finished. */
@@ -46,9 +56,14 @@ export function itemLimitMs(data: Pick<SessionData, "model">): number {
   return data.model.timing.itemSeconds * 1000;
 }
 
-/** Number of items in the fixed form: every item of the bank. */
-export function formLength(data: Pick<SessionData, "items">): number {
-  return data.items.items.length;
+/**
+ * Number of items of the version: every item of the bank for the standard
+ * form, the first `shortBlocks` blocks for the short form.
+ */
+export function formLength(data: Pick<SessionData, "items" | "model">, mode: SessionMode): number {
+  const all = data.items.items.length;
+  if (mode === "standard") return all;
+  return Math.min(all, data.model.form.shortBlocks * data.model.form.blockSize);
 }
 
 /** The item ids of the session's fixed form, in order. */
@@ -56,9 +71,14 @@ export function sessionForm(data: Pick<SessionData, "items" | "model">, seed: nu
   return formOrder(data.items.items, seed, data.model.form.blockSize);
 }
 
-/** Upper bound of the answering time of the whole form, in whole minutes. */
-export function maxFormMinutes(data: Pick<SessionData, "items" | "model">): number {
-  return Math.ceil((formLength(data) * data.model.timing.itemSeconds) / 60);
+/** Upper bound of the answering time of `itemCount` items, in whole minutes. */
+export function maxMinutes(data: Pick<SessionData, "model">, itemCount: number): number {
+  return Math.ceil((itemCount * data.model.timing.itemSeconds) / 60);
+}
+
+/** Upper bound of the answering time of the whole version, in whole minutes. */
+export function maxFormMinutes(data: Pick<SessionData, "items" | "model">, mode: SessionMode): number {
+  return maxMinutes(data, formLength(data, mode));
 }
 
 /** A random 32-bit seed for a new session. */
@@ -87,26 +107,55 @@ function estimate(data: SessionData, responses: readonly SessionResponse[]): Est
 }
 
 /**
- * The first unanswered item of the session's fixed form, or null once every
- * item is answered. The order depends only on the seed, so a reload reproduces it.
+ * The first unanswered item of the version's part of the session's fixed form,
+ * or null once every item of it is answered. The order depends only on the
+ * seed, so a reload reproduces it, and the short form is a prefix of the
+ * standard form.
  */
-function nextItemId(data: SessionData, seed: number, responses: readonly SessionResponse[]): string | null {
+function nextItemId(
+  data: SessionData,
+  seed: number,
+  mode: SessionMode,
+  responses: readonly SessionResponse[],
+): string | null {
   const answered = new Set(responses.map((r) => r.itemId));
-  return sessionForm(data, seed).find((id) => !answered.has(id)) ?? null;
+  return sessionForm(data, seed).slice(0, formLength(data, mode)).find((id) => !answered.has(id)) ?? null;
 }
 
-export function startSession(data: SessionData, seed: number, now: number): Session {
-  const first = nextItemId(data, seed, []);
+export function startSession(data: SessionData, seed: number, now: number, mode: SessionMode): Session {
+  const first = nextItemId(data, seed, mode, []);
   return {
     schemaVersion: SCHEMA_VERSION,
     dataVersion: data.manifest.dataVersion,
     seed,
     consent: true,
     status: first === null ? "finished" : "in-progress",
+    mode,
+    extended: false,
     updatedAt: now,
     responses: [],
     currentItemId: first,
     currentElapsedMs: 0,
+  };
+}
+
+/**
+ * Continues a finished short form with the rest of the standard form. Returns
+ * the session unchanged unless it is a finished short form with items left.
+ * The answers are kept, so the result is recomputed from all of them.
+ */
+export function extendSession(session: Session, data: SessionData, now: number): Session {
+  if (session.mode !== "short" || session.status !== "finished") return session;
+  const next = nextItemId(data, session.seed, "standard", session.responses);
+  if (next === null) return session;
+  return {
+    ...session,
+    mode: "standard",
+    extended: true,
+    status: "in-progress",
+    currentItemId: next,
+    currentElapsedMs: 0,
+    updatedAt: now,
   };
 }
 
@@ -130,7 +179,7 @@ export function isFinished(session: Session): boolean {
 
 function record(session: Session, data: SessionData, response: SessionResponse): Session {
   const responses = [...session.responses, response];
-  const next = nextItemId(data, session.seed, responses);
+  const next = nextItemId(data, session.seed, session.mode, responses);
   return {
     ...session,
     responses,

@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RESULT_TTL_MS } from "../config.ts";
 import type { LoadedData } from "../core/data/load.ts";
+import { extendSession } from "../core/session/engine.ts";
 import type { Norms, ReferenceId } from "../core/data/schemas.ts";
 import { normsFixture, normsFixtureWith } from "../core/norms/testing.ts";
 import { findCatalogViolations, findShortFormsWithoutNaming, REFERENCE_NAMES } from "../i18n/claims.ts";
 import { format, type Locale } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
+import { useAppState } from "./AppState.tsx";
 import { TopScreen } from "./TopScreen.tsx";
-import { renderScreen, shippedData } from "./testing.tsx";
+import { finishedSession, renderScreen, shippedData } from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -26,6 +29,60 @@ function noteText(locale: Locale, norms: Norms | null): string | null {
   const text = container.querySelector("[data-norm-note]")?.textContent ?? null;
   cleanup();
   return text;
+}
+
+describe("TopScreen entries", () => {
+  it("offers both versions with counts and minutes from the data", () => {
+    renderScreen(<TopScreen />, { path: "/" });
+    const standard = screen.getByRole("link", { name: en["top.start"] });
+    const short = screen.getByRole("link", { name: en["top.startShort"] });
+    expect(standard.getAttribute("href")).toBe("/start");
+    expect(short.getAttribute("href")).toBe("/start/short");
+    const note = (link: HTMLElement) =>
+      document.getElementById(link.getAttribute("aria-describedby") ?? "")?.textContent ?? null;
+    expect(note(standard)).toBe("Standard: 64 items, at most 32 minutes of answering");
+    expect(note(short)).toBe("Short: 24 items, at most 12 minutes of answering");
+    expect(screen.getByText(en["top.form.compare"])).toBeTruthy();
+  });
+
+  it("follows a modified shortBlocks", () => {
+    const data = shippedData();
+    const two = { ...data, model: { ...data.model, form: { ...data.model.form, shortBlocks: 2 } } };
+    renderScreen(<TopScreen />, { path: "/", data: two, locale: "ja" });
+    expect(screen.getByText("短縮版: 全 16 問、回答時間は最大 8 分")).toBeTruthy();
+    expect(screen.getByText("通常版: 全 64 問、回答時間は最大 32 分")).toBeTruthy();
+  });
+
+  it("shows the expired-result notice when the flag is set", () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 1, 12) });
+    try {
+      const data = shippedData();
+      const short = finishedSession(data, 5, "short");
+      renderScreen(
+        <>
+          <ExtendButton />
+          <TopScreen />
+        </>,
+        { path: "/", data, session: short },
+      );
+      expect(screen.queryByText(en["notice.resultExpired"])).toBeNull();
+      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
+      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+      expect(screen.getByRole("status").textContent).toBe(en["notice.resultExpired"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+/** Continues the session, as the result screen's button does. */
+function ExtendButton() {
+  const { data, session, commitSession } = useAppState();
+  return (
+    <button type="button" onClick={() => session && commitSession(extendSession(session, data, Date.now()))}>
+      Extend
+    </button>
+  );
 }
 
 describe("TopScreen norm note", () => {

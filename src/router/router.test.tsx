@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
+import { answer, extendSession, isFinished } from "../core/session/engine.ts";
 import { finishedSession, renderScreen, savedSession, shippedData } from "../screens/testing.tsx";
 import { guardRedirect } from "./guards.ts";
 import { Link, RouterProvider, navigate, useRoute } from "./router.tsx";
@@ -39,9 +40,38 @@ describe("router", () => {
       expect(guardRedirect(path, running)).toBe("/");
       expect(guardRedirect(path, done)).toBeNull();
     }
-    for (const path of ["/", "/about", "/sources", "/start", "/privacy", "/nope"]) {
+    for (const path of ["/", "/about", "/sources", "/start", "/start/short", "/privacy", "/nope"]) {
       expect(guardRedirect(path, null)).toBeNull();
+      expect(guardRedirect(path, running)).toBeNull();
     }
+  });
+
+  it("guard rules for a continued short form", () => {
+    const data = shippedData();
+    const short = finishedSession(data, 3, "short");
+    const extended = extendSession(short, data, Date.now());
+    let extendedDone = extended;
+    while (!isFinished(extendedDone)) extendedDone = answer(extendedDone, data, 0, 1000);
+    const shortRunning = savedSession(data, 3, "short");
+
+    for (const path of ["/complete", "/result", "/result/details"]) {
+      // Continued in progress (in this tab or another): on to the test.
+      expect(guardRedirect(path, extended), path).toBe("/test");
+      // Not continued: the top, as before.
+      expect(guardRedirect(path, shortRunning), path).toBe("/");
+      expect(guardRedirect(path, short), path).toBeNull();
+      expect(guardRedirect(path, extendedDone), path).toBeNull();
+    }
+    expect(guardRedirect("/test", extended)).toBeNull();
+    expect(guardRedirect("/practice", extended)).toBeNull();
+    expect(guardRedirect("/test", extendedDone)).toBe("/complete");
+    expect(guardRedirect("/test", short)).toBe("/complete");
+  });
+
+  it("/start/short shows the start screen for the short form", () => {
+    renderScreen(<AppRoutes />, { path: "/start/short" });
+    expect(window.location.pathname).toBe("/start/short");
+    expect(screen.getByText("You are about to begin the Short form (24 items).")).toBeTruthy();
   });
 
   it("unknown paths render NotFound", () => {

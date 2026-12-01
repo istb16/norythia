@@ -33,7 +33,7 @@ import {
 } from "./structure.ts";
 
 /** Shared by every file in `public/data/`; bump it whenever any of them changes. */
-export const DATA_VERSION = "2026.11.30-4";
+export const DATA_VERSION = "2026.12.01-1";
 
 export const FILE_NAMES: Manifest["files"] = {
   items: "items.v1.json",

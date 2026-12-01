@@ -2,6 +2,7 @@ import { Page } from "../components/layout/Page.tsx";
 import type { LoadedData } from "../core/data/load.ts";
 import type { Norms } from "../core/data/schemas.ts";
 import { referenceById, showsDeviation } from "../core/norms/norms.ts";
+import { formLength } from "../core/session/engine.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
@@ -16,6 +17,7 @@ const METHOD_SECTIONS = [
   ["estimation", "estimation"],
   ["interval", "estimation"],
   ["order", null],
+  ["short", null],
   ["timing", null],
   ["reference", "parameters"],
   ["notScored", null],
@@ -72,6 +74,8 @@ export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale">):
     gridPoints: quadrature.points,
     bankSize: data.items.items.length,
     blockSize: form.blockSize,
+    shortBlocks: form.shortBlocks,
+    shortCount: formLength(data, "short"),
     guess: guesses.map(String).join(", "),
   };
   const norms = data.scale.norms;
