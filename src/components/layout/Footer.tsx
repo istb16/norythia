@@ -1,14 +1,8 @@
 import { useT } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
-import { DeleteDataButton } from "../ui/DeleteDataButton.tsx";
 import styles from "./layout.module.css";
 
-export type FooterProps = {
-  /** Clears all saved data; called after confirmation. */
-  readonly onDeleteData: () => void;
-};
-
-export function Footer({ onDeleteData }: FooterProps) {
+export function Footer() {
   const t = useT();
   return (
     <footer className={styles.footer}>
@@ -27,9 +21,6 @@ export function Footer({ onDeleteData }: FooterProps) {
             </li>
           </ul>
         </nav>
-        <div>
-          <DeleteDataButton onDelete={onDeleteData} />
-        </div>
       </div>
     </footer>
   );

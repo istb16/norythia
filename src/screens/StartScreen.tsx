@@ -4,7 +4,7 @@ import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { formLength, maxFormMinutes, newSeed, startSession, type SessionMode } from "../core/session/engine.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
-import { navigate } from "../router/router.tsx";
+import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import shared from "./screen.module.css";
 import styles from "./StartScreen.module.css";
@@ -15,11 +15,9 @@ const NOTICES = [
   "start.notice.duration",
   "start.notice.timing",
   "start.notice.order",
-  "start.notice.retention",
-  "start.notice.logs",
 ] as const satisfies readonly MessageKey[];
 
-const CONSENTS = ["adult", "environment", "local"] as const;
+const CONSENTS = ["adult", "environment"] as const;
 type Consent = (typeof CONSENTS)[number];
 
 /** The notices of the version, in order: the short form adds its own after the order. */
@@ -35,7 +33,6 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({
     adult: false,
     environment: false,
-    local: false,
   });
   const ready = CONSENTS.every((c) => checked[c]);
   const count = formLength(data, mode);
@@ -62,6 +59,13 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
         {noticesFor(mode).map((key) => (
           <li key={key}>{t(key, noticeVars)}</li>
         ))}
+        <li>
+          {t("start.notice.local")}
+          {t("start.notice.separator")}
+          <Link to="/privacy" className={shared.textLink}>
+            {t("start.notice.privacyLink")}
+          </Link>
+        </li>
       </ul>
       <fieldset className={styles.consent}>
         <legend className={styles.legend}>{t("start.consent.legend")}</legend>

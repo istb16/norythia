@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
+import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
 import { useT } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
 import styles from "./PrivacyScreen.module.css";
 import shared from "./screen.module.css";
+
+const MS_PER_HOUR = 3_600_000;
+const MS_PER_MINUTE = 60_000;
 
 export function PrivacyScreen() {
   const t = useT();
@@ -23,9 +27,12 @@ export function PrivacyScreen() {
         <h2 id="privacy-storage" className={shared.sectionTitle}>
           {t("privacy.storage.heading")}
         </h2>
-        <p>{t("privacy.storage.body")}</p>
-        <p>{t("privacy.expiry.body")}</p>
-        <p>{t("privacy.shared.body")}</p>
+        <p>
+          {t("privacy.storage.body", {
+            sessionHours: SESSION_TTL_MS / MS_PER_HOUR,
+            resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE,
+          })}
+        </p>
       </section>
       <section className={shared.section} aria-labelledby="privacy-logs">
         <h2 id="privacy-logs" className={shared.sectionTitle}>

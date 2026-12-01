@@ -123,10 +123,11 @@ describe("ResultScreen", () => {
     expect(shareLink()).toBeTruthy();
   });
 
-  it("shows the score, interval and retention notice", () => {
+  it("shows the score and interval, with no retention notice or delete button", () => {
     const { theta } = setup();
     expect(screen.getByText(theta)).toBeTruthy();
-    expect(screen.getByText(en["result.retention"])).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en["common.deleteData"] })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/kept on this device/);
     expect(screen.getByRole("link", { name: en["result.details"] }).getAttribute("href")).toBe("/result/details");
   });
 
@@ -472,7 +473,6 @@ describe("ResultScreen estimates", () => {
       ...jp.ageGroups.map((g) => format(jaMessages["norm.age.option"], { ageMin: g.ageMin, ageMax: g.ageMax })),
     ]);
     expect(ageSelect("ja").value).toBe("");
-    expect(screen.getByText(format(jaMessages["norm.age.hint"], { ageMax: jp.population.ageMax }))).toBeTruthy();
     expect(screen.getByText(jaMessages["norm.share.scope"])).toBeTruthy();
 
     expect(container.querySelector("[data-norm-other]")?.textContent).toBe(
@@ -480,6 +480,24 @@ describe("ResultScreen estimates", () => {
     );
     expect(container.textContent).not.toContain("米国の成人基準");
     expect(container.querySelectorAll('[data-norm="iq"]')).toHaveLength(1);
+  });
+
+  it("age hint names the upper age and does not mention storing or sending", () => {
+    const cases: readonly [Locale, Norms][] = [
+      ["ja", normsFixture()],
+      ["en", normsFixtureWith(["jp"])],
+    ];
+    for (const [locale, norms] of cases) {
+      const { container, data } = renderResult({ locale, norms });
+      const jp = fixtureReference(data, "jp");
+      const hintId = ageSelect(locale).getAttribute("aria-describedby") ?? "";
+      const hint = hintId === "" ? null : document.getElementById(hintId);
+      expect(hint, locale).not.toBeNull();
+      expect(hint?.textContent, locale).toContain(String(jp.population.ageMax));
+      expect(hint?.textContent, locale).not.toMatch(PLACEHOLDER);
+      expect(container.textContent, locale).not.toMatch(/neither stored nor sent|保存も送信も/);
+      cleanup();
+    }
   });
 
   it("switching the language switches the reference and the value", () => {
@@ -777,7 +795,15 @@ describe("ResultDetailsScreen", () => {
     expect(radios.filter((r) => r.checked)).toHaveLength(1);
     expect(radio("en", fixtureReference(data, "us")).checked).toBe(true);
     expect(liveRegion(container).getAttribute("aria-live")).toBe("polite");
-    expect(within(group).getByText(en["norm.switch.hint"])).toBeTruthy();
+    expect(group.hasAttribute("aria-describedby")).toBe(false);
+    expect(container.textContent).not.toMatch(/neither stored nor sent|保存も送信も/);
+    cleanup();
+
+    const ja = renderDetails({ locale: "ja" });
+    expect(screen.getByRole("group", { name: jaMessages["norm.switch.legend"] }).hasAttribute("aria-describedby")).toBe(
+      false,
+    );
+    expect(ja.container.textContent).not.toMatch(/neither stored nor sent|保存も送信も/);
   });
 
   it("explains the estimates for the default reference", () => {

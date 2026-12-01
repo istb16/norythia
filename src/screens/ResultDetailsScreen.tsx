@@ -77,7 +77,6 @@ export function ResultDetailsScreen() {
   // memory only. Unselected follows the display language's default.
   const [selected, setSelected] = useState<ReferenceId | null>(null);
   const radioName = useId();
-  const hintId = useId();
   if (!session || !result) return null;
   const timedOutCount = session.responses.filter((r) => r.timedOut).length;
 
@@ -120,7 +119,6 @@ export function ResultDetailsScreen() {
           ageGroupId={ageGroupId}
           onSelect={setSelected}
           radioName={radioName}
-          hintId={hintId}
         />
       )}
       <section className={shared.section} aria-labelledby="details-rt">
@@ -153,11 +151,10 @@ type NormDetailsProps = {
   readonly ageGroupId: string | null;
   readonly onSelect: (id: ReferenceId) => void;
   readonly radioName: string;
-  readonly hintId: string;
 };
 
 /** The switch, the value for the effective reference and that reference's explanation. */
-function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, radioName, hintId }: NormDetailsProps) {
+function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, radioName }: NormDetailsProps) {
   const t = useT();
   const [locale] = useLocale();
   const deviation = showsDeviation(reference, locale);
@@ -179,7 +176,7 @@ function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, rad
           {t("norm.details.what.heading")}
         </h2>
         {norms.references.length > 1 && (
-          <fieldset className={styles.switch} aria-describedby={hintId} data-norm-switch>
+          <fieldset className={styles.switch} data-norm-switch>
             <legend className={styles.legend}>{t("norm.switch.legend")}</legend>
             <div className={styles.options}>
               {norms.references.map((option) => (
@@ -202,9 +199,6 @@ function NormDetails({ norms, reference, result, mode, ageGroupId, onSelect, rad
                 </label>
               ))}
             </div>
-            <p id={hintId} className={shared.muted}>
-              {t("norm.switch.hint")}
-            </p>
           </fieldset>
         )}
         <div aria-live="polite" className={styles.live} data-norm-live>

@@ -2,7 +2,6 @@ import { useId, useMemo, useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
-import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
 import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
 import { computeResult, extendSession, formLength, maxMinutes } from "../core/session/engine.ts";
@@ -29,7 +28,7 @@ export function ResultScreen() {
   const t = useT();
   const [locale] = useLocale();
   // The age group lives only in memory (app state), shared with the result details.
-  const { data, session, commitSession, deleteAll, ageGroupId, setAgeGroupId } = useAppState();
+  const { data, session, commitSession, ageGroupId, setAgeGroupId } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
   const [includeEstimate, setIncludeEstimate] = useState(false);
@@ -158,8 +157,6 @@ export function ResultScreen() {
         </section>
       )}
 
-      <p className={shared.notice}>{t("result.retention")}</p>
-
       <p>
         <Link to="/result/details" className={shared.textLink}>
           {t("result.details")}
@@ -238,15 +235,6 @@ export function ResultScreen() {
           )}
         </div>
       </section>
-
-      <div className={shared.actions}>
-        <DeleteDataButton
-          onDelete={() => {
-            deleteAll();
-            navigate("/");
-          }}
-        />
-      </div>
     </Page>
   );
 }

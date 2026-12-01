@@ -25,7 +25,7 @@ No sign-up is required. Open the site in a browser and start the test right afte
 - An Estimated IQ (reference only), always shown with the name of its reference population and an interval (US adults by default in English, Japanese adults in Japanese, switchable on the details page), an estimated deviation score in Japanese with the Japanese reference, an optional age group that is never stored or sent, and the method and assumptions on the details page and `/sources`
 - A references and method page (`/sources`)
 - A link for posting to X (the text is editable; including the score is optional and off by default)
-- Pause and resume (localStorage: progress is deleted after 24 hours, results after 1 hour), and deletion of saved data
+- Pause and resume (localStorage: progress is deleted after 24 hours, results after 1 hour), and deletion of saved data (on the privacy page, and on the screen shown when the data cannot be loaded)
 - Japanese / English (the first visit follows the browser language)
 - Dark mode following the device setting (the task figures are always drawn on the same white sheet)
 - Fully operable by keyboard (number keys to choose, Enter to confirm)
