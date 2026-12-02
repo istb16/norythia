@@ -41,11 +41,15 @@ export function Timer({ limitMs, elapsedMs, warnAfterMs }: TimerProps) {
         value={remaining}
         max={limitSeconds}
       />
-      {announce !== null && (
-        <p className={styles.timerWarning} data-timer-warning>
-          {t("test.timer.warning")}
-        </p>
-      )}
+      {/* Always laid out, so showing it never moves the matrix and the options;
+          hidden with `visibility`, which also keeps it out of the accessibility tree. */}
+      <p
+        className={announce === null ? `${styles.timerWarning} ${styles.timerWarningPending}` : styles.timerWarning}
+        data-timer-warning={announce === null ? "pending" : "shown"}
+        aria-hidden={announce === null ? true : undefined}
+      >
+        {t("test.timer.warning")}
+      </p>
       <div className={styles.visuallyHidden} aria-live="polite" aria-atomic="true" data-live="timer">
         {announce === null ? "" : t("test.timer.announce", { seconds: announce })}
       </div>

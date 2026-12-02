@@ -133,7 +133,11 @@ describe("TestScreen", () => {
     const session = savedSession(data);
     const { container } = renderScreen(<TestScreen />, { path: "/test", data, session });
     const region = () => container.querySelector('[data-live="timer"]');
-    const warning = () => screen.queryByText(en["test.timer.warning"]);
+    // The warning is always laid out (#45); before the warning time it is hidden and out of the accessibility tree.
+    const warning = () => container.querySelector('[data-timer-warning="shown"]');
+    const pending = container.querySelector('[data-timer-warning="pending"]');
+    expect(pending?.textContent).toBe(en["test.timer.warning"]);
+    expect(pending?.getAttribute("aria-hidden")).toBe("true");
     expect(region()?.getAttribute("aria-live")).toBe("polite");
 
     const warnAt = data.model.timing.warningSeconds;
@@ -168,7 +172,9 @@ describe("TestScreen", () => {
 
     const { container } = renderScreen(<TestScreen />, { path: "/test", data, session: resumed });
     const region = () => container.querySelector('[data-live="timer"]')?.textContent;
-    expect(screen.getByText(en["test.timer.warning"])).toBeTruthy();
+    const shown = container.querySelector('[data-timer-warning="shown"]');
+    expect(shown?.textContent).toBe(en["test.timer.warning"]);
+    expect(shown?.hasAttribute("aria-hidden")).toBe(false);
     expect(region()).toBe("5 seconds left.");
     for (let i = 0; i < 3; i++) {
       advance(1000);

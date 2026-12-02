@@ -64,4 +64,30 @@ describe("TestScreen in a real browser", () => {
       expect(r?.height ?? 0).toBeGreaterThan(0);
     }
   });
+
+  it("keeps the matrix and the options in place when the warning appears", async () => {
+    const data = shippedData();
+    const fresh = savedSession(data);
+    // Start just before the warning point, so the warning appears within a second.
+    const session = { ...fresh, currentElapsedMs: data.model.timing.warningSeconds * 1000 - 500 };
+    const { container } = renderScreen(<TestScreen />, { path: "/test", data, session });
+    const region = () => container.querySelector('[data-live="timer"]')?.textContent ?? "";
+    const boxes = () =>
+      [screen.getByRole("img"), ...screen.getAllByRole("radio").map((radio) => radio.closest("label"))].map((el) => {
+        const r = el?.getBoundingClientRect();
+        return [r?.top, r?.left, r?.width, r?.height];
+      });
+
+    const visibility = () => {
+      const warning = container.querySelector("[data-timer-warning]");
+      return warning ? getComputedStyle(warning).visibility : null;
+    };
+
+    expect(region()).toBe("");
+    expect(visibility()).toBe("hidden");
+    const before = boxes();
+    await expect.poll(region, { timeout: 3000 }).not.toBe("");
+    expect(visibility()).toBe("visible");
+    expect(boxes()).toEqual(before);
+  });
 });
