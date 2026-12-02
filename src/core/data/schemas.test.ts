@@ -62,6 +62,63 @@ describe("bundled data", () => {
     expect(modelJson.quadrature).toEqual({ min: -4, max: 4, points: 81 });
     expect(modelJson.cat).toEqual({ shortItems: 24, topK: 5 });
     expect(modelJson.timing).toEqual({ itemSeconds: 30, warningSeconds: 25 });
+    // Fixed in writing before any count (docs/design/administration-conditions.md).
+    expect(modelJson.conditions).toEqual({
+      rapid: { seconds: 3, count: 4, of: 16 },
+      unanswered: { count: 4, of: 16 },
+      samePosition: { maxFalseFlag: 1e-6 },
+    });
+  });
+});
+
+describe("model conditions", () => {
+  type Conditions = (typeof modelJson)["conditions"];
+  const withConditions = (edit: (c: Conditions) => unknown) => {
+    const model = clone(modelJson);
+    return { ...model, conditions: edit(model.conditions) };
+  };
+
+  it.each([
+    ["fractional seconds", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, seconds: 2.5 } })],
+    ["zero seconds", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, seconds: 0 } })],
+    ["seconds at the time limit", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, seconds: 30 } })],
+    ["seconds above the time limit", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, seconds: 31 } })],
+    ["fractional rapid count", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, count: 4.5 } })],
+    ["zero rapid count", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, count: 0 } })],
+    ["rapid count above of", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, count: 17 } })],
+    ["fractional rapid of", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, of: 16.5 } })],
+    ["extra rapid field", (c: Conditions) => ({ ...c, rapid: { ...c.rapid, share: 0.25 } })],
+    ["missing rapid seconds", (c: Conditions) => ({ ...c, rapid: { count: 4, of: 16 } })],
+    ["fractional unanswered count", (c: Conditions) => ({ ...c, unanswered: { ...c.unanswered, count: 1.5 } })],
+    ["zero unanswered of", (c: Conditions) => ({ ...c, unanswered: { ...c.unanswered, of: 0 } })],
+    ["unanswered count above of", (c: Conditions) => ({ ...c, unanswered: { count: 5, of: 4 } })],
+    ["seconds on unanswered", (c: Conditions) => ({ ...c, unanswered: { ...c.unanswered, seconds: 3 } })],
+    ["zero maxFalseFlag", (c: Conditions) => ({ ...c, samePosition: { maxFalseFlag: 0 } })],
+    ["negative maxFalseFlag", (c: Conditions) => ({ ...c, samePosition: { maxFalseFlag: -1e-6 } })],
+    ["maxFalseFlag of one", (c: Conditions) => ({ ...c, samePosition: { maxFalseFlag: 1 } })],
+    ["string maxFalseFlag", (c: Conditions) => ({ ...c, samePosition: { maxFalseFlag: "1e-6" } })],
+    ["missing samePosition", (c: Conditions) => ({ rapid: c.rapid, unanswered: c.unanswered })],
+    ["extra rule", (c: Conditions) => ({ ...c, retake: { days: 90 } })],
+    ["missing block", () => undefined],
+  ])("rejects conditions with %s", (_, edit) => {
+    expect(valid(ModelSchema, withConditions(edit))).toBe(false);
+  });
+
+  it("accepts count equal to of and seconds one below the time limit", () => {
+    expect(
+      valid(
+        ModelSchema,
+        withConditions((c) => ({ ...c, rapid: { seconds: 29, count: 16, of: 16 }, unanswered: { count: 1, of: 1 } })),
+      ),
+    ).toBe(true);
+  });
+
+  it("checks rapid seconds against the model's own time limit", () => {
+    const model = clone(modelJson);
+    model.timing = { itemSeconds: 3, warningSeconds: 2 };
+    expect(valid(ModelSchema, model)).toBe(false);
+    model.timing = { itemSeconds: 4, warningSeconds: 2 };
+    expect(valid(ModelSchema, model)).toBe(true);
   });
 });
 

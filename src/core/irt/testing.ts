@@ -40,7 +40,7 @@ export function walkPath(
 }
 
 /** The data version of the bank the pinned paths were taken on. */
-export const PINNED_DATA_VERSION = "2026.12.01-4";
+export const PINNED_DATA_VERSION = "2026.12.02-1";
 /** `correctionInputsHash` of that bank and `model.v1.json` (rule cat-1). */
 export const PINNED_INPUTS_HASH = "a58e068e50238755";
 

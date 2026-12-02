@@ -304,11 +304,17 @@ ds-001 の `features.csv` は、問題構造（template）ごとに要素の数�
   schemaVersion, dataVersion,
   quadrature: { min: -4, max: 4, points: 81 },
   cat:        { shortItems: 24, topK: 5 },
-  timing:     { itemSeconds: 30, warningSeconds: 25 }
+  timing:     { itemSeconds: 30, warningSeconds: 25 },
+  conditions: {
+    rapid:        { seconds: 3, count: 4, of: 16 },
+    unanswered:   { count: 4, of: 16 },
+    samePosition: { maxFalseFlag: 1e-6 }
+  }
 }
 ```
 
 - `warningSeconds` は `itemSeconds` より小さくなければなりません（スキーマで確かめます）。
+- `conditions` は回答のパターンの規則の定数です（[実施条件](./administration-conditions.md)）。`seconds`・`count`・`of` は 1 以上の整数で、`count` は `of` 以下、`seconds` は `timing.itemSeconds` より小さく、`maxFalseFlag` は 0 より大きく 1 より小さくなければなりません（スキーマで確かめます）。補正表の `inputsHash` には入らないので、値を変えても補正表の値とハッシュは変わりません（`dataVersion` は上げます）。
 - `cat.shortItems` は短縮版の問題数、`cat.topK` は無作為に選ぶ候補の数で、どちらも 1 以上の整数です（スキーマで確かめます）。`shortItems` は項目バンクの構造の数（通常版の問題数）より小さくなければなりません（ローダーで確かめます）。
 - 通常版の問題数は項目バンクの構造の数です（`formLength(data, "standard")`）。短縮版は `formLength(data, "short")` = `shortItems` です。
 

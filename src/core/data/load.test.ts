@@ -132,6 +132,47 @@ describe("loadAllData", () => {
     expect(error.file).toBe("model.v1.json");
   });
 
+  it("rejects a model whose rapid-answer seconds are not below the time limit", async () => {
+    const files = bundled();
+    (files["/data/model.v1.json"] as typeof modelJson).conditions.rapid.seconds = 30;
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("model.v1.json");
+    expect(error.message).toMatch(/conditions\.rapid\.seconds/);
+  });
+
+  it("rejects a model whose unanswered count exceeds its denominator", async () => {
+    const files = bundled();
+    (files["/data/model.v1.json"] as typeof modelJson).conditions.unanswered.count = 17;
+    const error = await expectReason(fakeFetch(files), "schema");
+    expect(error.file).toBe("model.v1.json");
+  });
+
+  it("loads the conditions block", async () => {
+    const data = await loadAllData(fakeFetch(bundled()));
+    expect(data.model.conditions).toEqual({
+      rapid: { seconds: 3, count: 4, of: 16 },
+      unanswered: { count: 4, of: 16 },
+      samePosition: { maxFalseFlag: 1e-6 },
+    });
+  });
+
+  it("keeps the correction tables' inputsHash independent of the conditions block", async () => {
+    const files = bundled();
+    const model = files["/data/model.v1.json"] as typeof modelJson;
+    const items = (files["/data/items.v1.json"] as ItemsFile).items;
+    const before = correctionInputsHash(items, model);
+    expect(before).toBe(correctionJson.method.inputsHash);
+    model.conditions = {
+      rapid: { seconds: 5, count: 1, of: 8 },
+      unanswered: { count: 2, of: 3 },
+      samePosition: { maxFalseFlag: 0.01 },
+    };
+    expect(correctionInputsHash(items, model)).toBe(before);
+    // The unchanged tables still load with the edited block.
+    const data = await loadAllData(fakeFetch(files));
+    expect(data.model.conditions.rapid.seconds).toBe(5);
+  });
+
   it.each([64, 65])("rejects a short version of %i items, which is not below the 64 structures of the bank", async (shortItems) => {
     const files = bundled();
     (files["/data/model.v1.json"] as typeof modelJson).cat.shortItems = shortItems;
