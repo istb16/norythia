@@ -217,8 +217,8 @@ describe("engine", () => {
     const done = runToEnd(startSession(DATA, 12345, NOW, "standard"));
     const result = computeResult(done, DATA);
     // Frozen from `referenceEap` (Simpson, 4001 nodes on [−8, 8]) with the shipped c = 0.25.
-    expect(Math.abs(result.eap.theta - 0.16258064228)).toBeLessThan(1e-6);
-    expect(Math.abs(result.eap.se - 0.27372883302)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.theta - 0.14632341767)).toBeLessThan(1e-6);
+    expect(Math.abs(result.eap.se - 0.27084662035)).toBeLessThan(1e-6);
     const ref = referenceEap(done, DATA);
     expect(Math.abs(result.eap.theta - ref.mean)).toBeLessThan(1e-6);
     expect(Math.abs(result.eap.se - ref.sd)).toBeLessThan(1e-6);

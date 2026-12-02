@@ -416,12 +416,18 @@ export const PRECISION_SE_FACTOR = 3;
  * `strict` (the `sim:correction` gate): reliability − 3·SE ≥ baseline + 0.01
  * and RMSE below the baseline. `floor` (the regression run in the tests):
  * reliability above the baseline and RMSE below it, with no margin.
+ * `baseline` defaults to `PRECISION_BASELINE`; #51 also passes the fixed-form
+ * values recomputed on the current bank (tools/reestimate/fixed-form-baseline.json).
  */
-export function precisionFailures(rows: readonly MarginalRow[], level: "strict" | "floor"): string[] {
+export function precisionFailures(
+  rows: readonly MarginalRow[],
+  level: "strict" | "floor",
+  baseline: Readonly<Record<SessionMode, { reliability: number; rmse: number }>> = PRECISION_BASELINE,
+): string[] {
   const out: string[] = [];
   const fmt = (x: number) => x.toFixed(4);
   for (const row of rows) {
-    const base = PRECISION_BASELINE[row.form];
+    const base = baseline[row.form];
     const rel = row.corrected.errorVariance;
     if (level === "strict") {
       const low = rel - PRECISION_SE_FACTOR * row.correctedErrorVarianceSe;

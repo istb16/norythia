@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -86,7 +86,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 npm run gen:items
 ```
 
-`public/data/` の `items.v1.json`・`practice.v1.json`・`manifest.json` を `tools/items/` の仕様から生成します。生成したファイルはコミットし、生成結果と一致することをテストで確かめています。
+`public/data/` の `items.v1.json`・`practice.v1.json`・`manifest.json` を `tools/items/` の仕様から生成します。5 単位のパラメータは、`tools/items/reestimated-clones.json`（下の「5 単位の再推定の作り直し」）の値を ds-001 の clone の値の代わりに入れて平均します。生成したファイルはコミットし、生成結果と一致することをテストで確かめています。
 
 `DATA_VERSION`（`tools/items/generate.ts`）を上げたときや、項目・`model.v1.json` を変えたときは、次の順に作り直します。
 
@@ -94,6 +94,24 @@ npm run gen:items
 2. 手書きの `model.v1.json` の `dataVersion` をそろえる
 3. `npm run gen:correction`（補正表。項目と `model.v1.json` を読むので、この二つのあと）
 4. `npm run gen:norms`
+5. `npm run sim:baseline`（固定の形式の比べる元。項目と `model.v1.json` の `inputsHash` を記録するので、項目を変えたら作り直す）
+
+## 5 単位の再推定の作り直し
+
+```bash
+npm run gen:reestimate             # tools/items/reestimated-clones.json を書き出す
+npm run gen:reestimate -- --check  # 作り直してコミット済みのファイルと比べる（書き出さない）
+npm run sim:baseline               # tools/reestimate/fixed-form-baseline.json を書き出す
+npm run sim:baseline -- --check    # 作り直してコミット済みのファイルと比べる（書き出さない）
+npm run sim:correction -- --baseline tools/reestimate/fixed-form-baseline.json
+```
+
+#49 で「ずれが大きい」に当たった 5 単位の、ds-007 に出た 7 つの clone の (a, b) を、ds-004 と ds-007 の回答から `tools/reestimate/` で推定し直します（#51）。方法と受け入れの条件は値を計算する前に `tools/reestimate/rule.ts` に固定したもので、結果を見て変えません。手順と結果は [調査ノート](../reference/research-notes.md) の「ずれの大きい 5 単位の再推定（#51）」にあります。
+
+- ネットワークは使わず、乱数も使わないので、同じ入力からは同じファイルになります。手元の実行で約 2 秒です。条件 E1〜E4 のどれかを満たさなければ、何も書かずに止まります。止まったときに範囲や定数を変えたり、ほかの方法に切り替えたりはしません。
+- 推定し直した値を作り直したら、上の「項目データの再生成」の順に作り直します（`DATA_VERSION` も上げる）。
+- `sim:baseline`（`tools/reestimate/baseline-cli.ts`）は、今のバンクで #38 の固定の形式の精度（信頼性と RMSE）を求め直し、同じ関数で ds-001 の clone の平均のバンクの値も求めて、`PRECISION_BASELINE` から `BASELINE.ANCHOR_TOL` 以内であること（錨）を確かめます。手元の実行で約 21 秒です。`sim:correction -- --baseline <file>` は、その値に対しても #44 の厳しい精度の基準を当てはめ、2 つ目の表を出します。ファイルの `dataVersion` と `inputsHash` が今のバンクと違えば止まります。
+- `tools/reestimate/estimate.test.ts` が上書きのファイルと作り直した値の一致を、`baseline.test.ts` が比べる元のファイルの形と版を確かめます。比べる元の値そのものの一致と錨は `baseline.slow.test.ts`（`npm run test:slow`）です。
 
 ## 補正表の再生成
 

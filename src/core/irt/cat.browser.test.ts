@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { shippedData } from "../../screens/testing.tsx";
 import { answer, currentItem, formLength, isFinished, optionOrder, startSession, type Session } from "../session/engine.ts";
-import { PINNED_PATHS, PIN_PATTERNS, PIN_SEEDS, pinAnswer } from "./testing.ts";
+import { correctionInputsHash } from "./correction.ts";
+import { PINNED_DATA_VERSION, PINNED_INPUTS_HASH, PINNED_PATHS, PIN_PATTERNS, PIN_SEEDS, pinAnswer } from "./testing.ts";
 
 /**
  * The adaptive rule in the browser bundle: the nine pinned paths, played
@@ -21,6 +22,11 @@ describe("adaptive rule in a real browser", () => {
     const key = order.indexOf(item.answerIndex);
     return correct ? key : (key + 1) % order.length;
   }
+
+  it("runs on the bank the paths were pinned on", () => {
+    expect(data.items.dataVersion).toBe(PINNED_DATA_VERSION);
+    expect(correctionInputsHash(data.items.items, data.model)).toBe(PINNED_INPUTS_HASH);
+  });
 
   const cases = PIN_SEEDS.flatMap((seed) => PIN_PATTERNS.map((pattern) => [seed, pattern] as const));
 

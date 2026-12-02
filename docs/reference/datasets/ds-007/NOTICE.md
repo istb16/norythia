@@ -238,6 +238,7 @@ This study was approved by the Institutional Review Board of Princeton Universit
 - `rpm-reduced.csv` は Raven の問題ごとの正誤だけを持ち、正答の番号や選んだ選択肢は持たない。NORYTHIA は Raven の問題を使わず、正答も載せない。
 - 個々の参加者を特定しようとしない。参加者ごとの値を画面や資料に載せない。
 - 使い方と結果は `docs/reference/research-notes.md` の「検証調査のデータでの確認（#49）」に書く。
+- ずれの大きい 5 単位の再推定（#51）では、ds-004 と合わせて、分析の対象（`reject` が 0）の MaRs-IB の回答を使う。対象の clone は標本 2（24 問の検査）にだけ出るので、尤度に入るのは標本 2 の回答だけ。推定した値は元の問題の画像についての値で、`items.v1.json` の 5 単位に入る。方法と結果は `docs/reference/research-notes.md` の「ずれの大きい 5 単位の再推定（#51）」に書く。
 
 ## ライセンス（原文のまま）
 

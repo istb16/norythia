@@ -15,13 +15,13 @@ import {
   DATASET_ID,
   GUESSING,
   PARAMETER_DOI,
-  cloneMean,
   licenseNotice,
   readStats,
   templates,
   type Template,
 } from "./dataset.ts";
 import { makeOptions } from "./distractors.ts";
+import { bankParams, readOverride } from "./override.ts";
 import { PRACTICE_SPECS } from "./specs.ts";
 import {
   MATRIX_CELLS,
@@ -33,7 +33,7 @@ import {
 } from "./structure.ts";
 
 /** Shared by every file in `public/data/`; bump it whenever any of them changes. */
-export const DATA_VERSION = "2026.12.01-3";
+export const DATA_VERSION = "2026.12.01-4";
 
 export const FILE_NAMES: Manifest["files"] = {
   items: "items.v1.json",
@@ -128,17 +128,20 @@ export function itemId(template: number, type: DistractorType): string {
 /**
  * Two items per template, MD then PD, in ascending template order. Both are
  * drawn from the template's seed, so their cells are identical and only the
- * options differ; each has its own parameters from the dataset.
+ * options differ; each has its own parameters from the dataset: the mean over
+ * its clones, with the re-estimated clones of `reestimated-clones.json` (#51)
+ * in place of their ds-001 values (`bankParams`).
  */
 function scoredItems(list: readonly Template[]): Item[] {
   const stats = readStats();
+  const overrides = readOverride(stats).clones;
   const decks = { md: answerDeck("md", list.length), pd: answerDeck("pd", list.length) };
 
   return list.flatMap(({ template, elements }, index) =>
     DISTRACTOR_ORDER.map((distractor): Item => {
       const answerIndex = decks[distractor][index];
       if (answerIndex === undefined) throw new Error("answer deck ran out");
-      const { a, b, cloneIds } = cloneMean(template, distractor, stats);
+      const { a, b, cloneIds } = bankParams(template, distractor, stats, overrides);
       const matrix = generateItem({
         id: itemId(template, distractor),
         structure: { elements },

@@ -13,7 +13,9 @@ import {
 } from "../../src/core/data/schemas.ts";
 import { en } from "../../src/i18n/messages/en.ts";
 import { ja } from "../../src/i18n/messages/ja.ts";
-import { DATASET_DIR, readStats, templates } from "./dataset.ts";
+import { UNITS } from "../reestimate/rule.ts";
+import { DATASET_DIR, cloneMean, readStats, templates } from "./dataset.ts";
+import { readOverride } from "./override.ts";
 import {
   DATA_VERSION,
   TONE_BY_FILL,
@@ -162,6 +164,60 @@ describe("generated item bank", () => {
     });
     expect(items.filter((i) => i.source.distractor === "md")).toHaveLength(64);
     expect(items.filter((i) => i.source.distractor === "pd")).toHaveLength(64);
+  });
+
+  it("keeps cloneMean for every unit but the five re-estimated ones (#51)", () => {
+    const stats = readStats();
+    const units = new Set(UNITS);
+    const kept = items.filter((item) => !units.has(`${item.source.template}-${item.source.distractor}`));
+    expect(kept).toHaveLength(123);
+    for (const item of kept) {
+      expect({ a: item.a, b: item.b, cloneIds: item.source.cloneIds }, item.id).toEqual(
+        cloneMean(item.source.template, item.source.distractor, stats),
+      );
+    }
+  });
+
+  it("gives the five re-estimated units the mean over their clones with the override in place", () => {
+    const stats = readStats();
+    const override = readOverride(stats);
+    // The four steps of the unit value, written out: clones in item_id order at
+    // full precision, the overridden ones replaced, averaged, rounded once.
+    const round3 = (x: number) => Math.round(x * 1000) / 1000 + 0;
+    const expected = (template: number, type: "md" | "pd") => {
+      const pairs = stats
+        .filter((r) => r.template === template && r.distractor === type)
+        .sort((x, y) => x.itemId - y.itemId)
+        .map((r) => {
+          const o = override.clones.find((c) => c.itemId === r.itemId);
+          return o ? [o.a, o.b] : [r.alpha, r.beta / r.alpha];
+        });
+      expect(pairs).toHaveLength(3);
+      return {
+        a: round3(pairs.reduce((s, p) => s + (p[0] as number), 0) / 3),
+        b: round3(pairs.reduce((s, p) => s + (p[1] as number), 0) / 3),
+      };
+    };
+    // Computed separately from `bankParams` once the values existed; listed in
+    // docs/reference/research-notes.md, 「ずれの大きい 5 単位の再推定（#51）」.
+    const literal: Record<string, { a: number; b: number }> = {
+      "36-pd": { a: 1.313, b: 0.641 },
+      "42-pd": { a: 1.481, b: 0.467 },
+      "46-pd": { a: 1.357, b: 0.304 },
+      "54-pd": { a: 1.432, b: 0.704 },
+      "73-pd": { a: 1.315, b: -0.324 },
+    };
+    expect(Object.keys(literal)).toEqual([...UNITS]);
+    for (const unit of UNITS) {
+      const [template, type] = [Number(unit.split("-")[0]), unit.split("-")[1] as "md" | "pd"];
+      const item = items.find((i) => i.source.template === template && i.source.distractor === type);
+      if (!item) throw new Error(`${unit} missing`);
+      expect({ a: item.a, b: item.b }, unit).toEqual(expected(template, type));
+      expect({ a: item.a, b: item.b }, unit).toEqual(literal[unit]);
+      const mean = cloneMean(template, type, stats);
+      expect(item.a !== mean.a || item.b !== mean.b, unit).toBe(true);
+      expect(item.source.cloneIds, unit).toEqual(mean.cloneIds);
+    }
   });
 
   it("draws both items of a template with the same cells; only the options differ", () => {
@@ -317,8 +373,8 @@ describe("generated item bank", () => {
     const oracle = (theta: number) =>
       [...byTemplate.values()].reduce((sum, pair) => sum + Math.max(...pair.map((item) => info(theta, item))), 0);
     // Frozen from the generated bank; refresh when the parameters change on purpose.
-    expect(oracle(-2)).toBeCloseTo(4.205062, 5);
-    expect(oracle(0)).toBeCloseTo(13.797515, 5);
+    expect(oracle(-2)).toBeCloseTo(4.207444, 5);
+    expect(oracle(0)).toBeCloseTo(13.755356, 5);
     expect(oracle(2)).toBeCloseTo(9.43227, 5);
   });
 });

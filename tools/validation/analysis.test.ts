@@ -386,7 +386,7 @@ describe("Family B", () => {
     expect(u.approximation).toBe(true);
   });
 
-  it("A_B uses the bank's cloneMean for the target item with clone-level ability", () => {
+  it("A_B uses the ds-001 clone mean (the bank up to dataVersion 2026.12.01-3) for the target item with clone-level ability", () => {
     const params = itemParams();
     const stats = readStats();
     const target = stats.find((r) => r.template === 35 && r.distractor === "pd")!;
