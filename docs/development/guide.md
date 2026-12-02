@@ -167,6 +167,14 @@ ds-007 は、MaRs-IB の検証調査の回答です（内容と出典は ds-007 
 - **報告**: `npm run report:validation`（`tools/validation/cli.ts`）が、コミット済みの ds-007 だけを読み、標本ごとの事前分布、族 A と族 B の判定の表、難しさの再推定、能力による当てはまりの違い、信頼性、Raven との相関の表を Markdown で出力します。ネットワークは使わず、bootstrap はシードを固定しているので、同じ入力からは同じ出力になります。手元の実行で数秒です。
 - **テスト**: `tools/validation/analysis.test.ts` と `cli.test.ts` が、判定に当たった単位、事前分布、相関、信頼性などの値を固定しています。データやコードを変えて値が動いたら、理由を確かめてから、テストの値と調査ノートの表を出力に合わせて直します。事前に決めた基準（`tools/validation/rule.ts`）は、結果を見て変えません。
 
+## 実施条件の規則の集計
+
+回答のパターンの規則（速すぎる回答、回答の欠け）と再受検の扱いは [実施条件](../design/administration-conditions.md) にあります。定数の正は `public/data/model.v1.json` の `conditions` と、`src/config.ts` の `RETAKE_DAYS` です。
+
+- **報告**: `npm run report:conditions`（`tools/conditions/report.ts`）が、コミット済みの ds-004 と ds-007 を読み、除外の前の全員について、割合の規則と数の規則（4）に当たる人数の表を Markdown で出力します。ネットワークは使いません。手元の実行で数秒です。結果は [調査ノート](../reference/research-notes.md) の「実施条件の規則（#16）」にあります。
+- **テスト**: 数える関数は `tools/conditions/count.test.ts`（`npm test`）で、全員の人数は `tools/conditions/report.slow.test.ts`（`npm run test:slow`）で固定しています。規則と定数は数える前に決めたもので、結果を見て変えません。
+- 規則そのもの（しきい値、L(n)、注記の順）は `src/core/session/conditions.ts` にあり、`computeResult` が呼びます。画面は `result.patterns` の値を使い、規則を計算し直しません。
+
 ## 配色
 
 色は `src/styles/tokens.css` の変数から取る。画面の色（`--color-*`）はライトとダークの値を持ち、`@media (prefers-color-scheme: dark)` で切り替える。課題の図形の色（`--item-*`）は、テーマによって刺激が変わらないよう明暗どちらでも同じ値にしている。コンポーネントに色の値を直に書かない。文字と背景のコントラストは 4.5:1 以上、入力欄の枠は 3:1 以上にし、`src/styles/tokens.test.ts` で確かめている。値の一覧は [`brand-design.md`](../design/brand-design.md)。

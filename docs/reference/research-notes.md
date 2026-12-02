@@ -21,8 +21,10 @@ NORYTHIA の設計の根拠を、(a) 確立した知見、(b) 仮説、(c) 開�
 | 2026-11-30 | Zorowitz et al. 2023 | Crossref で著者 4 名、年、題名、掲載誌・巻号・ページを照合（ds-001 の `NOTICE.md` に記録） | 一致。`sources.ts` に掲載（#12）。#26 で用途に `norms` を加えた（較正の回答 ds-004 の出典） |
 | 2026-11-30 | OECD 2024 | Crossref（`https://api.crossref.org/works/10.1787/b263dc5d-en`）で著者（団体名 OECD）、年、題名、叢書名（OECD Skills Studies）、出版者を照合 | 一致（種類 book、刊行 2024-12-10、出版者 OECD、叢書名 OECD Skills Studies）。Crossref の題名には副題「Survey of Adult Skills 2023」がないので、`sources.ts` の題名は Crossref のとおりにした。`oecd2024`（用途 `norms`）として掲載（#26） |
 | 2026-11-30 | U.S. Census Bureau 2022 | census.gov の CPS の詳細表のページで、表の題名と年（Table 1. Educational Attainment of the Population 18 Years and Over, by Age, Sex, Race, and Hispanic Origin: 2022）を確認 | 一致。ページ「Educational Attainment in the United States: 2022」（https://www.census.gov/data/tables/2022/demo/educational-attainment/cps-detailed-tables.html 、2023-02-16 公開）の Table 1 の「All Races」が ds-005 のファイルの URL を指す。`sources.ts` に URL の項目 `census2022`（用途 `norms`）として掲載（#26） |
+| 2026-12-02 | ITC 2006 | Crossref で DOI 10.1207/s15327574ijt0602_4 の著者（団体名）、年、題名、掲載誌・巻号・ページを照合（下の「指針の原文の確認」） | 一致。`itc2006`（用途 `conditions`）として掲載（#16） |
+| 2026-12-02 | ITC & Association of Test Publishers 2022 | DOI がないため、ITC のサイトにある PDF の奥付で発行者、年、題名、ISBN 979-8-88862-517-0、推奨の引用の形を確認（下の「指針の原文の確認」） | 一致。DOI のない資料として URL の項目 `itcatp2022`（用途 `conditions`）で掲載し、URL を `sources.test.ts` で固定（#16） |
 
-確認済みで掲載している資料: Carpenter, Just & Shell 1990、Matzen et al. 2010、Bock & Mislevy 1982、Chierchia et al. 2019、Zorowitz et al. 2023、OECD 2024、U.S. Census Bureau 2022 の 7 件（上の表のとおり 2026-11-30 に確認。OECD 2024 までは Crossref、U.S. Census Bureau 2022 は census.gov のページ）。Kingsbury & Zara 1989 は確認済みですが、使わなくなったため掲載していません。Schneider & McGrew 2012 は要確認です。
+確認済みで掲載している資料: Carpenter, Just & Shell 1990、Matzen et al. 2010、Bock & Mislevy 1982、Chierchia et al. 2019、Zorowitz et al. 2023、OECD 2024、U.S. Census Bureau 2022、ITC 2006、ITC & Association of Test Publishers 2022 の 9 件（上の表のとおり 2026-11-30 と 2026-12-02 に確認。OECD 2024 までと ITC 2006 は Crossref、U.S. Census Bureau 2022 は census.gov のページ、ITC & Association of Test Publishers 2022 は ITC のサイトにある PDF の奥付）。DOI のない資料は、発行者のサイトで確かめたときに限り URL で載せます。Kingsbury & Zara 1989 は確認済みですが、使わなくなったため掲載していません。Schneider & McGrew 2012 は要確認です。
 
 ### 候補の資料
 
@@ -38,7 +40,7 @@ NORYTHIA の設計の根拠を、(a) 確立した知見、(b) 仮説、(c) 開�
 | OECD 2024 | OECD, *Do Adults Have the Skills They Need to Thrive in a Changing World?*, OECD Skills Studies, OECD Publishing. doi:10.1787/b263dc5d-en | `norms` | 確認済み（2026-11-30） |
 | U.S. Census Bureau 2022 | U.S. Census Bureau, "Table 1. Educational Attainment of the Population 18 Years and Over, by Age, Sex, Race, and Hispanic Origin: 2022"（CPS ASEC 2022 の詳細表）。DOI なし。URL は ds-005 の `NOTICE.md` | `norms` | 確認済み（2026-11-30） |
 
-- 確認済みの資料は Crossref の記録と照合した書誌情報です。Schneider & McGrew 2012 の書誌情報は計画書にもとづくもので、未確認です。
+- 確認済みの資料は Crossref の記録と照合した書誌情報です（DOI のない U.S. Census Bureau 2022 と ITC & Association of Test Publishers 2022 は、発行者のサイトで照合）。Schneider & McGrew 2012 の書誌情報は計画書にもとづくもので、未確認です。
 - 新たに確認できた資料は `sources.ts` に加え、この表の状態を「確認済み」にし、確認記録の表に 1 行追加します。
 
 ### 使わない資料
@@ -1355,6 +1357,34 @@ npx vitest run --config vitest.slow.config.ts tools/reestimate
 - **示すもの**: データと標本ごとに、速すぎる回答、回答の欠け、どちらかに当たる人数を、割合の規則と数の規則（4 つ）で並べます。数の規則の値は、ds-007 では著者の `reject.csv` の `mars_rapid`・`mars_missing` の列、ds-004 では割合の規則と同じ判定（16 問ではしきい値が同じ）です。
 - `rt` はどちらのデータも秒です（ds-004 と ds-007 の `NOTICE.md`）。
 - **同じ位置の連続と再受検は数えません**: どちらのデータにも、画面の選択肢の位置と、同じ人の再受検は記録されていません。
+
+### 公開データでの集計
+
+上の規則と集計のしかたは、コミット `c1ba285` で数える前に固定しました。その後に `npm run report:conditions`（`tools/conditions/`）を足して数えた結果です。報告だけのもので、規則、定数、しきい値の求め方は変えていません。
+
+| データ | 人数（除外の前の全員） | 問題数 | 割合の規則のしきい値（速い / 欠け） | 割合の規則: 速い | 割合の規則: 欠け | 割合の規則: どちらか | 数の規則（4）: 速い | 数の規則（4）: 欠け | 数の規則（4）: どちらか |
+|---|---|---|---|---|---|---|---|---|---|
+| ds-004（較正） | 1,584 | 16 | 4 / 4 | 70 | 8 | 77 | 70 | 8 | 77 |
+| ds-007 標本 1 | 347 | 12 | 3 / 3 | 9 | 2 | 11 | 3 | 1 | 4 |
+| ds-007 標本 2 | 360 | 24 | 6 / 6 | 9 | 0 | 9 | 21 | 1 | 22 |
+
+- 数の規則の列は、ds-004 では割合の規則と同じ判定（16 問ではしきい値が同じ）、ds-007 では著者の `reject.csv` の `mars_rapid`・`mars_missing` です。ds-007 の値は `NOTICE.md` の表（速すぎる回答 3 と 21、無回答 1 と 1）と一致します。
+- ds-004 の速い 70 人と欠け 8 人は、「日本の成人を基準にした推定値（#26）」の手順 1 の値と同じです（数える前から分かっていた値）。どちらかに当たる 77 人は、画面の大きさの除外（7 人）を含まない和集合です。
+- 新しく分かったのは ds-007 の割合の規則の値だけです。12 問の標本 1 では、しきい値が 3 に下がるため、数の規則より多くの人（11 人と 4 人）が当たります。24 問の標本 2 では、しきい値が 6 に上がるため、数の規則より少ない人（9 人と 22 人）が当たります。
+- 人数は `tools/conditions/report.slow.test.ts`（`npm run test:slow`）で固定しています。数える関数は `tools/conditions/count.test.ts`（`npm test`）で、小さなデータで確かめています。
+
+### 指針の原文の確認
+
+実施条件の資料の対応表のために、次の 2 つの指針の原文を読みました（2026-12-02）。
+
+| 指針 | 読んだもの | 書誌情報の確認 |
+|---|---|---|
+| ITC, *International Guidelines on Computer-Based and Internet-Delivered Testing* | ITC が公開している 2005 年 7 月の第 1.0 版の PDF（https://www.intestcom.org/files/guideline_computer_based_testing.pdf）。印刷版は *International Journal of Testing* 6(2), 143–171（2006 年）と書かれている | Crossref で DOI 10.1207/s15327574ijt0602_4 の書名・巻・号・ページ・年が一致 |
+| ITC and Association of Test Publishers, *Guidelines for Technology-Based Assessment* | ITC が公開している 2022 年の PDF（版の表示は v20221108） | PDF の奥付（発行者、2022 年、ISBN 979-8-88862-517-0、推奨の引用の形）で確認 |
+
+- 2006 年の指針は、技術、質、管理、セキュリティとプライバシーの 4 つの分野に分かれ、受検の監督の形を open・controlled・supervised・managed の 4 つに分けています。登録の要らないインターネットの受検は open mode の例として挙げられています。
+- 対応表には、条項の番号と、NORYTHIA の条件との関係だけを書きました。監督のある確認の受検（2006 年の 3d、2022 年の 8.7）と問題の露出を抑えること（2006 年の 3c）は、NORYTHIA では行えないか、行っていないことを表に書いています。
+- 2006 年の指針を課題で引いていた Cambridge のページは、別の雑誌の記事でした。このため、書誌情報は Crossref で確かめ直しています。
 
 ## 呼称の基準の根拠（#10）
 

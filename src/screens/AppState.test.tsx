@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RESULT_TTL_MS } from "../config.ts";
+import { DAY_MS, RESULT_TTL_MS } from "../config.ts";
 import {
   answer,
   extendSession,
@@ -11,7 +11,7 @@ import {
   timeout,
   type Session,
 } from "../core/session/engine.ts";
-import { SESSION_KEY, loadSession, pathKey, saveSession } from "../core/session/storage.ts";
+import { HISTORY_KEY, SESSION_KEY, loadSession, pathKey, saveSession } from "../core/session/storage.ts";
 import { useAppState, type CommitResult } from "./AppState.tsx";
 import { TestScreen } from "./TestScreen.tsx";
 import { finishedSession, renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
@@ -800,5 +800,225 @@ describe("AppState across tabs", () => {
     expect(lastCommit).toBe("saved");
     expect(storedSession()?.currentElapsedMs).toBe(expected(data));
     expect(loadSession(Date.now(), data)).not.toBeNull();
+  });
+});
+
+describe("AppState completion date record", () => {
+  /** Noon UTC on day D. */
+  const D = Math.floor(Date.UTC(2026, 11, 2) / DAY_MS);
+  const noonOf = (day: number) => day * DAY_MS + DAY_MS / 2;
+
+  /** The in-memory session's fields shown by `RecordProbe`. */
+  type Probed = Pick<Session, "retake" | "completedDay" | "status" | "extended">;
+  function probed(): Probed | null {
+    const text = document.querySelector("[data-record]")?.textContent ?? "";
+    return text === "" ? null : (JSON.parse(text) as Probed);
+  }
+
+  /** Begins, finishes, continues and re-commits sessions, and records the in-memory session. */
+  function RecordProbe() {
+    const { data, session, beginSession, commitSession, discardSession, deleteAll } = useAppState();
+    const shown: Probed | null = session && {
+      retake: session.retake,
+      completedDay: session.completedDay,
+      status: session.status,
+      extended: session.extended,
+    };
+    const commit = (next: (current: Session) => Session) => {
+      if (session) lastCommit = commitSession(next(session));
+    };
+    const finish = (s: Session) => {
+      let x = s;
+      while (x.status === "in-progress") x = answer(x, data, x.responses.length % 4, 4000);
+      return x;
+    };
+    const begin = (mode: "short" | "standard", retake: boolean) =>
+      beginSession(startSession(data, 31, Date.now(), mode, retake));
+    return (
+      <>
+        <button type="button" onClick={() => begin("short", false)}>
+          Begin short
+        </button>
+        <button type="button" onClick={() => begin("standard", false)}>
+          Begin standard
+        </button>
+        <button type="button" onClick={() => begin("short", true)}>
+          Begin short as retake
+        </button>
+        <button type="button" onClick={() => commit(finish)}>
+          Finish
+        </button>
+        <button type="button" onClick={() => commit((s) => extendSession(s, data, Date.now()))}>
+          Extend
+        </button>
+        <button type="button" onClick={() => commit((s) => ({ ...s }))}>
+          Recommit
+        </button>
+        <button type="button" onClick={discardSession}>
+          Discard
+        </button>
+        <button type="button" onClick={deleteAll}>
+          Delete all
+        </button>
+        <output data-record>{shown ? JSON.stringify(shown) : ""}</output>
+      </>
+    );
+  }
+
+  function click(name: string) {
+    fireEvent.click(screen.getByRole("button", { name }));
+  }
+
+  function marker(): unknown {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw === null ? null : JSON.parse(raw);
+  }
+
+  function writeMarker(day: number, mode: "short" | "standard") {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify({ schemaVersion: 1, last: { day, mode } }));
+  }
+
+  /** Makes `setItem` throw for `key` (or every key) while `on()` is true. */
+  function refuseWrites(key: string | null, on: () => boolean) {
+    const original = Storage.prototype.setItem;
+    return vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, value: string) {
+      if (on() && (key === null || k === key)) throw new DOMException("full", "QuotaExceededError");
+      original.call(this, k, value);
+    });
+  }
+
+  beforeEach(() => {
+    vi.setSystemTime(noonOf(D));
+  });
+
+  it("first run: no retake, and finishing writes the record once with the completion day", () => {
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    expect(probed()?.retake).toBe(false);
+    expect(probed()?.completedDay).toBeNull();
+    expect(marker()).toBeNull();
+    const writes = vi.spyOn(Storage.prototype, "setItem");
+    click("Finish");
+    expect(lastCommit).toBe("saved");
+    expect(writes.mock.calls.filter(([key]) => key === HISTORY_KEY)).toHaveLength(1);
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D, mode: "short" } });
+    expect(probed()?.completedDay).toBe(D);
+    expect(storedSession()?.completedDay).toBe(D);
+  });
+
+  it("a second run within the period is a retake, whatever the caller passed", () => {
+    writeMarker(D - 90, "standard");
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    expect(probed()?.retake).toBe(true);
+    expect(storedSession()?.retake).toBe(true);
+    localStorage.removeItem(HISTORY_KEY);
+    click("Begin short as retake");
+    expect(probed()?.retake).toBe(false);
+    expect(storedSession()?.retake).toBe(false);
+  });
+
+  it("finishing again on a later day moves the record to the new day and form", () => {
+    writeMarker(D - 10, "short");
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin standard");
+    expect(probed()?.retake).toBe(true);
+    click("Finish");
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D, mode: "standard" } });
+  });
+
+  it("a stale commit writes no record", () => {
+    const data = shippedData();
+    renderScreen(<RecordProbe />, { path: "/test", data });
+    click("Begin short");
+    // Another tab replaces the session.
+    saveSession(startSession(data, 99, Date.now(), "short"), Date.now());
+    click("Finish");
+    expect(lastCommit).toBe("stale");
+    expect(marker()).toBeNull();
+  });
+
+  it("re-committing a finished session writes no record", () => {
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    click("Finish");
+    localStorage.removeItem(HISTORY_KEY);
+    vi.setSystemTime(noonOf(D) + 1000);
+    click("Recommit");
+    expect(lastCommit).toBe("saved");
+    expect(marker()).toBeNull();
+  });
+
+  it("a refused write leaves the commit result and the in-memory session as before", () => {
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    refuseWrites(null, () => true);
+    click("Finish");
+    expect(lastCommit).toBe("failed");
+    expect(probed()?.status).toBe("finished");
+    expect(probed()?.completedDay).toBe(D);
+    expect(marker()).toBeNull();
+  });
+
+  it("a refused record write alone does not change the commit result", () => {
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    refuseWrites(HISTORY_KEY, () => true);
+    click("Finish");
+    expect(lastCommit).toBe("saved");
+    expect(storedSession()?.status).toBe("finished");
+    expect(marker()).toBeNull();
+  });
+
+  it("discarding keeps the record and deleting everything removes it", () => {
+    writeMarker(D, "short");
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    click("Discard");
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D, mode: "short" } });
+    click("Delete all");
+    expect(marker()).toBeNull();
+  });
+
+  it("a short form continued and finished on a later day keeps its first completion day", () => {
+    vi.setSystemTime(noonOf(D) + DAY_MS / 2 - RESULT_TTL_MS / 2);
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    click("Finish");
+    expect(probed()?.completedDay).toBe(D);
+    click("Extend");
+    expect(probed()?.extended).toBe(true);
+    // Continued across UTC midnight: the continuation finishes on day D + 1.
+    vi.setSystemTime(noonOf(D + 1));
+    click("Finish");
+    expect(probed()?.completedDay).toBe(D);
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D, mode: "standard" } });
+  });
+
+  it("a continuation with no record present creates it from the first completion day", () => {
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    click("Finish");
+    localStorage.removeItem(HISTORY_KEY);
+    click("Extend");
+    vi.setSystemTime(noonOf(D + 1));
+    click("Finish");
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D, mode: "standard" } });
+  });
+
+  it("an older record left by a failed write at the short finish is replaced by the continuation", () => {
+    writeMarker(D - 40, "standard");
+    let refusing = true;
+    refuseWrites(HISTORY_KEY, () => refusing);
+    renderScreen(<RecordProbe />, { path: "/test" });
+    click("Begin short");
+    click("Finish");
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D - 40, mode: "standard" } });
+    refusing = false;
+    click("Extend");
+    vi.setSystemTime(noonOf(D + 1));
+    click("Finish");
+    expect(marker()).toEqual({ schemaVersion: 1, last: { day: D, mode: "standard" } });
   });
 });

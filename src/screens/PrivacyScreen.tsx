@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
-import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
+import { RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../config.ts";
 import { useT } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
 import styles from "./PrivacyScreen.module.css";
@@ -33,6 +33,7 @@ export function PrivacyScreen() {
             resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE,
           })}
         </p>
+        <p data-retake-record>{t("privacy.storage.retake", { retakeDays: RETAKE_DAYS })}</p>
       </section>
       <section className={shared.section} aria-labelledby="privacy-logs">
         <h2 id="privacy-logs" className={shared.sectionTitle}>

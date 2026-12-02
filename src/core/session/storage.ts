@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { RESULT_TTL_MS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
+import { DAY_MS, RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
 import { OPTION_COUNT, SCHEMA_VERSION } from "../data/schemas.ts";
 import { replayCat, type CatReplay } from "../irt/cat.ts";
 import { fnv1a64 } from "../irt/correction.ts";
@@ -11,12 +11,15 @@ import {
   itemLimitMs,
   type Session,
   type SessionData,
+  type SessionMode,
   type SessionResponse,
 } from "./engine.ts";
 
 export const SESSION_KEY = `${STORAGE_PREFIX}session.v1`;
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
-const KNOWN_KEYS: ReadonlySet<string> = new Set([SESSION_KEY, PREFS_KEY]);
+/** The completion date record: the UTC day and form of the most recent finished test. */
+export const HISTORY_KEY = `${STORAGE_PREFIX}history.v1`;
+const KNOWN_KEYS: ReadonlySet<string> = new Set([SESSION_KEY, PREFS_KEY, HISTORY_KEY]);
 
 /**
  * Largest number of stored responses the schema accepts. Far above any
@@ -50,6 +53,8 @@ const SessionSchema = v.strictObject({
   responses: v.pipe(v.array(ResponseSchema), v.maxLength(MAX_STORED_RESPONSES)),
   currentItemId: v.nullable(StoredItemId),
   currentElapsedMs: v.number(),
+  retake: v.boolean(),
+  completedDay: v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 
 /**
@@ -61,6 +66,16 @@ const EnvelopeSchema = v.looseObject({
   status: v.picklist(["in-progress", "finished"]),
   updatedAt: v.pipe(v.number(), v.finite()),
 });
+
+const HistorySchema = v.strictObject({
+  schemaVersion: v.literal(1),
+  last: v.strictObject({
+    day: v.pipe(v.number(), v.integer(), v.minValue(0)),
+    mode: v.picklist(SESSION_MODES),
+  }),
+});
+/** The most recent completion: its UTC day number and form. No time of day, answers or result. */
+export type Completion = v.InferOutput<typeof HistorySchema>["last"];
 
 const PrefsSchema = v.strictObject({
   locale: v.picklist(["ja", "en"]),
@@ -113,11 +128,68 @@ function parseEnvelope(raw: string): v.InferOutput<typeof EnvelopeSchema> | null
   }
 }
 
+/** The UTC day number of a time in milliseconds. */
+export function utcDay(ms: number): number {
+  return Math.floor(ms / DAY_MS);
+}
+
+/**
+ * True while a completion on `day` still counts: 0 ≤ today − day ≤
+ * `RETAKE_DAYS`. The record therefore goes at the UTC midnight that starts day
+ * `day + RETAKE_DAYS + 1`, between 90 and 91 elapsed days after completion.
+ */
+function isRecentDay(day: number, now: number): boolean {
+  const elapsed = utcDay(now) - day;
+  return elapsed >= 0 && elapsed <= RETAKE_DAYS;
+}
+
+function parseHistory(raw: string): Completion | null {
+  try {
+    const result = v.safeParse(HistorySchema, JSON.parse(raw));
+    return result.success ? result.output.last : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The stored completion when it is well-formed and within `RETAKE_DAYS` UTC
+ * days (not in the future); otherwise null. Never throws.
+ */
+export function recentCompletion(now: number): Completion | null {
+  try {
+    const raw = readKey(HISTORY_KEY);
+    const last = raw === null ? null : parseHistory(raw);
+    return last !== null && isRecentDay(last.day, now) ? last : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Records a completion on UTC day `day` in form `mode`, replacing the stored
+ * one, unless a valid record with a later day is stored (then it is left as
+ * it is). Returns false instead of throwing when storage refuses.
+ */
+export function recordCompletion(day: number, mode: SessionMode, now: number): boolean {
+  try {
+    const stored = recentCompletion(now);
+    if (stored !== null && stored.day > day) return true;
+    const record: v.InferOutput<typeof HistorySchema> = { schemaVersion: 1, last: { day, mode } };
+    storage().setItem(HISTORY_KEY, JSON.stringify(record));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Runs before the first render: removes an expired session, stored data
- * without a status and a finite `updatedAt`, and any `norythia.*` key the app
- * does not know. An unexpired session of another shape is left for
- * `loadSession`, which reports why it is discarded. Never throws.
+ * without a status and a finite `updatedAt`, a completion date record that is
+ * malformed, dated in the future or older than `RETAKE_DAYS` UTC days, and any
+ * `norythia.*` key the app does not know. An unexpired session of another
+ * shape is left for `loadSession`, which reports why it is discarded. Never
+ * throws.
  */
 export function purgeExpired(now: number): void {
   try {
@@ -135,6 +207,10 @@ export function purgeExpired(now: number): void {
         const raw = store.getItem(key);
         const envelope = raw === null ? null : parseEnvelope(raw);
         if (envelope === null || isExpired(envelope, now)) removeKey(key);
+      } else if (key === HISTORY_KEY) {
+        const raw = store.getItem(key);
+        const last = raw === null ? null : parseHistory(raw);
+        if (last === null || !isRecentDay(last.day, now)) removeKey(key);
       }
     }
   } catch {

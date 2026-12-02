@@ -9,6 +9,7 @@ import { REFERENCE_NAMES } from "../i18n/claims.ts";
 import { format } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
+import { RETAKE_DAYS } from "../config.ts";
 import { methodVars, SourcesScreen } from "./SourcesScreen.tsx";
 import { renderScreen, shippedData } from "./testing.tsx";
 
@@ -22,6 +23,7 @@ const METHOD_KEYS = [
   "order",
   "short",
   "timing",
+  "conditions",
   "reference",
   "notScored",
   "status",
@@ -85,6 +87,11 @@ function fixtureData(): LoadedData {
       ...data.model,
       cat: { shortItems: 35, topK: 7 },
       timing: { itemSeconds: 45, warningSeconds: 37 },
+      conditions: {
+        rapid: { seconds: 2, count: 3, of: 12 },
+        unanswered: { count: 2, of: 10 },
+        samePosition: { maxFalseFlag: 1e-4 },
+      },
     },
     // Only the explanation reads these; the tables themselves are not used here.
     correction: {
@@ -159,6 +166,17 @@ describe("SourcesScreen", () => {
     expect(methodText(container, "short")).toContain("first 35 items");
     expect(methodText(container, "estimation")).toContain("from θ = -3.6 to 3.6");
     expect(methodText(container, "estimation")).toContain("12345 times");
+    // Conditions: shares of the fixture's form lengths (35 and 60), the run lengths for
+    // p = 1e-4 (10 and 11) and the retake period from the config.
+    const conditions = methodText(container, "conditions");
+    expect(conditions).toContain("under 2 seconds on at least 3 in 12 of the items (9 items on the Short form, 15 on");
+    expect(conditions).toContain("at least 2 in 10 of the items (7 on the Short form, 12 on");
+    expect(conditions).toContain("at most 0.0001 when choosing by content (10 items on the Short form, 11 on");
+    expect(conditions).toContain(`within ${RETAKE_DAYS} days`);
+    // The shipped seconds (3) equal the fixture's count, so they are checked through "under 2 seconds" above.
+    for (const shipped of ["4", "16", "6", "13", "14"]) {
+      expect(conditions, shipped).not.toMatch(number(shipped));
+    }
 
     // None of the shipped values (30 s, warning at 25 s, c = 0.25, 64 of 128 items,
     // short version of 24, top 5) leak through.
@@ -181,6 +199,19 @@ describe("SourcesScreen", () => {
       thetaMin: -3.6,
       thetaMax: 3.6,
       correctionReplications: 12345,
+      rapidSeconds: 2,
+      rapidCount: 3,
+      rapidOf: 12,
+      shortRapid: 9,
+      standardRapid: 15,
+      unansweredCount: 2,
+      unansweredOf: 10,
+      shortUnanswered: 7,
+      standardUnanswered: 12,
+      maxFalseFlag: 1e-4,
+      shortRun: 10,
+      standardRun: 11,
+      retakeDays: RETAKE_DAYS,
     });
   });
 
@@ -223,7 +254,21 @@ describe("SourcesScreen", () => {
       thetaMin: -4,
       thetaMax: 4,
       correctionReplications: 80000,
+      rapidSeconds: 3,
+      rapidCount: 4,
+      rapidOf: 16,
+      shortRapid: 6,
+      standardRapid: 16,
+      unansweredCount: 4,
+      unansweredOf: 16,
+      shortUnanswered: 6,
+      standardUnanswered: 16,
+      maxFalseFlag: 1e-6,
+      shortRun: 13,
+      standardRun: 14,
+      retakeDays: 90,
     });
+    expect(methodText(container, "conditions")).toContain("(13 items on the Short form, 14 on the Standard form)");
     expect(methodText(container, "model")).toContain("0.25");
     expect(methodText(container, "reference")).toBe(en["method.reference"]);
 
@@ -236,6 +281,10 @@ describe("SourcesScreen", () => {
     );
     expect(container.querySelector('[data-source="kingsbury1989"]')).toBeNull();
     expect(container.querySelector('[data-method="reference"]')?.textContent).toContain("zorowitz2023");
+
+    // The conditions step cites the calibration study.
+    expect(zorowitz?.textContent).toContain(en["sources.usage.conditions"]);
+    expect(container.querySelector('[data-method="conditions"]')?.textContent).toContain("zorowitz2023");
 
     // The norms step cites the calibration, the CPS table and the PIAAC report.
     expect(zorowitz?.textContent).toContain(en["sources.usage.norms"]);

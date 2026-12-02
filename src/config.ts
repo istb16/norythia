@@ -18,3 +18,14 @@ export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** A finished session (the result) expires this long after its `updatedAt`. */
 export const RESULT_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * A test finished in this browser within this many days marks a new test as
+ * a retake. Also how long the completion date record is kept: it is removed
+ * once more than this many UTC days have passed since the completion day. In
+ * days, not milliseconds: only the UTC day number is stored.
+ */
+export const RETAKE_DAYS = 90;
+
+/** Milliseconds in a UTC day; `floor(ms / DAY_MS)` is the UTC day number. */
+export const DAY_MS = 86_400_000;

@@ -19,6 +19,7 @@
     "gen:norms": "node tools/norms/cli.ts",
     "gen:piaac": "node tools/norms/piaac-cli.ts",
     "report:validation": "node tools/validation/cli.ts",
+    "report:conditions": "node tools/conditions/report.ts",
     "gen:reestimate": "node tools/reestimate/cli.ts",
     "sim:baseline": "node tools/reestimate/baseline-cli.ts",
     "test:watch": "vitest",

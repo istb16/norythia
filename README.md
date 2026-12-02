@@ -23,6 +23,7 @@ No sign-up is required. Open the site in a browser and start the test right afte
 - EAP estimation with 3PL item response theory, computed in the browser, then corrected for its pull toward the mean with a simulated table for each version
 - Results shown as "NORYTHIA Gf θ (provisional)" (the corrected θ) with an about 95% interval built from the same tables, which can be lopsided or open-ended, and a statement about the reference group behind the item parameters; a continued result or one with a timed-out item gets an "indicative interval" instead, and the details page also shows the EAP before correction
 - An Estimated IQ (reference only), always shown with the name of its reference population and an interval (US adults by default in English, Japanese adults in Japanese, switchable on the details page), an estimated deviation score in Japanese with the Japanese reference, an optional age group that is never stored or sent, and the method and assumptions on the details page and `/sources`
+- Conditions for unsupervised testing: a pledge to work without help or tools before starting, advice to use a larger screen, and a note on the result (with an indicative interval) for many very fast answers, many timeouts, a long run of one screen position, or a repeat in the same browser; these checks run only in the browser and are advisory ([`docs/design/administration-conditions.md`](./docs/design/administration-conditions.md))
 - A references and method page (`/sources`)
 - A link for posting to X (the text is editable; including the score is optional and off by default)
 - Pause and resume (localStorage: progress is deleted after 24 hours, results after 1 hour), and deletion of saved data (on the privacy page, and on the screen shown when the data cannot be loaded)
@@ -55,6 +56,7 @@ The documents under `docs/` are written in Japanese.
 | [`docs/development/deployment.md`](./docs/development/deployment.md) | Deployment settings, site URL, pinned actions, header checks |
 | [`docs/design/brand-design.md`](./docs/design/brand-design.md) | Brand, colors, copy and wording rules |
 | [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md) | Acceptance criteria for the name, interim targets, standardization criteria |
+| [`docs/design/administration-conditions.md`](./docs/design/administration-conditions.md) | Conditions for unsupervised testing, answering-pattern and retake notes, the completion date record |
 | [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | Architecture, data formats, measurement specification, privacy |
 | [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | References, research background, calibration plans |
 | [`AGENTS.md`](./AGENTS.md) | Working rules for this repository, including the release process |
@@ -63,6 +65,7 @@ The documents under `docs/` are written in Japanese.
 ## Privacy
 
 - Answers and results are stored only in the browser's localStorage and are never sent. Progress expires after 24 hours and results after 1 hour.
+- To note retakes, the browser also keeps a completion date record: the UTC date and version of the last finished test, with no answers or results. It is removed after 90 days (at the first UTC midnight once 90 days have passed), or at once with the delete button.
 - Expired data is deleted when the site is opened.
 - The hosting provider receives ordinary access logs, including IP addresses.
 

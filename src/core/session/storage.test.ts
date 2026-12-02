@@ -4,7 +4,7 @@ import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
-import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
+import { DAY_MS, RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../../config.ts";
 import { CorrectionFileSchema, ItemsFileSchema, ManifestSchema, ModelSchema, OPTION_COUNT } from "../data/schemas.ts";
 import { replayCat } from "../irt/cat.ts";
 import { fnv1a64 } from "../irt/correction.ts";
@@ -19,6 +19,7 @@ import {
   type SessionResponse,
 } from "./engine.ts";
 import {
+  HISTORY_KEY,
   MAX_STORED_ITEM_ID_LENGTH,
   MAX_STORED_RESPONSES,
   PREFS_KEY,
@@ -30,8 +31,11 @@ import {
   pathKey,
   peekSession,
   purgeExpired,
+  recentCompletion,
+  recordCompletion,
   saveSession,
   savePrefs,
+  utcDay,
   type DiscardReason,
 } from "./storage.ts";
 
@@ -570,6 +574,29 @@ describe("storage", () => {
       expect(reasons).toEqual(["invalid"]);
     });
 
+    it("discards a session of the current data version without retake or completedDay as invalid", () => {
+      for (const field of ["retake", "completedDay"] as const) {
+        const old: Partial<Session> = { ...finished(), dataVersion: DATA.manifest.dataVersion };
+        delete old[field];
+        writeRaw(old);
+        const reasons: DiscardReason[] = [];
+        expect(loadSession(NOW + 1, DATA, (r) => reasons.push(r)), field).toBeNull();
+        expect(reasons, field).toEqual(["invalid"]);
+        expect(store.getItem(SESSION_KEY), field).toBeNull();
+      }
+    });
+
+    it("rejects a completedDay that is not a non-negative integer", () => {
+      for (const completedDay of [-1, 1.5, "20000"]) {
+        writeRaw({ ...finished(), completedDay });
+        const reasons: DiscardReason[] = [];
+        expect(loadSession(NOW + 1, DATA, (r) => reasons.push(r)), String(completedDay)).toBeNull();
+        expect(reasons).toEqual(["invalid"]);
+      }
+      saveSession({ ...finished(), completedDay: 20_000 }, NOW);
+      expect(loadSession(NOW + 1, DATA)?.completedDay).toBe(20_000);
+    });
+
     it("peek reports the version", () => {
       saveSession(inMode("short", SHORT, "finished"), NOW);
       expect(peekSession()).toMatchObject({ mode: "short", status: "finished", responseCount: SHORT });
@@ -580,6 +607,7 @@ describe("storage", () => {
     /** A finished 64-item session as the previous release wrote it. */
     function preUpdate(savedAt: number): Record<string, unknown> {
       const old: Partial<Session> = { ...finished(), dataVersion: "2026.11.30-4", updatedAt: savedAt };
+      expect(old.dataVersion).not.toBe(DATA.manifest.dataVersion);
       delete old.mode;
       delete old.extended;
       return old;
@@ -637,5 +665,127 @@ describe("storage", () => {
     expect(saveSession(inProgress(), NOW)).toBe(false);
     expect(savePrefs({ locale: "ja" })).toBe(false);
     expect(() => clearAll()).not.toThrow();
+  });
+});
+
+describe("completion date record", () => {
+  /** UTC day number D used throughout: 2026-11-30. */
+  const D = Math.floor(Date.UTC(2026, 10, 30) / DAY_MS);
+  const dayStart = (day: number) => day * DAY_MS;
+  const dayEnd = (day: number) => (day + 1) * DAY_MS - 1;
+
+  function writeHistory(value: unknown): void {
+    store.setItem(HISTORY_KEY, typeof value === "string" ? value : JSON.stringify(value));
+  }
+  function storedHistory(): unknown {
+    const raw = store.getItem(HISTORY_KEY);
+    return raw === null ? null : JSON.parse(raw);
+  }
+
+  beforeEach(() => {
+    store = new MemoryStorage();
+    vi.stubGlobal("localStorage", store);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("uses UTC day numbers", () => {
+    expect(RETAKE_DAYS).toBe(90);
+    expect(utcDay(dayStart(D))).toBe(D);
+    expect(utcDay(dayEnd(D))).toBe(D);
+    expect(utcDay(dayEnd(D) + 1)).toBe(D + 1);
+  });
+
+  it("counts from the completion day to the last millisecond of day D + 90, then is purged", () => {
+    for (const completedAt of [dayStart(D), dayEnd(D)]) {
+      store.clear();
+      expect(recordCompletion(utcDay(completedAt), "short", completedAt)).toBe(true);
+      expect(storedHistory()).toEqual({ schemaVersion: 1, last: { day: D, mode: "short" } });
+      for (const now of [completedAt, dayStart(D + RETAKE_DAYS), dayEnd(D + RETAKE_DAYS)]) {
+        expect(recentCompletion(now), `${completedAt} at ${now}`).toEqual({ day: D, mode: "short" });
+        purgeExpired(now);
+        expect(store.getItem(HISTORY_KEY), `${completedAt} at ${now}`).not.toBeNull();
+      }
+      const gone = dayStart(D + RETAKE_DAYS + 1);
+      // Never before 90 elapsed days, never after 91.
+      expect(gone - completedAt).toBeGreaterThanOrEqual(RETAKE_DAYS * DAY_MS);
+      expect(gone - completedAt).toBeLessThanOrEqual((RETAKE_DAYS + 1) * DAY_MS);
+      expect(recentCompletion(gone)).toBeNull();
+      purgeExpired(gone);
+      expect(store.getItem(HISTORY_KEY)).toBeNull();
+    }
+  });
+
+  it("purges a malformed, future-dated or extended record and keeps the other keys", () => {
+    const now = dayStart(D) + 1000;
+    const cases: [string, unknown][] = [
+      ["not JSON", "{oops"],
+      ["wrong schema version", { schemaVersion: 2, last: { day: D, mode: "short" } }],
+      ["no last", { schemaVersion: 1 }],
+      ["fractional day", { schemaVersion: 1, last: { day: D + 0.5, mode: "short" } }],
+      ["negative day", { schemaVersion: 1, last: { day: -1, mode: "short" } }],
+      ["unknown mode", { schemaVersion: 1, last: { day: D, mode: "long" } }],
+      ["future day", { schemaVersion: 1, last: { day: D + 1, mode: "short" } }],
+      ["extra field", { schemaVersion: 1, last: { day: D, mode: "short" }, scores: [1] }],
+      ["extra inner field", { schemaVersion: 1, last: { day: D, mode: "short", theta: 0.5 } }],
+    ];
+    for (const [name, value] of cases) {
+      writeHistory(value);
+      savePrefs({ locale: "ja" });
+      expect(recentCompletion(now), name).toBeNull();
+      purgeExpired(now);
+      expect(store.getItem(HISTORY_KEY), name).toBeNull();
+      expect(loadPrefs(), name).toEqual({ locale: "ja" });
+    }
+  });
+
+  it("overwrites an earlier day, leaves a later day and creates the record when none exists", () => {
+    const now = dayStart(D + 5);
+    expect(recordCompletion(D, "short", now)).toBe(true);
+    expect(storedHistory()).toEqual({ schemaVersion: 1, last: { day: D, mode: "short" } });
+    expect(recordCompletion(D + 3, "standard", now)).toBe(true);
+    expect(storedHistory()).toEqual({ schemaVersion: 1, last: { day: D + 3, mode: "standard" } });
+    expect(recordCompletion(D + 1, "short", now)).toBe(true);
+    expect(storedHistory()).toEqual({ schemaVersion: 1, last: { day: D + 3, mode: "standard" } });
+    // The same day is rewritten with the new form.
+    expect(recordCompletion(D + 3, "short", now)).toBe(true);
+    expect(storedHistory()).toEqual({ schemaVersion: 1, last: { day: D + 3, mode: "short" } });
+  });
+
+  it("replaces a future-dated, expired or malformed record with the new completion", () => {
+    const now = dayStart(D) + 1000;
+    const cases: [string, unknown][] = [
+      ["future day", { schemaVersion: 1, last: { day: D + 1, mode: "standard" } }],
+      ["far future day", { schemaVersion: 1, last: { day: D + 400, mode: "standard" } }],
+      ["expired", { schemaVersion: 1, last: { day: D - RETAKE_DAYS - 1, mode: "standard" } }],
+      ["not JSON", "{oops"],
+      ["wrong schema version", { schemaVersion: 2, last: { day: D + 1, mode: "standard" } }],
+      ["extra field", { schemaVersion: 1, last: { day: D + 1, mode: "standard" }, scores: [1] }],
+    ];
+    for (const [name, value] of cases) {
+      writeHistory(value);
+      expect(recordCompletion(D, "short", now), name).toBe(true);
+      expect(storedHistory(), name).toEqual({ schemaVersion: 1, last: { day: D, mode: "short" } });
+      expect(recentCompletion(now), name).toEqual({ day: D, mode: "short" });
+    }
+  });
+
+  it("returns false without throwing when storage refuses the write", () => {
+    store.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    expect(() => recordCompletion(D, "short", dayStart(D))).not.toThrow();
+    expect(recordCompletion(D, "short", dayStart(D))).toBe(false);
+    store.getItem = () => {
+      throw new DOMException("denied", "SecurityError");
+    };
+    expect(recentCompletion(dayStart(D))).toBeNull();
+  });
+
+  it("is removed by clearAll", () => {
+    recordCompletion(D, "standard", dayStart(D));
+    clearAll();
+    expect(store.getItem(HISTORY_KEY)).toBeNull();
   });
 });

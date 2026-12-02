@@ -8,7 +8,10 @@ import {
   loadSession,
   pathKey,
   peekSession,
+  recentCompletion,
+  recordCompletion,
   saveSession,
+  utcDay,
   type DiscardReason,
 } from "../core/session/storage.ts";
 
@@ -25,7 +28,9 @@ type AppStateValue = {
   readonly session: Session | null;
   /**
    * Starts a new session, replacing any other, and saves it. Returns false
-   * when it could not be saved; the in-memory session is set either way.
+   * when it could not be saved; the in-memory session is set either way. The
+   * session's `retake` is set here, and only here, from the completion date
+   * record (whatever the caller passed).
    */
   readonly beginSession: (next: Session) => boolean;
   /**
@@ -42,10 +47,13 @@ type AppStateValue = {
    * which removes the expired result, and `resultExpired` is set. Once those
    * checks pass, for the same version, answer count and current item it
    * writes the larger of its own and the stored elapsed time (the stored one
-   * capped at the item limit).
+   * capped at the item limit). When `next` finishes a session that was in
+   * progress in memory, it stamps `completedDay` (unless already set) and
+   * writes the completion date record from it, whether or not the session
+   * write succeeds; a failed record write does not change the result.
    */
   readonly commitSession: (next: Session) => CommitResult;
-  /** Removes the session (keeps the language preference). */
+  /** Removes the session (keeps the language preference and the completion date record). */
   readonly discardSession: () => void;
   /** Removes every `norythia.*` key and the in-memory session. */
   readonly deleteAll: () => void;
@@ -170,8 +178,10 @@ export function AppStateProvider({
   const beginSession = useCallback(
     (next: Session) => {
       const now = Date.now();
-      const saved = saveSession(next, now);
-      adopt({ ...next, updatedAt: now }, saved);
+      // Read before the new session exists, so a session never marks itself.
+      const started: Session = { ...next, retake: recentCompletion(now) !== null };
+      const saved = saveSession(started, now);
+      adopt({ ...started, updatedAt: now }, saved);
       setResultExpired(false);
       return saved;
     },
@@ -237,11 +247,17 @@ export function AppStateProvider({
         Number.isFinite(stored.currentElapsedMs)
           ? Math.min(stored.currentElapsedMs, itemLimitMs(data))
           : null;
-      const toSave =
+      const timed =
         storedElapsed !== null && storedElapsed > next.currentElapsedMs
           ? { ...next, currentElapsedMs: storedElapsed }
           : next;
+      // Finishing now. The first completion day is never changed, so a
+      // continued short form records the day of its own first completion.
+      const finishing = current.status === "in-progress" && next.status === "finished";
+      const toSave: Session =
+        finishing && timed.completedDay === null ? { ...timed, completedDay: utcDay(now) } : timed;
       const saved = saveSession(toSave, now);
+      if (finishing && toSave.completedDay !== null) recordCompletion(toSave.completedDay, toSave.mode, now);
       adopt({ ...toSave, updatedAt: now }, persistedRef.current || saved, saved);
       return saved ? "saved" : "failed";
     },

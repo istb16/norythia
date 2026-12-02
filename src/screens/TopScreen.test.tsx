@@ -12,7 +12,8 @@ import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { useAppState } from "./AppState.tsx";
 import { TopScreen } from "./TopScreen.tsx";
-import { finishedSession, renderScreen, shippedData } from "./testing.tsx";
+import { HISTORY_KEY, SESSION_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
+import { finishedSession, renderScreen, savedSession, shippedData } from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -72,6 +73,22 @@ describe("TopScreen entries", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("TopScreen discard", () => {
+  it("removes the unfinished session and keeps the completion date record", () => {
+    const data = shippedData();
+    const session = savedSession(data);
+    recordCompletion(utcDay(Date.now()), "short", Date.now());
+    const record = localStorage.getItem(HISTORY_KEY);
+    expect(record).not.toBeNull();
+    renderScreen(<TopScreen />, { path: "/", data, session });
+    expect(screen.getByText(en["top.resume.body"])).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: en["top.resume.discard"] }));
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(localStorage.getItem(HISTORY_KEY)).toBe(record);
+    expect(screen.queryByText(en["top.resume.body"])).toBeNull();
   });
 });
 

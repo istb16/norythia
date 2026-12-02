@@ -46,9 +46,28 @@ describe("sources", () => {
       title: "An item response theory analysis of the Matrix Reasoning Item Bank (MaRs-IB)",
       venue: "Behavior Research Methods, 56(3), 1104–1122",
       doi: "10.3758/s13428-023-02067-8",
-      usedFor: ["items", "model", "parameters", "norms"],
+      usedFor: ["items", "model", "parameters", "norms", "conditions"],
     });
     expect(sourcesForStep("parameters").map((s) => s.id)).toEqual(["zorowitz2023"]);
+    // Administration conditions: the calibration study whose exclusion rule is applied, and the
+    // two guidelines whose clauses the conditions document maps (checked against the originals).
+    expect(SOURCE_STEPS).toContain("conditions");
+    expect(sourcesForStep("conditions").map((s) => s.id)).toEqual(["zorowitz2023", "itc2006", "itcatp2022"]);
+    expect(SOURCES.find((s) => s.id === "itc2006")?.doi).toBe("10.1207/s15327574ijt0602_4");
+    // No DOI: checked against the colophon of the PDF on the ITC site (research-notes.md).
+    expect(SOURCES.find((s) => s.id === "itcatp2022")).toEqual({
+      id: "itcatp2022",
+      authors: "International Test Commission & Association of Test Publishers",
+      year: 2022,
+      title: "Guidelines for Technology-Based Assessment",
+      venue: "Association of Test Publishers and International Test Commission",
+      url: "https://www.intestcom.org/upload/media-library/guidelines-for-technology-based-assessment-v20221108-16684036687NAG8.pdf",
+      usedFor: ["conditions"],
+    });
+  });
+
+  it("lists by URL only the materials without a DOI that were checked on the publisher's site", () => {
+    expect(SOURCES.filter((s) => s.doi === undefined).map((s) => s.id)).toEqual(["census2022", "itcatp2022"]);
   });
 
   it("has the norms step with the calibration, CPS and PIAAC sources", () => {

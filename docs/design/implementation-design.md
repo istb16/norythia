@@ -102,21 +102,23 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 ### 各画面の要点
 
-- **`/start`・`/start/short`**: 同じ画面で、版を props（`mode`）で受けます。最初に版と問題数（`start.version`）を示します。必須のチェックボックスが 2 つあります（18 歳以上である、受検環境が整っている）。両方にチェックするまで開始できません。次の注意も表示します。
+- **`/start`・`/start/short`**: 同じ画面で、版を props（`mode`）で受けます。最初に版と問題数（`start.version`）を示します。このブラウザに期間内の完了日の記録があるとき（`recentCompletion(Date.now())`）だけ、その下に、最近この測定を終えた記録があり今回の結果に受け直しであることを添えるという段落（`start.notice.retake`、`shared.notice`）を置きます。必須のチェックボックスが 3 つあります（18 歳以上である、受検環境が整っている、ほかの人の手助けや AI・検索・メモなどの道具を使わない（`start.consent.unaided`））。すべてにチェックするまで開始できません。次の注意も表示します（[実施条件](./administration-conditions.md)）。
   - 視覚を使う課題ですが、色の区別は必要ありません。
+  - なるべく大きな画面で受けることと、端末による結果の違いは確かめていないこと（`start.notice.screen`）。画面の大きさは判定しません。
   - 本番の回答時間は最大で「問題数 × 制限時間」分です（いまは通常版が 32 分、短縮版が 12 分。練習と説明の時間は別）。表示する値は `model.v1.json` と問題データから計算します。
   - 1 問ごとに制限時間（30 秒）があり、時間切れは不正解として扱います。
   - 選んだ版の問題（通常版は 64 問、短縮版は 24 問）を、それまでの回答に応じて 1 問ずつ選んで出題し、前の問題には戻れません（`start.notice.order`）。
   - 短縮版では、通常版と同じ選び方の最初の部分で終えること、区間が通常版より広くなること、結果が残っている間は残りを続けて通常版の結果にできること（`start.notice.short`）を、順序の注意のすぐ後に示します。
+  - 繰り返すと結果が上がることがあり、このブラウザで受け直した結果にはその旨を添えること（`start.notice.repeat`）。期間は書きません。
   - スクリーンリーダーだけでは受検できません。
-  - 最後に 1 回だけ、回答と結果はブラウザ内で処理され、サーバーには送信されないこと（`start.notice.local`）を示し、続けて `/privacy` へのリンク（`start.notice.privacyLink`）を置きます。文とリンクの間には、カタログの `start.notice.separator`（日本語は空、英語は空白 1 つ）を置きます。保存期間とアクセスログは `/privacy` だけに書きます。
+  - 最後に 1 回だけ、回答と結果はブラウザ内で処理され、サーバーには送信されないこと、受け直しを見分けるために完了日の記録をこのブラウザに残すこと（`start.notice.local`）を示し、続けて `/privacy` へのリンク（`start.notice.privacyLink`）を置きます。文とリンクの間には、カタログの `start.notice.separator`（日本語は空、英語は空白 1 つ）を置きます。保存期間とアクセスログは `/privacy` だけに書きます。
 - **`/practice`**: 採点しない、時間制限のない練習問題 2 問です。選択肢は本番と同じ 4 つです。解答後に解説を表示します。練習の解答はコンポーネントの状態にだけ置き、セッションには入れません。最後の案内の問題数は、セッションの版の問題数です。
 - **`/test`**: 出題の規則が選ぶ問題に 1 問ずつ回答し、版の問題数で終えます。前の問題には戻れません。進み具合は「n 問目（全 N 問）」と表示し、N はセッションの版の問題数（`formLength(data, session.mode)`）です。続きを受けたあとは「25 問目（全 64 問）」から進みます。
 - **`/complete`**: 終わったことを伝える文と、結果の画面へのリンクだけを置きます。
 - **`/result`**: 補正した θ とその区間、測定の版と回答した問題数（`result.itemCount`）と、基準にした集団についての 1 行（`result.referenceNote`）を表示します。共有の操作もここにあります。削除のボタンは置きません。
   - θ と区間の端が表の端に当たるときは、`norm.result.atOrAbove`・`atOrBelow` の形で示します（`formatThetaBound`）。共有の文の `{theta}` も同じ形にします。
-  - **区間のラベル**: 通常版か短縮版を最初から受け、時間切れの問題がない結果は「約 95% 区間」（`result.interval`）です。続きを受けた結果（`outsideClaim.extended`）か、時間切れの問題がある結果（`outsideClaim.timedOut`）は、約 95% の性質の範囲の外なので、自分の区間を示す文をすべて `.outside` の形（「目安の区間」）にします。θ の区間、推定値とその年齢層の行（`norm.result.interval.outside`）、共有の文（`norm.share.line.outside`）が対象で、「95」を出しません。
-  - θ の区間の下に、続きを受けた結果では `result.interval.note.extended`、時間切れの問題があった結果では `result.interval.note.timeout` を示します。
+  - **区間のラベル**: 通常版か短縮版を最初から受け、時間切れの問題がなく、回答のパターンと再受検の規則のどれにも当たらない結果は「約 95% 区間」（`result.interval`）です。続きを受けた結果（`outsideClaim.extended`）、時間切れの問題がある結果（`outsideClaim.timedOut`）、回答のパターンの規則（`rapid`・`unanswered`・`samePosition`）か再受検（`retake`）に当たった結果（`isOutsideClaim`）は、約 95% の性質の範囲の外なので、自分の区間を示す文をすべて `.outside` の形（「目安の区間」）にします。θ の区間、推定値とその年齢層の行（`norm.result.interval.outside`）、共有の文（`norm.share.line.outside`）が対象で、「95」を出しません。
+  - θ の区間の下に、`claimNotes(result.outsideClaim)` の順に、注記ごとに短い 1 行（`result.interval.note.<注記>`、`data-interval-note="<注記>"`）を示します。続きを受けた結果は `extended`、時間切れの問題があった結果は `timeout`、時間切れが多い結果は `timeout` の代わりに `unanswered`、速すぎる回答が多い結果は `rapid`、同じ位置の連続は `samePosition`、再受検は `retake` です。注記はパターンを述べるだけで、意図を推し量る言葉を使いません。共有の文は変えず、どの注記でも `.outside` の形になります。
   - **残りの問題を続ける**: 短縮版の結果のときだけ、節（`result.extend.*`）を置きます。残りの問題数、続けたあとの全問数、残りの最大の回答時間を示し、続きを始めると残りを終えるまで短縮版の結果は表示されないこと、中断しても 24 時間は再開できること、続けられるのは結果が残っている間だけであることを書きます。ボタンは 1 回の操作で、`commitSession(extendSession(session, data, Date.now()))` を呼び、結果が `stale` でなければ `/test` に移ります（`failed` でも移り、本番の画面が保存の失敗を示します）。確認の手順や、短縮版の結果に戻る操作はありません。
   - 結果の保存期間を過ぎてから押したときは続けられません（「保存と同期」の節）。保存してある結果は消え、ガードでトップに戻り、トップに `notice.resultExpired` を示します。
   - θ の次に、同じ重みの 2 つ目の区画を置きます。基準は表示の言語の既定の基準（`defaultReference(norms, locale)`。日本語は日本の成人、英語は米国の成人）で、見出し（`norm.result.heading`）に基準の名前と年齢の範囲を入れます。
@@ -129,7 +131,15 @@ Vite のプロジェクトルートはリポジトリのルートです。
   - `scale.v1.json` の `norms` が `null` のときは、この区画、もう一方の基準への案内、共有の推定値の選択肢を表示しません。
 - **`/result/details`**: 最初に結果の画面と同じ版と問題数の行（`result.itemCount`）を示します。θ と区間の意味、項目パラメータの出どころと基準にした集団（`details.reference.*`）、反応時間の中央値（採点しない参考値）を説明し、`/sources` へリンクします。
   - θ の節に、補正した θ、その区間、補正前の EAP を一行で示します（`details.theta.values`、範囲の外の結果は `.outside`）。補正前の EAP を示すのはこの行だけです。
-  - 区間の節は、区間が版ごとのシミュレーションの表から作られ、左右で幅が違ったり端が「以下」「以上」になったりすること（`details.interval.body`）を説明します。続けて、どの版の結果でも、表が人によって違う問題の組をならしたもので、受けた組ごとに同じ割合で真の値を含むことまでは保証しないこと（`details.interval.sets`、`data-interval-sets`）を示します。短縮版では短縮版の表を使い、区間が広く端が開きやすいこと（`details.interval.short`）、続きを受けた結果では通常版の表を使うが、短縮版の結果を見てから続けるかを選んでいるため区間は目安であること（`details.interval.extended`）、時間切れの問題があった結果では表の前提から外れるため区間は目安であること（`details.interval.timeout`）を足します。
+  - 区間の節は、区間が版ごとのシミュレーションの表から作られ、左右で幅が違ったり端が「以下」「以上」になったりすること（`details.interval.body`）を説明します。続けて、どの版の結果でも、表が人によって違う問題の組をならしたもので、受けた組ごとに同じ割合で真の値を含むことまでは保証しないこと（`details.interval.sets`、`data-interval-sets`）を示します。短縮版では短縮版の表を使い、区間が広く端が開きやすいこと（`details.interval.short`）、そのあとに、`claimNotes(result.outsideClaim)` の注記ごとに、その順で段落を 1 つずつ置きます。
+    - `extended`: 通常版の表を使うが、短縮版の結果を見てから続けるかを選んでいるため区間は目安であること（`details.interval.extended`、`data-interval-extended`）。
+    - `timeout`: 表の前提から外れるため区間は目安であること（`details.interval.timeout`、`data-interval-timeout`）。`unanswered` のときは出しません。
+    - `unanswered`: 時間切れの数としきい値、時間切れは不正答として扱うこと、表の前提から外れ、較正の調査がこのような回答の組を除いていたこと（`details.interval.unanswered`、`{count}`・`{threshold}`）。
+    - `rapid`: `{seconds}` 秒より短い回答の数としきい値と、較正の調査がこのような回答の組を除いていたこと（`details.interval.rapid`）。
+    - `samePosition`: 同じ位置の最長の連続としきい値と、NORYTHIA が偶然の確率から決めた規則であること（`details.interval.samePosition`、`{run}`・`{threshold}`）。較正の調査には触れません。
+    - `retake`: このブラウザで `{retakeDays}` 日以内に終えた記録があったこと、繰り返すと結果が上がることがあり、この問題でどの程度かは分からないこと（`details.interval.retake`）。較正の調査には触れません。
+    - `{count}`・`{run}`・`{threshold}` は `result.patterns`、`{seconds}` は `model.conditions.rapid.seconds`、`{retakeDays}` は `RETAKE_DAYS` から入れます。新しい 4 つの段落は `data-interval-note="<注記>"` を持ちます。
+  - 区間の節の次に、すべての結果に「受検の条件について」の節（`details.conditions.heading`・`.body`、`data-conditions`）を置きます。監督がなく正答も公開しているので手助けや道具を使わない確認は確かめられないこと、端末の違いと受け直しの影響は確かめていないこと、注記はこのブラウザに保存したデータからこのブラウザの中だけで判定したもので、そのデータは変えたり消したりできることを書きます。
   - 推定値の限界の節には、どの版の結果でも、補正の表が人によって違う問題の組をならしたもので、組ごとの違いは補正に含まないこと（`norm.details.limits.sets`、`data-norm-limits-sets`）を足します。短縮版では、さらに短縮版の表で補正していることと、区間が広く端が開きやすいこと（`norm.details.limits.short`）を足します。推定値そのものは通常版と同じように示します。
   - **基準の切り替え**: 基準が二つ以上あるときだけ、ネイティブの `<fieldset>` と `<legend>`（`norm.switch.legend`）の中に、基準ごとに一つの `<input type="radio">` を置きます。各ラジオのラベルは `norm.switch.option`（基準の名前と年齢の範囲）で、支援技術には `group` とその名前、ラジオの名前として伝わります。
   - 切り替えの選択は画面の `useState` にだけ置き、初期値は未選択です。表示する基準は、選んだ基準か、未選択なら既定の基準です。明示的に選んだ基準は、画面を開いている間は言語を切り替えても保ちます。未選択なら言語に従います。
@@ -142,11 +152,14 @@ Vite のプロジェクトルートはリポジトリのルートです。
   - ずらすことが見込み幅の代わりになるので、ずらす前に `withoutAllowance` で集団の誤差から δ を除きます（meanSe' = √(meanSe² − δ²)、corr' = corr·meanSe/meanSe'）。結果の `meanLower`・`meanHigher` はそれぞれ区間を持つ換算の結果で、その区間には見込み幅を含みません。
   - 感度の本文は、向きごとに一文で、基準の名前を入れた形、値、その区間の順に書き、二つの区間が見込み幅を含まないことを一文で添えます。δ は、米国の成人では標本の選ばれ方の分、日本の成人ではそれに日本へ当てはめる分を足したもので、どちらも検証していない判断の値として説明します。どちらの向きにずれているかは主張しません。
   - `norms` が `null` のときは、切り替え、値の領域、推定値の節を表示しません。基準が一つだけのときは切り替えを出さず、その基準の節だけを示します。
+- **`/`（トップ）の中断した測定**: 中断した測定があるときは、続きから再開するボタンと破棄するボタン（`discardSession`）を置きます。`top.resume.body` で、破棄で消えるのは途中の測定だけで、完了日の記録は残り、保存データの削除で消えることを書きます。
 - **`/`（トップ）**: 中断した測定がないときは、入口を 2 つ置きます。主ボタンの「測定を始める」（`/start`）と、副ボタンの「短縮版で始める」（`/start/short`）です。それぞれに版の名前、問題数、最大の回答時間を書いた注記（`top.form.note`）を `aria-describedby` で結び、二つの違いを 1 段落（`top.form.compare`）で示します。前回の結果の案内は結果の画面へのリンクだけで、続きはそこから受けます。続きを断られたあとは `notice.resultExpired` を示します（`resultExpired` が立っている間。新しいセッションを始めるか、すべて削除すると消えます）。
 - **`/`（トップ）の推定値の案内**: 推定値を示すことを伝える短い段落と、`/sources` へのリンク（`norm.top.link`）を置きます。段落は、一般的な説明（`norm.top.note`）、この言語での既定の基準（`norm.top.default`）、もう一方の基準も見られること（`norm.top.switch`、基準が二つ以上のときだけ）、推定偏差値（参考値・日本の成人基準）も示すこと（`norm.top.deviation`、日本語の表示で既定が日本の成人のときだけ）の四つの文からなります。文と文の間、最後の文とリンクの間には、カタログの `norm.top.separator`（日本語は空、英語は空白 1 つ）を置きます。言語ごとの区切りをコードで決めません。`norms` が `null` のときは出しません。
 - **`/about`**: 短い概要だけを載せ、詳しい測定方法は `/sources` へ案内します。限界の文（`about.limits.body`）は、基準集団ごとの値を、公開データをつなげて求めた推定値として、基準の名前を添えて参考値として示すだけで保証はないことを書きます。この文には基準の名前を入れません。
 - **`/sources`**: フッター、`/about`、`/result/details` からリンクします。
-- **`/privacy`**: 処理の場所、保存されるデータ、アクセスログ、利用条件、保存データの削除の 5 つの節です。保存期間は `src/config.ts` の `SESSION_TTL_MS` と `RESULT_TTL_MS` から計算し、`privacy.storage.body` の `{sessionHours}` と `{resultMinutes}` に入れます。同じ段落で、期限切れのデータは次にこのサイトを開いたときに削除されることを書きます。
+- **`/privacy`**: 処理の場所、保存されるデータ、アクセスログ、利用条件、保存データの削除の 5 つの節です。保存期間は `src/config.ts` の `SESSION_TTL_MS` と `RESULT_TTL_MS` から計算し、`privacy.storage.body` の `{sessionHours}` と `{resultMinutes}` に入れます。同じ段落で、期限切れのデータは次にこのサイトを開いたときに削除されることを書きます。`privacy.storage.body` は保存するものに完了日の記録も挙げます。続く段落（`privacy.storage.retake`、`{retakeDays}` は `RETAKE_DAYS`）で、完了日の記録には最後に終えた日付（UTC）と版だけを残すこと、終えた日から `{retakeDays}` 日が過ぎたあと最初に UTC の日付が変わった時点で期限切れになること、期間内にもう一度終えると置き換わること、トップの破棄では消えず削除のボタンで消えることを書きます。精度を UTC の日付の変わり目で書くので、この段落に日数の数字は入りません。
+- **`/sources`**: 測定方法の第 2 部に「実施の条件」（`sources.section.conditions`、`method.conditions`）を置きます。プレースホルダーは `model.conditions`、`formLength` から求めたしきい値と L(n)、`RETAKE_DAYS` で埋めます。参考にした資料の工程に `conditions`（`sources.usage.conditions`）を足し、較正の調査（`zorowitz2023`）に付けます。
+- **完了日の記録の呼び方**: `privacy.storage.body`、`privacy.storage.retake`、`start.notice.local`、`top.resume.body`、`common.deleteConfirm.body` の 5 つのキーは、同じ言い方（日本語は「完了日の記録」、英語は "completion date record"）を使います（`catalog.test.ts` で確かめます）。
 - **読み込みエラーの画面**: データのファイルを読み込めなかったときの画面で、「再読み込み」と「保存データを削除」を置きます。この画面は `AppStateProvider` の外で表示するので、削除のボタンは `clearAll` を直接呼びます。
 - 画面を移動すると、フォーカスを画面の `<h1 tabindex="-1">` に移し、`document.title` を更新します。
 - 「保存データを削除」は `/privacy` と読み込みエラーの画面にあり、`norythia.*` のキーをすべて消します。
@@ -453,8 +466,16 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
   - 区間の上端は ℓ_k ≤ EAP となる最後の節点の次の節点、下端は u_i ≥ EAP となる最初の節点の前の節点です（節点に外向きにそろえる）。最後の節点まで ℓ_k ≤ EAP なら上は開き（`atOrAbove`）、最初の節点で u_0 ≥ EAP なら下は開きます（`atOrBelow`）。どの節点でも ℓ_k > EAP なら全体が θ_0 以下、どの節点でも u_k < EAP なら全体が θ_K 以上です。
   - 表は `session.mode` で選びます。続きを受けた結果は `mode: "standard"` なので通常版の表です。
   - `computeResult` は例外を投げません。回答数が版の問題数（`formLength(data, session.mode)`）と違うとき（続きを始めた直後）と、EAP が有限でないときは、`correctEstimate` を呼ばずに `corrected: null` にします。
-  - `outsideClaim` は `{ extended: session.extended, timedOut: 時間切れの回答があるか }` です。どちらかが真なら、区間は約 95% の性質の範囲の外で、画面では「目安の区間」と示します（`isOutsideClaim`）。
-- **約 95% の性質の範囲**: モデルの上（3PL と同梱のパラメータが正しく、すべての問題に時間内に回答する）で、短縮版か通常版を最初から受けた結果についてのものです。確かめ方は、コミット済みの表について、両端と節点の間を含む固定の θ で、事前に決めた基準と照らすことです（`docs/reference/research-notes.md` の「EAP の縮みの補正（#38）」）。続きを受けた結果と時間切れのある結果は範囲の外です。
+  - `outsideClaim` は `{ extended, timedOut, rapid, unanswered, samePosition, retake }` です。`extended` は `session.extended`、`timedOut` は時間切れの回答があるか、`retake` は `session.retake` です。`rapid`・`unanswered`・`samePosition` は回答のパターンの規則で（[実施条件](./administration-conditions.md)）、下の `patterns` の数としきい値の比べから導きます。どれか一つでも真なら、区間は約 95% の性質の範囲の外で、画面では「目安の区間」と示します（`isOutsideClaim`）。
+  - `patterns` は `{ rapid: { count, threshold }, unanswered: { count, threshold }, samePosition: { run, threshold } }` です。`src/core/session/conditions.ts` の `detectPatterns` が、回答、シード、`model.conditions` と、版の問題数 n = `formLength(data, session.mode)` から一度だけ求めます。続きを受けた結果は通常版として、すべての回答を通常版のしきい値で判定します。しきい値は、`rapid` と `unanswered` が ceil(n × `count` / `of`)（24 問で 6、64 問で 16）、`samePosition` が L(n)（24 問で 13、64 問で 14）です。
+    - `rapid.count` は、時間切れでなく `rtMs` が `conditions.rapid.seconds` × 1000 より短い回答の数です（2999 ミリ秒は数え、3000 ミリ秒は数えない）。時間切れは `rtMs` がいくつでも数えません。
+    - `unanswered.count` は時間切れの数です。`unanswered` が真なら `timedOut` も真です。
+    - `samePosition.run` は、選択肢の画面の位置（`optionOrder(seed, itemId).indexOf(optionIndex)`）が同じだった最長の長さです。時間切れでランが切れます。
+    - 画面は `patterns` の値を文言に入れ、規則を計算し直しません。
+  - 結果の画面に出す注記とその順は、`claimNotes(outsideClaim)` が返します（`extended`、`timeout` か `unanswered`、`rapid`、`samePosition`、`retake`）。`unanswered` が真なら `timeout` は出しません。
+  - `rtMs` は `useItemTimer` が記録する、問題を表示してから回答を確定するまでの時間です。タブが裏にある間も進み、`/test` を離れている間とページを閉じている間は止まります（[実施条件](./administration-conditions.md) の「回答時間（`rtMs`）の測り方」）。
+  - これらの印は、ブラウザに保存したデータからブラウザの中で求めるもので、使う人が変えたり消したりできます。正答を公開しているのと同じく、参考として示すもので、改ざんを防ぐものではありません。
+- **約 95% の性質の範囲**: モデルの上（3PL と同梱のパラメータが正しく、すべての問題に時間内に回答する）で、短縮版か通常版を最初から受けた結果についてのものです。確かめ方は、コミット済みの表について、両端と節点の間を含む固定の θ で、事前に決めた基準と照らすことです（`docs/reference/research-notes.md` の「EAP の縮みの補正（#38）」）。続きを受けた結果、時間切れのある結果、回答のパターンか再受検の規則に当たった結果は範囲の外です。
 
 ### 出題順（適応型）
 
@@ -570,19 +591,24 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 | キー | 内容 |
 |---|---|
-| `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか |
+| `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs, retake, completedDay}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか、`retake` は始めたときに期間内の完了日の記録があったかどうか、`completedDay` はこのセッションが最初に終わった UTC の日の番号（終わる前は `null`） |
 | `norythia.prefs.v1` | `{locale}` |
+| `norythia.history.v1` | 完了日の記録 `{schemaVersion: 1, last: {day, mode}}`。最後に終えた検査の UTC の日の番号と版だけで、時刻、回答、結果は持ちません（[実施条件](./administration-conditions.md) の「完了日の記録」） |
 
 - 結果は保存した回答から毎回計算し直します。結果そのものは保存しません。
 - 回答も結果もサーバーには送りません。
 - 結果の画面で選んだ年齢層（`useAppState()` の `ageGroupId`・`setAgeGroupId`）と、結果の詳細で選んだ基準はメモリの中だけに置き、保存も送信もしません。
+- `retake` と `completedDay` はどちらも必須で、`SessionSchema` は厳密です。どちらかのないセッションは、`dataVersion` が今の版でも `invalid` として破棄し、値を補いません。
+- **再受検の印**: `beginSession` だけが立てます。始める前に `recentCompletion(now)` で完了日の記録を読み、呼び出し側が渡した値にかかわらず `retake` をその結果にします。続きを受けても（`extendSession`）変わりません。保存から読み込んだセッション（起動時と `storage` イベント）は、保存されている値をそのまま使います。
+- **完了日の記録を書く**: `commitSession` で、`reopensExpired` と `stale` の確認を通ったあと、メモリの中のセッションが途中で `next` が終了のときだけです。`next.completedDay` が `null` ならその日の番号を入れ（一度入れた値は変えません）、`recordCompletion(completedDay, next.mode, now)` を呼びます。セッションの保存が失敗しても書き、記録の書き込みが失敗しても `commitSession` の結果は変わりません。`recordCompletion` は、保存されている正しい記録の日のほうが後なら書きません。
 
 ### 保存期間
 
 - 終了していないセッションは、`updatedAt` から 24 時間で期限切れです（`SESSION_TTL_MS`）。
 - 終了したセッション（結果）は 1 時間で期限切れです（`RESULT_TTL_MS`）。
 - `updatedAt` が未来の時刻になっているセッションは期限切れとして扱います。
-- 保存期間は `/privacy` にだけ書きます（`SESSION_TTL_MS` と `RESULT_TTL_MS` から計算して表示します）。`/result` には書きません。
+- 完了日の記録は、today = floor(今の時刻のミリ秒 / 86,400,000) として、0 ≤ today − `day` ≤ `RETAKE_DAYS`（90）の間だけ残し、期間内に終えた検査として扱います。today − `day` > `RETAKE_DAYS` のとき、`day` が today より後のとき、形が正しくないときは削除します。日だけを持つので、記録は `day` + 91 日目の始まりの UTC の午前 0 時に消えます。終えた時刻から 90 日を過ぎてから 91 日までの間で、90 日より前には消えません。期間内にもう一度終えると、記録は新しい日に置き換わり、期間はそこから数え直します。
+- セッションと結果の保存期間は `/privacy` にだけ書きます（`SESSION_TTL_MS` と `RESULT_TTL_MS` から計算して表示します）。`/result` には書きません。完了日の記録の期間（`RETAKE_DAYS`）は規則の一部なので、`/privacy`（`privacy.storage.retake`）のほか、結果の詳細の再受検の注記（`details.interval.retake`）と `/sources`（`method.conditions`）にも、`RETAKE_DAYS` から埋めて示します。
 - 短縮版の続きを受けられるのも、その結果が残っている間だけです。続きを始めると `updatedAt` が更新され、以後は途中のセッションとして 24 時間の期限になります。期限を過ぎた結果を、開いたままのタブから続けることはできません（期限切れの結果を途中のセッションとして書き戻すと、回答をさらに 24 時間残すことになるため）。
 
 ### 起動時の削除
@@ -591,7 +617,8 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 判定には、`status` と有限の `updatedAt` だけを見る外側の形（`EnvelopeSchema`）を使います。
   - 削除するもの: JSON として読めないもの、外側の形に合わないもの、期限切れのもの。
   - 残すもの: 期限内で、外側の形には合うが全体の形（`SessionSchema`）に合わないもの（たとえば `mode` のない、前の版のセッション）。データの読み込みのあとで `loadSession` が `invalid` として破棄し、通知を出します。
-- 既知の 2 キー以外の `norythia.*` キーも削除します。
+- 完了日の記録（`norythia.history.v1`）は、形（`HistorySchema`。厳密）に合わないもの、`day` が今日より後のもの、今日 − `day` が `RETAKE_DAYS` を超えるものを削除します。
+- 既知の 3 キー以外の `norythia.*` キーも削除します。
 
 ### 読み込み時の確認
 
@@ -621,6 +648,8 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 - 「保存データを削除」は 2 か所にあります。`/privacy`（`deleteAll`。メモリの中のセッションも消します）と、読み込みエラーの画面（`clearAll`。この状態ではメモリの中にセッションがありません）です。
 - 読み込みエラーの画面に置くのは、アプリを読み込めず `/privacy` を表示できないときにも、保存データを消せるようにするためです。
+- どちらの「保存データを削除」も `norythia.*` のすべてのキーを消すので、完了日の記録も消します。
+- トップの「破棄」（`discardSession`）は途中のセッションだけを消し、完了日の記録は残します。トップの画面（`top.resume.body`）と `/privacy` にそう書きます。
 - フッター、`/complete`、`/result` には削除の操作を置きません。
 - データの読み込み中は削除の操作を出しません。この状態は、アプリの表示か読み込みエラーの画面のどちらかで終わります。
 
@@ -749,9 +778,12 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `screens/shipped-scale.test.tsx` | すべての表示の言語に既定の基準があること、コミット済みのデータで結果・詳細（基準ごと）・`/sources` が基準の名前を示し、埋まらないプレースホルダーがないこと |
 | 参照資料 | `core/sources/sources.test.ts` | 各項目の形と DOI、使わなくなった段階がないこと、ICAR が含まれないこと |
 | セッション | `core/session/engine.test.ts` | `catBankFor` が同じ項目と求積で同じバンクを返し、求積か項目が変わると作り直すこと（値が同じで別の求積のオブジェクトでも作り直すこと）、規則の次の問題に従って 64 の構造を 1 問ずつ出して終わること、次の問題が回答で変わること、再生できない回答での例外、短縮版が同じシードと回答の通常版の先頭 24 問で終わること、`extendSession` が規則の 25 問目から再開して 64 問で終わり、通しの通常版と同じ結果になること、それ以外のセッションを変えないこと、`shortItems` を変えたときの問題数と時間、再開、各段階（0〜63 問）で保存して読み直したときに同じ `currentItemId` になり、保存したシードと回答から `nextItemId` がそれを返すこと、続きの途中で時間切れのあとに再開しても次の問題が同じになること、並べ替えた選択肢での正誤、時間切れが誤答として再生されること、再計算と実行時の結果の一致、当て推量が推定値に効くこと |
-| | `core/session/storage.test.ts` | 保存と読み込み、期限（24 時間と 1 時間の前後 1 ms）、起動時の削除（外側の形での判定と、前の版のセッションを読み込み時の通知まで残すこと）、古い `dataVersion` のセッションと結果の破棄、規則の再生による検査（規則が選ばない問題、違う `currentItemId`、同じ構造の重複、整数でないシードと 0xFFFFFFFF を超えるシード、23 問での `extended`、24 問の回答から導けない 25 問目、再生が例外を投げる場合）、大きさの上限（`invalid`、`peekSession` が `null` で道筋の鍵を計算しないこと）、`peekSession` の返す値（`currentItemId` と `pathKey` を含む）、道筋の鍵（時間切れと誤答、選択肢、順序で違い、時間と正誤は含まないこと）、版の問題数を超える回答と同じ構造の重複を規則を呼ばずに拒否すること、時間切れを含む受検・24・40・64 問の続き・`extended` が偽の 10 問の通常版・シードが 0 と 4294967295 の受検を受け入れること、ストレージが例外を出す場合 |
+| | `core/session/conditions.test.ts` | しきい値の計算（16 → 4、24 → 6、64 → 16）、`rapid` の境界（2999 ミリ秒は数え、3000 ミリ秒は数えない、しきい値の 1 つ手前と、ちょうど）、`rtMs` の短い時間切れを速すぎる回答に数えないこと、`unanswered` の境界、L(n) が 24 問で 13、64 問で 14 であること、長さ L − 1 と L のラン、時間切れで切れるラン、画面の位置で数え項目バンクの番号で数えないこと、ランの長さについての動的計画法で求めた正確な確率が L(n) で p 以下かつ和の上界以下、L(n) − 1 で p を超えること（L が最小で、規則が当たりうること）、固定した回答での `patterns` の値、`claimNotes` のすべての 2 つの組での順と、`unanswered` のときに `timeout` を出さないこと |
+| | `core/session/engine.test.ts`（実施条件） | `step` で答えた受検が両方の版で範囲の内であること、`retake` の既定・引数・`extendSession` での保持と `completedDay` の保持、速すぎる回答・回答の欠け・同じ位置の連続の `patterns`、続きを受けた短縮版が通常版のしきい値で判定されること（6 では当たらず 16 で当たる）、重なった印（時間切れと回答の欠け、続きと再受検、速すぎる回答と同じ位置） |
+| | `core/session/storage.test.ts` | 保存と読み込み、期限（24 時間と 1 時間の前後 1 ms）、起動時の削除（外側の形での判定と、前の版のセッションを読み込み時の通知まで残すこと）、古い `dataVersion` のセッションと結果の破棄、規則の再生による検査（規則が選ばない問題、違う `currentItemId`、同じ構造の重複、整数でないシードと 0xFFFFFFFF を超えるシード、23 問での `extended`、24 問の回答から導けない 25 問目、再生が例外を投げる場合）、大きさの上限（`invalid`、`peekSession` が `null` で道筋の鍵を計算しないこと）、`peekSession` の返す値（`currentItemId` と `pathKey` を含む）、道筋の鍵（時間切れと誤答、選択肢、順序で違い、時間と正誤は含まないこと）、版の問題数を超える回答と同じ構造の重複を規則を呼ばずに拒否すること、時間切れを含む受検・24・40・64 問の続き・`extended` が偽の 10 問の通常版・シードが 0 と 4294967295 の受検を受け入れること、ストレージが例外を出す場合。`retake` か `completedDay` のないセッションを今の版でも `invalid` として破棄すること。完了日の記録: UTC の日 D の最初と最後のミリ秒に終えた記録が D + 90 の最初と最後のミリ秒まで残り、D + 91 の最初のミリ秒に消えること、形の崩れたもの・未来の日付・余計な項目を持つものの削除、`recordCompletion` が前の日を上書きし後の日を残し、なければ作ること、書き込みの失敗で `false` を返し例外を投げないこと、`clearAll` で消えること |
+| | `screens/AppState.test.tsx`（完了日の記録） | 初めての受検で `retake` が偽で、終えると記録を 1 回だけ書き `completedDay` がその日になること、期間内の 2 回目は呼び出し側が渡した値にかかわらず `retake` が真になること、後の日に終えると記録の日と版が新しくなること、`stale` の書き込みと終わったセッションの書き直しで書かないこと、書き込みの失敗で結果とメモリのセッションが変わらないこと、破棄で残り削除で消えること、続きを受けた短縮版が後の日に終わっても記録の日が短縮版を終えた日で版が `standard` になること、記録がないときと古い記録が残ったときの続きの書き込み |
 | 共有 | `core/share/share.test.ts` | URL のエンコード、初期の文面、両方の版と θ の有無で版と問題数が入ること、重み付きの文字数（両方の版で上限に収まること）、両方の基準と両言語の推定値の行（表示の上限と下限の形を含む）が値を示す文の検査を通ること、名前のない形が拒否されること（fixture） |
-| 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと、基準の名前と検査の定数の一致、カタログ全体が規則を満たすこと、一般的な説明文が名前を添えることを書いていること、決まった文面、値の後ろの区間、新しいキー（`details.interval.sets`、`norm.details.limits.sets`）と `method.*` のプレースホルダー（`{standardCount}`、`{topK}`） |
+| 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと、基準の名前と検査の定数の一致、カタログ全体が規則を満たすこと、一般的な説明文が名前を添えることを書いていること、決まった文面、値の後ろの区間、新しいキー（`details.interval.sets`、`norm.details.limits.sets`）と `method.*` のプレースホルダー（`{standardCount}`、`{topK}`、`method.conditions` の値）、日数を数字で書いたキーがないこと、`{retakeDays}` が `privacy.storage.retake`・`details.interval.retake`・`method.conditions` の 3 つだけにあること、`privacy.storage.retake` と `privacy.storage.body` にプレースホルダーの外の数字がないこと、完了日の記録を 5 つのキーで同じ言い方で呼ぶこと |
 | | `i18n/index.test.tsx` | 言語の判定、`format`、`<html lang>` の更新 |
 | | `i18n/claims.test.ts` | 許可する言い方の範囲ごとの合格と不合格、値の規則（否定で許されないこと、二つの範囲、文の区切り、値に数えないもの、コードスパン、名前を入れた形の後ろの値と区間、区間の端の形、形ごとの一組）、検査の限界の固定、名前を添えることを書いた文、ブロックの分け方、伏せても位置が変わらないこと、カタログのキーの範囲 |
 | | `tools/repo-claims.test.ts` | `index.html` のタイトルとメタ（値を示す文、ブロック全体）、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く。ブロックごと、前後の文）が文言ルールを満たすこと、メタ情報が今の位置づけを書いていること、一般的な説明文が名前を添えることを書いていること、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在、呼称の基準の固定した行（「信頼性の条件」の行と内的一貫性の行を含む）、固定の形式の古い言い方がカタログ・README・`AGENTS.md`・この資料・`iq-readiness.md` に残っていないこと |
@@ -759,7 +791,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | 配色 | `styles/tokens.test.ts` | 両テーマのコントラスト比と、項目の配色の紙色に対するコントラスト比 |
 | 描画 | `components/matrix/MatrixFigure.test.tsx` | 8 マスと空欄、ラベルに図形の言葉がないこと、同じデータから同じ SVG、`xs` と格子上の位置の描画 |
 | | `components/matrix/shapes.test.tsx` | 同じ色のまま 3 種の塗りの描画が違うこと、同梱の全図形がマスに収まり互いに重ならないこと |
-| 画面 | `screens/*.test.tsx` | `/sources` の一覧・空の場合・設定値からの数値・固定の文、練習が採点されず時間制限もないこと、課題画面のキー操作（1〜4）・タイマー（25 秒の警告と 1 回の読み上げ、30 秒の時間切れ）・2 秒ごとの保存と `pagehide`・再開時の経過時間・別のタブが先に進んだときの経過時間・保存失敗、経過時間が戻らないこと（`AppState`）、年齢層がメモリの中だけにありセッションとともに消えること（`AppState`）、同意のゲート、結果の基準の 1 行と詳細の節、言語ごとの既定の基準ともう一方の基準への案内、詳細の基準の切り替え（名前つきの `group` とラジオ、値の領域、保存しないこと、引き継いだ年齢層、基準ごとの感度）、基準が片方だけのときと `norms` が `null` のとき、埋まらないプレースホルダーがないこと、トップの文、`/about` の限界の文、`/sources` の基準ごとの節、`/privacy` での削除（保存とメモリの両方）、読み込みエラーの画面での削除、設定値からの保存期間、フッター・完了・結果に削除ボタンがないこと、同意のチェックが 2 つ、トップと受検前の画面の表明が 1 回ずつ、共有リンク・θ のオプトイン・文字数の上限。版について: トップの 2 つの入口と注記、開始前の確認・練習・本番の問題数と時間、結果と詳細の版の行（3 種類のセッションと両言語）、詳細の問題の組についての段落（`data-interval-sets`・`data-norm-limits-sets` はどの版にもあり、`data-interval-short`・`data-norm-limits-short` は短縮版だけ、`data-interval-extended` は続きを受けた結果だけ）、短縮版の詳細で `norms` が `null` のとき、続きのボタン（短縮版だけ、期限の前後、書き込みの失敗、別のタブが先に続けたとき）、`notice.resultExpired`、`AppState` のタブ間の規則（続きのあとの古い書き込み、通常版から短縮版への書き戻し、二つのタブでの続き、`storage` イベントでの取り込み、版をまたいだ経過時間の引き継ぎがないこと、期限切れの結果、書き込みの失敗、書き込みの失敗のあとに期限を過ぎた結果、回答数が同じ別の道筋: 書き込みに失敗したタブが取り込んだ別のタブの道筋をタイマーの保存で書き戻さないこと、時間切れと誤答の道筋の区別、`currentItemId` だけを変えた保存が `stale` で破棄され経過時間を引き継がないこと、別の問題の経過時間を引き継がないこと、今の回答で始まらない書き込みの拒否）、回答や時間切れが `stale` で拒否されて同じ問題の別の道筋（または同じ道筋）を取り込んだあとも、その問題に答えられ、タイマーが動いて時間切れになること。尺度はすべて fixture |
+| 画面 | `screens/*.test.tsx` | `/sources` の一覧・空の場合・設定値からの数値・固定の文、練習が採点されず時間制限もないこと、課題画面のキー操作（1〜4）・タイマー（25 秒の警告と 1 回の読み上げ、30 秒の時間切れ）・2 秒ごとの保存と `pagehide`・再開時の経過時間・別のタブが先に進んだときの経過時間・保存失敗、経過時間が戻らないこと（`AppState`）、年齢層がメモリの中だけにありセッションとともに消えること（`AppState`）、同意のゲート、結果の基準の 1 行と詳細の節、言語ごとの既定の基準ともう一方の基準への案内、詳細の基準の切り替え（名前つきの `group` とラジオ、値の領域、保存しないこと、引き継いだ年齢層、基準ごとの感度）、基準が片方だけのときと `norms` が `null` のとき、埋まらないプレースホルダーがないこと、トップの文、`/about` の限界の文、`/sources` の基準ごとの節、`/privacy` での削除（保存とメモリの両方）、読み込みエラーの画面での削除、設定値からの保存期間、フッター・完了・結果に削除ボタンがないこと、同意のチェックが 3 つ、受け直しの案内が正しい完了日の記録があるときだけ出ること、画面の大きさと繰り返しの注意、トップの破棄で完了日の記録が残ること、`/privacy` の完了日の記録の段落が `RETAKE_DAYS` の値を示し削除で記録が消えること、回答のパターンと再受検の印が一つだけ立った結果（`testing.tsx` の `rapidSession`・`unansweredSession`・`samePositionSession`・`retakeSession`、両言語）で θ の区間・推定値の行（年齢層の行を含む）・詳細の θ の行と感度・共有の文が目安の形になり、その印の注記だけが出て、詳細の段落が `patterns` の値を示すこと、重なった印の注記の順と詳細の段落の数（続きは `data-interval-extended` が 1 つ、時間切れは `data-interval-timeout` が 1 つ、回答の欠けは `data-interval-timeout` がなく `data-interval-note="unanswered"` が 1 つ）、`testing.test.tsx` で固定データが範囲の内であることと、印の固定データがそれぞれ自分の印だけを立てること、トップと受検前の画面の表明が 1 回ずつ、共有リンク・θ のオプトイン・文字数の上限。版について: トップの 2 つの入口と注記、開始前の確認・練習・本番の問題数と時間、結果と詳細の版の行（3 種類のセッションと両言語）、詳細の問題の組についての段落（`data-interval-sets`・`data-norm-limits-sets` はどの版にもあり、`data-interval-short`・`data-norm-limits-short` は短縮版だけ、`data-interval-extended` は続きを受けた結果だけ）、短縮版の詳細で `norms` が `null` のとき、続きのボタン（短縮版だけ、期限の前後、書き込みの失敗、別のタブが先に続けたとき）、`notice.resultExpired`、`AppState` のタブ間の規則（続きのあとの古い書き込み、通常版から短縮版への書き戻し、二つのタブでの続き、`storage` イベントでの取り込み、版をまたいだ経過時間の引き継ぎがないこと、期限切れの結果、書き込みの失敗、書き込みの失敗のあとに期限を過ぎた結果、回答数が同じ別の道筋: 書き込みに失敗したタブが取り込んだ別のタブの道筋をタイマーの保存で書き戻さないこと、時間切れと誤答の道筋の区別、`currentItemId` だけを変えた保存が `stale` で破棄され経過時間を引き継がないこと、別の問題の経過時間を引き継がないこと、今の回答で始まらない書き込みの拒否）、回答や時間切れが `stale` で拒否されて同じ問題の別の道筋（または同じ道筋）を取り込んだあとも、その問題に答えられ、タイマーが動いて時間切れになること。尺度はすべて fixture |
 | ルーター | `router/router.test.tsx` | ガードによるリダイレクト（続きの途中のセッションは結果の画面から `/test` へ）、`/start/short`、`/sources` がセッションなしで表示されること |
 | 全体 | `app.flow.test.tsx` | トップから 64 問を経て結果を見て、`/privacy` で削除するまでの一連の流れ、`/privacy` 以外のルートに削除ボタンがないこと、読み込み中に削除ボタンがないこと、読み込みエラーの画面の再読み込みと削除、短縮版から続きを受けて 64 問の結果になる流れ、前の版のセッションが通知つきで破棄されること、`/sources` への 3 つのリンク |
 

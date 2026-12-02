@@ -1,5 +1,5 @@
 /** Steps of NORYTHIA's method that a referenced material can support. */
-export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "parameters", "norms"] as const;
+export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "parameters", "norms", "conditions"] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
 
@@ -18,7 +18,10 @@ export type SourceEntry = {
 
 /**
  * Each entry was checked against its DOI record (authors, year, title, venue)
- * before being added. Unconfirmed materials stay out of this list.
+ * before being added. A material without a DOI is listed by URL only after
+ * being checked against the publisher's own page or file (recorded in
+ * docs/reference/research-notes.md), and its URL is pinned in the tests.
+ * Unconfirmed materials stay out of this list.
  */
 export const SOURCES: readonly SourceEntry[] = [
   {
@@ -67,7 +70,7 @@ export const SOURCES: readonly SourceEntry[] = [
     title: "An item response theory analysis of the Matrix Reasoning Item Bank (MaRs-IB)",
     venue: "Behavior Research Methods, 56(3), 1104–1122",
     doi: "10.3758/s13428-023-02067-8",
-    usedFor: ["items", "model", "parameters", "norms"],
+    usedFor: ["items", "model", "parameters", "norms", "conditions"],
   },
   {
     id: "oecd2024",
@@ -87,6 +90,24 @@ export const SOURCES: readonly SourceEntry[] = [
     venue: "Current Population Survey, 2022 Annual Social and Economic Supplement (CPS ASEC)",
     url: "https://www2.census.gov/programs-surveys/demo/tables/educational-attainment/2022/cps-detailed-tables/table-1-1.xlsx",
     usedFor: ["norms"],
+  },
+  {
+    id: "itc2006",
+    authors: "International Test Commission",
+    year: 2006,
+    title: "International Guidelines on Computer-Based and Internet-Delivered Testing",
+    venue: "International Journal of Testing, 6(2), 143–171",
+    doi: "10.1207/s15327574ijt0602_4",
+    usedFor: ["conditions"],
+  },
+  {
+    id: "itcatp2022",
+    authors: "International Test Commission & Association of Test Publishers",
+    year: 2022,
+    title: "Guidelines for Technology-Based Assessment",
+    venue: "Association of Test Publishers and International Test Commission",
+    url: "https://www.intestcom.org/upload/media-library/guidelines-for-technology-based-assessment-v20221108-16684036687NAG8.pdf",
+    usedFor: ["conditions"],
   },
 ];
 

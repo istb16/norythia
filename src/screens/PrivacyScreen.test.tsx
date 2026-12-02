@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../App.tsx";
-import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
-import { PREFS_KEY } from "../core/session/storage.ts";
+import { RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../config.ts";
+import { HISTORY_KEY, PREFS_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { navigate } from "../router/router.tsx";
@@ -39,6 +39,9 @@ describe("PrivacyScreen", () => {
     expect(storage).toContain(`${SESSION_TTL_MS / 3_600_000} hours`);
     expect(storage).toContain(`${RESULT_TTL_MS / 60_000} minutes`);
     expect(storage).toMatch(/next time you open/);
+    const record = container.querySelector("[data-retake-record]")?.textContent ?? "";
+    expect(record).toBe(en["privacy.storage.retake"].replace("{retakeDays}", String(RETAKE_DAYS)));
+    expect(storage).toContain("completion date record");
   });
 
   it("the configured periods are whole hours and minutes", () => {
@@ -60,13 +63,15 @@ describe("PrivacyScreen", () => {
     const data = shippedData();
     const session = finishedSession(data);
     localStorage.setItem(PREFS_KEY, JSON.stringify({ locale: "en" }));
+    recordCompletion(utcDay(Date.now()), "standard", Date.now());
     localStorage.setItem("other.app", "kept");
     renderScreen(<AppRoutes />, { path: "/privacy", data, session });
-    expect(norythiaKeys()).toHaveLength(2);
+    expect(norythiaKeys()).toHaveLength(3);
+    expect(localStorage.getItem(HISTORY_KEY)).not.toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: en["common.deleteData"] }));
     fireEvent.click(screen.getByRole("button", { name: en["common.cancel"] }));
-    expect(norythiaKeys()).toHaveLength(2);
+    expect(norythiaKeys()).toHaveLength(3);
     expect(screen.getByRole("status").textContent).toBe("");
 
     fireEvent.click(screen.getByRole("button", { name: en["common.deleteData"] }));

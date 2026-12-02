@@ -11,6 +11,7 @@ vi.mock("../config.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../config.ts")>()),
   SESSION_TTL_MS: 48 * 60 * 60 * 1000,
   RESULT_TTL_MS: 30 * 60 * 1000,
+  RETAKE_DAYS: 45,
 }));
 
 afterEach(cleanup);
@@ -34,5 +35,18 @@ describe("PrivacyScreen periods", () => {
     expect(jaStorage).toContain("48 時間");
     expect(jaStorage).toContain("30 分");
     expect(view.container.textContent).not.toMatch(/24|60/);
+  });
+
+  it("take the completion date record's period from RETAKE_DAYS", () => {
+    const { container } = renderScreen(<PrivacyScreen />, { path: "/privacy" });
+    const record = container.querySelector("[data-retake-record]")?.textContent ?? "";
+    expect(record).toContain("after 45 days have passed");
+    expect(container.textContent).not.toMatch(/90/);
+    cleanup();
+
+    const view = renderScreen(<PrivacyScreen />, { path: "/privacy", locale: "ja" });
+    const jaRecord = view.container.querySelector("[data-retake-record]")?.textContent ?? "";
+    expect(jaRecord).toContain("45 日が過ぎたあと");
+    expect(view.container.textContent).not.toMatch(/90/);
   });
 });

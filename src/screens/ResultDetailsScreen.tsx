@@ -11,7 +11,9 @@ import {
   type NormedScore,
 } from "../core/norms/norms.ts";
 import type { CorrectedEstimate } from "../core/irt/correction.ts";
-import { computeResult, isOutsideClaim, type SessionMode } from "../core/session/engine.ts";
+import { RETAKE_DAYS } from "../config.ts";
+import { claimNotes, type ClaimNote } from "../core/session/conditions.ts";
+import { computeResult, isOutsideClaim, type SessionMode, type SessionResult } from "../core/session/engine.ts";
 import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -19,6 +21,56 @@ import { formatDecimal, formatScoreBound, formatSeconds, formatTheta, formatThet
 import { NormScores, referenceName } from "./NormScores.tsx";
 import styles from "./ResultDetailsScreen.module.css";
 import shared from "./screen.module.css";
+
+/**
+ * One paragraph for a note of `claimNotes`. The extended and timeout
+ * paragraphs keep their own attributes; the others carry the counts from
+ * `result.patterns`.
+ */
+function ClaimNoteParagraph({
+  note,
+  result,
+  seconds,
+}: {
+  readonly note: ClaimNote;
+  readonly result: SessionResult;
+  readonly seconds: number;
+}) {
+  const t = useT();
+  const { patterns } = result;
+  switch (note) {
+    case "extended":
+      return <p data-interval-extended>{t("details.interval.extended")}</p>;
+    case "timeout":
+      return <p data-interval-timeout>{t("details.interval.timeout")}</p>;
+    case "rapid":
+      return (
+        <p data-interval-note="rapid">
+          {t("details.interval.rapid", { count: patterns.rapid.count, threshold: patterns.rapid.threshold, seconds })}
+        </p>
+      );
+    case "unanswered":
+      return (
+        <p data-interval-note="unanswered">
+          {t("details.interval.unanswered", {
+            count: patterns.unanswered.count,
+            threshold: patterns.unanswered.threshold,
+          })}
+        </p>
+      );
+    case "samePosition":
+      return (
+        <p data-interval-note="samePosition">
+          {t("details.interval.samePosition", {
+            run: patterns.samePosition.run,
+            threshold: patterns.samePosition.threshold,
+          })}
+        </p>
+      );
+    case "retake":
+      return <p data-interval-note="retake">{t("details.interval.retake", { retakeDays: RETAKE_DAYS })}</p>;
+  }
+}
 
 /** The per-reference sections about the estimated values, in display order (after "what"). */
 const NORM_SECTIONS = ["chain", "assumptions", "limits", "population", "sensitivity"] as const;
@@ -115,8 +167,15 @@ export function ResultDetailsScreen() {
         <p>{t("details.interval.body")}</p>
         <p data-interval-sets>{t("details.interval.sets")}</p>
         {session.mode === "short" && <p data-interval-short>{t("details.interval.short")}</p>}
-        {session.extended && <p data-interval-extended>{t("details.interval.extended")}</p>}
-        {result.outsideClaim.timedOut && <p data-interval-timeout>{t("details.interval.timeout")}</p>}
+        {claimNotes(result.outsideClaim).map((note) => (
+          <ClaimNoteParagraph key={note} note={note} result={result} seconds={data.model.conditions.rapid.seconds} />
+        ))}
+      </section>
+      <section className={shared.section} aria-labelledby="details-conditions" data-conditions>
+        <h2 id="details-conditions" className={shared.sectionTitle}>
+          {t("details.conditions.heading")}
+        </h2>
+        <p>{t("details.conditions.body")}</p>
       </section>
       <section className={shared.section} aria-labelledby="details-reference">
         <h2 id="details-reference" className={shared.sectionTitle}>
