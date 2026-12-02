@@ -1092,6 +1092,119 @@ npx vitest run tools/validation/          # 除外・基準・統計・分析の
 
 - 実装は `tools/validation/analysis.ts`（予測、判定、再推定、当てはまり、信頼性、相関）と `cli.ts`（表の出力）、統計の関数は `stats.ts` です。分析のコードは判定の閾値を持たず、`RULE` だけを使います（テストで確かめる）。数値の設定（再推定の範囲と許容誤差、bootstrap のシードと回数）は `analysis.ts` の `SETTINGS` で、基準には含めません。
 
+## ずれの大きい 5 単位の再推定（#51）
+
+「検証調査のデータでの確認（#49）」の族 B で「ずれが大きい」に当たった 5 単位（36-pd、42-pd、46-pd、54-pd、73-pd）のパラメータを、ds-004 と ds-007 の回答から推定し直した値に置き換えます。単位はバンクから外しません。回答は元の問題の画像に対するもので、値は元の問題の画像についてのものです。NORYTHIA の描画の問題についての値ではありません。
+
+この節の「方法」と「事前に決めた条件」は、新しいパラメータの値を一つも計算する前に書き、`tools/reestimate/rule.ts`・`rule.test.ts` と一緒にコミットしました（2026-12-02）。そのときにデータから求めたのは、対象の clone と群ごとの回答の数（下の表）だけです。定数は `rule.ts` の `RULE` と `BASELINE` で、`rule.test.ts` が下の値と一致することを確かめます。条件を一つでも満たさなければ、そこで止めて報告します。代わりの方法に切り替えることも、方法・範囲・定数を結果に合わせて変えることもしません。
+
+### 方法
+
+- **対象**: 5 単位の clone のうち、ds-007 で出た 7 つ（`item_id` 154、156、178、180、197、238、341）です。clone ごとに別々に、1 回だけ推定します。推定の中では、ほかの問題（対象のほかの clone を含む）はすべて ds-001 の clone ごとの値のままです。ds-007 で出ていない clone（155、179、196、198、239、240、340、342）の値は変えません（Q1）。
+- **回答者の群**: 群を 3 つに分け、群ごとに事前分布を求めます。clone ごとに、その clone を出された群をまとめます。
+
+| 群 | 分析の対象 | 選び方 | 対象の clone の尤度に入るか |
+| --- | --- | --- | --- |
+| ds-004（較正の標本） | 1,501 人 | `screen()`（「日本の成人を基準にした推定値（#26）」の手順 1） | 入る |
+| ds-007 の標本 2（24 問の検査） | 300 人 | `reject` が 0 | 入る |
+| ds-007 の標本 1（12 問の検査） | 300 人 | `reject` が 0 | 入らない（対象の clone の回答がない） |
+
+- **回答の数**: 対象の clone を出された分析の対象の数です。この節を書く前にデータから数えた値で、`rule.ts` の `EXPECTED_N` に固定しました。正答率は計算していません。
+
+| `item_id` | 単位 | ds-004 | 標本 2 | 標本 1 |
+| --- | --- | --- | --- | --- |
+| 154 | 36-pd | 52 | 147 | 0 |
+| 156 | 36-pd | 61 | 153 | 0 |
+| 178 | 42-pd | 69 | 147 | 0 |
+| 180 | 42-pd | 71 | 153 | 0 |
+| 197 | 46-pd | 58 | 147 | 0 |
+| 238 | 54-pd | 65 | 153 | 0 |
+| 341 | 73-pd | 56 | 153 | 0 |
+
+- 標本 1 の事前分布もほかの群と同じように求めますが、どの対象の尤度にも入りません。標本 1 の回答が 0 であることも条件として固定します（E1）。
+- ds-007 の回答がない対象があれば、エラーで止めます。ds-004 だけで推定し直すことはしません。
+- **採点**: `accuracy` が空欄の試行は誤答として数えます（#26 と #49 と同じ）。
+- **能力**: 人ごとの点推定は使わず、周辺最尤で推定します。群 g ごとの事前分布 N(μ̂_g, σ̂_g²) は、ds-001 の clone ごとのパラメータ（a = α、b = β/α、c = γ）と `model.v1.json` の格子（`modelGrid()`）で、推定のたびに丸めずに求めます。ds-004 は `fitMarginal`、ds-007 の標本は `fitPrior`（#49 の `analyse()` と同じ）です。丸めた定数は推定に入れません。この節に 3 桁で示す値は報告だけのものです。
+- **重み**: clone j を出された人 i について、wᵢₖ ∝ exp(ℓᵢ⁽⁻ʲ⁾(θₖ)) · φ((θₖ − μ̂_g)/σ̂_g) を格子 k で正規化します。ℓᵢ⁽⁻ʲ⁾ は i のほかの試行の対数尤度で、`leaveOneOut` と同じく直接足して求めます。
+- **目的関数**: clone j について、λ = ln a と b の関数として
+  - L_j(λ, b) = Σ_{i∈R_j} ln Σₖ wᵢₖ · P^{xᵢⱼ}(1 − P)^{1−xᵢⱼ} − (λ − ln α_j)² / (2·s_a²)
+  - P = c + (1 − c)·logit⁻¹(e^λ(θₖ − b))。c は `RULE.GUESSING`、α_j は ds-001 の値、R_j は clone j を出された分析の対象のすべて（7 つとも ds-004 と標本 2）です。
+- **事前分布**:
+  - λ ~ N(ln α_j, s_a²)、s_a は `RULE.A_PRIOR_LOG_SD`。λ の尺度の事前分布で、ヤコビアンの項は入れません（Q7）。
+  - b は [`RULE.B_MIN`, `RULE.B_MAX`] で平坦です。ds-001 の値は ds-004 から推定されたものなので、それを中心にした b の事前分布を置くと、ds-004 を二重に数えることになるためです。
+- **最適化**: 入れ子の黄金分割で、乱数は使いません。
+  - 外側は λ ∈ [ln `RULE.A_MIN`, ln `RULE.A_MAX`] で、許容誤差は `RULE.LAMBDA_TOL`。内側は b ∈ [`RULE.B_MIN`, `RULE.B_MAX`] で、許容誤差は `RULE.B_TOL` です。
+  - SE(ln a) と SE(b) は、(λ, b) の中心差分の 2×2 の Hessian（刻み `RULE.HESSIAN_STEP`）から求めます。
+  - **a を固定する形**（照合だけに使う）: λ = ln α_j とし、事前分布の項を入れず、b だけを探します。
+- **#49 との照合**: ds-007 の分析の対象だけを使い、事前分布を `fitPrior` で求め、a を固定する形で推定します。この形で尤度に入るのは標本 2 だけです。7 つの対象で、b̂ が `analyse().reestimate` の `bHat` と `RULE.CROSS_CHECK_TOL` 以内で一致することを確かめます。
+- **単位の値**（Q1）: バンクの `cloneMean` と同じ計算です。
+  1. 単位の 3 つの clone を `readStats()` から `item_id` の順に取り、丸めない (α, β/α) の組にします。
+  2. 推定し直した clone の組を、推定した (a, b) に置き換えます。
+  3. 3 つの a と 3 つの b をそれぞれ平均します。
+  4. 平均をそれぞれ 1 回だけ小数 3 桁に丸めます。
+- **書き出し**: 推定した値は `tools/items/reestimated-clones.json` に、a と b を小数 `RULE.OVERRIDE_DECIMALS` 桁で書きます。方法の版は `reestimate-1` です。ファイルの `from`（ds-001 の値）は記録だけのもので、上の計算には入れません。
+
+### 事前に決めた条件
+
+新しいパラメータの値を計算する前に決め、結果を見て変えないことにした条件です。
+
+定数（`tools/reestimate/rule.ts`）:
+
+- `RULE.GUESSING` = 0.25
+- `RULE.A_PRIOR_LOG_SD` = 0.25
+- `RULE.A_MIN` = 0.2
+- `RULE.A_MAX` = 5
+- `RULE.B_MIN` = -6
+- `RULE.B_MAX` = 6
+- `RULE.LAMBDA_TOL` = 1e-7
+- `RULE.B_TOL` = 1e-9
+- `RULE.HESSIAN_STEP` = 1e-3
+- `RULE.BOUND_MARGIN` = 1e-3
+- `RULE.GLOBAL_GRID_LAMBDA` = 41
+- `RULE.GLOBAL_GRID_B` = 241
+- `RULE.GLOBAL_TOL` = 1e-9
+- `RULE.CROSS_CHECK_TOL` = 1e-5
+- `RULE.OVERRIDE_DECIMALS` = 4
+- `BASELINE.SEED` = 512026
+- `BASELINE.TABLE_REPLICATIONS` = 40000
+- `BASELINE.MARGINAL_REPLICATIONS` = 100000
+- `BASELINE.BLOCK_SIZE` = 8
+- `BASELINE.SHORT_ITEMS` = 24
+- `BASELINE.DECIMALS` = 3
+- `BASELINE.ANCHOR_TOL` = 0.01
+
+**推定の条件**（ツールがどれか一つでも満たさなければエラーで止まります）:
+
+- **E1 データ**: 除外の数が再現されること（ds-004 が 1,501 人、ds-007 が 300 人と 300 人）。対象がちょうど上の 7 つであること。clone と群ごとの回答の数が `EXPECTED_N`（上の表）と一致すること。どの対象にも ds-007 の回答があること。
+- **E2 内側**: â が [`RULE.A_MIN`, `RULE.A_MAX`] の端から、b̂ が [`RULE.B_MIN`, `RULE.B_MAX`] の端から、どちらも `RULE.BOUND_MARGIN` より離れていること。
+- **E3 曲率**: どの最大点でも、Hessian が負定値であること。
+- **E4 全体の最大**: 最大点での L が、(λ, b) の決まった格子（λ は ln `RULE.A_MIN` から ln `RULE.A_MAX` まで `RULE.GLOBAL_GRID_LAMBDA` 点、b は `RULE.B_MIN` から `RULE.B_MAX` まで `RULE.GLOBAL_GRID_B` 点、両端を含む等間隔）の上の L の最大から `RULE.GLOBAL_TOL` を引いた値以上であること。
+
+**置き換えの条件**:
+
+- **B1 バンクの差分**: `npm run gen:items` で変わるのが、5 単位の問題の `a` と `b`、および `dataVersion` だけであること。
+- **B2 補正表**: `npm run gen:correction` が成功し、`npm run gen:correction -- --check` が通ること。
+- **B3 検証（コミット済みの比べる元）**: `npm run sim:correction` が 0 で終わること。#38 の基準をすべて満たし、#44 の厳しい精度の基準を、変えていない `PRECISION_BASELINE` に対して満たすこと。
+- **B3b 検証（新しいバンクで求め直した比べる元）**: 同じ #44 の厳しい基準（信頼性 − `PRECISION_SE_FACTOR`·SE ≥ 比べる元 + `PRECISION_MARGIN`、かつ RMSE が比べる元より小さい）を、新しいバンクで求め直した固定の形式の値（下の手順）に対して満たすこと。
+- **B4 検査**: `npm run test:slow`、`npm run typecheck`、`npm run lint`、`npm test`、`npm run test:browser`、`npm run build` がすべて通ること。
+
+**比べる元について**: `PRECISION_BASELINE`（`tools/correction/validate.ts`。通常版の信頼性 0.859・RMSE 0.376、短縮版の信頼性 0.583・RMSE 0.645）は、#38 の固定の形式で、ds-001 の clone の平均のパラメータから測った値です。このパラメータは `dataVersion` 2026.12.01-3 までのバンクと同じで、#51 で置き換えた後のバンクの値ではありません。そのため B3 だけでは、新しいバンクの CAT を古いバンクの値と比べることになります。`PRECISION_BASELINE`・`PRECISION_MARGIN`・`PRECISION_SE_FACTOR` は変えず（Q6）、B3b で新しいバンクの値とも比べます。
+
+**比べる元を求め直す手順**（`tools/reestimate/baseline.ts` の `fixedFormBaseline(items, model)`。新しいバンクで 1 回だけ実行します）:
+
+- **形式**: 構造ごとに 1 問を、構造の番号の小さい順に取り、偶数番目は MD、奇数番目は PD とします（#38 の固定の形式）。a、b、c は渡したバンクの値です。
+- **順番**: セッションごとに `formOrder(items, seed, BASELINE.BLOCK_SIZE)`（`tools/precision/form.ts`）で決め、短縮版は先頭の `BASELINE.SHORT_ITEMS` 問です。
+- **推定**: `model.v1.json` の格子で、事前分布 N(0, 1) の EAP です。
+- **表**: 版ごとに、`trueThetaNodes(model)` の節点で `BASELINE.TABLE_REPLICATIONS` 回を `summarizeNode` でまとめ、`gen:correction` と同じく単調にそろえて、`toForm` で表にします。
+- **全体の実行**: θ ~ N(0, 1) を版ごとに `BASELINE.MARGINAL_REPLICATIONS` 回引き、`correctEstimate` で θ\* を求めます。信頼性は誤差分散の形、RMSE は θ\* の RMSE です。
+- **乱数**: すべて `rngFor(BASELINE.SEED, …)` から取ります。
+- **丸め**: 値は、コミット済みの定数と同じく小数 `BASELINE.DECIMALS` 桁にします。
+- **記録**: `tools/reestimate/fixed-form-baseline.json` に、コマンド（`npm run sim:baseline`）、`dataVersion`、`inputsHash`（バンクと `model.v1.json` の `correctionInputsHash`）、シード、回数、両版の信頼性と RMSE を書いてコミットします。`npm run sim:baseline -- --check` は書かずに比べます。
+- **基準への当てはめ**: `npm run sim:correction -- --baseline tools/reestimate/fixed-form-baseline.json` が、この値に対する精度の表を 2 つ目として出し、満たさなければ失敗します。引数がなければ、これまでと同じ動きです。
+- **錨（アンカー）**: 同じ関数を ds-001 の clone の平均のバンク（`dataVersion` 2026.12.01-3 までのバンク）で実行すると、4 つの値がすべて `PRECISION_BASELINE` と `BASELINE.ANCHOR_TOL` 以内で一致すること。この関数が #38 の手順を再現していることを示すためのもので、結果では古いバンクと新しいバンクの値を並べて示します。
+
+**報告だけ（条件には入れない）**: clone ごと・単位ごとの Δa と Δb、#49 の Δb との比べ、置き換えた後の同じデータでの O − E。最後のものは推定に使ったデータで見るので循環していて、検証にはなりません。
+
 ## 呼称の基準の根拠（#10）
 
 [呼称の受け入れ基準](../design/iq-readiness.md) の数値と観点の背景です。どれも `sources.ts` には載せません。ds-007 で求め直した Raven との相関を除き、要確認です。基準の数値は所有者の決定によるもので、下の資料の記述に依るものではありません。
