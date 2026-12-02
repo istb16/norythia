@@ -170,6 +170,22 @@ describe("precisionFailures", () => {
     expect(precisionFailures([row("standard", 0.859, 0, 0.3)], "floor")).toHaveLength(1);
     expect(precisionFailures([row("short", 0.6, 0, 0.645)], "floor")).toHaveLength(1);
   });
+
+  it("takes another baseline as a third argument; the default is PRECISION_BASELINE", () => {
+    const other = { standard: { reliability: 0.8, rmse: 0.4 }, short: { reliability: 0.5, rmse: 0.7 } };
+    const rows = [row("standard", 0.815, 0.001, 0.39), row("short", 0.52, 0.002, 0.69)];
+    // Strict against the other baseline: 0.815 − 0.003 ≥ 0.81 and 0.52 − 0.006 ≥ 0.51, RMSE below.
+    expect(precisionFailures(rows, "strict", other)).toEqual([]);
+    expect(precisionFailures([row("standard", 0.815, 0.002, 0.39)], "strict", other)).toEqual([expect.stringMatching(/standard: reliability/)]);
+    expect(precisionFailures([row("short", 0.6, 0, 0.7)], "strict", other)).toEqual([expect.stringMatching(/short: RMSE .* baseline 0.7/)]);
+    // Floor against the other baseline: above it, with no margin.
+    expect(precisionFailures([row("standard", 0.8001, 1, 0.3999)], "floor", other)).toEqual([]);
+    expect(precisionFailures([row("standard", 0.8, 0, 0.3)], "floor", other)).toHaveLength(1);
+    // The same rows fail against the committed baseline, and the default argument is that baseline.
+    expect(precisionFailures(rows, "strict")).toEqual(precisionFailures(rows, "strict", PRECISION_BASELINE));
+    expect(precisionFailures(rows, "strict").length).toBeGreaterThan(0);
+    expect(precisionFailures(rows, "floor")).toEqual(precisionFailures(rows, "floor", PRECISION_BASELINE));
+  });
 });
 
 describe("boundFailures", () => {

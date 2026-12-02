@@ -1,0 +1,174 @@
+{
+  "method": {
+    "version": "reestimate-1",
+    "datasets": [
+      "ds-001",
+      "ds-004",
+      "ds-007"
+    ],
+    "c": 0.25,
+    "aPriorLogSd": 0.25,
+    "aRange": [
+      0.2,
+      5
+    ],
+    "bRange": [
+      -6,
+      6
+    ],
+    "grid": {
+      "min": -4,
+      "max": 4,
+      "points": 81
+    }
+  },
+  "units": [
+    "36-pd",
+    "42-pd",
+    "46-pd",
+    "54-pd",
+    "73-pd"
+  ],
+  "clones": [
+    {
+      "itemId": 154,
+      "template": 36,
+      "distractor": "pd",
+      "n": {
+        "ds004": 52,
+        "longform": 147,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.369,
+        "b": 0.16
+      },
+      "a": 1.3591,
+      "b": 0.5997,
+      "se": {
+        "lnA": 0.1899,
+        "b": 0.1744
+      }
+    },
+    {
+      "itemId": 156,
+      "template": 36,
+      "distractor": "pd",
+      "n": {
+        "ds004": 61,
+        "longform": 153,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.362,
+        "b": 0.2467
+      },
+      "a": 1.2008,
+      "b": 0.855,
+      "se": {
+        "lnA": 0.1977,
+        "b": 0.1979
+      }
+    },
+    {
+      "itemId": 178,
+      "template": 42,
+      "distractor": "pd",
+      "n": {
+        "ds004": 69,
+        "longform": 147,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.401,
+        "b": -0.2077
+      },
+      "a": 1.3606,
+      "b": 0.0838,
+      "se": {
+        "lnA": 0.172,
+        "b": 0.1611
+      }
+    },
+    {
+      "itemId": 180,
+      "template": 42,
+      "distractor": "pd",
+      "n": {
+        "ds004": 71,
+        "longform": 153,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.409,
+        "b": 0.0639
+      },
+      "a": 1.7059,
+      "b": 0.6296,
+      "se": {
+        "lnA": 0.1958,
+        "b": 0.1391
+      }
+    },
+    {
+      "itemId": 197,
+      "template": 46,
+      "distractor": "pd",
+      "n": {
+        "ds004": 58,
+        "longform": 147,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.358,
+        "b": 0.4389
+      },
+      "a": 1.4294,
+      "b": -0.0465,
+      "se": {
+        "lnA": 0.1888,
+        "b": 0.166
+      }
+    },
+    {
+      "itemId": 238,
+      "template": 54,
+      "distractor": "pd",
+      "n": {
+        "ds004": 65,
+        "longform": 153,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.481,
+        "b": 0.0722
+      },
+      "a": 1.3767,
+      "b": -0.5074,
+      "se": {
+        "lnA": 0.183,
+        "b": 0.185
+      }
+    },
+    {
+      "itemId": 341,
+      "template": 73,
+      "distractor": "pd",
+      "n": {
+        "ds004": 56,
+        "longform": 153,
+        "shortform": 0
+      },
+      "from": {
+        "a": 1.359,
+        "b": 0.2414
+      },
+      "a": 1.2722,
+      "b": -0.1356,
+      "se": {
+        "lnA": 0.1883,
+        "b": 0.1801
+      }
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+import { correctionInputsHash } from "../../src/core/irt/correction.ts";
+import type { PrecisionBaseline } from "../reestimate/baseline.ts";
+import { baselineArgument, exitCode, readExtraBaseline } from "./extra-baseline.ts";
 import {
   MARGINAL_REPLICATIONS,
   PRECISION_BASELINE,
@@ -15,16 +18,40 @@ import {
   marginalRun,
   precisionFailures,
   type FixedRow,
+  type MarginalRow,
 } from "./validate.ts";
 
-// Usage: node tools/correction/validate-cli.ts
+// Usage: node tools/correction/validate-cli.ts [--baseline <file>]
 // Simulates sessions through the shipped selection rule with seeds apart from
 // the tables', scores them through the committed
 // public/data/correction.v1.json and prints the tables for
 // docs/reference/research-notes.md. Exits non-zero when a pre-registered bound
-// or the strict precision criterion (#44) fails.
+// or the strict precision criterion (#44) fails. With --baseline (#51, e.g.
+// tools/reestimate/fixed-form-baseline.json), also applies the strict
+// criterion to the fixed-form values in that file, which must belong to the
+// committed bank and model, and prints a second precision table.
+let baselinePath: string | undefined;
+try {
+  baselinePath = baselineArgument(process.argv.slice(2));
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(2);
+}
 const started = performance.now();
 const val = makeValidator();
+
+let extra: PrecisionBaseline | null = null;
+if (baselinePath) {
+  try {
+    extra = readExtraBaseline(baselinePath, {
+      dataVersion: val.inputs.items.dataVersion,
+      inputsHash: correctionInputsHash(val.inputs.items.items, val.inputs.model),
+    });
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exit(2);
+  }
+}
 
 const f = (x: number, d = 3) => (Number.isFinite(x) ? x.toFixed(d) : "—");
 const table = (head: string[], rows: string[][]) =>
@@ -96,24 +123,28 @@ console.log(
     ]),
   ),
 );
-console.log(`\n### 精度の基準（#44、θ ~ N(0, 1)、各 ${MARGINAL_REPLICATIONS} 回）\n`);
-console.log(
-  table(
-    ["版", "θ* の信頼性", `SE（${RELIABILITY_BATCHES} 組）`, `信頼性 − ${PRECISION_SE_FACTOR}·SE`, "必要な値", "θ* の RMSE", "基準の RMSE"],
-    marginal.map((r) => {
-      const base = PRECISION_BASELINE[r.form];
-      return [
-        r.form,
-        f(r.corrected.errorVariance, 4),
-        f(r.correctedErrorVarianceSe, 4),
-        f(r.corrected.errorVariance - PRECISION_SE_FACTOR * r.correctedErrorVarianceSe, 4),
-        f(base.reliability + PRECISION_MARGIN, 3),
-        f(r.rmse, 4),
-        f(base.rmse, 3),
-      ];
-    }),
-  ),
-);
+function printPrecision(title: string, rows: readonly MarginalRow[], baseline: PrecisionBaseline) {
+  console.log(`\n### ${title}\n`);
+  console.log(
+    table(
+      ["版", "θ* の信頼性", `SE（${RELIABILITY_BATCHES} 組）`, `信頼性 − ${PRECISION_SE_FACTOR}·SE`, "必要な値", "θ* の RMSE", "基準の RMSE"],
+      rows.map((r) => {
+        const base = baseline[r.form];
+        return [
+          r.form,
+          f(r.corrected.errorVariance, 4),
+          f(r.correctedErrorVarianceSe, 4),
+          f(r.corrected.errorVariance - PRECISION_SE_FACTOR * r.correctedErrorVarianceSe, 4),
+          f(base.reliability + PRECISION_MARGIN, 3),
+          f(r.rmse, 4),
+          f(base.rmse, 3),
+        ];
+      }),
+    ),
+  );
+}
+printPrecision(`精度の基準（#44、θ ~ N(0, 1)、各 ${MARGINAL_REPLICATIONS} 回）`, marginal, PRECISION_BASELINE);
+if (extra) printPrecision(`精度の基準（#51、新しいバンクで求め直した固定の形式の値: ${baselinePath}）`, marginal, extra);
 
 const timeout = fixedRun(val, REPORT_THETA, VALIDATION_REPLICATIONS, "timeout");
 printFixed(`時間切れ（各問 0.10、報告だけ、各 ${VALIDATION_REPLICATIONS} 回）`, timeout);
@@ -137,10 +168,17 @@ console.log(
 
 const failures = boundFailures(val, fixed);
 const precision = precisionFailures(marginal, "strict");
+const recomputed = extra ? precisionFailures(marginal, "strict", extra) : [];
 console.log(`\nsimulated in ${((performance.now() - started) / 1000).toFixed(1)} s`);
 for (const line of failures) console.error(line);
 if (failures.length > 0) console.error(`${failures.length} pre-registered bound(s) failed`);
 for (const line of precision) console.error(line);
 if (precision.length > 0) console.error(`${precision.length} precision criterion row(s) failed`);
-if (failures.length > 0 || precision.length > 0) process.exit(1);
-console.log("every pre-registered bound and the precision criterion hold");
+for (const line of recomputed) console.error(`against ${baselinePath}: ${line}`);
+if (recomputed.length > 0) console.error(`${recomputed.length} precision criterion row(s) failed against ${baselinePath}`);
+if (exitCode(failures, precision, recomputed) !== 0) process.exit(1);
+console.log(
+  extra
+    ? `every pre-registered bound and the precision criterion hold, also against ${baselinePath}`
+    : "every pre-registered bound and the precision criterion hold",
+);

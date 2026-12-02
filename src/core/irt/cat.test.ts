@@ -20,11 +20,14 @@ import {
   type CatResponse,
   type CatWalk,
 } from "./cat.ts";
+import { correctionInputsHash } from "./correction.ts";
 import { estimateEap } from "./eap.ts";
 import { information, probability } from "./model.ts";
 import { rngFor } from "./rng.ts";
 import {
   MARGIN_EPSILON,
+  PINNED_DATA_VERSION,
+  PINNED_INPUTS_HASH,
   PINNED_PATHS,
   PIN_PATTERNS,
   PIN_SEEDS,
@@ -421,6 +424,11 @@ describe("the shipped bank", () => {
   it("has 64 structures of two items each", () => {
     expect(shipped.ids).toHaveLength(128);
     expect(length).toBe(64);
+  });
+
+  it("is the bank the paths were pinned on", () => {
+    expect(v.parse(ItemsFileSchema, itemsJson).dataVersion).toBe(PINNED_DATA_VERSION);
+    expect(correctionInputsHash(shippedItems, shippedModel)).toBe(PINNED_INPUTS_HASH);
   });
 
   it.each(PIN_SEEDS.flatMap((seed) => PIN_PATTERNS.map((pattern) => [seed, pattern] as const)))(

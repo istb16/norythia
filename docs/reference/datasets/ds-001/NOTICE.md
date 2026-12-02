@@ -27,6 +27,7 @@
 
 - 問題の画像（OSF に置かれた MaRs-IB の図）は非商用に限る条件で配布されており、NORYTHIA では使わない。NORYTHIA の問題は、`features.csv` の構造を元に自前の描画で作る。
 - 同じ構造でも図形の違いで困難度が変わる（論文は、図形違いの問題は心理測定的に同等とは限らないとしている）。NORYTHIA で使うパラメータは近似であり、その扱いは `docs/design/implementation-design.md` に書く。
+- `dataVersion` 2026.12.01-4 から、5 単位（36-pd、42-pd、46-pd、54-pd、73-pd）の 7 つの clone（`item_id` 154、156、178、180、197、238、341）は、`stats.csv` の値ではなく、ds-004 と ds-007 の回答から推定し直した値（`tools/items/reestimated-clones.json`）を平均に入れる。このファイルの値は変えていない。方法と結果は `docs/reference/research-notes.md` の「ずれの大きい 5 単位の再推定（#51）」に書く。
 
 ## ライセンス（原文のまま）
 

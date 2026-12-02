@@ -282,6 +282,7 @@ ds-001 の `features.csv` は、問題構造（template）ごとに要素の数�
 - ジェネレーターは `DATASET_DIR = docs/reference/datasets/ds-001` から CSV と `NOTICE.md` を読みます。
 - 1 構造につき MD と PD の 2 問（128 問）です。2 問は同じ構造のシード（`templateSeed`）から描くので、8 マスは同じで、選択肢だけが違います。パラメータはそれぞれの誤答の種類の値で、2 問で別の値です。1 回の受検で出すのは、各構造からどちらか 1 問だけです（「出題順（適応型）」）。
 - `a` は、その構造・その誤答の種類の 3 つの図形違い（clone）の α の平均、`b` は同じ 3 つの `β/α` の平均で、どちらも小数 3 桁に丸めます。`c = 0.25` です。`β/α` への変換の根拠は `docs/reference/research-notes.md` に記録しています。
+- 例外は、ds-004 と ds-007 の回答から推定し直した 5 単位（36-pd、42-pd、46-pd、54-pd、73-pd）です（#51）。推定し直した clone（7 つ）の (a, b) は `tools/items/reestimated-clones.json`（`npm run gen:reestimate` の生成物）にあり、`tools/items/override.ts` の `validateOverride` が ds-001 と `tools/reestimate/rule.ts` に照らして確かめます。その単位では、3 つの clone を `item_id` の順に丸めない (α, β/α) で並べ、推定し直した clone をその値に置き換えてから平均し、平均を 1 回だけ小数 3 桁に丸めます（`bankParams`）。ほかの単位は `cloneMean` のままです。`parameterSource` は ds-001 のままにしています（ds-004 と ds-007 も同じ MIT の表示です）。方法と値は `docs/reference/research-notes.md` の「ずれの大きい 5 単位の再推定（#51）」にあります。
 - 各項目は `structure` と `source { template, distractor, cloneIds }` を持ちます。
 - `parameterSource.license` は ds-001 の `NOTICE.md` の囲み（著作権表示と MIT の許諾表示）を、ジェネレーターがそのまま写したものです。囲みがなければ例外を投げます。配信されるのは `dist/` だけなので、データとともに表示を配ります。
 - パラメータは近似なので、`provisional: true` と「（暫定）」の表記を残します。
@@ -395,7 +396,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
   - 3 つの曲線は `theta` と同じ長さで、減らず、すべての節点で `lower ≤ mean ≤ upper`、どの曲線も最初の値が最後の値より小さい。
   - `items` と `replications` は正の整数、`seed` は 0 以上の 32 ビットの整数、`tail` は 0 より大きく 0.5 より小さい、二つのハッシュは 16 桁の小文字の 16 進数。
 - ファイル全体が `npm run gen:correction` の生成物で、手で直しません。`tools/correction/generate.test.ts` は、コミット済みのファイルの構造とハッシュ、同梱のファイルでのローダー、`method` がジェネレーターの定数と一致することを確かめ、10 点ごとの節点（−4, −3, …, 4）を同じ乱数の流れの先頭 4,000 反復で（単調化をせずに）作り直して、平均と両側の割合が表（直した節点では直す前の値）と合うことを確かめます。生成の記録の `ruleVersion`・`pathDigest` が作り直した値と一致すること、スレッドの数（1 と 2）で出力が変わらないことも確かめます（1 と 3 は `generate.slow.test.ts`）。
-- 作り直す順は、`npm run gen:items`、`model.v1.json` の `dataVersion` を手でそろえる、`npm run gen:correction`、`npm run gen:norms` です。
+- 作り直す順は、`npm run gen:items`、`model.v1.json` の `dataVersion` を手でそろえる、`npm run gen:correction`、`npm run gen:norms`、`npm run sim:baseline` です。推定し直した clone の値（`tools/items/reestimated-clones.json`）を作り直すときは、その前に `npm run gen:reestimate` を実行します。
 
 #### ブラウザでの換算（`src/core/norms/norms.ts`）
 
@@ -725,13 +726,17 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | データ | `core/data/schemas.test.ts` | 同梱の項目・練習・モデル・マニフェストがスキーマを満たすこと、不正なデータ（選択肢 8 つ、`c` の欠落と範囲外、`a ≤ 0`、範囲外の `b`、塗りと色の対応の崩れ、空の `license`、範囲外のコード・要素数・座標、`warningSeconds ≥ itemSeconds`、`bands` を持つ尺度）を拒否すること。尺度は fixture（`scaleFileFixture`）で、基準の id の重複、存在しない既定の基準、国と id の不一致、年齢層のない基準、片方だけの基準、見込み幅の内訳との一致、`meanSe ≥ allowance`、米国の基準と `chain.us` の一致とその余裕の境界を確かめる |
 | | `core/data/load.test.ts` | HTML の応答、版の不一致、不正なファイル名、構造の数以上の `shortItems`（問題の数ではなく構造の数で数えること）と（`template`, `distractor`）の重複を拒否すること、マニフェストに `resultTexts` がないこと、補正表の版と問題数の不一致、版を変えずに項目の `b`・構造・`shortItems`・`topK`・規則の版を変えたときの `inputsHash` の不一致、表の値を 1 つ直したときの `tablesHash` の不一致、見込み幅のずれだけで表示の境界に届かない表を拒否すること（尺度は fixture） |
 | | `core/irt/correction.test.ts` | FNV-1a の既知の値、`inputsHash` が項目の順に依存せず、パラメータ・id・構造・求積・`cat` の定数・規則の版で変わること、`tablesHash` が定数・節点・表の値で変わり、ハッシュ自身を含まないこと、コミット済みの表と一致すること |
-| | `core/irt/cat.test.ts` | fixture の項目バンクで、通常版が各構造をちょうど 1 回使うこと（k′ が 4, 3, 2, 1 に減る最後まで）、選ぶ問題が並べた候補の先頭 k′ 個にあること、手順 n の乱数が `rngFor(seed, "cat:" + n)` であること、θ̂ がどの段階でも `estimateEap` と一致すること、短縮版が通常版の先頭であること、`topK = 1` と同点の扱い、異常系（範囲外の問題の番号と使った構造への回答、事後分布が消える回答、`truncateCatWalk` の範囲外と整数でない値、すべての構造を使ったあとの -1、NaN と ±∞ の θ̂ での表の行）。同梱の項目バンクで、固定した 9 本の道筋（シード 0・1・4294967295 × 全問正答・全問誤答・交互）、最初の問題に上位 5 問がすべて現れること、300 本の受検での僅差の検査（相対 1e-9。5,000 本は `core/irt/cat.slow.test.ts`） |
+| | `core/irt/cat.test.ts` | fixture の項目バンクで、通常版が各構造をちょうど 1 回使うこと（k′ が 4, 3, 2, 1 に減る最後まで）、選ぶ問題が並べた候補の先頭 k′ 個にあること、手順 n の乱数が `rngFor(seed, "cat:" + n)` であること、θ̂ がどの段階でも `estimateEap` と一致すること、短縮版が通常版の先頭であること、`topK = 1` と同点の扱い、異常系（範囲外の問題の番号と使った構造への回答、事後分布が消える回答、`truncateCatWalk` の範囲外と整数でない値、すべての構造を使ったあとの -1、NaN と ±∞ の θ̂ での表の行）。同梱の項目バンクで、道筋を固定したときのバンクであること（`PINNED_DATA_VERSION` と `PINNED_INPUTS_HASH`）、固定した 9 本の道筋（シード 0・1・4294967295 × 全問正答・全問誤答・交互）、最初の問題に上位 5 問がすべて現れること、300 本の受検での僅差の検査（相対 1e-9。5,000 本は `core/irt/cat.slow.test.ts`） |
 | 生成 | `tools/items/dataset.test.ts` | `β/α` による困難度の変換、MD と PD の項目（構造 11 と 10）と `cloneMean(11, "pd")` の `a`・`b`・`cloneIds` の値 |
 | | `tools/items/layout.test.ts` | footprint の割り当てと重なりの検出 |
-| | `tools/items/generate.test.ts` | コミット済みのファイルと生成結果の一致、項目バンクの形（128 問、各構造に MD と PD が 1 問ずつ、同じ構造の 2 問は 8 マスが同じ、`c = 0.25`、`cloneIds`）、ライセンスの表示、構造コードどおりの変化、正答が 1 つだけであること、MD と PD の形、正答の位置の均等（種類ごとに各位置 16 回）、塗りから決まる色、練習問題、オラクルの上限 Σ max(I_md, I_pd) の値 |
+| | `tools/items/generate.test.ts` | コミット済みのファイルと生成結果の一致、項目バンクの形（128 問、各構造に MD と PD が 1 問ずつ、同じ構造の 2 問は 8 マスが同じ、`c = 0.25`、`cloneIds`）、ライセンスの表示、構造コードどおりの変化、正答が 1 つだけであること、MD と PD の形、正答の位置の均等（種類ごとに各位置 16 回）、塗りから決まる色、練習問題、推定し直した 5 単位（#51）以外の 123 問が `cloneMean` と一致すること、5 単位の値が上書きのファイルから 4 つの手順で作った値と、別に求めた値の両方と一致し、`cloneMean` と違い、`cloneIds` が変わらないこと、オラクルの上限 Σ max(I_md, I_pd) の値 |
+| | `tools/items/override.test.ts` | コミット済みの上書きのファイルを受け入れること、対象の外の id、載っていない単位、欠けた clone、`a ≤ 0`、有限でない値、小数 5 桁以上、探す範囲の外、違う `template`・`distractor`、ds-001 と違う `from`、ds-007 の回答がない clone、`EXPECTED_N` と違う数、`rule.ts` と違う方法の定数を拒否すること、上書きがなければ 128 問すべてで `bankParams` が `cloneMean` と一致すること、1 つと 2 つの clone を置き換えたときの値（46-pd で 1.214・0.153、36-pd で 1.360・0.589）、`from` を計算に使わないこと |
+| | `tools/reestimate/rule.test.ts` | 事前に決めた定数とその凍結、研究ノートの定数と数の表との一致、対象の単位が #49 の判定と一致し、対象の clone が ds-007 に出た clone であること、群ごとの回答の数が元のファイルから数えた値と一致すること |
+| | `tools/reestimate/estimate.test.ts` | 回答がないとき（â が α、b̂ が端、E2 で止まる）、尤度が λ について平らなとき、正規の尤度での最大点と SE、5,000 人の合成データからの復元、3 つの群の目的関数を群ごとの事前分布で書き下した値と 1e-10 以内で一致し、共通の事前分布や群を 1 つ除いた値と違うこと、実データの群ごとの回答の数、ds-007 の回答がない対象で E1 で止まること、空欄の `accuracy` が誤答と同じになること、ds-004 の重みを 15 試行の積で書き下した値との一致（1e-12）、ds-004 だけで a を固定した b̂ と 0.001 刻みの格子の最大との一致、ds-007 だけで a を固定した b̂ と #49 の `bHat` との一致（`CROSS_CHECK_TOL`）、E1〜E4 の検出、コミット済みの上書きのファイルと作り直した値の一致 |
+| | `tools/reestimate/baseline.test.ts` | コミット済みの固定の形式の比べる元のファイルの形、`dataVersion` と `inputsHash` が同梱のバンクのものであること、シードと回数が `rule.ts` と一致すること、固定の形式（構造ごとに 1 問、偶数番目は MD、奇数番目は PD）、小さな実行が決定的でシードで変わること |
 | | `tools/correction/generate.test.ts` | 分位点の取り方（0〜39 で 1 と 38、0〜40 で 1 と 39、数値としての並べ替え、切れ目の同点）、外向きの丸め、節点、速い EAP が `estimateEap` と一致すること、シミュレーションの EAP が規則で選んだ問題での `estimateEap` と一致すること（前の節点の使い回しを含む）、単調化（作った曲線、記録、3 SE を超えたときの失敗）、コミット済みの表の構造・ハッシュ・定数とローダー、10 点ごとの節点の作り直し（直した節点では直す前の値と比べる）、生成の記録の一致と `--check` の比べ方（壊れた形の記録を、直した節点がない曲線でも報告すること）、スレッドの数（1 と 2。501 回で、500 回の塊と 1 回の塊を 2 つのスレッドが受け持つ。1 と 3 は `generate.slow.test.ts`）で出力が変わらないこと、スレッドが失敗したときに止まらずに失敗すること、構造の数を超える長さでの `advanceWalk` の例外、`--workers` の不正な値での終了コード 2 |
 | | `tools/correction/parity.test.ts` | 50 本の受検（無作為な回答と時間切れ）を、エンジン、検証の `drawSession`、ジェネレーターの再生（最初から、と節点の使い回し）の 3 通りで行い、64 問の id と最後の EAP が一致すること |
-| | `tools/correction/validate.test.ts` | 検証の乱数の流れが表と分かれていること、事前に決めた基準（被覆率の下限は R = 40,000 のまま）、小さな実行（200 回）の行の形と割合が 0〜1 にあること、`precisionFailures` の厳しい基準と下限、時間切れの扱い。基準を満たすかどうかは `validate.slow.test.ts` |
+| | `tools/correction/validate.test.ts` | 検証の乱数の流れが表と分かれていること、事前に決めた基準（被覆率の下限は R = 40,000 のまま）、小さな実行（200 回）の行の形と割合が 0〜1 にあること、`precisionFailures` の厳しい基準と下限（3 つ目の引数で別の比べる元を渡したときを含む。既定は `PRECISION_BASELINE`）、時間切れの扱い。基準を満たすかどうかは `validate.slow.test.ts` |
 | 推定値 | `core/norms/norms.test.ts` | 平均の θ で 100 と 50 になること、z = ±1・−2 での値、区間の式（`corr` の項を含む）、整数への丸め、境界（`zMin`・`zMax`）の扱い、極端な θ、言語ごとの既定の基準とその代わり、`showsDeviation`、`groupFor`、`withoutAllowance`、基準ごとの見込み幅でずらす感度（年齢層でも、誤差から見込み幅を除くこと、NaN にならないこと）。すべて fixture（`normsFixture`・`normsFixtureWith`） |
 | | `tools/norms/*.test.ts` | 除外の人数（70・8・7、和集合 83、残り 1,501）、能力の分布の確認と固定した μ・σ、潜在回帰が σ ≠ 1 を取り戻すこと、CPS の表のセルと合計、事後層化と bootstrap、PIAAC の集計（重み付きの平均と標準偏差、反復重みの数、推算値の結合、年齢の絞り込み）、日本の基準の平均と標準偏差と誤差、米国の基準の式（平均の分散だけに δ² を足すこと）、見込み幅と構造の値、見込み幅を除くと見込み幅なしで計算した集団に戻ること、見込み幅が負や有限でない値と 2×2 でない共分散を拒否すること。コミット済みのファイルを読むのは、生成結果との一致を見る `generate.test.ts` の 1 件だけ |
 | | `tools/shipped-scale.test.ts` | コミット済みの `scale.v1.json` がスキーマを満たし版がそろうこと、決まった定数、同梱のファイルでのローダー、`attribution` と ds-006 の囲みの一致、推定のつながりの記録、二つの基準と既定の基準、米国の基準が見込み幅を含むこと、日本の基準の値が変わらないこと、日本の基準の感度（全体とすべての年齢層） |
@@ -763,6 +768,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `src/core/irt/cat.slow.test.ts` | 同梱の項目バンクで、5,000 本の受検と固定した 9 本の道筋での僅差の検査（相対 1e-9） |
 | `tools/correction/generate.slow.test.ts` | スレッドの数（1 と 3。1,500 回で 500 回ずつの 3 つの塊を 3 つのスレッドが 1 つずつ受け持つ）で表と生成の記録が変わらないこと |
 | `tools/correction/validate.slow.test.ts` | 回帰の実行（各版・各 θ で 4,000 回）が事前に決めた基準を満たすこと、短縮版の θ = −2 で補正した区間が下限以上を覆い、元の区間より多く覆うこと、精度の回帰の下限（θ ~ N(0,1) で各版 20,000 回、#38 の固定の形式の信頼性と RMSE を上回ること） |
+| `tools/reestimate/baseline.slow.test.ts` | コミット済みの `fixed-form-baseline.json` が作り直した値と一致すること、同じ関数を ds-001 の clone の平均のバンクで実行すると 4 つの値が `PRECISION_BASELINE` と `BASELINE.ANCHOR_TOL` 以内であること（#51） |
 
 ### 実ブラウザテスト
 

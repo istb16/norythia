@@ -1,0 +1,16 @@
+{
+  "command": "npm run sim:baseline",
+  "dataVersion": "2026.12.01-4",
+  "inputsHash": "a58e068e50238755",
+  "seed": 512026,
+  "tableReplications": 40000,
+  "marginalReplications": 100000,
+  "standard": {
+    "reliability": 0.857,
+    "rmse": 0.378
+  },
+  "short": {
+    "reliability": 0.582,
+    "rmse": 0.647
+  }
+}

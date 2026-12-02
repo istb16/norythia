@@ -73,7 +73,11 @@ export interface PersonTrial {
   x: 0 | 1;
   /** ds-001 parameters of the clone shown (a = α, b = β/α, c = γ). */
   clone: Params;
-  /** The `cloneMean` parameters the bank ships for the same template and distractor type. */
+  /**
+   * The ds-001 `cloneMean` parameters of the same template and distractor type:
+   * the bank up to dataVersion 2026.12.01-3. Since #51 the bank differs for the
+   * five re-estimated units; this analysis keeps the ds-001 values.
+   */
   mean: Params;
 }
 
@@ -223,7 +227,7 @@ export interface PredictedTrial {
   x: 0 | 1;
   /** Leave-one-out prediction with clone-level parameters. */
   p: number;
-  /** The same weights with the `cloneMean` parameters (approximation term only). */
+  /** The same weights with the ds-001 `cloneMean` parameters (approximation term only; the bank up to dataVersion 2026.12.01-3). */
   pMean: number;
   /** Leave-one-out EAP (fit diagnostic only). */
   eapLoo: number;
@@ -396,7 +400,7 @@ export function familyAStats(trials: readonly PredictedTrial[]): UnitStat[] {
 }
 
 export interface FamilyBStat extends UnitStat {
-  /** Mean prediction with the `cloneMean` parameters and the same weights. */
+  /** Mean prediction with the ds-001 `cloneMean` parameters (the bank up to dataVersion 2026.12.01-3) and the same weights. */
   EMean: number;
   /** A_B = E_clone − E_mean (report only). */
   A: number;
