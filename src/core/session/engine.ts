@@ -1,10 +1,13 @@
 import type { LoadedData } from "../data/load.ts";
-import { OPTION_COUNT, SCHEMA_VERSION, type Item } from "../data/schemas.ts";
+import { SCHEMA_VERSION, type Item } from "../data/schemas.ts";
 import { makeCatBank, nextCatItemId, type CatBank, type CatSettings } from "../irt/cat.ts";
 import { correctEstimate, type CorrectedEstimate } from "../irt/correction.ts";
 import { estimateEap, makeGrid, type Estimate } from "../irt/eap.ts";
-import { rngFor, shuffled } from "../irt/rng.ts";
 import type { ScoredResponse } from "../irt/types.ts";
+import { detectPatterns, patternFlags, type Patterns } from "./conditions.ts";
+import { optionOrder } from "./options.ts";
+
+export { optionOrder };
 
 /** The parts of the loaded data a session needs. `LoadedData` satisfies it. */
 export type SessionData = Pick<LoadedData, "manifest" | "items" | "model" | "correction">;
@@ -44,22 +47,40 @@ export interface Session {
   currentItemId: string | null;
   /** Time already spent on the current item, restored on resume. */
   currentElapsedMs: number;
+  /**
+   * True when a test was finished in this browser within `RETAKE_DAYS` when
+   * this session began (set by the app state at start; advisory).
+   */
+  retake: boolean;
+  /** UTC day number (`floor(ms / 86_400_000)`) on which this session first finished; null before. */
+  completedDay: number | null;
 }
 
 /**
  * Why a result is outside the scope of the about-95% claim of its interval:
- * the tables assume a version taken from the start with every item answered in time.
+ * the tables assume a version taken from the start with every item answered in
+ * time, and the item parameters come from a sample without irregular patterns
+ * (docs/design/administration-conditions.md).
  */
 export interface OutsideClaim {
   /** A short form continued to the standard form (chosen after seeing the short result). */
   extended: boolean;
   /** At least one item timed out. */
   timedOut: boolean;
+  /** Many answers given faster than `conditions.rapid.seconds` (`patterns.rapid`). */
+  rapid: boolean;
+  /** Many items timed out (`patterns.unanswered`); implies `timedOut`. */
+  unanswered: boolean;
+  /** A long run of one display position (`patterns.samePosition`). */
+  samePosition: boolean;
+  /** A test was finished in this browser within the retake period before this one began. */
+  retake: boolean;
 }
 
 /** True when the result's interval is outside the claim and is shown as indicative. */
 export function isOutsideClaim(result: Pick<SessionResult, "outsideClaim">): boolean {
-  return result.outsideClaim.extended || result.outsideClaim.timedOut;
+  const c = result.outsideClaim;
+  return c.extended || c.timedOut || c.rapid || c.unanswered || c.samePosition || c.retake;
 }
 
 export interface SessionResult {
@@ -71,6 +92,8 @@ export interface SessionResult {
    */
   corrected: CorrectedEstimate | null;
   outsideClaim: OutsideClaim;
+  /** The answering-pattern counts and thresholds the pattern flags come from. */
+  patterns: Patterns;
   itemCount: number;
   correctCount: number;
   /** Median response time of answered (not timed-out) items; not scored. */
@@ -168,7 +191,13 @@ export function nextItemId(
   return nextCatItemId(catBankFor(data), catSettings(data, mode), seed, responses);
 }
 
-export function startSession(data: SessionData, seed: number, now: number, mode: SessionMode): Session {
+export function startSession(
+  data: SessionData,
+  seed: number,
+  now: number,
+  mode: SessionMode,
+  retake = false,
+): Session {
   const first = nextItemId(data, seed, mode, []);
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -182,6 +211,8 @@ export function startSession(data: SessionData, seed: number, now: number, mode:
     responses: [],
     currentItemId: first,
     currentElapsedMs: 0,
+    retake,
+    completedDay: null,
   };
 }
 
@@ -208,16 +239,6 @@ export function extendSession(session: Session, data: SessionData, now: number):
 
 export function currentItem(session: Session, data: SessionData): Item | null {
   return session.status === "finished" ? null : itemById(data, session.currentItemId);
-}
-
-/**
- * Display order of the options: entry `p` is the bank index shown at display
- * position `p`. Derived only from `(seed, itemId)`; it counters position bias
- * and has no effect on scoring.
- */
-export function optionOrder(seed: number, itemId: string): number[] {
-  const indices = Array.from({ length: OPTION_COUNT }, (_, i) => i);
-  return shuffled(indices, rngFor(seed, `options:${itemId}`));
 }
 
 export function isFinished(session: Session): boolean {
@@ -287,13 +308,29 @@ function correctedFor(session: Session, data: SessionData, eap: Estimate): Corre
   return correctEstimate(eap.theta, correction.forms[session.mode], correction.theta);
 }
 
-/** Recomputes the result from the stored responses. Never throws. */
+/**
+ * Recomputes the result from the stored responses. The pattern rules are
+ * evaluated over all responses with the thresholds of the session's version
+ * (a continued session is in standard mode). Never throws.
+ */
 export function computeResult(session: Session, data: SessionData): SessionResult {
   const eap = estimate(data, session.responses);
+  const patterns = detectPatterns(
+    session.responses,
+    session.seed,
+    data.model.conditions,
+    formLength(data, session.mode),
+  );
   return {
     eap,
     corrected: correctedFor(session, data, eap),
-    outsideClaim: { extended: session.extended, timedOut: session.responses.some((r) => r.timedOut) },
+    outsideClaim: {
+      extended: session.extended,
+      timedOut: session.responses.some((r) => r.timedOut),
+      ...patternFlags(patterns),
+      retake: session.retake,
+    },
+    patterns,
     itemCount: session.responses.length,
     correctCount: session.responses.filter((r) => r.correct).length,
     medianRtMs: median(session.responses.filter((r) => !r.timedOut).map((r) => r.rtMs)),

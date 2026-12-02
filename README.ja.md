@@ -23,6 +23,7 @@ NORYTHIA は、図形の規則を見抜く課題で流動性推理（Gf）を測
 - 3PL 項目反応理論による EAP 推定（ブラウザ内で計算）と、版ごとのシミュレーションの表による、平均の側への引き寄せの補正
 - 結果を「NORYTHIA Gf θ（暫定）」（補正した θ）と、同じ表から作る約 95% の区間（左右で幅が違ったり、端が開いたりする）、項目パラメータの基準にした集団についての説明で表示。続きを受けた結果と時間切れのある結果は「目安の区間」と示し、結果の詳細には補正前の EAP も示す
 - 推定 IQ（参考値）を、基準の名前を添えて区間つきで表示（英語の表示の既定は米国の成人、日本語の表示の既定は日本の成人で、結果の詳細で切り替えられる。日本語の表示で日本の成人を基準にしたときは推定偏差値（参考値）も表示。年齢層は任意で選べ、保存も送信もしない。算出方法と仮定は結果の詳細と `/sources` に掲載）
+- 監督のない受検の条件: 始める前に手助けや道具を使わないことを確認し、大きな画面で受けることを勧める。とても速い回答が多い、時間切れが多い、同じ位置の選択肢が長く続く、同じブラウザで受け直した、のどれかに当たった結果には、目安の区間と注記を添える。判定はブラウザの中だけで行う参考の印（[`docs/design/administration-conditions.md`](./docs/design/administration-conditions.md)）
 - 参照資料と測定方法のページ（`/sources`）
 - X への投稿リンク（投稿文は編集でき、スコアを含めるかは選べる。初期値は含めない）
 - 受検の中断・再開（localStorage。途中は 24 時間、結果は 1 時間で削除）と、保存データの削除（プライバシーのページと、データを読み込めなかったときの画面から）
@@ -53,6 +54,7 @@ npm run build   # 本番ビルド（dist/）
 | [`docs/development/deployment.md`](./docs/development/deployment.md) | デプロイの設定、サイトの URL、アクションの固定、ヘッダーの確認 |
 | [`docs/design/brand-design.md`](./docs/design/brand-design.md) | ブランド、配色、コピー、文言ルール |
 | [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md) | 呼称の受け入れ基準、当面の目標、標準化の基準 |
+| [`docs/design/administration-conditions.md`](./docs/design/administration-conditions.md) | 監督のない受検の条件、回答のパターンと再受検の注記、完了日の記録 |
 | [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | 構成、データ形式、測定仕様、プライバシー |
 | [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | 参照資料、研究上の根拠、較正の計画 |
 | [`AGENTS.md`](./AGENTS.md) | このリポジトリでの作業ルール（リリースの手順を含む） |
@@ -61,6 +63,7 @@ npm run build   # 本番ビルド（dist/）
 ## プライバシー
 
 - 回答と結果はブラウザの localStorage にだけ保存し、送信しません。途中の進捗は 24 時間、結果は 1 時間で期限切れになります。
+- 再受検に注記するため、完了日の記録（最後に終えた検査の UTC の日付と版だけ。回答と結果は含みません）もブラウザに残します。90 日を過ぎた最初の UTC の午前 0 時に削除し、削除のボタンでもすぐに消せます。
 - 期限切れの削除は、サイトを開いたときに行われます。
 - ホスティング事業者は、IP アドレスを含む通常のアクセスログを受け取ります。
 

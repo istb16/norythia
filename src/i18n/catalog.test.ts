@@ -20,6 +20,7 @@ const METHOD_KEYS = [
   "method.order",
   "method.short",
   "method.timing",
+  "method.conditions",
   "method.reference",
   "method.notScored",
   "method.status",
@@ -162,6 +163,19 @@ const METHOD_PLACEHOLDERS = [
   "thetaMin",
   "thetaMax",
   "correctionReplications",
+  "rapidSeconds",
+  "rapidCount",
+  "rapidOf",
+  "shortRapid",
+  "standardRapid",
+  "unansweredCount",
+  "unansweredOf",
+  "shortUnanswered",
+  "standardUnanswered",
+  "maxFalseFlag",
+  "shortRun",
+  "standardRun",
+  "retakeDays",
 ];
 
 const SENSITIVITY_PLACEHOLDERS = [
@@ -262,6 +276,43 @@ describe("catalogs", () => {
         entries.filter(([, text]) => /\{(?:sessionHours|resultMinutes)\}/.test(text)).map(([key]) => key),
         name,
       ).toEqual(["privacy.storage.body"]);
+    }
+  });
+
+  it("states no literal day count, and takes the retake period from a placeholder", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      const entries = Object.entries(catalog);
+      expect(
+        entries
+          .filter(([, text]) => /(?:\d+|[０-９]+|\ban?|\bone)\s*(?:日間|日|days?)/i.test(text))
+          .map(([key]) => key),
+        name,
+      ).toEqual([]);
+      expect(
+        entries.filter(([, text]) => text.includes("{retakeDays}")).map(([key]) => key).sort(),
+        name,
+      ).toEqual(["details.interval.retake", "method.conditions", "privacy.storage.retake"]);
+      for (const key of ["privacy.storage.retake", "privacy.storage.body"] as const) {
+        expect(catalog[key].replace(/\{\w+\}/g, ""), `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
+      }
+      expect(placeholders(catalog["privacy.storage.retake"]), name).toEqual(["retakeDays"]);
+    }
+  });
+
+  it("names the completion date record with one term in each language", () => {
+    const terms = { ja: "完了日の記録", en: "completion date record" } as const;
+    const keys = [
+      "privacy.storage.body",
+      "privacy.storage.retake",
+      "start.notice.local",
+      "top.resume.body",
+      "common.deleteConfirm.body",
+    ] as const;
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      const term = terms[name as keyof typeof terms];
+      for (const key of keys) {
+        expect(catalog[key], `${name}: ${key}`).toContain(term);
+      }
     }
   });
 

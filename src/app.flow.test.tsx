@@ -40,8 +40,12 @@ describe("app flow", () => {
     fireEvent.click(main().getByRole("link", { name: "Begin" }));
     expect(window.location.pathname).toBe("/start");
     const begin = main().getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
-    expect(main().getAllByRole("checkbox")).toHaveLength(2);
-    for (const label of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
+    expect(main().getAllByRole("checkbox")).toHaveLength(3);
+    for (const label of [
+      "I am 18 or older",
+      "I am in a quiet place and can work without interruption",
+      en["start.consent.unaided"],
+    ]) {
       expect(begin.disabled).toBe(true);
       fireEvent.click(main().getByRole("checkbox", { name: label }));
     }
@@ -192,8 +196,12 @@ describe("app flow", () => {
 
     fireEvent.click(main().getByRole("link", { name: en["top.startShort"] }));
     expect(window.location.pathname).toBe("/start/short");
-    expect(main().getAllByRole("checkbox")).toHaveLength(2);
-    for (const label of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
+    expect(main().getAllByRole("checkbox")).toHaveLength(3);
+    for (const label of [
+      "I am 18 or older",
+      "I am in a quiet place and can work without interruption",
+      en["start.consent.unaided"],
+    ]) {
       fireEvent.click(main().getByRole("checkbox", { name: label }));
     }
     fireEvent.click(main().getByRole("button", { name: "Go to practice" }));
@@ -237,6 +245,7 @@ describe("app flow", () => {
     const data = shippedData();
     // The previous release stored no version fields.
     const old: Partial<Session> = { ...finishedSession(data), dataVersion: "2026.11.30-4", updatedAt: Date.now() };
+    expect(old.dataVersion).not.toBe(data.manifest.dataVersion);
     delete old.mode;
     delete old.extended;
     localStorage.setItem(SESSION_KEY, JSON.stringify(old));

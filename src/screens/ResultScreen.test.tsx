@@ -3,18 +3,21 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../App.tsx";
-import { RESULT_TTL_MS, SITE_URL } from "../config.ts";
+import { RESULT_TTL_MS, RETAKE_DAYS, SITE_URL } from "../config.ts";
 import type { LoadedData } from "../core/data/load.ts";
-import type { NormGroup, NormReference, Norms, ReferenceId } from "../core/data/schemas.ts";
+import { OPTION_COUNT, type NormGroup, type NormReference, type Norms, type ReferenceId } from "../core/data/schemas.ts";
 import type { CorrectedEstimate } from "../core/irt/correction.ts";
 import { estimateNormed, referenceById, sensitivity, type NormedScore } from "../core/norms/norms.ts";
 import { normsFixture, normsFixtureWith } from "../core/norms/testing.ts";
+import { claimNotes, type ClaimNote } from "../core/session/conditions.ts";
 import {
   answer,
   computeResult,
   extendSession,
   formLength,
   isFinished,
+  isOutsideClaim,
+  startSession,
   type Session,
   type SessionResult,
 } from "../core/session/engine.ts";
@@ -27,7 +30,18 @@ import { useAppState } from "./AppState.tsx";
 import { formatScoreBound, formatTheta, formatThetaBound } from "./format.ts";
 import { ResultDetailsScreen } from "./ResultDetailsScreen.tsx";
 import { ResultScreen } from "./ResultScreen.tsx";
-import { MIXED, finishedSession, renderScreen, shippedData, storedSession, timedOutSession } from "./testing.tsx";
+import {
+  MIXED,
+  finishedSession,
+  rapidSession,
+  renderScreen,
+  retakeSession,
+  samePositionSession,
+  shippedData,
+  storedSession,
+  timedOutSession,
+  unansweredSession,
+} from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -181,10 +195,13 @@ describe("ResultScreen", () => {
   });
 });
 
-/** A finished short form continued and answered to the end (first display position). */
+/**
+ * A finished short form continued and answered to the end, with rotating
+ * display positions (so no answering-pattern flag is set).
+ */
 function extendedFinished(data: LoadedData, short: Session): Session {
   let session = extendSession(short, data, Date.now());
-  while (!isFinished(session)) session = answer(session, data, 0, 4000);
+  while (!isFinished(session)) session = answer(session, data, session.responses.length % OPTION_COUNT, 4000);
   return session;
 }
 
@@ -1130,7 +1147,14 @@ describe("corrected θ and the interval label", () => {
         const result = computeResult(session, data);
         const corrected = corr(result);
         const outside = isExtended(kind) || isTimedOut(kind);
-        expect(result.outsideClaim, label).toEqual({ extended: isExtended(kind), timedOut: isTimedOut(kind) });
+        expect(result.outsideClaim, label).toEqual({
+          extended: isExtended(kind),
+          timedOut: isTimedOut(kind),
+          rapid: false,
+          unanswered: false,
+          samePosition: false,
+          retake: false,
+        });
         const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session, locale });
 
         // θ and its interval.
@@ -1244,6 +1268,198 @@ describe("corrected θ and the interval label", () => {
           sensitivityText(locale, reference, reference.overall, result, norms, outside),
         );
         if (outside) expect(container.textContent, label).not.toMatch(ABOUT_95);
+        cleanup();
+      }
+    }
+  });
+
+  type Flag = "rapid" | "unanswered" | "samePosition" | "retake";
+  const FLAGGED: readonly [Flag, (data: LoadedData) => Session][] = [
+    ["rapid", (data) => rapidSession(data, 777, "standard")],
+    ["unanswered", (data) => unansweredSession(data, 777, "standard")],
+    ["samePosition", (data) => samePositionSession(data, 777, "standard")],
+    ["retake", (data) => retakeSession(data, 777, "standard")],
+  ];
+
+  /** The note entries of a screen, in document order. */
+  function noteKinds(container: HTMLElement): string[] {
+    return [...container.querySelectorAll("[data-interval-note]")].map((p) => p.getAttribute("data-interval-note") ?? "");
+  }
+
+  /** The details paragraph of `flag`, filled from `result.patterns` and the config. */
+  function detailsNote(t: (key: MessageKey, vars?: FormatVars) => string, flag: Flag, result: SessionResult): string {
+    const { patterns } = result;
+    switch (flag) {
+      case "rapid":
+        return t("details.interval.rapid", {
+          count: patterns.rapid.count,
+          threshold: patterns.rapid.threshold,
+          seconds: shippedData().model.conditions.rapid.seconds,
+        });
+      case "unanswered":
+        return t("details.interval.unanswered", {
+          count: patterns.unanswered.count,
+          threshold: patterns.unanswered.threshold,
+        });
+      case "samePosition":
+        return t("details.interval.samePosition", {
+          run: patterns.samePosition.run,
+          threshold: patterns.samePosition.threshold,
+        });
+      case "retake":
+        return t("details.interval.retake", { retakeDays: RETAKE_DAYS });
+    }
+  }
+
+  it("each pattern or retake flag alone labels every surface as indicative and shows only its own note", () => {
+    for (const locale of LOCALES) {
+      const t = tr(locale);
+      const data = fixtureData();
+      const norms = data.scale.norms as Norms;
+      for (const [flag, make] of FLAGGED) {
+        const label = `${locale} ${flag}`;
+        localStorage.clear();
+        const session = make(data);
+        const result = computeResult(session, data);
+        const corrected = corr(result);
+        expect(result.outsideClaim, label).toEqual({
+          extended: false,
+          timedOut: flag === "unanswered",
+          rapid: flag === "rapid",
+          unanswered: flag === "unanswered",
+          samePosition: flag === "samePosition",
+          retake: flag === "retake",
+        });
+        expect(isOutsideClaim(result), label).toBe(true);
+
+        // /result: θ interval, its note, the estimate rows (with the age row) and the share line.
+        const { container } = renderScreen(<ResultScreen />, { path: "/result", data, session, locale });
+        expect(container.querySelector("[data-theta-interval]")?.textContent, label).toBe(
+          t("result.interval.outside", { lo: formatThetaBound(corrected.lo, t), hi: formatThetaBound(corrected.hi, t) }),
+        );
+        expect(noteKinds(container), label).toEqual([flag]);
+        expect(container.querySelector(`[data-interval-note="${flag}"]`)?.textContent, label).toBe(
+          t(`result.interval.note.${flag}`),
+        );
+        const reference = fixtureReference(data, locale === "ja" ? "jp" : "us");
+        const band = reference.ageGroups[0];
+        if (band) fireEvent.change(ageSelect(locale), { target: { value: band.id } });
+        const rows = [...container.querySelectorAll("[data-norm]")];
+        expect(rows.length, label).toBe(band ? 4 : 1);
+        const outsidePrefix = t("norm.result.interval.outside", { lo: "", hi: "" }).split(" ")[0] ?? "";
+        for (const row of rows) {
+          const interval = row.querySelectorAll("p")[2]?.textContent ?? "";
+          expect(interval.startsWith(outsidePrefix), `${label}: ${interval}`).toBe(true);
+        }
+        const overall = estimateNormed(corrected, reference.overall, norms);
+        fireEvent.click(screen.getByRole("checkbox", { name: includeLabel(locale, reference.id) }));
+        const line = t("norm.share.line.outside", {
+          reference: refName(locale, reference.id),
+          iq: formatScoreBound(overall.iq.value, t),
+          lo: formatScoreBound(overall.iq.lo, t),
+          hi: formatScoreBound(overall.iq.hi, t),
+        });
+        expect(textarea().value.split("\n")[1], label).toBe(line);
+        expect(container.textContent, label).not.toMatch(ABOUT_95);
+        expect(textarea().value, label).not.toMatch(ABOUT_95);
+        cleanup();
+
+        // /result/details: θ values, the sensitivity body and the note with the counts.
+        const details = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session, locale });
+        expect(details.container.querySelector("[data-theta-values]")?.textContent, label).toBe(
+          t("details.theta.values.outside", {
+            theta: formatThetaBound(corrected.theta, t),
+            lo: formatThetaBound(corrected.lo, t),
+            hi: formatThetaBound(corrected.hi, t),
+            eap: formatTheta(result.eap.theta),
+          }),
+        );
+        expect(sectionBody(details.container, "sensitivity"), label).toBe(
+          sensitivityText(locale, reference, reference.overall, result, norms, true),
+        );
+        expect(noteKinds(details.container), label).toEqual([flag]);
+        expect(details.container.querySelector(`[data-interval-note="${flag}"]`)?.textContent, label).toBe(
+          detailsNote(t, flag, result),
+        );
+        expect(details.container.querySelector("[data-interval-extended]"), label).toBeNull();
+        expect(details.container.querySelector("[data-interval-timeout]"), label).toBeNull();
+        expect(details.container.textContent, label).not.toMatch(ABOUT_95);
+        cleanup();
+      }
+    }
+  });
+
+  it("the details note shows the counts and thresholds of the result", () => {
+    const data = fixtureData();
+    const t = tr("en");
+    const expected: Record<Flag, string> = {
+      rapid: "16 answers were given in under 3 seconds (the note applies from 16 answers).",
+      unanswered: "16 items timed out (the note applies from 16 items).",
+      samePosition: "chosen up to 64 times in a row (the note applies from a run of 14).",
+      retake: `a test finished within ${RETAKE_DAYS} days.`,
+    };
+    for (const [flag, make] of FLAGGED) {
+      localStorage.clear();
+      const session = make(data);
+      const { container } = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session });
+      const text = container.querySelector(`[data-interval-note="${flag}"]`)?.textContent ?? "";
+      expect(text, flag).toContain(expected[flag]);
+      expect(text, flag).toBe(detailsNote(t, flag, computeResult(session, data)));
+      cleanup();
+    }
+  });
+
+  it("shows the notes of overlapping flags in order, with one details paragraph each", () => {
+    const data = fixtureData();
+    /** Every item at display position 0 in a second: rapid and same position together. */
+    function rapidSamePosition(): Session {
+      let s = startSession(data, 808, Date.now(), "standard");
+      while (!isFinished(s)) s = answer(s, data, 0, 1000);
+      saveSession(s, Date.now());
+      return s;
+    }
+    const cases: [string, () => Session, string[]][] = [
+      ["extended with retake", () => extendedFinished(data, retakeSession(data, 4321, "short")), ["extended", "retake"]],
+      ["rapid with same position", rapidSamePosition, ["rapid", "samePosition"]],
+      ["timeout with unanswered", () => unansweredSession(data, 99, "standard"), ["unanswered"]],
+      ["extended", () => extendedFinished(data, finishedSession(data, 4321, "short", MIXED)), ["extended"]],
+      ["timeout", () => timedOutSession(data, 99, "standard"), ["timeout"]],
+    ];
+    for (const locale of LOCALES) {
+      const t = tr(locale);
+      for (const [label, make, notes] of cases) {
+        const where = `${locale} ${label}`;
+        localStorage.clear();
+        const session = make();
+        const result = computeResult(session, data);
+        expect(claimNotes(result.outsideClaim), where).toEqual(notes);
+
+        const view = renderScreen(<ResultScreen />, { path: "/result", data, session, locale });
+        expect(noteKinds(view.container), where).toEqual(notes);
+        for (const note of notes) {
+          expect(view.container.querySelector(`[data-interval-note="${note}"]`)?.textContent, `${where} ${note}`).toBe(
+            t(`result.interval.note.${note as ClaimNote}`),
+          );
+        }
+        cleanup();
+
+        const details = renderScreen(<ResultDetailsScreen />, { path: "/result/details", data, session, locale });
+        const c = details.container;
+        const own = notes.filter((n) => n !== "extended" && n !== "timeout");
+        expect(noteKinds(c), where).toEqual(own);
+        expect(c.querySelectorAll("[data-interval-extended]").length, where).toBe(notes.includes("extended") ? 1 : 0);
+        expect(c.querySelectorAll("[data-interval-timeout]").length, where).toBe(notes.includes("timeout") ? 1 : 0);
+        // Paragraphs of the interval section follow claimNotes' order.
+        const order = [...c.querySelectorAll("[data-interval-extended], [data-interval-timeout], [data-interval-note]")].map(
+          (p) =>
+            p.hasAttribute("data-interval-extended")
+              ? "extended"
+              : p.hasAttribute("data-interval-timeout")
+                ? "timeout"
+                : (p.getAttribute("data-interval-note") ?? ""),
+        );
+        expect(order, where).toEqual(notes);
+        expect(c.querySelector("[data-conditions]")?.textContent, where).toContain(t("details.conditions.body"));
         cleanup();
       }
     }

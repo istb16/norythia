@@ -231,8 +231,33 @@ export const ModelSchema = v.pipe(
       }),
       v.check((t) => t.warningSeconds < t.itemSeconds, "warningSeconds must be below itemSeconds"),
     ),
+    /**
+     * Administration conditions (docs/design/administration-conditions.md).
+     * `count` of `of` items is a share of the form: the threshold for n items
+     * is ceil(n·count/of).
+     */
+    conditions: v.strictObject({
+      /** Answers (not timeouts) given in under `seconds`. */
+      rapid: v.pipe(
+        v.strictObject({ seconds: Integer(1, 3600), count: Integer(1, 1000), of: Integer(1, 1000) }),
+        v.check((r) => r.count <= r.of, "conditions.rapid.count must not exceed of"),
+      ),
+      /** Timed-out items. */
+      unanswered: v.pipe(
+        v.strictObject({ count: Integer(1, 1000), of: Integer(1, 1000) }),
+        v.check((u) => u.count <= u.of, "conditions.unanswered.count must not exceed of"),
+      ),
+      /** Bound on the chance of a run of one display position under uniform positions. */
+      samePosition: v.strictObject({
+        maxFalseFlag: v.pipe(v.number(), v.finite(), v.gtValue(0), v.ltValue(1)),
+      }),
+    }),
   }),
   v.check((m) => m.quadrature.min < m.quadrature.max, "quadrature.min must be below max"),
+  v.check(
+    (m) => m.conditions.rapid.seconds < m.timing.itemSeconds,
+    "conditions.rapid.seconds must be below timing.itemSeconds",
+  ),
 );
 export type Model = v.InferOutput<typeof ModelSchema>;
 

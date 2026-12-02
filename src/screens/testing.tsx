@@ -12,12 +12,15 @@ import {
   ItemsFileSchema,
   ManifestSchema,
   ModelSchema,
+  OPTION_COUNT,
   PracticeFileSchema,
 } from "../core/data/schemas.ts";
 import { scaleFileFixture } from "../core/norms/testing.ts";
+import { shareThreshold } from "../core/session/conditions.ts";
 import {
   answer,
   currentItem,
+  formLength,
   isFinished,
   optionOrder,
   startSession,
@@ -55,10 +58,14 @@ export function savedSession(data: LoadedData, seed = 12345, mode: SessionMode =
   return session;
 }
 
-/** The display position that answers the current item as `correct` says (the first position without it). */
+/**
+ * The display position that answers the current item as `correct` says (the
+ * position after the key when wrong). Without `correct`, the positions rotate
+ * (0, 1, 2, 3, 0, …), so no run of one position forms.
+ */
 function positionFor(session: Session, data: LoadedData, correct?: (step: number) => boolean): number {
   const item = currentItem(session, data);
-  if (!correct || !item) return 0;
+  if (!correct || !item) return session.responses.length % OPTION_COUNT;
   const order = optionOrder(session.seed, item.id);
   const key = order.indexOf(item.answerIndex);
   return correct(session.responses.length) ? key : (key + 1) % order.length;
@@ -67,10 +74,27 @@ function positionFor(session: Session, data: LoadedData, correct?: (step: number
 /** Correct on two items of every three: a result in the middle of the scale. */
 export const MIXED = (step: number): boolean => step % 3 !== 2;
 
+/** How one step is taken: a display position and time, or a timeout. */
+type Move = { readonly position: number; readonly rtMs: number } | "timeout";
+
+/** Answers `session` to the end with `move` and saves it to storage. */
+function playOut(session: Session, data: LoadedData, move: (session: Session) => Move): Session {
+  let s = session;
+  while (!isFinished(s)) {
+    const m = move(s);
+    s = m === "timeout" ? timeout(s, data) : answer(s, data, m.position, m.rtMs);
+  }
+  saveSession(s, Date.now());
+  return s;
+}
+
+/** An answer time well above `conditions.rapid.seconds`. */
+const STEADY_MS = 4000;
+
 /**
- * A session answered to the end, saved to storage. By default every item gets
- * the first display position (a near-chance result); with `correct`, step n is
- * answered correctly exactly when `correct(n)` is true.
+ * A session answered to the end, saved to storage, with no answering-pattern
+ * flag. By default the display positions rotate (a near-chance result); with
+ * `correct`, step n is answered correctly exactly when `correct(n)` is true.
  */
 export function finishedSession(
   data: LoadedData,
@@ -78,22 +102,53 @@ export function finishedSession(
   mode: SessionMode = "standard",
   correct?: (step: number) => boolean,
 ): Session {
-  let session = startSession(data, seed, Date.now(), mode);
-  while (!isFinished(session)) {
-    session = answer(session, data, positionFor(session, data, correct), 4000);
-  }
-  saveSession(session, Date.now());
-  return session;
+  return playOut(startSession(data, seed, Date.now(), mode), data, (s) => ({
+    position: positionFor(s, data, correct),
+    rtMs: STEADY_MS,
+  }));
 }
 
 /** Like `finishedSession` with `MIXED`, but the first item times out (scored incorrect). */
 export function timedOutSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
-  let session = timeout(startSession(data, seed, Date.now(), mode), data);
-  while (!isFinished(session)) {
-    session = answer(session, data, positionFor(session, data, MIXED), 4000);
-  }
-  saveSession(session, Date.now());
-  return session;
+  return playOut(startSession(data, seed, Date.now(), mode), data, (s) =>
+    s.responses.length === 0 ? "timeout" : { position: positionFor(s, data, MIXED), rtMs: STEADY_MS },
+  );
+}
+
+/** The pattern threshold of `count` of `of` for the version. */
+function thresholdFor(data: LoadedData, mode: SessionMode, rule: { count: number; of: number }): number {
+  return shareThreshold(formLength(data, mode), rule.count, rule.of);
+}
+
+/** Like `finishedSession` with `MIXED`, but exactly the rapid threshold of answers are under the rapid limit. */
+export function rapidSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
+  const threshold = thresholdFor(data, mode, data.model.conditions.rapid);
+  const fast = data.model.conditions.rapid.seconds * 1000 - 1;
+  return playOut(startSession(data, seed, Date.now(), mode), data, (s) => ({
+    position: positionFor(s, data, MIXED),
+    rtMs: s.responses.length < threshold ? fast : STEADY_MS,
+  }));
+}
+
+/** Like `finishedSession` with `MIXED`, but exactly the unanswered threshold of items time out first. */
+export function unansweredSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
+  const threshold = thresholdFor(data, mode, data.model.conditions.unanswered);
+  return playOut(startSession(data, seed, Date.now(), mode), data, (s) =>
+    s.responses.length < threshold ? "timeout" : { position: positionFor(s, data, MIXED), rtMs: STEADY_MS },
+  );
+}
+
+/** Every item answered at display position 0 in steady time: only the same-position flag. */
+export function samePositionSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
+  return playOut(startSession(data, seed, Date.now(), mode), data, () => ({ position: 0, rtMs: STEADY_MS }));
+}
+
+/** Like `finishedSession` with `MIXED`, started as a retake. */
+export function retakeSession(data: LoadedData, seed = 12345, mode: SessionMode = "standard"): Session {
+  return playOut(startSession(data, seed, Date.now(), mode, true), data, (s) => ({
+    position: positionFor(s, data, MIXED),
+    rtMs: STEADY_MS,
+  }));
 }
 
 export function storedSession(): Session | null {

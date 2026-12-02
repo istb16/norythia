@@ -4,6 +4,7 @@ import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
 import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
+import { claimNotes } from "../core/session/conditions.ts";
 import { computeResult, extendSession, formLength, isOutsideClaim, maxMinutes } from "../core/session/engine.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
@@ -92,16 +93,11 @@ export function ResultScreen() {
             hi: formatThetaBound(corrected.hi, t),
           })}
         </p>
-        {result.outsideClaim.extended && (
-          <p className={shared.muted} data-interval-note="extended">
-            {t("result.interval.note.extended")}
+        {claimNotes(result.outsideClaim).map((note) => (
+          <p key={note} className={shared.muted} data-interval-note={note}>
+            {t(`result.interval.note.${note}`)}
           </p>
-        )}
-        {result.outsideClaim.timedOut && (
-          <p className={shared.muted} data-interval-note="timeout">
-            {t("result.interval.note.timeout")}
-          </p>
-        )}
+        ))}
         <p className={shared.muted} data-item-count>
           {t("result.itemCount", { version, count: result.itemCount })}
         </p>

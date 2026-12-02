@@ -72,7 +72,8 @@ function positionFor(session: Session, correct: boolean): number {
 
 function step(session: Session): Session {
   const n = session.responses.length;
-  return answer(session, DATA, positionFor(session, scripted(n)), 1000 + n);
+  // At least `conditions.rapid.seconds`, so no step is a rapid answer.
+  return answer(session, DATA, positionFor(session, scripted(n)), 3000 + n);
 }
 
 function runToEnd(session: Session): Session {
@@ -347,6 +348,7 @@ describe("engine", () => {
       expect(maxFormMinutes(sixteen, "short")).toBe(8);
       const seed = 8;
       let s = startSession(sixteen, seed, NOW, "short");
+      // Position 0 in 0.5 s on every item would be flagged as rapid and same-position; no flag is checked here.
       while (!isFinished(s)) s = answer(s, sixteen, 0, 500);
       expect(s.responses).toHaveLength(16);
       const extended = extendSession(s, sixteen, NOW + 1);
@@ -412,7 +414,7 @@ describe("engine", () => {
     /** A finished session of `mode` answered by `correct(step)`. */
     function answered(mode: "standard" | "short", seed: number, correct: (n: number) => boolean): Session {
       let s = startSession(DATA, seed, NOW, mode);
-      while (!isFinished(s)) s = answer(s, DATA, positionFor(s, correct(s.responses.length)), 2000);
+      while (!isFinished(s)) s = answer(s, DATA, positionFor(s, correct(s.responses.length)), 3000);
       return s;
     }
 
@@ -420,7 +422,14 @@ describe("engine", () => {
       const done = runToEnd(startSession(DATA, 99, NOW, "standard"));
       const result = computeResult(done, DATA);
       expect(result.corrected).toEqual(correctEstimate(result.eap.theta, correction.forms.standard, correction.theta));
-      expect(result.outsideClaim).toEqual({ extended: false, timedOut: false });
+      expect(result.outsideClaim).toEqual({
+        extended: false,
+        timedOut: false,
+        rapid: false,
+        unanswered: false,
+        samePosition: false,
+        retake: false,
+      });
       expect(isOutsideClaim(result)).toBe(false);
     });
 
@@ -472,10 +481,151 @@ describe("engine", () => {
       s = timeout(s, DATA);
       s = runToEnd(s);
       const result = computeResult(s, DATA);
-      expect(result.outsideClaim).toEqual({ extended: false, timedOut: true });
+      expect(result.outsideClaim).toEqual({
+        extended: false,
+        timedOut: true,
+        rapid: false,
+        unanswered: false,
+        samePosition: false,
+        retake: false,
+      });
       expect(isOutsideClaim(result)).toBe(true);
       expect(result.corrected).not.toBeNull();
       expect(computeResult(runToEnd(startSession(DATA, 11, NOW, "short")), DATA).outsideClaim.timedOut).toBe(false);
+    });
+  });
+
+  describe("administration conditions", () => {
+    type Move = { readonly position: number; readonly rtMs: number } | "timeout";
+
+    /** Answers to the end with `move(step, previousPosition)`. */
+    function drive(session: Session, move: (n: number, previous: number | null) => Move): Session {
+      let s = session;
+      let previous: number | null = null;
+      while (!isFinished(s)) {
+        const m = move(s.responses.length, previous);
+        if (m === "timeout") {
+          s = timeout(s, DATA);
+          previous = null;
+        } else {
+          s = answer(s, DATA, m.position, m.rtMs);
+          previous = m.position;
+        }
+      }
+      return s;
+    }
+
+    /** A position other than `previous`, so the default steps never extend a run. */
+    function other(previous: number | null): number {
+      return previous === 1 ? 2 : 1;
+    }
+
+    const clean = { extended: false, timedOut: false, rapid: false, unanswered: false, samePosition: false, retake: false };
+
+    it("a session answered by `step` is inside the claim on both forms", () => {
+      for (const mode of ["short", "standard"] as const) {
+        const result = computeResult(runToEnd(startSession(DATA, 99, NOW, mode)), DATA);
+        expect(result.outsideClaim, mode).toEqual(clean);
+        expect(isOutsideClaim(result), mode).toBe(false);
+      }
+    });
+
+    it("retake defaults to false, follows the parameter and survives extendSession", () => {
+      expect(startSession(DATA, 1, NOW, "short").retake).toBe(false);
+      const retake = startSession(DATA, 1, NOW, "short", true);
+      expect(retake.retake).toBe(true);
+      expect(retake.completedDay).toBeNull();
+      const done = { ...runToEnd(retake), completedDay: 20_000 };
+      const extended = extendSession(done, DATA, NOW + 1);
+      expect(extended.extended).toBe(true);
+      expect(extended.retake).toBe(true);
+      expect(extended.completedDay).toBe(20_000);
+      expect(extendSession(runToEnd(startSession(DATA, 1, NOW, "short")), DATA, NOW).completedDay).toBeNull();
+    });
+
+    it("reports the rapid count and threshold", () => {
+      const s = drive(startSession(DATA, 21, NOW, "short"), (n, prev) => ({
+        position: other(prev),
+        rtMs: n < 6 ? 2999 : 3000,
+      }));
+      const result = computeResult(s, DATA);
+      expect(result.patterns).toEqual({
+        rapid: { count: 6, threshold: 6 },
+        unanswered: { count: 0, threshold: 6 },
+        samePosition: { run: 1, threshold: 13 },
+      });
+      expect(result.outsideClaim).toEqual({ ...clean, rapid: true });
+    });
+
+    it("reports the unanswered count and threshold, with the timeout flag", () => {
+      const s = drive(startSession(DATA, 22, NOW, "short"), (n, prev) =>
+        n < 6 ? "timeout" : { position: other(prev), rtMs: 4000 },
+      );
+      const result = computeResult(s, DATA);
+      expect(result.patterns).toEqual({
+        rapid: { count: 0, threshold: 6 },
+        unanswered: { count: 6, threshold: 6 },
+        samePosition: { run: 1, threshold: 13 },
+      });
+      expect(result.outsideClaim).toEqual({ ...clean, timedOut: true, unanswered: true });
+    });
+
+    it("reports the longest run of one display position", () => {
+      const s = drive(startSession(DATA, 23, NOW, "short"), (n, prev) => ({
+        position: n < 13 ? 3 : other(prev),
+        rtMs: 4000,
+      }));
+      const result = computeResult(s, DATA);
+      expect(result.patterns).toEqual({
+        rapid: { count: 0, threshold: 6 },
+        unanswered: { count: 0, threshold: 6 },
+        samePosition: { run: 13, threshold: 13 },
+      });
+      expect(result.outsideClaim).toEqual({ ...clean, samePosition: true });
+    });
+
+    it("a continued short form is judged over all its answers with the standard thresholds", () => {
+      const rapidFirst = (count: number) => (n: number, prev: number | null) => ({
+        position: other(prev),
+        rtMs: n < count ? 1000 : 4000,
+      });
+      for (const [count, flagged] of [
+        [6, false],
+        [16, true],
+      ] as const) {
+        const short = drive(startSession(DATA, 24, NOW, "short"), rapidFirst(count));
+        const done = drive(extendSession(short, DATA, NOW + 1), (n, prev) => rapidFirst(count)(n, prev));
+        const result = computeResult(done, DATA);
+        expect(result.patterns.rapid, `${count}`).toEqual({ count, threshold: 16 });
+        expect(result.outsideClaim, `${count}`).toEqual({ ...clean, extended: true, rapid: flagged });
+      }
+    });
+
+    it("flags overlapping conditions together", () => {
+      const both = computeResult(
+        drive(startSession(DATA, 25, NOW, "short"), () => ({ position: 0, rtMs: 500 })),
+        DATA,
+      );
+      expect(both.outsideClaim).toEqual({ ...clean, rapid: true, samePosition: true });
+
+      const short = runToEnd(startSession(DATA, 26, NOW, "short", true));
+      const extendedRetake = computeResult(runToEnd(extendSession(short, DATA, NOW + 1)), DATA);
+      expect(extendedRetake.outsideClaim).toEqual({ ...clean, extended: true, retake: true });
+      expect(isOutsideClaim(extendedRetake)).toBe(true);
+
+      const allTimedOut = computeResult(
+        drive(startSession(DATA, 27, NOW, "short"), () => "timeout"),
+        DATA,
+      );
+      expect(allTimedOut.outsideClaim).toEqual({ ...clean, timedOut: true, unanswered: true });
+      expect(allTimedOut.patterns.samePosition.run).toBe(0);
+    });
+
+    it("each flag alone makes the interval indicative", () => {
+      for (const key of ["rapid", "unanswered", "samePosition", "retake"] as const) {
+        expect(isOutsideClaim({ outsideClaim: { ...clean, [key]: true } }), key).toBe(true);
+      }
+      expect(isOutsideClaim({ outsideClaim: clean })).toBe(false);
     });
   });
 

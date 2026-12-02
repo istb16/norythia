@@ -2,6 +2,8 @@ import { Page } from "../components/layout/Page.tsx";
 import type { LoadedData } from "../core/data/load.ts";
 import type { Norms } from "../core/data/schemas.ts";
 import { referenceById, showsDeviation } from "../core/norms/norms.ts";
+import { RETAKE_DAYS } from "../config.ts";
+import { runThreshold, shareThreshold } from "../core/session/conditions.ts";
 import { formLength } from "../core/session/engine.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
@@ -19,6 +21,7 @@ const METHOD_SECTIONS = [
   ["order", null],
   ["short", null],
   ["timing", null],
+  ["conditions", "conditions"],
   ["reference", "parameters"],
   ["notScored", null],
   ["status", null],
@@ -63,7 +66,10 @@ function showsSection(section: MethodSection, norms: Norms | null, locale: Local
  * Japanese values only when it carries the Japanese reference.
  */
 export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale" | "correction">): FormatVars {
-  const { quadrature, cat, timing } = data.model;
+  const { quadrature, cat, timing, conditions } = data.model;
+  const standardCount = formLength(data, "standard");
+  const shortCount = formLength(data, "short");
+  const { rapid, unanswered, samePosition } = conditions;
   // Every item of the bank shares one guessing value; list them all if not.
   const guesses = [...new Set(data.items.items.map((item) => item.c))].sort((x, y) => x - y);
   const base = {
@@ -73,13 +79,26 @@ export function methodVars(data: Pick<LoadedData, "model" | "items" | "scale" | 
     gridMax: quadrature.max,
     gridPoints: quadrature.points,
     bankSize: data.items.items.length,
-    standardCount: formLength(data, "standard"),
-    shortCount: formLength(data, "short"),
+    standardCount,
+    shortCount,
     topK: cat.topK,
     guess: guesses.map(String).join(", "),
     thetaMin: data.correction.theta[0] ?? NaN,
     thetaMax: data.correction.theta[data.correction.theta.length - 1] ?? NaN,
     correctionReplications: data.correction.method.replications,
+    rapidSeconds: rapid.seconds,
+    rapidCount: rapid.count,
+    rapidOf: rapid.of,
+    shortRapid: shareThreshold(shortCount, rapid.count, rapid.of),
+    standardRapid: shareThreshold(standardCount, rapid.count, rapid.of),
+    unansweredCount: unanswered.count,
+    unansweredOf: unanswered.of,
+    shortUnanswered: shareThreshold(shortCount, unanswered.count, unanswered.of),
+    standardUnanswered: shareThreshold(standardCount, unanswered.count, unanswered.of),
+    maxFalseFlag: samePosition.maxFalseFlag,
+    shortRun: runThreshold(shortCount, samePosition.maxFalseFlag),
+    standardRun: runThreshold(standardCount, samePosition.maxFalseFlag),
+    retakeDays: RETAKE_DAYS,
   };
   const norms = data.scale.norms;
   if (!norms) return base;

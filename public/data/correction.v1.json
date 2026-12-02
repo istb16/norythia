@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.01-4",
+  "dataVersion": "2026.12.02-1",
   "method": {
     "seed": 382026,
     "replications": 80000,

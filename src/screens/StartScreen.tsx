@@ -3,6 +3,7 @@ import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { formLength, maxFormMinutes, newSeed, startSession, type SessionMode } from "../core/session/engine.ts";
+import { recentCompletion } from "../core/session/storage.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -12,12 +13,14 @@ import styles from "./StartScreen.module.css";
 const NOTICES = [
   "start.notice.vision",
   "start.notice.screenReader",
+  "start.notice.screen",
   "start.notice.duration",
   "start.notice.timing",
   "start.notice.order",
+  "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
-const CONSENTS = ["adult", "environment"] as const;
+const CONSENTS = ["adult", "environment", "unaided"] as const;
 type Consent = (typeof CONSENTS)[number];
 
 /** The notices of the version, in order: the short form adds its own after the order. */
@@ -33,7 +36,10 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({
     adult: false,
     environment: false,
+    unaided: false,
   });
+  // Read once: a test finished in this browser within the retake period.
+  const [repeat] = useState(() => recentCompletion(Date.now()) !== null);
   const ready = CONSENTS.every((c) => checked[c]);
   const count = formLength(data, mode);
   const standardCount = formLength(data, "standard");
@@ -55,6 +61,11 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
     <Page title={t("start.title")}>
       <p>{t("start.intro")}</p>
       <p>{t("start.version", { version: t(`form.${mode}.name`), count })}</p>
+      {repeat && (
+        <p className={shared.notice} data-retake-notice>
+          {t("start.notice.retake")}
+        </p>
+      )}
       <ul className={shared.list}>
         {noticesFor(mode).map((key) => (
           <li key={key}>{t(key, noticeVars)}</li>

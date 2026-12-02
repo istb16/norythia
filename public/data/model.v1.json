@@ -1,7 +1,12 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.01-4",
+  "dataVersion": "2026.12.02-1",
   "quadrature": { "min": -4, "max": 4, "points": 81 },
   "cat": { "shortItems": 24, "topK": 5 },
-  "timing": { "itemSeconds": 30, "warningSeconds": 25 }
+  "timing": { "itemSeconds": 30, "warningSeconds": 25 },
+  "conditions": {
+    "rapid": { "seconds": 3, "count": 4, "of": 16 },
+    "unanswered": { "count": 4, "of": 16 },
+    "samePosition": { "maxFalseFlag": 1e-6 }
+  }
 }

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { DAY_MS, RETAKE_DAYS } from "../config.ts";
+import { HISTORY_KEY } from "../core/session/storage.ts";
 import { format } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
@@ -14,16 +16,20 @@ describe("StartScreen", () => {
   it("consent gate", () => {
     renderScreen(<StartScreen />, { path: "/start" });
     const begin = screen.getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
-    const boxes = ["I am 18 or older", "I am in a quiet place and can work without interruption"].map((name) =>
-      screen.getByRole("checkbox", { name }),
-    );
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    const boxes = [
+      "I am 18 or older",
+      "I am in a quiet place and can work without interruption",
+      "I will work without help from other people or tools such as AI, search or notes",
+    ].map((name) => screen.getByRole("checkbox", { name }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
     expect(screen.queryByRole("checkbox", { name: /understand/ })).toBeNull();
 
     expect(begin.disabled).toBe(true);
     fireEvent.click(boxes[0]!);
     expect(begin.disabled).toBe(true);
     fireEvent.click(boxes[1]!);
+    expect(begin.disabled).toBe(true);
+    fireEvent.click(boxes[2]!);
     expect(begin.disabled).toBe(false);
     fireEvent.click(boxes[1]!);
     expect(begin.disabled).toBe(true);
@@ -64,11 +70,50 @@ describe("StartScreen", () => {
     // Right after the order notice.
     expect(items[items.indexOf(notice) - 1]).toMatch(/^The 24 items are chosen/);
 
-    for (const name of ["I am 18 or older", "I am in a quiet place and can work without interruption"]) {
-      fireEvent.click(screen.getByRole("checkbox", { name }));
-    }
+    for (const checkbox of screen.getAllByRole("checkbox")) fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: "Go to practice" }));
     expect(storedSession()).toMatchObject({ mode: "short", extended: false, status: "in-progress" });
+  });
+
+  it("advises a larger screen and states that a repeat is noted, without a period", () => {
+    for (const [locale, catalog] of [
+      ["en", en],
+      ["ja", ja],
+    ] as const) {
+      renderScreen(<StartScreen />, { path: "/start", locale });
+      const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+      expect(items, locale).toContain(catalog["start.notice.screen"]);
+      expect(items, locale).toContain(catalog["start.notice.repeat"]);
+      expect(screen.queryByText(catalog["start.notice.retake"]), locale).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("shows the retake notice only while a valid completion date record is stored", () => {
+    // A fixed mid-day UTC clock, so the cases at the limit and in the future cannot cross midnight.
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const today = Math.floor(Date.UTC(2026, 11, 2) / DAY_MS);
+    vi.setSystemTime(today * DAY_MS + DAY_MS / 2);
+    expect(Math.floor(Date.now() / DAY_MS)).toBe(today);
+    const cases: [string, string | null, boolean][] = [
+      ["none", null, false],
+      ["today", JSON.stringify({ schemaVersion: 1, last: { day: today, mode: "short" } }), true],
+      ["at the limit", JSON.stringify({ schemaVersion: 1, last: { day: today - RETAKE_DAYS, mode: "standard" } }), true],
+      ["too old", JSON.stringify({ schemaVersion: 1, last: { day: today - RETAKE_DAYS - 1, mode: "standard" } }), false],
+      ["future", JSON.stringify({ schemaVersion: 1, last: { day: today + 1, mode: "short" } }), false],
+      ["malformed", "{", false],
+    ];
+    for (const [label, raw, shown] of cases) {
+      localStorage.clear();
+      if (raw !== null) localStorage.setItem(HISTORY_KEY, raw);
+      const { container } = renderScreen(<StartScreen />, { path: "/start" });
+      const notice = container.querySelector("[data-retake-notice]");
+      expect(notice?.textContent ?? null, label).toBe(shown ? en["start.notice.retake"] : null);
+      cleanup();
+    }
   });
 
   it("states once that nothing is sent to a server, with a link to /privacy", () => {
