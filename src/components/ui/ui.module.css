@@ -75,6 +75,11 @@
   color: var(--color-text);
 }
 
+/* Holds the warning's space before it is shown, so the layout below never moves. */
+.timerWarningPending {
+  visibility: hidden;
+}
+
 .dialog {
   max-width: min(480px, calc(100vw - 32px));
   padding: 24px;
