@@ -15,6 +15,8 @@ NORYTHIA は、図形の規則を見抜く課題で流動性推理（Gf）を測
 - **目標**: 推定 IQ（参考値・日本の成人基準）と推定偏差値（参考値・日本の成人基準）の精度を上げ、IQ テストを目指します（#18）。保証はできません。精度を上げる手段は公開データと自動の処理に限り、人によるデータ入力は行いません。呼称の条件は [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md) にあります。
 - **変わらないこと**: 医療・臨床上の診断を目的とするものではありません。推定値は、臨床・診断に使える値や認定された値ではありません。結果は 1 回の測定の目安で、人の価値や優劣を表すものではありません。回答と結果は送信しません。
 
+これまでの証拠: 技術資料（中間版、[`docs/reference/technical-report.md`](./docs/reference/technical-report.md)）が、名称の受け入れ基準の各行を、今ある証拠に照らして判定しています。人の回答が要る基準は、一つも満たしていません。信頼性はシミュレーションによるモデルの上の値で、NORYTHIA の描画への人の回答、再検査、因子分析、公平性の分析、日本の基準の標本はありません。
+
 ## 機能
 
 - MIT ライセンスの MaRs-IB のデータにある較正済みの問題構造を元に、NORYTHIA が自前で描画した図形行列課題（128 問 = 64 構造 × 誤答の作り方 2 種、4 択、1 問 30 秒。練習 2 問）
@@ -57,6 +59,7 @@ npm run build   # 本番ビルド（dist/）
 | [`docs/design/administration-conditions.md`](./docs/design/administration-conditions.md) | 監督のない受検の条件、回答のパターンと再受検の注記、完了日の記録 |
 | [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | 構成、データ形式、測定仕様、プライバシー |
 | [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | 参照資料、研究上の根拠、較正の計画 |
+| [`docs/reference/technical-report.md`](./docs/reference/technical-report.md) | 技術資料（中間版）。呼称の基準の各行を、公開データとシミュレーションの証拠で判定したもの |
 | [`AGENTS.md`](./AGENTS.md) | このリポジトリでの作業ルール（リリースの手順を含む） |
 | [`CHANGELOG.md`](./CHANGELOG.md) | 変更履歴 |
 

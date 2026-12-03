@@ -15,6 +15,8 @@ No sign-up is required. Open the site in a browser and start the test right afte
 - **Goal**: We keep improving the accuracy of the Estimated IQ (reference only, Japanese adults) and of the estimated deviation score shown in Japanese, and aim to become an IQ test (#18). This cannot be guaranteed. Improvements come only from public data and automated processing; no data is entered by people. The criteria for the name are in [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md).
 - **Unchanged**: It is not intended for medical or clinical use, and it does not provide a diagnosis. The estimates are not clinical, diagnostic or certified values. A result is a rough guide from a single measurement; it says nothing about a person's worth, and it does not rank people. Answers and results are never sent.
 
+Evidence so far: an interim technical report ([`docs/reference/technical-report.md`](./docs/reference/technical-report.md), in Japanese) judges every criterion for the name against the evidence available today. None of the criteria that need human responses is met. Reliability is model-based, from simulation; there is no human data from NORYTHIA's own drawings, no retest, no factor analysis, no fairness analysis and no Japanese norm sample.
+
 ## Features
 
 - A bank of 128 figural matrix items (64 structures × 2 kinds of wrong options) built from the calibrated item structures of the MIT-licensed MaRs-IB dataset and drawn by NORYTHIA's own renderer (4 options, 30 seconds each), plus 2 practice items
@@ -59,6 +61,7 @@ The documents under `docs/` are written in Japanese.
 | [`docs/design/administration-conditions.md`](./docs/design/administration-conditions.md) | Conditions for unsupervised testing, answering-pattern and retake notes, the completion date record |
 | [`docs/design/implementation-design.md`](./docs/design/implementation-design.md) | Architecture, data formats, measurement specification, privacy |
 | [`docs/reference/research-notes.md`](./docs/reference/research-notes.md) | References, research background, calibration plans |
+| [`docs/reference/technical-report.md`](./docs/reference/technical-report.md) | Interim technical report: every criterion for the name judged against public-data and simulation evidence |
 | [`AGENTS.md`](./AGENTS.md) | Working rules for this repository, including the release process |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Change history |
 
