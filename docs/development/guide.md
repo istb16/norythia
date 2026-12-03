@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック、`battery/` と `core/battery/` は課題のレジストリ） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し（#13）、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -169,6 +169,19 @@ ds-007 は、MaRs-IB の検証調査の回答です（内容と出典は ds-007 
 - **列を減らす作業（一度だけ、ローカル）**: 上流のコミットの `04_Validation/data/` をリポジトリの外に取得し、`node tools/validation/reduce.ts <取得した 04_Validation/data のパス>` を実行します。8 つの入力の SHA-256・見出し・値をすべて確かめてから書き出し、1 つでも外れたら何も書きません。元の `metadata.csv`・`rpm.csv`・`surveys.csv`・`timing.csv` はコミットしません。
 - **報告**: `npm run report:validation`（`tools/validation/cli.ts`）が、コミット済みの ds-007 だけを読み、標本ごとの事前分布、族 A と族 B の判定の表、難しさの再推定、能力による当てはまりの違い、信頼性、Raven との相関の表を Markdown で出力します。ネットワークは使わず、bootstrap はシードを固定しているので、同じ入力からは同じ出力になります。手元の実行で数秒です。
 - **テスト**: `tools/validation/analysis.test.ts` と `cli.test.ts` が、判定に当たった単位、事前分布、相関、信頼性などの値を固定しています。データやコードを変えて値が動いたら、理由を確かめてから、テストの値と調査ノートの表を出力に合わせて直します。事前に決めた基準（`tools/validation/rule.ts`）は、結果を見て変えません。
+
+## 数列の課題の事前に決めた条件（#13）
+
+数列の課題 `series` の測定の方法、受け入れの条件、問題の生成器の仕様は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「数列の課題（#13）」に決めました。課題はまだ登録していません。
+
+```bash
+node tools/series/extract.ts <記事の XML のパス>  # ds-008 の 5 つの CSV を書き写す（一度だけ、ローカル）
+node tools/series/prereg.ts                       # 凍結したファイルのハッシュを出力する
+```
+
+- **書き写し**: ds-008 は、論文（Loe et al. 2018）の PubMed Central の記事の XML から `tools/series/extract.ts` で作りました。XML の SHA-256 と 5 つの表の形をすべて確かめてから書き出し、1 つでも外れたら何も書きません。XML はコミットしません。取得元とハッシュは ds-008 の `NOTICE.md` にあります。
+- **凍結したファイル**: `tools/series/rule.ts`、`gen-rule.ts`、ds-008 の 5 つの CSV です。`tools/series/prereg.ts` の `frozenFilesHash()` が改行を LF にそろえて 1 つの SHA-256 を求め、`tools/series/rule.test.ts` が調査ノートのハッシュの行と定数に一致することを確かめます。結果を見てこれらを直しません。
+- **テスト**: `tools/series/dataset.test.ts` が書き写しの確認 D1・D2（表の形と、Table 4・6 からの予測と Table 8 の印刷された値の一致）を、`extract.test.ts` が、置いたファイルから組み立てた XML での書き写しの再現と、ハッシュの違う XML の拒否を確かめます。環境変数 `SERIES_ARTICLE_XML` に記事の XML のパスを入れると、元の XML からの書き写しが置いたファイルと一致することも確かめます。
 
 ## 実施条件の規則の集計
 

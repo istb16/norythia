@@ -1,0 +1,16 @@
+model,effect,parameter,estimate,se,significance,variance,sd
+lltm,fixed,constant,4.77,0.16,***,,
+lltm,fixed,AOS,0.35,0.07,***,,
+lltm,fixed,PS,-1.53,0.07,***,,
+lltm,fixed,CF,-2.13,0.06,***,,
+lltm,fixed,NPCP,-2.65,0.15,***,,
+lltm,fixed,PCP,-3.76,0.14,***,,
+lltm,random,person,,,,1.19,1.09
+lltm_e,fixed,constant,5.32,0.85,***,,
+lltm_e,fixed,AOS,0.37,0.58,,,
+lltm_e,fixed,PS,-1.83,0.59,**,,
+lltm_e,fixed,CF,-2.25,0.41,***,,
+lltm_e,fixed,NPCP,-3.09,0.71,***,,
+lltm_e,fixed,PCP,-4.28,0.69,***,,
+lltm_e,random,person,,,,1.67,1.29
+lltm_e,random,item,,,,1.03,1.01

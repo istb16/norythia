@@ -1,0 +1,25 @@
+form,form_n,group,category,n,percent
+A,396,Gender,Male,124,31.3
+A,396,Gender,Female,270,68.2
+A,396,Gender,Prefer not to say,2,0.5
+A,396,Nationality,American,337,85.1
+A,396,Nationality,Others,57,14.4
+A,396,Nationality,Prefer not to say,2,0.5
+A,396,Education,Doctorate,9,2.3
+A,396,Education,Master’s Degree,67,16.9
+A,396,Education,Bachelor’s Degree,150,37.9
+A,396,Education,Vocational Qualifications,55,13.9
+A,396,Education,At least Primary Education,103,26
+A,396,Education,Prefer not to say,2,0.5
+B,174,Gender,Male,51,29.3
+B,174,Gender,Female,121,69.5
+B,174,Gender,Prefer not to say,2,1.2
+B,174,Nationality,American,146,83.9
+B,174,Nationality,Others,26,14.9
+B,174,Nationality,Prefer not to say,2,1.2
+B,174,Education,Doctorate,6,3.5
+B,174,Education,Master’s Degree,25,14.4
+B,174,Education,Bachelor’s Degree,67,38.5
+B,174,Education,Vocational Qualifications,32,18.4
+B,174,Education,At least Primary Education,42,23.6
+B,174,Education,Prefer not to say,2,1.2
