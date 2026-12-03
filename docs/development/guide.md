@@ -20,7 +20,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 | パス | 内容 |
 |---|---|
-| `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック） |
+| `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック、`battery/` と `core/battery/` は課題のレジストリ） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
 | `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、リポジトリ単位のテスト）。バンドルしません |
@@ -177,6 +177,17 @@ ds-007 は、MaRs-IB の検証調査の回答です（内容と出典は ds-007 
 - **報告**: `npm run report:conditions`（`tools/conditions/report.ts`）が、コミット済みの ds-004 と ds-007 を読み、除外の前の全員について、割合の規則と数の規則（4）に当たる人数の表を Markdown で出力します。ネットワークは使いません。手元の実行で数秒です。結果は [調査ノート](../reference/research-notes.md) の「実施条件の規則（#16）」にあります。
 - **テスト**: 数える関数は `tools/conditions/count.test.ts`（`npm test`）で、全員の人数は `tools/conditions/report.slow.test.ts`（`npm run test:slow`）で固定しています。規則と定数は数える前に決めたもので、結果を見て変えません。
 - 規則そのもの（しきい値、L(n)、注記の順）は `src/core/session/conditions.ts` にあり、`computeResult` が呼びます。画面は `result.patterns` の値を使い、規則を計算し直しません。
+
+## 課題を足す
+
+課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）だけです。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
+
+1. **純粋な部分**: `TestCore`（`src/core/battery/types.ts`）を作ります。id は `^[a-z][a-z0-9-]{0,31}$` で、予約した区切り（`reservedIds()`）は使えません。`schemaVersion` と `dataVersion` は課題ごとに持ちます。`sessionEntries(base)` では、`base` の項目をそのままの物で入れ、自分の項目を足し、配列と文字列の上限を決めます。`check`、`head`、`keepsProgress`、`elapsed`（1 問ごとの時間なら `step`、全体の時間と全体の上限なら `session`）を書きます。手本は `src/core/session/definition.ts` の `MATRIX_CORE` と、テスト用の `src/core/battery/testing.ts`。
+2. **データ**: `public/data/<id>/manifest.json` とファイルを、自分のジェネレーターで作ります（手で直さない）。読み込みは `fetchJson`（ディレクトリ `/data/<id>/`）、`parse`、`checkVersions` と、`manifestBaseEntries(schemaVersion)`・`versioned(schemaVersion)` で書きます。ほかの課題のファイルや `DATA_VERSION` は変えません。
+3. **UI の部分**: `TestDefinition`（`src/battery/context.ts`）に、名前（カタログのキー）、`/<id>/...` のルート、役割ごとのパス、トップの入口（`TopEntry`。id は `idPrefix` で始める）と注記を書き、`TESTS` に足します。画面は `useTestState(core)` でスロットを読みます。手本は `src/battery/testing.tsx`。
+4. **そのほか**: 文言のキー（`ja.ts`・`en.ts`）、結果と共有の文、基準の名前、`claims.ts` の項目、資料の節を、その課題の変更で足します。`buildRegistry` が id、共通の項目、ルート、役割ごとのパス（開始のパスが一つ以上あり、どの役割のパスもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）を確かめます。
+
+保存のキーは `norythia.session.<id>.v1` と `norythia.history.<id>.v1` になり、起動時の削除は登録した課題の規則で確かめます。
 
 ## 配色
 

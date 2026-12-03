@@ -1,51 +1,49 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { TestsContext, useTests, type AnyTestDefinition } from "./battery/context.ts";
+import { MATRIX } from "./battery/matrix.tsx";
+import { TESTS } from "./battery/registry.ts";
 import { Shell } from "./components/layout/Shell.tsx";
-import { loadAllData, type LoadedData } from "./core/data/load.ts";
+import { loadStoredSession } from "./core/battery/store.ts";
+import type { BaseSession } from "./core/battery/types.ts";
+import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
 import type { Session } from "./core/session/engine.ts";
 import { loadSession } from "./core/session/storage.ts";
 import { I18nProvider, useT } from "./i18n/index.ts";
-import { guardRedirect } from "./router/guards.ts";
+import { testRedirect } from "./router/guards.ts";
 import { Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
-import { AppStateProvider, useAppState } from "./screens/AppState.tsx";
-import { CompleteScreen } from "./screens/CompleteScreen.tsx";
+import { AppStateProvider, useTestStates, type SlotInit } from "./screens/AppState.tsx";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
-import { PracticeScreen } from "./screens/PracticeScreen.tsx";
 import { PrivacyScreen } from "./screens/PrivacyScreen.tsx";
-import { ResultDetailsScreen } from "./screens/ResultDetailsScreen.tsx";
-import { ResultScreen } from "./screens/ResultScreen.tsx";
 import { SourcesScreen } from "./screens/SourcesScreen.tsx";
-import { StartScreen } from "./screens/StartScreen.tsx";
-import { TestScreen } from "./screens/TestScreen.tsx";
 import { TopScreen } from "./screens/TopScreen.tsx";
 
-function ShortStartScreen() {
-  return <StartScreen mode="short" />;
-}
-
-/** Route table. Guards are in `router/guards.ts`; anything else is NotFound. */
-export const ROUTES: Readonly<Record<string, ComponentType>> = {
+/** The frame's own screens; never guarded. */
+const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   "/": TopScreen,
   "/about": AboutScreen,
   "/sources": SourcesScreen,
-  "/start": StartScreen,
-  "/start/short": ShortStartScreen,
-  "/practice": PracticeScreen,
-  "/test": TestScreen,
-  "/complete": CompleteScreen,
-  "/result": ResultScreen,
-  "/result/details": ResultDetailsScreen,
   "/privacy": PrivacyScreen,
 };
+
+/** Route table of the frame and the matrix test. Guards are in `router/guards.ts`; anything else is NotFound. */
+export const ROUTES: Readonly<Record<string, ComponentType>> = { ...FRAME_ROUTES, ...MATRIX.routes };
 
 /** Renders the screen for the current path, or redirects when its guard fails. */
 export function AppRoutes() {
   const { path } = useRoute();
-  const { session } = useAppState();
-  const redirect = guardRedirect(path, session);
-  if (redirect !== null) return <Redirect to={redirect} />;
-  const Screen = Object.hasOwn(ROUTES, path) ? ROUTES[path] : undefined;
+  const tests = useTests();
+  const states = useTestStates();
+  const owner = tests.find((test) => Object.hasOwn(test.routes, path));
+  if (owner) {
+    const own = states.find((s) => s.id === owner.core.id);
+    const redirect = testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false);
+    if (redirect !== null) return <Redirect to={redirect} />;
+    const Screen = owner.routes[path];
+    if (Screen) return <Screen key={path} />;
+  }
+  const Screen = Object.hasOwn(FRAME_ROUTES, path) ? FRAME_ROUTES[path] : undefined;
   return Screen ? <Screen key={path} /> : <NotFoundScreen key={path} />;
 }
 
@@ -70,30 +68,57 @@ type LoadState =
       readonly data: LoadedData;
       readonly session: Session | null;
       readonly discarded: boolean;
+      readonly others: readonly SlotInit[];
     };
 
-function DataGate({ loadData }: { readonly loadData: () => Promise<LoadedData> }) {
+type DataGateProps = {
+  readonly loadData: () => Promise<LoadedData>;
+  readonly tests: readonly AnyTestDefinition[];
+};
+
+function DataGate({ loadData, tests }: DataGateProps) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    loadData().then(
-      (data) => {
+    // The matrix test loads through `loadData`, every other test through its
+    // definition; one failure fails the whole load.
+    const others = tests.filter((test) => test.core.id !== MATRIX.core.id);
+    loadTests([
+      { id: MATRIX.core.id, load: loadData },
+      ...others.map((test) => ({ id: test.core.id, load: () => test.core.load((input, init) => fetch(input, init)) })),
+    ]).then(
+      (loaded) => {
+        const now = Date.now();
+        const data = loaded.get(MATRIX.core.id) as LoadedData;
         let discarded = false;
-        const session = loadSession(Date.now(), data, () => {
+        const session = loadSession(now, data, () => {
           discarded = true;
         });
-        setState({ kind: "ready", data, session, discarded });
+        const slots = others.map((test): SlotInit => {
+          const own = loaded.get(test.core.id);
+          let gone = false;
+          const initialSession = loadStoredSession<BaseSession, unknown>(test.core, now, own, () => {
+            gone = true;
+          });
+          return { core: test.core, data: own, initialSession, sessionDiscarded: gone };
+        });
+        setState({ kind: "ready", data, session, discarded, others: slots });
       },
       () => setState({ kind: "error" }),
     );
-  }, [loadData]);
+  }, [loadData, tests]);
 
   if (state.kind === "ready") {
     return (
-      <AppStateProvider data={state.data} initialSession={state.session} sessionDiscarded={state.discarded}>
+      <AppStateProvider
+        data={state.data}
+        initialSession={state.session}
+        sessionDiscarded={state.discarded}
+        others={state.others}
+      >
         <ReadyShell />
       </AppStateProvider>
     );
@@ -106,15 +131,19 @@ function defaultLoadData(): Promise<LoadedData> {
 }
 
 export type AppProps = {
-  /** Loads the data files; tests pass a resolved fixture. */
+  /** Loads the matrix test's data files; tests pass a resolved fixture. */
   readonly loadData?: () => Promise<LoadedData>;
+  /** The registered tests; tests inject a fixture beside matrix. */
+  readonly tests?: readonly AnyTestDefinition[];
 };
 
-export function App({ loadData = defaultLoadData }: AppProps) {
+export function App({ loadData = defaultLoadData, tests = TESTS }: AppProps) {
   return (
     <I18nProvider>
       <RouterProvider>
-        <DataGate loadData={loadData} />
+        <TestsContext value={tests}>
+          <DataGate loadData={loadData} tests={tests} />
+        </TestsContext>
       </RouterProvider>
     </I18nProvider>
   );

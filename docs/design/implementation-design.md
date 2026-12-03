@@ -25,7 +25,9 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  └─ data/              実行時に読み込むデータ（JSON）
 ├─ src/
 │  ├─ main.tsx, App.tsx, config.ts
+│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）
 │  ├─ core/              React と DOM に依存しない純粋なロジック
+│  │  ├─ battery/        課題の共通部分（キー、セッションの共通の形、保存・確認・削除）
 │  │  ├─ irt/            モデル、EAP、乱数、出題の規則（cat.ts）
 │  │  ├─ data/           valibot スキーマとデータローダー
 │  │  ├─ norms/          θ から基準集団ごとの推定値への換算
@@ -56,8 +58,10 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 ## 2. アーキテクチャ
 
-- **純粋なコア**（`src/core/`）: `irt/`、`norms/`、`session/`、`share/`、`data/`、`sources/`。React と DOM を使いません。
-- **UI**（`src/`）: `router/`、`screens/`、`components/`、`i18n/`、`styles/`。
+- **純粋なコア**（`src/core/`）: `battery/`、`irt/`、`norms/`、`session/`、`share/`、`data/`、`sources/`。React と DOM を使いません。
+- **UI**（`src/`）: `battery/`、`router/`、`screens/`、`components/`、`i18n/`、`styles/`。
+- **課題のレジストリ**: 課題ごとに、データのファイル、`schemaVersion` と `dataVersion`、セッション、保存のキー、完了日の記録、ルート、結果の画面と共有の文を持ちます。純粋な部分（`TestCore`、`src/core/battery/types.ts`）は id、`schemaVersion`、版の名前（`forms`）、読み込み、`dataVersion`、試験的かどうか、セッションの項目、データとの照合（`check`）、進み具合の頭（`head`）、前の回答を保つかどうか（`keepsProgress`）、タブ間で引き継ぐ時計（`elapsed`。`step` か `session`）です。UI の部分（`TestDefinition`、`src/battery/context.ts`）は名前、ルート、役割ごとのパス（開始、本番、完了、結果、同意が要るパス、終了が要るパス）、トップの入口と注記です。`buildRegistry`（`src/battery/registry.ts`）が定義を確かめ（役割ごとのパスは、開始のパスが一つ以上あり、どれもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）、`TESTS` に今登録しているのは図形の課題（`matrix`）だけです。`App` は `tests` を受け取れるので、テストは 2 つ目の課題（fixture）を足せます。
+- `AppStateProvider` は課題ごとにスロットを持ち、セッション、保存済みかどうか、最後に読み書きした頭、通知（`sessionDiscarded`・`resultExpired`）をスロットごとに保ちます。`useAppState()` は図形の課題のスロット、`useTestState(core)` は任意の課題のスロットを返し、どちらも `otherInProgress`（ほかの課題が途中かどうか）を持ちます。`storage` イベントはキーからスロットを決めます。
 - データとカタログの文字列はテキストとしてだけ描画します。
 - インラインの `style` 属性と `dangerouslySetInnerHTML` は ESLint のエラーにします（CSP の `style-src 'self'` を保つため）。タイマーや進捗のような動的な大きさは、ネイティブの `<progress>` か SVG の属性で表します。
 - ルーターは約 80 行の自前実装です（12 の静的ルートとガード）。ディープリンクは Firebase Hosting のリライトで `index.html` に届きます。
@@ -85,6 +89,33 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/result/details` | 結果の詳しい説明 | 同上 |
 | `/privacy` | プライバシーと利用条件、保存データの削除 | なし |
 | `*` | NotFound | なし |
+
+### 課題ごとのルートと、途中の課題は一つだけ
+
+- 図形の課題は、ただ一つの例外として今のパス（`/start`、`/start/short`、`/practice`、`/test`、`/complete`、`/result`、`/result/details`）を保ちます。あとから足す課題は `/<id>/...` に置きます。id は `^[a-z][a-z0-9-]{0,31}$` で、フレームと図形の課題のパスの最初の区切り（`about`、`sources`、`privacy`、`start`、`practice`、`test`、`complete`、`result`）と静的なディレクトリ（`data`、`assets`）は使えません。
+- 途中の課題は一度に一つだけにし、それを開始のときにだけ確かめます。ほかの課題が途中で、その課題が途中でないとき、その課題の開始のパスは `/` に移します。そのほかのパスは、その課題自身のガード（今の `guardRedirect` と同じ規則）に従います。
+
+課題 T のパスの扱い:
+
+| T のパス | T のセッションなし | T が途中 | T が終了 |
+|---|---|---|---|
+| 開始のパス（ほかの課題が途中） | `/` へ | 表示 | `/` へ |
+| 開始のパス（ほかに途中の課題なし） | 表示 | 表示 | 表示 |
+| 練習、本番 | T の開始のパスへ（そのあと上の行） | 表示 | 本番は T の完了へ |
+| 完了、結果、結果の詳細 | `/` へ | `/` へ（短縮版の続きの途中なら T の本番へ） | 表示（ほかの課題の状態によらない） |
+
+- `/`、`/about`、`/sources`、`/privacy` にガードはありません。
+- ほかに途中の課題がなければ、図形の課題の行は今の `guardRedirect` と同じです。
+- ほかの課題が途中のとき、セッションのない課題の練習と本番は、2 回の移動のあと `/` に着きます。
+- 二つのタブの競合で二つの課題が途中になったときは、どちらもそのまま再開でき、どちらの開始のパスも開け、何も破棄しません。
+- ほかの課題が途中の間は、短縮版の続きのボタンを出さず、続きも受け付けません（登録が一つの今は起こりません）。
+
+**トップの画面**:
+
+- 登録が一つ: 今の画面と同じ DOM（id を含む）です。リファクタの前に取ったものと比べるテスト（`screens/frame.pin.test.tsx`）で固定しています。
+- 登録が二つ以上で、途中の課題がない: 課題ごとのカード（名前、注記、その課題の通知、開始の入口、終了した結果があれば「結果を見る」）を並べます。結果が残っている横で新しく始めることもできます。
+- 登録が二つ以上で、途中の課題がある: 途中の課題ごとの再開の節（続ける、破棄）だけを、課題の名前を見出しにして出します。カードと開始の入口はどの課題にも出しません。途中でない課題の通知は、その課題の名前を見出しにした小さな節に入れ、再開の節より前に置きます。
+- 登録が二つ以上のとき、id には課題の id を入れ（`top-<id>-resume`、`top-<id>-result`、`top-<id>-form-<form>`）、続ける・破棄・結果を見るの操作は、自分のラベルと課題の名前の要素から名前を取ります（`aria-labelledby`）。課題の名前は `test.matrix.name` で、この表示のときだけ使います。
 
 ### 基本の流れ
 
@@ -224,6 +255,9 @@ Vite のプロジェクトルートはリポジトリのルートです。
 ## 5. データスキーマ
 
 実行時データは `public/data/` に置き、読み込み時に valibot で検証します。すべてのファイルが `schemaVersion` と `dataVersion` を持ちます。
+
+- 版は課題ごとに持ちます。図形の課題は `public/data/manifest.json` とその 5 つのファイル（下の表。`schemaVersion` は 1、`dataVersion` は `tools/items/generate.ts` の `DATA_VERSION`）です。あとから足す課題は `public/data/<id>/manifest.json` に自分の `schemaVersion` と `dataVersion` を持ち、ある課題を足したり変えたりしても、ほかの課題のファイル、保存済みのセッション、公表した数値には触れません。
+- ディレクトリは課題の定義から決まるので、マニフェストのファイル名は今の `FILE_NAME_PATTERN` のまま（スラッシュなし）です。マニフェストの共通の項目は `manifestBaseEntries(schemaVersion)`、ファイルの版の項目は `versioned(schemaVersion)`（`src/core/data/schemas.ts`）です。
 
 | ファイル | 内容 | 作成方法 |
 |---|---|---|
@@ -433,6 +467,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 ### ローダー
 
 - 起動時に `cache: "no-cache"` で全ファイルを取得し、メモリに保持します。読み込み後はオフラインでも受検できます。
+- 図形の課題は `App` の `loadData`（既定は `loadAllData`）で、ほかの課題は定義の `load` で読み込みます。読み込みは全部か無しか（`loadTests`）で、どれか一つが失敗すれば全体が失敗します。ファイルはコードと一緒に配信されるためです。共通の部品として `fetchJson`（ディレクトリを引数に取る）、`parse`、`checkVersions` を `src/core/data/load.ts` から使えます。
 - 次の場合は `DataLoadError` を投げ、エラー画面を表示します。
   - JSON でない応答（SPA のリライトにより、存在しないファイルにも `index.html` が 200 で返るため）。
   - マニフェストのファイル名が `/^[a-z0-9.-]+\.json$/` に一致しない（その名前では fetch しません）。
@@ -594,6 +629,12 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs, retake, completedDay}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか、`retake` は始めたときに期間内の完了日の記録があったかどうか、`completedDay` はこのセッションが最初に終わった UTC の日の番号（終わる前は `null`） |
 | `norythia.prefs.v1` | `{locale}` |
 | `norythia.history.v1` | 完了日の記録 `{schemaVersion: 1, last: {day, mode}}`。最後に終えた検査の UTC の日の番号と版だけで、時刻、回答、結果は持ちません（[実施条件](./administration-conditions.md) の「完了日の記録」） |
+| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション（今は登録がありません） |
+| `norythia.history.<id>.v1` | あとから足す課題 `<id>` の完了日の記録。形は上と同じで、`mode` はその課題の `forms` のどれか |
+
+- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 3 つ）。
+- **セッションの共通の形**: フレームが `baseSessionEntries(schemaVersion)` として `schemaVersion`（その課題の値）、`dataVersion`（64 文字まで）、`seed`、`consent: true`、`status`、有限の `updatedAt`、`retake`、`completedDay`（`null` か 0 以上の整数）を持ちます。課題は自分の項目を足すだけで、共通の項目を省いたり別のスキーマに替えたりすると `buildRegistry` が例外を投げます。項目の順だけは課題が決めるので、図形の課題は今の順のままで、読み込みと保存のバイト列は変わりません。全体は厳密なオブジェクトにします。
+- **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
 - 結果は保存した回答から毎回計算し直します。結果そのものは保存しません。
 - 回答も結果もサーバーには送りません。
@@ -613,12 +654,18 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 起動時の削除
 
-- `main.tsx` が最初の描画の前に `purgeExpired(now)` を実行します。
+- `main.tsx` が最初の描画の前に `purgeExpired(now, tests)`（登録した課題を渡す）を実行します。登録した課題のキーには、長さの上限、セッションの期限、その課題の完了日の記録の形を当てます。
 - 判定には、`status` と有限の `updatedAt` だけを見る外側の形（`EnvelopeSchema`）を使います。
   - 削除するもの: JSON として読めないもの、外側の形に合わないもの、期限切れのもの。
   - 残すもの: 期限内で、外側の形には合うが全体の形（`SessionSchema`）に合わないもの（たとえば `mode` のない、前の版のセッション）。データの読み込みのあとで `loadSession` が `invalid` として破棄し、通知を出します。
 - 完了日の記録（`norythia.history.v1`）は、形（`HistorySchema`。厳密）に合わないもの、`day` が今日より後のもの、今日 − `day` が `RETAKE_DAYS` を超えるものを削除します。
-- 既知の 3 キー以外の `norythia.*` キーも削除します。
+- `norythia.(session|history).<id>.v1` の形で、登録していない課題のキーは、次のすべてを満たすときだけ残します。新しいビルドのデータを、このビルド以降は消さないためです。
+  - id が id の形（32 文字以内）に合い、登録した id でない。
+  - 値が長さの上限の内にある。
+  - 緩い確認に通る。セッションは外側の形と期限、記録は今日から `RETAKE_DAYS` の内の整数の日。
+- `norythia.session.matrix.v1` と `norythia.history.matrix.v1` は削除します（`matrix` は登録していて、今のキーを使うため）。
+- そのほかの知らない `norythia.*` キーは、今までどおり削除します。`clearAll` は今までどおりすべてを消します。
+- 前のビルド（このビルドより前の配信）が動くタブや、前のビルドに戻したときは、知らないキーをすべて削除するので、あとから足す課題のセッションと記録が消えます。図形の課題のデータは影響を受けません。このビルドが、最初の新しい課題より前に配信されていれば、この影響は終わります。
 
 ### 読み込み時の確認
 
@@ -794,6 +841,11 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | 描画 | `components/matrix/MatrixFigure.test.tsx` | 8 マスと空欄、ラベルに図形の言葉がないこと、同じデータから同じ SVG、`xs` と格子上の位置の描画 |
 | | `components/matrix/shapes.test.tsx` | 同じ色のまま 3 種の塗りの描画が違うこと、同梱の全図形がマスに収まり互いに重ならないこと |
 | 画面 | `screens/*.test.tsx` | `/sources` の一覧・空の場合・設定値からの数値・固定の文、練習が採点されず時間制限もないこと、課題画面のキー操作（1〜4）・タイマー（25 秒の警告と 1 回の読み上げ、30 秒の時間切れ）・2 秒ごとの保存と `pagehide`・再開時の経過時間・別のタブが先に進んだときの経過時間・保存失敗、経過時間が戻らないこと（`AppState`）、年齢層がメモリの中だけにありセッションとともに消えること（`AppState`）、同意のゲート、結果の基準の 1 行と詳細の節、言語ごとの既定の基準ともう一方の基準への案内、詳細の基準の切り替え（名前つきの `group` とラジオ、値の領域、保存しないこと、引き継いだ年齢層、基準ごとの感度）、基準が片方だけのときと `norms` が `null` のとき、埋まらないプレースホルダーがないこと、トップの文、`/about` の限界の文、`/sources` の基準ごとの節、`/privacy` での削除（保存とメモリの両方）、読み込みエラーの画面での削除、設定値からの保存期間、フッター・完了・結果に削除ボタンがないこと、同意のチェックが 3 つ、受け直しの案内が正しい完了日の記録があるときだけ出ること、画面の大きさと繰り返しの注意、トップの破棄で完了日の記録が残ること、`/privacy` の完了日の記録の段落が `RETAKE_DAYS` の値を示し削除で記録が消えること、回答のパターンと再受検の印が一つだけ立った結果（`testing.tsx` の `rapidSession`・`unansweredSession`・`samePositionSession`・`retakeSession`、両言語）で θ の区間・推定値の行（年齢層の行を含む）・詳細の θ の行と感度・共有の文が目安の形になり、その印の注記だけが出て、詳細の段落が `patterns` の値を示すこと、重なった印の注記の順と詳細の段落の数（続きは `data-interval-extended` が 1 つ、時間切れは `data-interval-timeout` が 1 つ、回答の欠けは `data-interval-timeout` がなく `data-interval-note="unanswered"` が 1 つ）、`testing.test.tsx` で固定データが範囲の内であることと、印の固定データがそれぞれ自分の印だけを立てること、トップと受検前の画面の表明が 1 回ずつ、共有リンク・θ のオプトイン・文字数の上限。版について: トップの 2 つの入口と注記、開始前の確認・練習・本番の問題数と時間、結果と詳細の版の行（3 種類のセッションと両言語）、詳細の問題の組についての段落（`data-interval-sets`・`data-norm-limits-sets` はどの版にもあり、`data-interval-short`・`data-norm-limits-short` は短縮版だけ、`data-interval-extended` は続きを受けた結果だけ）、短縮版の詳細で `norms` が `null` のとき、続きのボタン（短縮版だけ、期限の前後、書き込みの失敗、別のタブが先に続けたとき）、`notice.resultExpired`、`AppState` のタブ間の規則（続きのあとの古い書き込み、通常版から短縮版への書き戻し、二つのタブでの続き、`storage` イベントでの取り込み、版をまたいだ経過時間の引き継ぎがないこと、期限切れの結果、書き込みの失敗、書き込みの失敗のあとに期限を過ぎた結果、回答数が同じ別の道筋: 書き込みに失敗したタブが取り込んだ別のタブの道筋をタイマーの保存で書き戻さないこと、時間切れと誤答の道筋の区別、`currentItemId` だけを変えた保存が `stale` で破棄され経過時間を引き継がないこと、別の問題の経過時間を引き継がないこと、今の回答で始まらない書き込みの拒否）、回答や時間切れが `stale` で拒否されて同じ問題の別の道筋（または同じ道筋）を取り込んだあとも、その問題に答えられ、タイマーが動いて時間切れになること。尺度はすべて fixture |
+| 課題のレジストリ | `core/battery/store.test.ts` | 図形の課題の保存・記録・`peekSession` が固定したバイト列と一致し、今の版のセッションが読み込めて同じ問題から再開し同じバイト列に書き戻ること（登録が 1 つと 2 つ）、`matrix` が今のキーだけに対応すること、共通の形（`consent: false`、有限でない `updatedAt`）、長さの上限（読み込み・`peek`・起動時の削除、記録、図形の課題の最大のセッションが上限の内）、fixture のセッションと記録の起動時の削除、登録していない課題のキーを残す条件と消すもの、`matrix` の形のキーとそのほかの知らないキーの削除、課題ごとの完了日の記録（版の名前が同じでも混ざらないこと、ほかの課題の版の名前の記録の削除）、fixture の `dataVersion` の変化で fixture のセッションだけを破棄すること |
+| | `core/battery/load.test.ts` | `schemaVersion` が 2 の fixture が図形の課題と並んで読み込めること、版の違うファイルの拒否、一つの失敗で全体が失敗すること |
+| | `battery/registry.test.ts` | 予約した id、重複、形の合わない id（33 文字を含む）、共通の項目を替えたり省いたりした項目（項目ごとに 1 件）、自分のパスの外のルートを拒否すること |
+| | `battery/frame.test.tsx` | fixture のスロット（開始、保存、読み直し、`storage` イベント、古い書き込み、回答数が同じ別の道筋、別のタブでの版の変化、`session` の時計の引き継ぎと上限、全削除のあとのアンマウントの保存）で図形の課題のキーのバイト列とスロットが動かないこと、ルートの表のすべてのセル、二つの途中のセッションでの再開と破棄、二つの課題のトップ（各状態のリンクとボタンの名前、id の重複がないこと、DOM のスナップショット、通知の位置）、`test.matrix.name` の表示、短縮版の続きを出さないこと、`App` の `tests` と `loadData`、全削除 |
+| | `screens/frame.pin.test.tsx` | 登録が 1 つのときのトップ（何もない、途中、終了、完了日の記録あり、2 つの通知）と結果（通常版、続きのある短縮版）の `container.innerHTML` が、リファクタの前に取った文字列（`screens/frame.pins.ts`）と一致すること（両言語） |
 | ルーター | `router/router.test.tsx` | ガードによるリダイレクト（続きの途中のセッションは結果の画面から `/test` へ）、`/start/short`、`/sources` がセッションなしで表示されること |
 | 全体 | `app.flow.test.tsx` | トップから 64 問を経て結果を見て、`/privacy` で削除するまでの一連の流れ、`/privacy` 以外のルートに削除ボタンがないこと、読み込み中に削除ボタンがないこと、読み込みエラーの画面の再読み込みと削除、短縮版から続きを受けて 64 問の結果になる流れ、前の版のセッションが通知つきで破棄されること、`/sources` への 3 つのリンク |
 

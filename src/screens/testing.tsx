@@ -31,7 +31,9 @@ import {
 import { SESSION_KEY, saveSession } from "../core/session/storage.ts";
 import { I18nProvider, type Locale } from "../i18n/index.ts";
 import { RouterProvider } from "../router/router.tsx";
-import { AppStateProvider } from "./AppState.tsx";
+import { TestsContext, type AnyTestDefinition } from "../battery/context.ts";
+import { TESTS } from "../battery/registry.ts";
+import { AppStateProvider, type SlotInit } from "./AppState.tsx";
 
 /**
  * The shipped items, practice items, model, correction tables and manifest, validated as the
@@ -162,18 +164,24 @@ export type RenderScreenOptions = {
   readonly session?: Session | null;
   /** Defaults to English. */
   readonly locale?: Locale;
+  /** The registered tests; defaults to the shipped registry (matrix only). */
+  readonly tests?: readonly AnyTestDefinition[];
+  /** The state of every registered test other than matrix. */
+  readonly others?: readonly SlotInit[];
 };
 
-/** Renders `ui` inside the catalog (English by default), the router and the app state. */
+/** Renders `ui` inside the catalog (English by default), the router, the registry and the app state. */
 export function renderScreen(ui: ReactNode, options: RenderScreenOptions = {}) {
   const data = options.data ?? shippedData();
   window.history.replaceState(null, "", options.path ?? "/");
   const tree = (
     <I18nProvider initialLocale={options.locale ?? "en"}>
       <RouterProvider>
-        <AppStateProvider data={data} initialSession={options.session ?? null}>
-          {ui}
-        </AppStateProvider>
+        <TestsContext value={options.tests ?? TESTS}>
+          <AppStateProvider data={data} initialSession={options.session ?? null} others={options.others}>
+            {ui}
+          </AppStateProvider>
+        </TestsContext>
       </RouterProvider>
     </I18nProvider>
   );

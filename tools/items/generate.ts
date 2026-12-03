@@ -32,7 +32,11 @@ import {
   type Fill,
 } from "./structure.ts";
 
-/** Shared by every file in `public/data/`; bump it whenever any of them changes. */
+/**
+ * The matrix test's data version, shared by its files directly under
+ * `public/data/`; bump it whenever any of them changes. Other tests carry
+ * their own version in `public/data/<id>/`.
+ */
 export const DATA_VERSION = "2026.12.02-1";
 
 export const FILE_NAMES: Manifest["files"] = {
