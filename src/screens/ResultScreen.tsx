@@ -29,7 +29,7 @@ export function ResultScreen() {
   const t = useT();
   const [locale] = useLocale();
   // The age group lives only in memory (app state), shared with the result details.
-  const { data, session, commitSession, ageGroupId, setAgeGroupId } = useAppState();
+  const { data, session, commitSession, ageGroupId, setAgeGroupId, otherInProgress } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
   const [includeEstimate, setIncludeEstimate] = useState(false);
@@ -47,8 +47,11 @@ export function ResultScreen() {
   const total = formLength(data, "standard");
   const remaining = total - session.responses.length;
 
+  // One unfinished test at a time: continuing would leave two in progress.
+  const canExtend = session.mode === "short" && remaining > 0 && !otherInProgress;
+
   function extend() {
-    if (!session) return;
+    if (!session || !canExtend) return;
     const next = extendSession(session, data, Date.now());
     if (next === session) return;
     // `stale` means storage was re-read (another tab continued first, or the
@@ -177,7 +180,7 @@ export function ResultScreen() {
         </Link>
       </p>
 
-      {session.mode === "short" && remaining > 0 && (
+      {canExtend && (
         <section className={shared.section} aria-labelledby="result-extend" data-extend>
           <h2 id="result-extend" className={shared.sectionTitle}>
             {t("result.extend.heading")}

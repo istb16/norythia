@@ -3,6 +3,9 @@ import * as v from "valibot";
 /** Version of the JSON layout. Every data file carries it. */
 export const SCHEMA_VERSION = 1;
 
+/** Longest data version a test's files (and so its saved sessions) may carry. */
+export const MAX_DATA_VERSION_LENGTH = 64;
+
 /** File names listed in the manifest must match this before they are fetched. */
 export const FILE_NAME_PATTERN = /^[a-z0-9.-]+\.json$/;
 
@@ -19,12 +22,29 @@ export const OPTION_COUNT = 4;
 export const LATTICE_MAX = 6;
 export const MAX_ELEMENTS = 4;
 
-const Versioned = {
-  schemaVersion: v.literal(SCHEMA_VERSION),
-  dataVersion: v.pipe(v.string(), v.minLength(1)),
-};
+/** The version entries every data file of a test carries, for that test's schema version. */
+export function versioned<const N extends number>(schemaVersion: N) {
+  return {
+    schemaVersion: v.literal(schemaVersion),
+    dataVersion: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_DATA_VERSION_LENGTH)),
+  };
+}
+
+const Versioned = versioned(SCHEMA_VERSION);
 
 const FileName = v.pipe(v.string(), v.regex(FILE_NAME_PATTERN));
+
+/**
+ * The entries every test's manifest starts with. A test adds its `files`
+ * object; the directory comes from the test's definition, so file names
+ * stay slash-free.
+ */
+export function manifestBaseEntries<const N extends number>(schemaVersion: N) {
+  return { ...versioned(schemaVersion), provisional: v.literal(true) };
+}
+
+/** A file name listed in a manifest. */
+export const ManifestFileName = FileName;
 
 const Integer = (min: number, max: number) =>
   v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));
@@ -32,8 +52,7 @@ const Integer = (min: number, max: number) =>
 // Manifest
 
 export const ManifestSchema = v.strictObject({
-  ...Versioned,
-  provisional: v.literal(true),
+  ...manifestBaseEntries(SCHEMA_VERSION),
   files: v.strictObject({
     items: FileName,
     practice: FileName,

@@ -1,0 +1,48 @@
+import { createContext, useContext, type ComponentType } from "react";
+import type { BaseSession, TestCore } from "../core/battery/types.ts";
+import type { Translate } from "../i18n/index.ts";
+
+/**
+ * The paths of a test by role. The frame's guard follows them: start paths
+ * are refused while another test is in progress, consent paths need the
+ * test's session, finished paths a finished one.
+ */
+export interface TestRoles<S extends BaseSession = BaseSession> {
+  readonly startPaths: readonly string[];
+  readonly testPath: string;
+  readonly completePath: string;
+  /** Where the top page's "view result" link goes. */
+  readonly resultPath: string;
+  /** Paths that need the consent given on a start path (which creates the session). */
+  readonly consentPaths: readonly string[];
+  /** Paths that need a finished session. */
+  readonly finishedPaths: readonly string[];
+  /** True when an unfinished session continues a finished one, so its finished paths go on in the test. */
+  readonly continuing?: (session: S) => boolean;
+}
+
+/** The UI part of a test: its name, screens, roles and top-page entry. */
+export interface TestDefinition<S extends BaseSession = BaseSession, D = unknown> {
+  readonly core: TestCore<S, D>;
+  readonly name: (t: Translate) => string;
+  /** Path to screen. Matrix keeps its legacy paths; a later test's are `/<id>` or below it. */
+  readonly routes: Readonly<Record<string, ComponentType>>;
+  readonly roles: TestRoles<S>;
+  /** The start entries; ids inside start with `idPrefix`. */
+  readonly TopEntry: ComponentType<{ readonly idPrefix: string }>;
+  /** An optional note shown above the entries. */
+  readonly TopNote?: ComponentType;
+}
+
+/** A definition of any session and data type, as the registry holds them. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyTestDefinition = TestDefinition<any, any>;
+
+export const TestsContext = createContext<readonly AnyTestDefinition[] | null>(null);
+
+/** The registered tests, in registry order. */
+export function useTests(): readonly AnyTestDefinition[] {
+  const tests = useContext(TestsContext);
+  if (tests === null) throw new Error("useTests must be used inside <TestsContext>");
+  return tests;
+}

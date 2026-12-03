@@ -1,0 +1,93 @@
+import { TEST_ID_PATTERN } from "../core/battery/keys.ts";
+import { historySchemaOf, sessionSchemaOf } from "../core/battery/schema.ts";
+import type { AnyTestDefinition } from "./context.ts";
+import { MATRIX } from "./matrix.tsx";
+
+/** Paths the frame owns; never guarded. */
+export const FRAME_PATHS = ["/", "/about", "/sources", "/privacy"] as const;
+
+/** Static directories of the site that a test id must not shadow. */
+const STATIC_DIRECTORIES = ["data", "assets"] as const;
+
+function firstSegment(path: string): string {
+  return path.split("/")[1] ?? "";
+}
+
+/**
+ * Ids a test may not take: the first path segment of every frame route and
+ * every matrix route, and the static directories.
+ */
+export function reservedIds(): ReadonlySet<string> {
+  return new Set(
+    [...FRAME_PATHS, ...Object.keys(MATRIX.routes)].map(firstSegment).filter((s) => s !== "").concat(STATIC_DIRECTORIES),
+  );
+}
+
+/**
+ * Validates the definitions and returns them in order. Throws on a malformed,
+ * reserved or duplicate id, on session entries that omit or replace a base
+ * field, on a route outside the test's own path (matrix excepted), on a
+ * route two tests claim, and on roles that name no start path or a path
+ * that is not a route of the test.
+ */
+export function buildRegistry(tests: readonly AnyTestDefinition[]): readonly AnyTestDefinition[] {
+  const reserved = reservedIds();
+  const ids = new Set<string>();
+  const paths = new Set<string>(FRAME_PATHS);
+  for (const test of tests) {
+    const { id } = test.core;
+    if (!TEST_ID_PATTERN.test(id)) throw new Error(`test id "${id}" is malformed`);
+    if (reserved.has(id)) throw new Error(`test id "${id}" is reserved`);
+    if (ids.has(id)) throw new Error(`test id "${id}" is registered twice`);
+    ids.add(id);
+    sessionSchemaOf(test.core);
+    historySchemaOf(test.core);
+    for (const path of Object.keys(test.routes)) {
+      if (test !== MATRIX && path !== `/${id}` && !path.startsWith(`/${id}/`)) {
+        throw new Error(`test "${id}": route ${path} is outside /${id}`);
+      }
+      if (paths.has(path)) throw new Error(`route ${path} is claimed twice`);
+      paths.add(path);
+    }
+    checkRoles(test);
+  }
+  return tests;
+}
+
+/**
+ * Every path a role names must be one of the test's own routes, and a test
+ * must have a start path: the guard only knows a path by its role, so a typo
+ * would silently leave that path unguarded.
+ */
+function checkRoles(test: AnyTestDefinition): void {
+  const { id } = test.core;
+  const { roles } = test;
+  if (roles.startPaths.length === 0) throw new Error(`test "${id}": roles name no start path`);
+  const named: [string, readonly string[]][] = [
+    ["startPaths", roles.startPaths],
+    ["testPath", [roles.testPath]],
+    ["completePath", [roles.completePath]],
+    ["resultPath", [roles.resultPath]],
+    ["consentPaths", roles.consentPaths],
+    ["finishedPaths", roles.finishedPaths],
+  ];
+  for (const [role, rolePaths] of named) {
+    for (const path of rolePaths) {
+      if (!Object.hasOwn(test.routes, path)) throw new Error(`test "${id}": ${role} names ${path}, which is not its route`);
+    }
+  }
+  // The roles must fit together: the test screen needs consent, the complete and result screens a
+  // finished session, and every route must have a guard role.
+  if (!roles.consentPaths.includes(roles.testPath)) throw new Error(`test "${id}": consentPaths omit testPath`);
+  for (const [role, path] of [["completePath", roles.completePath], ["resultPath", roles.resultPath]] as const) {
+    if (!roles.finishedPaths.includes(path)) throw new Error(`test "${id}": finishedPaths omit ${role}`);
+  }
+  for (const path of Object.keys(test.routes)) {
+    if (!roles.startPaths.includes(path) && !roles.consentPaths.includes(path) && !roles.finishedPaths.includes(path)) {
+      throw new Error(`test "${id}": route ${path} has no role`);
+    }
+  }
+}
+
+/** The registered tests. */
+export const TESTS: readonly AnyTestDefinition[] = buildRegistry([MATRIX]);

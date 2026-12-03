@@ -42,10 +42,14 @@ export interface LoadedData {
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-async function fetchJson(fetchImpl: FetchLike, file: string): Promise<unknown> {
+/**
+ * Fetches and parses one JSON file of `directory` (the matrix test's is
+ * `/data/`, a later test's `/data/<id>/`). Throws `DataLoadError`.
+ */
+export async function fetchJson(fetchImpl: FetchLike, file: string, directory: string = DATA_BASE_PATH): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetchImpl(`${DATA_BASE_PATH}${file}`, { cache: "no-cache" });
+    response = await fetchImpl(`${directory}${file}`, { cache: "no-cache" });
   } catch (error) {
     throw new DataLoadError("network", file, `request failed (${String(error)})`);
   }
@@ -65,7 +69,8 @@ async function fetchJson(fetchImpl: FetchLike, file: string): Promise<unknown> {
   }
 }
 
-function parse<const TSchema extends v.GenericSchema>(
+/** Validates `value` against `schema`; throws a `schema` `DataLoadError` naming the first issue. */
+export function parse<const TSchema extends v.GenericSchema>(
   schema: TSchema,
   file: string,
   value: unknown,
@@ -79,7 +84,12 @@ function parse<const TSchema extends v.GenericSchema>(
   return result.output;
 }
 
-function checkVersions(manifest: Manifest, file: string, value: unknown): void {
+/** Throws a `version` `DataLoadError` unless `value` carries the manifest's schema and data versions. */
+export function checkVersions(
+  manifest: { readonly schemaVersion: number; readonly dataVersion: string },
+  file: string,
+  value: unknown,
+): void {
   const record = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
   if (record.schemaVersion !== manifest.schemaVersion || record.dataVersion !== manifest.dataVersion) {
     throw new DataLoadError(
@@ -183,4 +193,16 @@ export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
   }
   checkCorrection(manifest, items, model, scale, correction);
   return { manifest, items, practice, model, scale, correction };
+}
+
+/**
+ * Loads every test's data, all or nothing: the first failure rejects the
+ * whole load. Files deploy together with the code, so a broken file is a
+ * broken release.
+ */
+export async function loadTests(
+  loaders: readonly { readonly id: string; readonly load: () => Promise<unknown> }[],
+): Promise<ReadonlyMap<string, unknown>> {
+  const loaded = await Promise.all(loaders.map(async ({ id, load }) => [id, await load()] as const));
+  return new Map(loaded);
 }

@@ -52,6 +52,7 @@ export const en: Record<MessageKey, string> = {
   "top.form.compare":
     "The Short form ends after the first part of the same selection as the Standard form. With fewer items, its result has a wider interval. Afterwards you can continue with the rest to get the Standard result.",
   "top.about": "About the measurement",
+  "test.matrix.name": "Figural reasoning tasks",
   "top.resume.heading": "You have an unfinished session",
   "top.resume.body":
     "You can continue where you left off, or discard it and start over. Discarding removes only the unfinished test; the completion date record stays (deleting saved data removes it).",

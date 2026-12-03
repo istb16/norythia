@@ -1,19 +1,22 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { LoadedData } from "../core/data/load.ts";
-import { itemLimitMs, type Session } from "../core/session/engine.ts";
+import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from "react";
+import { sessionKey } from "../core/battery/keys.ts";
 import {
-  SESSION_KEY,
   clearAll,
   isExpired,
-  loadSession,
-  pathKey,
-  peekSession,
-  recentCompletion,
-  recordCompletion,
-  saveSession,
+  loadStoredSession,
+  peekStoredSession,
+  recentCompletionOf,
+  recordCompletionOf,
+  removeKey,
+  saveStoredSession,
   utcDay,
   type DiscardReason,
-} from "../core/session/storage.ts";
+  type StoredHead,
+} from "../core/battery/store.ts";
+import type { AnyTestCore, BaseSession, ProgressHead, TestCore } from "../core/battery/types.ts";
+import type { LoadedData } from "../core/data/load.ts";
+import { MATRIX_CORE } from "../core/session/definition.ts";
+import type { Session } from "../core/session/engine.ts";
 
 /**
  * - `saved`: written to storage.
@@ -23,284 +26,309 @@ import {
  */
 export type CommitResult = "saved" | "failed" | "stale";
 
-type AppStateValue = {
-  readonly data: LoadedData;
-  readonly session: Session | null;
+/** The app state of one test: its loaded data and its session. */
+export type TestStateValue<S extends BaseSession, D> = {
+  readonly data: D;
+  readonly session: S | null;
   /**
-   * Starts a new session, replacing any other, and saves it. Returns false
-   * when it could not be saved; the in-memory session is set either way. The
-   * session's `retake` is set here, and only here, from the completion date
-   * record (whatever the caller passed).
+   * Starts a new session of this test, replacing any other of it, and saves
+   * it. Returns false when it could not be saved; the in-memory session is set
+   * either way. The session's `retake` is set here, and only here, from this
+   * test's completion date record (whatever the caller passed).
    */
-  readonly beginSession: (next: Session) => boolean;
+  readonly beginSession: (next: S) => boolean;
   /**
    * Saves a later state of the current session. Refuses (`stale`) when the
-   * current session is gone, belongs to another seed, `next` is behind it
-   * (fewer answers, or back from the standard to the short form), `next`'s
-   * responses do not start with the current ones (same item, option and
-   * timeout at each index), or storage holds another state than this tab
-   * last wrote or read (version, status, answer count, answer path or
-   * current item), so a tab never resurrects deleted answers, rolls back
-   * another tab's progress or writes a different path over it. Reopening a
-   * finished session whose result has expired (in memory, or in storage after
-   * a failed write of the continuation) is also refused: storage is re-read,
-   * which removes the expired result, and `resultExpired` is set. Once those
-   * checks pass, for the same version, answer count and current item it
-   * writes the larger of its own and the stored elapsed time (the stored one
-   * capped at the item limit). When `next` finishes a session that was in
-   * progress in memory, it stamps `completedDay` (unless already set) and
-   * writes the completion date record from it, whether or not the session
-   * write succeeds; a failed record write does not change the result.
+   * current session is gone, belongs to another seed, `next` does not keep its
+   * progress (`keepsProgress`: fewer answers, other earlier answers, or back
+   * to an earlier form), or storage holds another state than this tab last
+   * wrote or read (version, status, form, answer count, answer path or current
+   * step), so a tab never resurrects deleted answers, rolls back another tab's
+   * progress or writes a different path over it. Reopening a finished session
+   * whose result has expired (in memory, or in storage after a failed write of
+   * the continuation) is also refused: storage is re-read, which removes the
+   * expired result, and `resultExpired` is set. Once those checks pass it
+   * writes the larger of its own and the stored time of the test's clock (the
+   * stored one capped): with scope `step` only for the same version, form,
+   * answer count and step, with scope `session` for the same session. When
+   * `next` finishes a session that was in progress in memory, it stamps
+   * `completedDay` (unless already set) and writes the completion date record
+   * from it, whether or not the session write succeeds; a failed record write
+   * does not change the result.
    */
-  readonly commitSession: (next: Session) => CommitResult;
-  /** Removes the session (keeps the language preference and the completion date record). */
+  readonly commitSession: (next: S) => CommitResult;
+  /** Removes this test's session (keeps the language preference and every completion date record). */
   readonly discardSession: () => void;
-  /** Removes every `norythia.*` key and the in-memory session. */
+  /** Removes every `norythia.*` key and every test's in-memory session. */
   readonly deleteAll: () => void;
-  /** True when a saved session was dropped at load (for example after a data update). */
+  /** True when this test's saved session was dropped at load (for example after a data update). */
   readonly sessionDiscarded: boolean;
   /**
    * True when continuing a result was refused because the result had expired
    * (and was removed). Cleared when a session begins or everything is deleted.
    */
   readonly resultExpired: boolean;
+  /** True when another test has a session in progress. */
+  readonly otherInProgress: boolean;
+};
+
+type AppStateValue = TestStateValue<Session, LoadedData> & {
   /**
    * The age group chosen on the result screen, carried to the result details.
    * Memory only: never stored, sent or put in the URL. Cleared whenever the
-   * session is removed or replaced (in this tab or another).
+   * matrix session is removed or replaced (in this tab or another).
    */
   readonly ageGroupId: string | null;
   readonly setAgeGroupId: (id: string | null) => void;
 };
 
-const AppStateContext = createContext<AppStateValue | null>(null);
-
-export type AppStateProviderProps = {
-  readonly data: LoadedData;
-  readonly initialSession: Session | null;
-  readonly sessionDiscarded?: boolean;
-  readonly children?: ReactNode;
-};
-
-type SessionIdentity = Pick<Session, "seed" | "dataVersion">;
+type SessionIdentity = Pick<BaseSession, "seed" | "dataVersion">;
 
 function sameSession(a: SessionIdentity, b: SessionIdentity): boolean {
   return a.seed === b.seed && a.dataVersion === b.dataVersion;
 }
 
 /**
- * The progress of a stored state: two states of one session differ in at
- * least one of these. Equal answer counts can be different paths of the
- * adaptive rule, so the path key and the current item are part of it. A head
- * read from storage is advisory (not checked against the bank): it only
- * decides whether to write or to re-read storage through `loadSession`, and
- * none of its fields is copied into the session except the capped elapsed time.
+ * Equal answer counts can be different paths of an adaptive rule, so the path
+ * key and the current step are part of the head. A head read from storage is
+ * advisory (not checked against the data): it only decides whether to write
+ * or to re-read storage, and none of its fields is copied into the session
+ * except the capped elapsed time.
  */
-type ProgressHead = Pick<Session, "mode" | "status" | "currentItemId"> & {
-  readonly responseCount: number;
-  readonly pathKey: string;
-};
-
-function headOf(session: Session): ProgressHead {
-  return {
-    mode: session.mode,
-    status: session.status,
-    currentItemId: session.currentItemId,
-    responseCount: session.responses.length,
-    pathKey: pathKey(session.responses),
-  };
-}
-
 function sameHead(a: ProgressHead, b: ProgressHead | null): boolean {
   return (
     b !== null &&
-    a.mode === b.mode &&
+    a.form === b.form &&
     a.status === b.status &&
-    a.currentItemId === b.currentItemId &&
+    a.stepId === b.stepId &&
     a.responseCount === b.responseCount &&
     a.pathKey === b.pathKey
   );
 }
 
-/** True when `next` keeps every response of `current` (same item, option and timeout at each index). */
-function extendsResponses(current: Session, next: Session): boolean {
-  if (next.responses.length < current.responses.length) return false;
-  return current.responses.every((r, i) => {
-    const n = next.responses[i];
-    return n !== undefined && n.itemId === r.itemId && n.optionIndex === r.optionIndex && n.timedOut === r.timedOut;
-  });
+/** One test's session, held outside React state so a commit from an unmount cleanup reads it synchronously. */
+class Slot<S extends BaseSession = BaseSession, D = unknown> {
+  session: S | null;
+  // True once the current session is known to be in storage, so its absence
+  // there means another tab deleted it.
+  persisted: boolean;
+  // Head of the state this tab last wrote or read from storage. A failed
+  // write leaves it behind `session`, so it is what storage must still hold.
+  storedHead: ProgressHead | null;
+  discarded: boolean;
+  resultExpired = false;
+  readonly key: string;
+  readonly core: TestCore<S, D>;
+  readonly data: D;
+  private readonly changed: () => void;
+  private readonly replaced: () => void;
+
+  constructor(
+    core: TestCore<S, D>,
+    data: D,
+    initial: S | null,
+    discarded: boolean,
+    changed: () => void,
+    replaced: () => void,
+  ) {
+    this.core = core;
+    this.data = data;
+    this.changed = changed;
+    this.replaced = replaced;
+    this.session = initial;
+    this.persisted = initial !== null;
+    this.storedHead = initial === null ? null : core.head(initial);
+    this.discarded = discarded;
+    this.key = sessionKey(core.id);
+  }
+
+  get inProgress(): boolean {
+    return this.session?.status === "in-progress";
+  }
+
+  adopt(next: S | null, persisted: boolean, inStorage = persisted): void {
+    const current = this.session;
+    if (next === null || current === null || !sameSession(current, next)) this.replaced();
+    this.session = next;
+    this.persisted = persisted;
+    if (next !== null && inStorage) this.storedHead = this.core.head(next);
+    this.changed();
+  }
+
+  resync = (): void => {
+    const loaded = loadStoredSession(this.core, Date.now(), this.data);
+    this.adopt(loaded, loaded !== null);
+  };
+
+  begin = (next: S): boolean => {
+    const now = Date.now();
+    // Read before the new session exists, so a session never marks itself.
+    const started: S = { ...next, retake: recentCompletionOf(this.core, now) !== null };
+    const saved = saveStoredSession(this.core, started, now);
+    this.resultExpired = false;
+    this.adopt({ ...started, updatedAt: now }, saved);
+    return saved;
+  };
+
+  /** The stored clock to carry into `next`, or null. */
+  private storedElapsed(stored: StoredHead | null | undefined, next: S): number | null {
+    if (stored === null || stored === undefined || !sameSession(stored, next)) return null;
+    if (!Number.isFinite(stored.elapsedMs)) return null;
+    if (this.core.elapsed.scope === "step") {
+      // The time belongs to one step: the form, the answer count and the
+      // current step must all match (a finished short form and its
+      // continuation share the answer count but not the step).
+      const head = this.core.head(next);
+      if (
+        stored.head.form !== head.form ||
+        stored.head.responseCount !== head.responseCount ||
+        stored.head.stepId !== head.stepId
+      ) {
+        return null;
+      }
+    }
+    return Math.min(stored.elapsedMs, this.core.elapsed.capMs(this.data));
+  }
+
+  commit = (next: S): CommitResult => {
+    const { core } = this;
+    const current = this.session;
+    const stored = peekStoredSession(core);
+    const now = Date.now();
+    const nextHead = core.head(next);
+    // A result may be reopened (continued) only while it is kept; writing it
+    // back would revive it with a new TTL. This covers the result in memory
+    // and, when earlier writes of the continuation failed, the result still
+    // in storage, whether the continuation is still running or has just
+    // finished. Re-reading storage removes it there, unless another tab
+    // already continued it.
+    const reopensExpired =
+      (next.status === "in-progress" && current !== null && current.status === "finished" && isExpired(current, now)) ||
+      (stored !== null &&
+        stored !== undefined &&
+        stored.status === "finished" &&
+        sameSession(stored, next) &&
+        isExpired(stored, now) &&
+        (next.status !== "finished" ||
+          nextHead.form !== stored.head.form ||
+          nextHead.responseCount !== stored.head.responseCount));
+    if (reopensExpired) {
+      const reasons: DiscardReason[] = [];
+      const loaded = loadStoredSession(core, Date.now(), this.data, (r) => reasons.push(r));
+      if (reasons.includes("expired")) this.resultExpired = true;
+      this.adopt(loaded, loaded !== null);
+      return "stale";
+    }
+    const stale =
+      current === null ||
+      !sameSession(current, next) ||
+      // A closure over an older state (for example a timer unmounting after
+      // another tab's progress was adopted) must not roll the session back,
+      // nor write another path with the same answer count over it.
+      !core.keepsProgress(current, next) ||
+      (stored === null && this.persisted) ||
+      (stored !== null && stored !== undefined && (!sameSession(stored, next) || !sameHead(stored.head, this.storedHead)));
+    if (stale) {
+      this.resync();
+      return "stale";
+    }
+    // Another tab may have saved more time than this tab's clock shows; time
+    // never goes backwards. This runs only after the checks above, so the
+    // stored head equals the state this tab last validated. The stored value
+    // is only shape-checked, so it is capped rather than copied as is (an
+    // out-of-range value would get the session discarded).
+    const storedElapsed = this.storedElapsed(stored, next);
+    const timed =
+      storedElapsed !== null && storedElapsed > core.elapsed.of(next) ? core.elapsed.with(next, storedElapsed) : next;
+    // Finishing now. The first completion day is never changed, so a
+    // continued short form records the day of its own first completion.
+    const finishing = current.status === "in-progress" && next.status === "finished";
+    const toSave: S = finishing && timed.completedDay === null ? { ...timed, completedDay: utcDay(now) } : timed;
+    const saved = saveStoredSession(core, toSave, now);
+    if (finishing && toSave.completedDay !== null) {
+      recordCompletionOf(core, toSave.completedDay, core.head(toSave).form, now);
+    }
+    this.adopt({ ...toSave, updatedAt: now }, this.persisted || saved, saved);
+    return saved ? "saved" : "failed";
+  };
+
+  discard = (): void => {
+    removeKey(this.key);
+    this.adopt(null, false);
+  };
+
+  /** After every key was removed. */
+  reset(): void {
+    this.discarded = false;
+    this.resultExpired = false;
+    this.adopt(null, false);
+  }
 }
+
+/** What a test other than matrix starts the provider with. */
+export type SlotInit = {
+  readonly core: AnyTestCore;
+  readonly data: unknown;
+  readonly initialSession: BaseSession | null;
+  readonly sessionDiscarded?: boolean;
+};
+
+type ContextValue = {
+  readonly version: number;
+  readonly slots: readonly Slot[];
+  readonly deleteAll: () => void;
+  readonly ageGroupId: string | null;
+  readonly setAgeGroupId: (id: string | null) => void;
+};
+
+const AppStateContext = createContext<ContextValue | null>(null);
+
+export type AppStateProviderProps = {
+  /** The matrix test's data and saved session. */
+  readonly data: LoadedData;
+  readonly initialSession: Session | null;
+  readonly sessionDiscarded?: boolean;
+  /** Every other registered test, in registry order. */
+  readonly others?: readonly SlotInit[];
+  readonly children?: ReactNode;
+};
 
 export function AppStateProvider({
   data,
   initialSession,
   sessionDiscarded = false,
+  others = [],
   children,
 }: AppStateProviderProps) {
-  const [session, setSession] = useState<Session | null>(initialSession);
-  const [discarded, setDiscarded] = useState(sessionDiscarded);
-  const [resultExpired, setResultExpired] = useState(false);
   const [ageGroupId, setAgeGroupId] = useState<string | null>(null);
-  // Read synchronously by `commitSession`, which can run from an unmount
-  // cleanup after the session was cleared in the same tick.
-  const sessionRef = useRef<Session | null>(initialSession);
-  // True once the current session is known to be in storage, so its absence
-  // there means another tab deleted it.
-  const persistedRef = useRef(initialSession !== null);
-  // Head (version, status, answer count, path and current item) of the state
-  // this tab last wrote or read from storage. A failed write leaves it behind `sessionRef`, so it is what
-  // storage must still hold.
-  const storedHeadRef = useRef<ProgressHead | null>(initialSession === null ? null : headOf(initialSession));
-
-  const adopt = useCallback((next: Session | null, persisted: boolean, inStorage = persisted) => {
-    const current = sessionRef.current;
-    // The age group belongs to the result of one session.
-    if (next === null || current === null || !sameSession(current, next)) setAgeGroupId(null);
-    sessionRef.current = next;
-    persistedRef.current = persisted;
-    if (next !== null && inStorage) storedHeadRef.current = headOf(next);
-    setSession(next);
-  }, []);
-
-  const resync = useCallback(() => {
-    const loaded = loadSession(Date.now(), data);
-    adopt(loaded, loaded !== null);
-  }, [adopt, data]);
+  const [version, bump] = useReducer((n: number) => n + 1, 0);
+  const [slots] = useState<readonly Slot[]>(() => {
+    const matrix = new Slot(MATRIX_CORE, data, initialSession, sessionDiscarded, bump, () => setAgeGroupId(null));
+    const rest = others.map(
+      (o) => new Slot(o.core, o.data, o.initialSession, o.sessionDiscarded ?? false, bump, () => {}),
+    );
+    return [matrix as unknown as Slot, ...rest];
+  });
+  const [deleteAll] = useState(() => () => {
+    clearAll();
+    for (const slot of slots) slot.reset();
+  });
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
-      if (event.key === null || event.key === SESSION_KEY) resync();
+      for (const slot of slots) {
+        if (event.key === null || event.key === slot.key) slot.resync();
+      }
     }
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [resync]);
+  }, [slots]);
 
-  const beginSession = useCallback(
-    (next: Session) => {
-      const now = Date.now();
-      // Read before the new session exists, so a session never marks itself.
-      const started: Session = { ...next, retake: recentCompletion(now) !== null };
-      const saved = saveSession(started, now);
-      adopt({ ...started, updatedAt: now }, saved);
-      setResultExpired(false);
-      return saved;
-    },
-    [adopt],
-  );
-
-  const commitSession = useCallback(
-    (next: Session): CommitResult => {
-      const current = sessionRef.current;
-      const stored = peekSession();
-      const now = Date.now();
-      // A result may be reopened (continued) only while it is kept; writing it
-      // back would revive it with a new TTL. This covers the result in memory
-      // and, when earlier writes of the continuation failed, the result still
-      // in storage, whether the continuation is still running or has just
-      // finished. Re-reading storage removes it there, unless another tab
-      // already continued it.
-      const reopensExpired =
-        (next.status === "in-progress" && current !== null && current.status === "finished" && isExpired(current, now)) ||
-        (stored !== null &&
-          stored !== undefined &&
-          stored.status === "finished" &&
-          sameSession(stored, next) &&
-          isExpired(stored, now) &&
-          (next.status !== "finished" || next.mode !== stored.mode || next.responses.length !== stored.responseCount));
-      if (reopensExpired) {
-        const reasons: DiscardReason[] = [];
-        const loaded = loadSession(Date.now(), data, (r) => reasons.push(r));
-        adopt(loaded, loaded !== null);
-        if (reasons.includes("expired")) setResultExpired(true);
-        return "stale";
-      }
-      const stale =
-        current === null ||
-        !sameSession(current, next) ||
-        // A closure over an older state (for example a timer unmounting after
-        // another tab's progress was adopted) must not roll the session back,
-        // nor write another path with the same answer count over it.
-        !extendsResponses(current, next) ||
-        (current.mode === "standard" && next.mode === "short") ||
-        (stored === null && persistedRef.current) ||
-        (stored !== null && stored !== undefined && (!sameSession(stored, next) || !sameHead(stored, storedHeadRef.current)));
-      if (stale) {
-        resync();
-        return "stale";
-      }
-      // Another tab on the same item may have saved more time than this tab's
-      // clock shows; time spent on an item never goes backwards. This runs
-      // only after the checks above, so the stored head equals the state this
-      // tab last validated. The stored value is only shape-checked, so it is
-      // capped at the item limit rather than copied as is (an out-of-range
-      // value would get the session discarded). The time belongs to one item:
-      // the version, the answer count and the current item must all match (a
-      // finished short form and its continuation share the answer count but
-      // not the item).
-      const storedElapsed =
-        stored !== null &&
-        stored !== undefined &&
-        sameSession(stored, next) &&
-        stored.mode === next.mode &&
-        stored.responseCount === next.responses.length &&
-        stored.currentItemId === next.currentItemId &&
-        Number.isFinite(stored.currentElapsedMs)
-          ? Math.min(stored.currentElapsedMs, itemLimitMs(data))
-          : null;
-      const timed =
-        storedElapsed !== null && storedElapsed > next.currentElapsedMs
-          ? { ...next, currentElapsedMs: storedElapsed }
-          : next;
-      // Finishing now. The first completion day is never changed, so a
-      // continued short form records the day of its own first completion.
-      const finishing = current.status === "in-progress" && next.status === "finished";
-      const toSave: Session =
-        finishing && timed.completedDay === null ? { ...timed, completedDay: utcDay(now) } : timed;
-      const saved = saveSession(toSave, now);
-      if (finishing && toSave.completedDay !== null) recordCompletion(toSave.completedDay, toSave.mode, now);
-      adopt({ ...toSave, updatedAt: now }, persistedRef.current || saved, saved);
-      return saved ? "saved" : "failed";
-    },
-    [adopt, data, resync],
-  );
-
-  const discardSession = useCallback(() => {
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // Storage unavailable: nothing was stored.
-    }
-    adopt(null, false);
-  }, [adopt]);
-
-  const deleteAll = useCallback(() => {
-    clearAll();
-    adopt(null, false);
-    setDiscarded(false);
-    setResultExpired(false);
-  }, [adopt]);
-
-  const value = useMemo<AppStateValue>(
-    () => ({
-      data,
-      session,
-      beginSession,
-      commitSession,
-      discardSession,
-      deleteAll,
-      sessionDiscarded: discarded,
-      resultExpired,
-      ageGroupId,
-      setAgeGroupId,
-    }),
-    [data, session, beginSession, commitSession, discardSession, deleteAll, discarded, resultExpired, ageGroupId],
-  );
-
+  const value: ContextValue = { version, slots, deleteAll, ageGroupId, setAgeGroupId };
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
 
-/** The loaded data and the session. Only valid once data has loaded. */
-export function useAppState(): AppStateValue {
+function useContextValue(): ContextValue {
   const value = useContext(AppStateContext);
   if (value === null) {
     throw new Error("useAppState must be used inside <AppStateProvider>");
@@ -308,7 +336,44 @@ export function useAppState(): AppStateValue {
   return value;
 }
 
-/** Like `useAppState`, but null while data is loading or failed to load. */
-export function useOptionalAppState(): AppStateValue | null {
-  return useContext(AppStateContext);
+function stateOf<S extends BaseSession, D>(value: ContextValue, slot: Slot<S, D>): TestStateValue<S, D> {
+  return {
+    data: slot.data,
+    session: slot.session,
+    beginSession: slot.begin,
+    commitSession: slot.commit,
+    discardSession: slot.discard,
+    deleteAll: value.deleteAll,
+    sessionDiscarded: slot.discarded,
+    resultExpired: slot.resultExpired,
+    otherInProgress: value.slots.some((other) => other !== (slot as unknown as Slot) && other.inProgress),
+  };
+}
+
+function slotOf<S extends BaseSession, D>(value: ContextValue, id: string): Slot<S, D> {
+  const slot = value.slots.find((s) => s.core.id === id);
+  if (!slot) throw new Error(`test "${id}" is not registered`);
+  return slot as unknown as Slot<S, D>;
+}
+
+/** The matrix test's data and session. Only valid once data has loaded. */
+export function useAppState(): AppStateValue {
+  const value = useContextValue();
+  return {
+    ...stateOf(value, slotOf<Session, LoadedData>(value, MATRIX_CORE.id)),
+    ageGroupId: value.ageGroupId,
+    setAgeGroupId: value.setAgeGroupId,
+  };
+}
+
+/** The data and session of one registered test. */
+export function useTestState<S extends BaseSession, D>(core: TestCore<S, D>): TestStateValue<S, D> {
+  const value = useContextValue();
+  return stateOf(value, slotOf<S, D>(value, core.id));
+}
+
+/** Every registered test's state, in registry order. */
+export function useTestStates(): readonly (TestStateValue<BaseSession, unknown> & { readonly id: string })[] {
+  const value = useContextValue();
+  return value.slots.map((slot) => ({ ...stateOf(value, slot), id: slot.core.id }));
 }

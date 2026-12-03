@@ -51,7 +51,9 @@ function normalizedSvg(svg: SVGSVGElement): string {
 }
 
 describe("MatrixFigure", () => {
-  it("render", () => {
+  // The first render in this file pays the cold start of React and the bank parse, which can pass
+  // 5 s when the whole suite runs in parallel.
+  it("render", { timeout: 15_000 }, () => {
     const item = items[0];
     if (!item) throw new Error("no items");
 
