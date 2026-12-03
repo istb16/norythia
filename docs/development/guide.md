@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック、`battery/` と `core/battery/` は課題のレジストリ） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し（#13）、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -77,7 +77,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 
 - 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
-- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、実ブラウザテスト、ビルドを実行します。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、数列の課題の記録の求め直しによる検査（`npm run sim:series -- --check`）、実ブラウザテスト、ビルドを実行します。数列の課題の事前の登録の固定を `git diff` で確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -172,16 +172,24 @@ ds-007 は、MaRs-IB の検証調査の回答です（内容と出典は ds-007 
 
 ## 数列の課題の事前に決めた条件（#13）
 
-数列の課題 `series` の測定の方法、受け入れの条件、問題の生成器の仕様は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「数列の課題（#13）」に決めました。課題はまだ登録していません。
+数列の課題 `series` の測定の方法、受け入れの条件、問題の生成器の仕様は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「数列の課題（#13）」に決めました。そのあとのシミュレーションでは受け入れの条件を満たさなかったので（同じ節の「基準との照合」）、課題は登録しません。
 
 ```bash
 node tools/series/extract.ts <記事の XML のパス>  # ds-008 の 5 つの CSV を書き写す（一度だけ、ローカル）
 node tools/series/prereg.ts                       # 凍結したファイルのハッシュを出力する
+npm run sim:series                                # 条件を求め直し、tools/series/design-record.json を書き出す
+npm run sim:series -- --check                     # 求め直してコミット済みの記録と比べる（書き出さない）
+npm run sim:series -- --check --workers 4         # スレッドの数を指定する（既定は使えるコアの数。結果は変わらない）
+npm run sim:series -- --check --record <file>     # 別の記録のファイルと比べる（テスト用。書き出すときはそのファイルに書く）
 ```
 
 - **書き写し**: ds-008 は、論文（Loe et al. 2018）の PubMed Central の記事の XML から `tools/series/extract.ts` で作りました。XML の SHA-256 と 5 つの表の形をすべて確かめてから書き出し、1 つでも外れたら何も書きません。XML はコミットしません。取得元とハッシュは ds-008 の `NOTICE.md` にあります。
 - **凍結したファイル**: `tools/series/rule.ts`、`gen-rule.ts`、ds-008 の 5 つの CSV です。`tools/series/prereg.ts` の `frozenFilesHash()` が改行を LF にそろえて 1 つの SHA-256 を求め、`tools/series/rule.test.ts` が調査ノートのハッシュの行と定数に一致することを確かめます。結果を見てこれらを直しません。
 - **テスト**: `tools/series/dataset.test.ts` が書き写しの確認 D1・D2（表の形と、Table 4・6 からの予測と Table 8 の印刷された値の一致）を、`extract.test.ts` が、置いたファイルから組み立てた XML での書き写しの再現と、ハッシュの違う XML の拒否を確かめます。環境変数 `SERIES_ARTICLE_XML` に記事の XML のパスを入れると、元の XML からの書き写しが置いたファイルと一致することも確かめます。
+- **シミュレーション**（`sim:series`、`tools/series/cli.ts`）: 事前の登録の固定を確かめたあと、D1〜D3、Table 8 への REML の当てはめ、長さの段（k = 2〜6）ごとの補正表と検証、報告だけの場面を求め、記録 `tools/series/design-record.json` に判定（`outcome`、選んだ k、`narrowPass`）と値と出どころを書きます。D1〜D3 のどれかを満たさなければ、何も書かずに止まります。ネットワークは使わず、シードを固定しているので、同じ入力からは同じ記録になります。反復は `worker_threads` に分け、記録はスレッドの数によりません。
+- **事前の登録の固定**: 実行のたびに、凍結したファイルのハッシュが調査ノートの行に一致することと、`git diff --quiet <事前の登録のマージコミット> -- <凍結したファイル>` が空であることを確かめ、外れれば何も求めずに止まります。`--check` は、コミット済みの記録のハッシュとコミットも確かめ、記録のすべての値を求め直した値と 2e-6 以内で比べます。`tools/series/lock.test.ts` も同じ確かめを `npm test` で行います。
+- **作り直す時**: 記録は `public/data/` を読まないので、図形の課題の `DATA_VERSION` を上げても作り直しません。`tools/series/` か `src/core/series/` の計算のコードを変えたら `sim:series` を実行し、記録と調査ノートの「結果」と技術資料の値を合わせます（`tools/series/record.test.ts` と `tools/technical-report.test.ts` が確かめます）。凍結したファイルと条件は、結果を見て変えません。
+- **所要時間**: 手元（24 コア）でシミュレーションの部分が約 12 秒、`--check --workers 4` で約 30 秒（シミュレーション 27.1 秒）でした（2026-12-03）。全体の回帰は CI の `npm run sim:series -- --check` だけで行い、`npm run test:slow` では同じ計算を繰り返しません。`npm test` の `design.test.ts` は小さな実行だけで、`cli.test.ts` がコマンドの引数、固定の確かめ、`--check` が書き出さないことを確かめます。
 
 ## 実施条件の規則の集計
 
