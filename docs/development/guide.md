@@ -95,6 +95,7 @@ npm run gen:items
 3. `npm run gen:correction`（補正表。項目と `model.v1.json` を読むので、この二つのあと）
 4. `npm run gen:norms`
 5. `npm run sim:baseline`（固定の形式の比べる元。項目と `model.v1.json` の `inputsHash` を記録するので、項目を変えたら作り直す）
+6. `npm run sim:correction -- --record`（精度の記録。`dataVersion`・`inputsHash`・`tablesHash`・`pathDigest` を記録するので、項目、`model.v1.json`、規則、補正表のどれかを変えたら作り直し、資料の値を記録に合わせる）
 
 ## 5 単位の再推定の作り直し
 
@@ -120,6 +121,7 @@ npm run gen:correction                         # correction.v1.json と生成の
 npm run gen:correction -- --check              # 作り直してコミット済みのファイルと比べる（書き出さない）
 npm run gen:correction -- --check --workers 4  # スレッドの数を指定する（既定は使えるコアの数）
 npm run sim:correction                         # コミット済みの表を検証し、結果の表を出力する
+npm run sim:correction -- --record             # 同じ検証のあと、精度の記録 tools/correction/precision-record.json を書き出す
 ```
 
 `public/data/correction.v1.json`（版ごとの EAP の縮みの補正表）と `tools/correction/generation-record.json`（生成の記録。配信しない）を、コミット済みの `items.v1.json` と `model.v1.json` から `tools/correction/` のシミュレーションで作ります。シミュレーションはアプリと同じ適応型の出題の規則（`src/core/irt/cat.ts`）で受検を進めます。形と作り方は [`implementation-design.md`](../design/implementation-design.md) の「`correction.v1.json`」にあります。
@@ -130,6 +132,7 @@ npm run sim:correction                         # コミット済みの表を検�
 - 実行すると、節点ごとの平均と分位点とそのモンテカルロ誤差（単調化の前）、表の範囲、曲線ごとの単調化の違反と直した節点、`ruleVersion`・`pathDigest`、実行時間を表示します。
 - `--check` は全体を作り直し、構造、版、`method` の定数、`inputsHash`、節点、問題数が一致し、表の値が 1e-3 以内であることを確かめます。生成の記録も作り直し、`ruleVersion`、`pathDigest`（600 本の出題の道筋の FNV-1a）、直した節点の番号が一致し、直す前の値が 1e-3 以内であることを確かめます。ずれがあれば 0 以外で終わります。ジェネレーターのコードの変更はハッシュでは見つからないので、CI はこれを単体テストとは別の段階として実行します。単体テスト（`tools/correction/generate.test.ts`）は、10 点ごとの節点を先頭 4,000 反復で作り直す、短い検査だけを行います。
 - `sim:correction`（`tools/correction/validate-cli.ts`）は、表とは別のシードで、アプリと同じ出題の規則で受検をシミュレーションし、コミット済みの表で補正した θ と区間の被覆率、偏り、周辺信頼性、時間切れと続けた結果の場合を表にして出力します。手元の実行で約 2 分かかります。事前に決めた基準（[調査ノート](../reference/research-notes.md) の「EAP の縮みの補正（#38）」）と精度の基準（同じく「適応型の出題（#44）」）を一つでも外れると 0 以外で終わります。表や項目や規則を変えたら実行し、調査ノートの表を出力に合わせて直します。単体テスト（`tools/correction/validate.test.ts`）は、同じ基準を各 4,000 回の短い実行で、精度は各版 20,000 回の下限（固定の形式を上回ること）だけを確かめます。精度の厳しい基準は CI では実行しません。
+- `sim:correction -- --record` は、すべての基準を満たしたときだけ、固定の θ と θ ~ N(0, 1) の実行の値を丸めずに `tools/correction/precision-record.json`（精度の記録）に書きます。出どころとして `dataVersion`、`inputsHash`、`tablesHash`、規則の版、`pathDigest`、シード、θ の並び、回数も書きます。資料に引く精度の値（[呼称の受け入れ基準](../design/iq-readiness.md)、[実装設計](../design/implementation-design.md) の「測定の精度」、調査ノートの #51 の「今の値」、[技術資料](../reference/technical-report.md)）の正はこの記録です。CI でシミュレーションをやり直すことはせず、単体テスト（`tools/correction/precision-record.test.ts`）が、出どころが今のファイルと定数に一致することと、資料の値が記録を丸めた文字列と一致することを確かめます。項目、`model.v1.json`、規則、補正表を変えると、記録を書き直すまでこのテストが失敗します。
 
 ## 推定値のデータの再生成
 

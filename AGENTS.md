@@ -15,6 +15,7 @@ NORYTHIA は、成人の流動性推理（Gf）を図形行列課題で測る We
 | 監督のない受検の条件、回答のパターンと再受検の注記、完了日の記録 | [docs/design/administration-conditions.md](docs/design/administration-conditions.md) |
 | 構成、画面遷移、データ形式、測定仕様、プライバシー、共有、アクセシビリティ | [docs/design/implementation-design.md](docs/design/implementation-design.md) |
 | 参照資料、研究上の根拠、較正の計画 | [docs/reference/research-notes.md](docs/reference/research-notes.md) |
+| 今の証拠で呼称の基準の各行を判定した技術資料（中間版、#15） | [docs/reference/technical-report.md](docs/reference/technical-report.md) |
 | 概要（英語。日本語版は `README.ja.md`） | [README.md](README.md) |
 | セットアップ、コマンド、テスト、項目データの再生成 | [docs/development/guide.md](docs/development/guide.md) |
 | デプロイの設定、サイトの URL、アクションの固定 | [docs/development/deployment.md](docs/development/deployment.md) |
@@ -38,7 +39,7 @@ npm run test:all       # 単体テスト + 長いシミュレーション + 実�
 npm run build          # 本番ビルド（dist/）
 npm run gen:items      # public/data/ の項目ファイルを再生成
 npm run gen:correction # public/data/correction.v1.json（版ごとの EAP の補正表）を再生成。-- --check で作り直して比べるだけ
-npm run sim:correction # 補正表の検証（被覆率・偏り・信頼性の表を出力し、事前に決めた基準か精度の基準を外れたら失敗）
+npm run sim:correction # 補正表の検証（被覆率・偏り・信頼性の表を出力し、事前に決めた基準か精度の基準を外れたら失敗）。-- --record で精度の記録 tools/correction/precision-record.json も書く（#15）
 npm run gen:norms      # public/data/scale.v1.json を ds-004・ds-005・ds-006 から再生成
 npm run gen:piaac -- <prgjpnp2.csv> <prgusap2.csv>  # ds-006 の集計値を PIAAC の個票から作り直す（ローカルだけ。個票はコミットしない）
 npm run report:validation  # ds-007 での項目パラメータの安定性・信頼性・Raven との相関の表を出力する（#49。結果は docs/reference/research-notes.md）
@@ -52,7 +53,7 @@ npm run sim:baseline   # 今のバンクで固定の形式の精度の比べる�
 
 ## アーキテクチャ
 
-- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、`precision/` 出題の形を比べるシミュレーション（#42。結果は `docs/reference/research-notes.md`）、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと、項目パラメータの安定性の確認（#49）、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`conditions/` 公開データで回答のパターンの規則に当たる人数の集計（#16）、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料と外部データ。分け方は `docs/README.md`）。
+- Vite のプロジェクトルートはリポジトリのルート。アプリのコードは `src/`、開発用の Node コード（`items/` 項目ジェネレーター、`correction/` 版ごとの EAP の補正表のジェネレーター、`norms/` 基準集団ごとの推定値のジェネレーターと PIAAC の集計、`precision/` 出題の形を比べるシミュレーション（#42。結果は `docs/reference/research-notes.md`）、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと、項目パラメータの安定性の確認（#49）、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`conditions/` 公開データで回答のパターンの規則に当たる人数の集計（#16）、リポジトリ単位のテスト）は `tools/`、実行時に読み込むデータは `public/data/`、資料は `docs/`（`design/` 設計、`development/` 開発と運用の手順、`reference/` 参照資料、外部データ、技術資料。分け方は `docs/README.md`）。
 - `src/core/` は React と DOM に依存しない純粋なロジック（`irt/` 能力推定と出題、`session/` 受検の進行と保存、`share/` 投稿文、`data/` データの検証と読み込み、`norms/` θ から基準集団ごとの推定値への換算、`sources/` 参照資料の一覧）。ロジックはここに切り出し、コンポーネントをマウントせずにテストする。
 - 画面は `src/screens/`、共通部品は `src/components/`、ルーターは自前の History API 実装（`src/router/`）。Firebase Hosting は `**` を `/index.html` にリライトする。
 - 測定に使う数値（短縮版の問題数、無作為に選ぶ候補の数、制限時間と警告の時点、回答のパターンの規則の定数（`conditions`）、格子、基準集団ごとの推定値の平均・標準偏差・誤差と見込み幅、表示の上限と下限、補正表の節点と反復の数など）の正は `public/data/model.v1.json`、`scale.v1.json`、`correction.v1.json`。項目バンク `items.v1.json` は 64 構造 × 誤答の種類 2（MD・PD）の 128 問で、出題は長さを固定した適応型（CAT）。規則は `src/core/irt/cat.ts` の一か所にあり、エンジン、補正表のジェネレーター、検証が同じ関数を呼ぶ。通常版の問題数（64）は構造の数で、各構造から 1 問を出す。短縮版は同じ規則の最初の `cat.shortItems` 問で、問題数と時間は `formLength(data, mode)`・`maxFormMinutes(data, mode)`（`src/core/session/engine.ts`）で求める。規則のどこかを変えたら `CAT_RULE_VERSION` を上げて補正表を作り直す。回答のパターン（速すぎる回答、回答の欠け、同じ位置の連続）の判定は `src/core/session/conditions.ts` にあり、`computeResult` が `patterns` と `outsideClaim` に入れる。どれか、または再受検（`retake`）が立った結果は、値はすべて示したまま区間を「目安の区間」にして注記する。採点と出題の規則は変えない（`docs/design/administration-conditions.md`）。版の呼び方は「通常版」「短縮版」（英語は "Standard" / "Short"）。コードや文言に数値を直に書かず、読み込んだ値を使う（`/sources` の測定方法の説明もプレースホルダーで埋める）。
@@ -60,7 +61,7 @@ npm run sim:baseline   # 今のバンクで固定の形式の精度の比べる�
 - `items.v1.json`・`practice.v1.json`・`manifest.json` は `npm run gen:items` の生成物。本番の 128 問は `docs/reference/datasets/ds-001` の構造コードと 3PL のパラメータ（`b = β/α`）から作り（同じ構造の MD と PD は 8 マスが同じで、選択肢とパラメータが違う）、ds-001 の著作権表示と許諾表示を `items.v1.json` の `parameterSource.license` に写す。例外は 5 単位（36-pd、42-pd、46-pd、54-pd、73-pd）で、ds-007 に出た 7 つの clone を `tools/items/reestimated-clones.json`（`npm run gen:reestimate` の生成物。方法と条件は値の前に `tools/reestimate/rule.ts` に固定し、結果を見て変えない）の値に置き換えてから平均する（`tools/items/override.ts`、#51）。練習問題は `tools/items/specs.ts` にある。手で直さず `tools/items/` を直して再生成し、生成物もコミットする（一致はテストで確かめている）。
 - `scale.v1.json` は `npm run gen:norms`（`tools/norms/`）の生成物。ds-004（較正の回答）、ds-005（米国の人口統計）、ds-006（PIAAC の自前の集計）から、基準集団ごとの推定値（日本の成人 16〜65 歳と、米国の成人 18〜64 歳）の値を計算する。手順と仮定は `docs/reference/research-notes.md`。`normed` は `false` のまま（標準化していない）。`norms` が `null` のときは推定値の表示を隠す。
 - `correction.v1.json` は `npm run gen:correction`（`tools/correction/`）の生成物。コミット済みの `items.v1.json` と `model.v1.json` から、アプリと同じ出題の規則で、版ごとに真の θ の節点での EAP の平均と 2.5%・97.5% 点をシミュレーションで求める（曲線は丸める前に単調にそろえる）。読み込み時に、項目と `model.v1.json` から求め直した `inputsHash`（規則の版を含む）と、表の `tablesHash` が一致しなければ拒否する。手で直さず、項目や `model.v1.json` や規則を変えたら作り直してコミットする。同時に書かれる生成の記録 `tools/correction/generation-record.json`（規則の版、600 本の出題の道筋の digest、単調化で直した節点）もコミットする。ジェネレーターや規則のコードの変更はハッシュで見つからないので、CI の `npm run gen:correction -- --check` で表と記録を確かめる。
-- `model.v1.json` は手書き。`DATA_VERSION` を上げたら、`gen:items`、`model.v1.json` の `dataVersion` を手でそろえる、`gen:correction`、`gen:norms`、`sim:baseline` の順に行う（推定し直した値を作り直すときは、その前に `gen:reestimate`）。`tools/reestimate/fixed-form-baseline.json` は項目と `model.v1.json` の `inputsHash` を持ち、`sim:correction -- --baseline` で #44 の精度の基準をこの値にも当てはめる。
+- `model.v1.json` は手書き。`DATA_VERSION` を上げたら、`gen:items`、`model.v1.json` の `dataVersion` を手でそろえる、`gen:correction`、`gen:norms`、`sim:baseline`、`sim:correction -- --record` の順に行う（推定し直した値を作り直すときは、その前に `gen:reestimate`）。精度の記録 `tools/correction/precision-record.json` は丸める前の精度の値と出どころ（`dataVersion`、`inputsHash`、`tablesHash`、規則の版、`pathDigest`）を持ち、資料に引く精度の値の正になる。CI ではシミュレーションをやり直さず、`precision-record.test.ts` が出どころと資料の値を確かめる。`tools/reestimate/fixed-form-baseline.json` は項目と `model.v1.json` の `inputsHash` を持ち、`sim:correction -- --baseline` で #44 の精度の基準をこの値にも当てはめる。
 - ds-006 の `piaac-aggregates.json` は `npm run gen:piaac` の生成物で、PIAAC の個票をローカルで読んで作る。個票（`prgjpnp2.csv`・`prgusap2.csv`）とその行単位の抜き出しはコミットしない。CI は個票を持たないので、`gen:piaac` は実行しない（集計値の検査だけをする）。
 - 保存は localStorage だけ（キーは `norythia.` で始まる 3 つ: セッション、言語の設定、完了日の記録）。途中のセッションは 24 時間、結果は 1 時間で期限切れになり、起動時に削除する（`src/config.ts`）。完了日の記録（`norythia.history.v1`）は最後に終えた検査の UTC の日と版だけを持ち、再受検の印に使う。終えた日から 90 日（`RETAKE_DAYS`。日の番号の差で数える）を過ぎると起動時に削除し、トップの「破棄」では消さず、「保存データを削除」で消す（`docs/design/administration-conditions.md`）。
 - 文言は `src/i18n/messages/ja.ts`（`MessageKey` の定義元）と `en.ts` に置き、キーとプレースホルダーを両言語でそろえる。
@@ -73,7 +74,7 @@ npm run sim:baseline   # 今のバンクで固定の形式の精度の比べる�
 - 文言は `docs/design/brand-design.md` の「文言チェック」に従う。カタログ、結果の文面、`index.html` のメタ情報、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く）はテストで検査している。
 - **知能を人の価値や優劣と結び付けない。** 順位や優越を表す言葉を使わない。
 - **回答や結果を外部に送らない。** 外部 API やアナリティクスを足さない。足す必要があるときは、無料枠・利用条件・CORS・API キーの公開可否・止まったときの代替を `docs/design/implementation-design.md` に整理してから提案する。
-- **`/sources` に載せるのは、書誌情報を一次情報（DOI、Crossref、出版社のページ）で確かめた資料だけ。** DOI のある資料は DOI で載せる。DOI のない資料（統計表や団体の指針など）に限り、発行者のサイトにあるページかファイルで確かめて URL で載せ、確かめたものを `docs/reference/research-notes.md` の確認記録に書き、`sources.test.ts` で URL を固定する。載せるのは書誌情報と、決まった「どの工程で参考にしたか」の文だけで、資料の中身は書かない（中身に触れるのは `docs/reference/research-notes.md` だけ）。ICAR は利用条件が合わないので載せない（テストで拒否する）。既存の検査の問題を転載しない。
+- **`/sources` に載せるのは、書誌情報を一次情報（DOI、Crossref、出版社のページ）で確かめた資料だけ。** DOI のある資料は DOI で載せる。DOI のない資料（統計表や団体の指針など）に限り、発行者のサイトにあるページかファイルで確かめて URL で載せ、確かめたものを `docs/reference/research-notes.md` の確認記録に書き、`sources.test.ts` で URL を固定する。載せるのは書誌情報と、決まった「どの工程で参考にしたか」の文だけで、資料の中身は書かない（中身に触れるのは `docs/reference/research-notes.md` だけ。技術資料 `docs/reference/technical-report.md` は NORYTHIA が自分で計算した値だけを載せ、資料やデータの中身は調査ノートへのリンクで示す）。ICAR は利用条件が合わないので載せない（テストで拒否する）。既存の検査の問題を転載しない。
 - **正答は公開される前提で扱う。** リポジトリは Public で、正答はブラウザに配られる。難読化で隠しているように見せない。
 - コミット、PR、issue、コード内のコメントに、生成ツールやエージェントの名前、署名、`Co-Authored-By` などの trailer を入れない。
 

@@ -1,0 +1,475 @@
+{
+  "command": "npm run sim:correction -- --record",
+  "dataVersion": "2026.12.02-1",
+  "inputsHash": "a58e068e50238755",
+  "tablesHash": "4bb3f861a6c74207",
+  "ruleVersion": "cat-1",
+  "pathDigest": "5b7af46213ef40ea",
+  "seed": 738204,
+  "theta": [
+    -4,
+    -3.95,
+    -3.5,
+    -3.33,
+    -3,
+    -2.5,
+    -2,
+    -1.15,
+    -1,
+    -0.5,
+    0,
+    0.05,
+    0.5,
+    1,
+    1.5,
+    2,
+    2.25,
+    2.5,
+    2.75,
+    3,
+    3.5,
+    3.95,
+    4
+  ],
+  "fixedReplications": 20000,
+  "marginalReplications": 100000,
+  "batches": 20,
+  "marginal": {
+    "standard": {
+      "reliability": 0.8939894299240507,
+      "squaredCorrelation": 0.9065570730577184,
+      "reliabilitySe": 0.0006850026087849457,
+      "eapReliability": 0.9125037175347324,
+      "eapSquaredCorrelation": 0.9125054253685702,
+      "rmse": 0.32654100253488616,
+      "eapRmse": 0.2966592793331742,
+      "coverage": 0.96482
+    },
+    "short": {
+      "reliability": 0.8094676455155179,
+      "squaredCorrelation": 0.8457417246923818,
+      "reliabilitySe": 0.0012379151914330372,
+      "eapReliability": 0.8510220501063244,
+      "eapSquaredCorrelation": 0.8510258241099258,
+      "rmse": 0.43569931874060863,
+      "eapRmse": 0.3852685075450707,
+      "coverage": 0.96098
+    }
+  },
+  "fixed": [
+    {
+      "form": "standard",
+      "theta": -4,
+      "bias": 0.4512062817513994,
+      "coverage": 0.97685,
+      "meanWidth": 2.3281690140845046,
+      "openLower": 0.97515,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -3.95,
+      "bias": 0.4168176120228032,
+      "coverage": 0.9549,
+      "meanWidth": 2.3485042735042736,
+      "openLower": 0.9766,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -3.5,
+      "bias": 0.1150693080298411,
+      "coverage": 0.9569,
+      "meanWidth": 2.3221835075493598,
+      "openLower": 0.95695,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -3.33,
+      "bias": 0.030101034929715616,
+      "coverage": 0.9556,
+      "meanWidth": 2.3257417102966795,
+      "openLower": 0.9427,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -3,
+      "bias": -0.09754856654365258,
+      "coverage": 0.9619,
+      "meanWidth": 2.295108984582664,
+      "openLower": 0.90595,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -2.5,
+      "bias": -0.14042767853859142,
+      "coverage": 0.9652,
+      "meanWidth": 2.224667740636332,
+      "openLower": 0.7517,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -2,
+      "bias": -0.07881262989303145,
+      "coverage": 0.96735,
+      "meanWidth": 2.0715847943065517,
+      "openLower": 0.4239,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -1.15,
+      "bias": -0.007611661445747065,
+      "coverage": 0.96585,
+      "meanWidth": 1.5899151600848545,
+      "openLower": 0.0099,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -1,
+      "bias": -0.007205143941163286,
+      "coverage": 0.97365,
+      "meanWidth": 1.5084169845412752,
+      "openLower": 0.0038,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": -0.5,
+      "bias": -0.0010613670407331657,
+      "coverage": 0.9784,
+      "meanWidth": 1.3068150000000014,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": 0,
+      "bias": -0.001227892186092429,
+      "coverage": 0.98115,
+      "meanWidth": 1.196505000000176,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": 0.05,
+      "bias": 0.002094311046405339,
+      "coverage": 0.9676,
+      "meanWidth": 1.1885700000001789,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": 0.5,
+      "bias": 0.004587273739708309,
+      "coverage": 0.98065,
+      "meanWidth": 1.1606900000001417,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": 1,
+      "bias": 0.0025378802016087125,
+      "coverage": 0.98015,
+      "meanWidth": 1.2106350000001598,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "standard",
+      "theta": 1.5,
+      "bias": 0.008477891280024673,
+      "coverage": 0.97875,
+      "meanWidth": 1.327918375512646,
+      "openLower": 0,
+      "openUpper": 0.0003
+    },
+    {
+      "form": "standard",
+      "theta": 2,
+      "bias": 0.014778598848872036,
+      "coverage": 0.9749,
+      "meanWidth": 1.4972627737226731,
+      "openLower": 0,
+      "openUpper": 0.0136
+    },
+    {
+      "form": "standard",
+      "theta": 2.25,
+      "bias": 0.02265600031065353,
+      "coverage": 0.9636,
+      "meanWidth": 1.5914433099340577,
+      "openLower": 0,
+      "openUpper": 0.0598
+    },
+    {
+      "form": "standard",
+      "theta": 2.5,
+      "bias": 0.03450984764799905,
+      "coverage": 0.9733,
+      "meanWidth": 1.6775504044428442,
+      "openLower": 0,
+      "openUpper": 0.1717
+    },
+    {
+      "form": "standard",
+      "theta": 2.75,
+      "bias": 0.045400198184273856,
+      "coverage": 0.961,
+      "meanWidth": 1.7444168734491428,
+      "openLower": 0,
+      "openUpper": 0.3552
+    },
+    {
+      "form": "standard",
+      "theta": 3,
+      "bias": 0.0546609899115493,
+      "coverage": 0.9706,
+      "meanWidth": 1.7974069378817144,
+      "openLower": 0,
+      "openUpper": 0.56615
+    },
+    {
+      "form": "standard",
+      "theta": 3.5,
+      "bias": -0.001987868175592316,
+      "coverage": 0.9666,
+      "meanWidth": 1.86457006369428,
+      "openLower": 0,
+      "openUpper": 0.8744
+    },
+    {
+      "form": "standard",
+      "theta": 3.95,
+      "bias": -0.1949483917401396,
+      "coverage": 0.9584,
+      "meanWidth": 1.8999999999999941,
+      "openLower": 0,
+      "openUpper": 0.9711
+    },
+    {
+      "form": "standard",
+      "theta": 4,
+      "bias": -0.22307248149553197,
+      "coverage": 0.98485,
+      "meanWidth": 1.9019354838709612,
+      "openLower": 0,
+      "openUpper": 0.97675
+    },
+    {
+      "form": "short",
+      "theta": -4,
+      "bias": 0.46951411002178894,
+      "coverage": 0.97725,
+      "meanWidth": 2.464214711729621,
+      "openLower": 0.97485,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -3.95,
+      "bias": 0.4300009294454069,
+      "coverage": 0.95045,
+      "meanWidth": 2.4585951940850297,
+      "openLower": 0.97295,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -3.5,
+      "bias": 0.12149256659479472,
+      "coverage": 0.9562,
+      "meanWidth": 2.4754226267880393,
+      "openLower": 0.96155,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -3.33,
+      "bias": 0.03481446023799211,
+      "coverage": 0.95345,
+      "meanWidth": 2.4840466926070084,
+      "openLower": 0.9486,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -3,
+      "bias": -0.09459957689733312,
+      "coverage": 0.95925,
+      "meanWidth": 2.492661135928532,
+      "openLower": 0.92165,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -2.5,
+      "bias": -0.14601150878636157,
+      "coverage": 0.96315,
+      "meanWidth": 2.432399999999986,
+      "openLower": 0.8,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -2,
+      "bias": -0.09810764327767446,
+      "coverage": 0.96335,
+      "meanWidth": 2.3394436217474097,
+      "openLower": 0.5273,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -1.15,
+      "bias": -0.00934059516431939,
+      "coverage": 0.96085,
+      "meanWidth": 2.0015331843461115,
+      "openLower": 0.03795,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -1,
+      "bias": -0.0017206993782234211,
+      "coverage": 0.97135,
+      "meanWidth": 1.9394230280869527,
+      "openLower": 0.01555,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": -0.5,
+      "bias": -0.0015476641757029685,
+      "coverage": 0.97255,
+      "meanWidth": 1.79752462869439,
+      "openLower": 0.00015,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": 0,
+      "bias": -0.005248138022683928,
+      "coverage": 0.97055,
+      "meanWidth": 1.7080150000000158,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": 0.05,
+      "bias": -0.0063598174528143115,
+      "coverage": 0.96215,
+      "meanWidth": 1.7010400000000132,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": 0.5,
+      "bias": -0.0018087078777239626,
+      "coverage": 0.9729,
+      "meanWidth": 1.6565999999999044,
+      "openLower": 0,
+      "openUpper": 0
+    },
+    {
+      "form": "short",
+      "theta": 1,
+      "bias": 0.008378917044064606,
+      "coverage": 0.97285,
+      "meanWidth": 1.6858750562695657,
+      "openLower": 0,
+      "openUpper": 0.00035
+    },
+    {
+      "form": "short",
+      "theta": 1.5,
+      "bias": 0.019574600949252122,
+      "coverage": 0.97225,
+      "meanWidth": 1.8297872340425634,
+      "openLower": 0,
+      "openUpper": 0.01065
+    },
+    {
+      "form": "short",
+      "theta": 2,
+      "bias": 0.02872126671043277,
+      "coverage": 0.96975,
+      "meanWidth": 2.0110088673247786,
+      "openLower": 0,
+      "openUpper": 0.10345
+    },
+    {
+      "form": "short",
+      "theta": 2.25,
+      "bias": 0.03396365000713423,
+      "coverage": 0.9577,
+      "meanWidth": 2.0877532871752686,
+      "openLower": 0,
+      "openUpper": 0.21285
+    },
+    {
+      "form": "short",
+      "theta": 2.5,
+      "bias": 0.05952670214796541,
+      "coverage": 0.9684,
+      "meanWidth": 2.149481277354527,
+      "openLower": 0,
+      "openUpper": 0.3831
+    },
+    {
+      "form": "short",
+      "theta": 2.75,
+      "bias": 0.06730169983514044,
+      "coverage": 0.95815,
+      "meanWidth": 2.1949428668401434,
+      "openLower": 0,
+      "openUpper": 0.55805
+    },
+    {
+      "form": "short",
+      "theta": 3,
+      "bias": 0.06319455016784256,
+      "coverage": 0.9639,
+      "meanWidth": 2.2308177201890707,
+      "openLower": 0,
+      "openUpper": 0.71445
+    },
+    {
+      "form": "short",
+      "theta": 3.5,
+      "bias": -0.034091470520669645,
+      "coverage": 0.96265,
+      "meanWidth": 2.2765405405405583,
+      "openLower": 0,
+      "openUpper": 0.9075
+    },
+    {
+      "form": "short",
+      "theta": 3.95,
+      "bias": -0.24850893516832126,
+      "coverage": 0.9531,
+      "meanWidth": 2.2970779220779214,
+      "openLower": 0,
+      "openUpper": 0.9692
+    },
+    {
+      "form": "short",
+      "theta": 4,
+      "bias": -0.28280606774637945,
+      "coverage": 0.9795,
+      "meanWidth": 2.2992481203007467,
+      "openLower": 0,
+      "openUpper": 0.9734
+    }
+  ]
+}

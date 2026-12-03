@@ -1,6 +1,7 @@
 import { correctionInputsHash } from "../../src/core/irt/correction.ts";
 import type { PrecisionBaseline } from "../reestimate/baseline.ts";
 import { baselineArgument, exitCode, readExtraBaseline } from "./extra-baseline.ts";
+import { PRECISION_RECORD_URL, currentProvenance, writePrecisionRecord } from "./precision-record.ts";
 import {
   MARGINAL_REPLICATIONS,
   PRECISION_BASELINE,
@@ -21,7 +22,7 @@ import {
   type MarginalRow,
 } from "./validate.ts";
 
-// Usage: node tools/correction/validate-cli.ts [--baseline <file>]
+// Usage: node tools/correction/validate-cli.ts [--baseline <file>] [--record]
 // Simulates sessions through the shipped selection rule with seeds apart from
 // the tables', scores them through the committed
 // public/data/correction.v1.json and prints the tables for
@@ -29,7 +30,11 @@ import {
 // or the strict precision criterion (#44) fails. With --baseline (#51, e.g.
 // tools/reestimate/fixed-form-baseline.json), also applies the strict
 // criterion to the fixed-form values in that file, which must belong to the
-// committed bank and model, and prints a second precision table.
+// committed bank and model, and prints a second precision table. With
+// --record (#15), also writes the unrounded values of the fixed-θ and marginal
+// runs and their provenance to tools/correction/precision-record.json, only
+// when every bound and criterion holds.
+const record = process.argv.slice(2).includes("--record");
 let baselinePath: string | undefined;
 try {
   baselinePath = baselineArgument(process.argv.slice(2));
@@ -176,7 +181,11 @@ for (const line of precision) console.error(line);
 if (precision.length > 0) console.error(`${precision.length} precision criterion row(s) failed`);
 for (const line of recomputed) console.error(`against ${baselinePath}: ${line}`);
 if (recomputed.length > 0) console.error(`${recomputed.length} precision criterion row(s) failed against ${baselinePath}`);
-if (exitCode(failures, precision, recomputed) !== 0) process.exit(1);
+const code = exitCode(failures, precision, recomputed);
+if (record && writePrecisionRecord(PRECISION_RECORD_URL, currentProvenance(val.inputs, val.correction), fixed, marginal, code)) {
+  console.log("wrote tools/correction/precision-record.json");
+}
+if (code !== 0) process.exit(1);
 console.log(
   extra
     ? `every pre-registered bound and the precision criterion hold, also against ${baselinePath}`

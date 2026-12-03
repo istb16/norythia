@@ -628,6 +628,9 @@ describe("on ds-007", () => {
       ["131", "148", "154", "156", "180", "192", "197", "238", "244", "254", "286", "294", "304", "341", "348", "358"].sort(),
     );
     expect(flagged(a.familyB.units)).toEqual(["36-pd", "42-pd", "46-pd", "54-pd", "73-pd"]);
+    // The units #51 re-estimated are exactly the flagged family-B units.
+    const override = JSON.parse(readFileSync(new URL("../items/reestimated-clones.json", import.meta.url), "utf8")) as { units: string[] };
+    expect([...override.units].sort()).toEqual(flagged(a.familyB.units));
     expect(a.familyB.units.filter((u) => u.approximation).map((u) => u.id)).toEqual(["52-pd", "54-pd", "59-pd"]);
   });
 
@@ -637,6 +640,12 @@ describe("on ds-007", () => {
     expect(v.shortform?.rSum.estimate).toBeCloseTo(0.4704, 3);
     expect(v.longform?.rEap.estimate).toBeCloseTo(0.5975, 3);
     expect(v.longform?.rSum.estimate).toBeCloseTo(0.5978, 3);
+    // Fisher-z interval ends (analytic, independent of the bootstrap) and the analysed persons.
+    expect(v.shortform?.rSum.lo).toBeCloseTo(0.3773, 3);
+    expect(v.shortform?.rSum.hi).toBeCloseTo(0.5541, 3);
+    expect(v.longform?.rSum.lo).toBeCloseTo(0.5197, 3);
+    expect(v.longform?.rSum.hi).toBeCloseTo(0.6659, 3);
+    expect([v.shortform?.persons, v.longform?.persons]).toEqual([300, 300]);
     expect(v.shortform?.ravenAlpha).toBeCloseTo(0.6308, 3);
     expect(v.longform?.ravenAlpha).toBeCloseTo(0.655, 3);
   });
