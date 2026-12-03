@@ -8,6 +8,8 @@ import { formLength } from "../src/core/session/engine.ts";
 import { formatValue, minimumCoverage, readPrecisionRecord } from "./correction/precision-record.ts";
 import { VALIDATION_REPLICATIONS, coverageFloor } from "./correction/validate.ts";
 import { markdownSection } from "./markdown-section.ts";
+import { readRecord as readSeriesRecord, type DesignRecord } from "./series/design.ts";
+import { CRITERIA as SERIES_CRITERIA } from "./series/rule.ts";
 import { analyse, type Analysis } from "./validation/analysis.ts";
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
@@ -24,6 +26,7 @@ const scale = v.parse(ScaleSchema, json("public/data/scale.v1.json"));
 const correction = v.parse(CorrectionFileSchema, json("public/data/correction.v1.json"));
 const manifest = json("public/data/manifest.json") as { dataVersion: string };
 const record = readPrecisionRecord();
+const series = readSeriesRecord() as DesignRecord;
 const data = { items, model };
 
 const norms = scale.norms;
@@ -161,6 +164,8 @@ describe("technical report", () => {
     const us = reference("us");
     const chain = norms.chain;
     const templates = new Set(items.items.map((i) => i.source.template)).size;
+    const SR = "`tools/series/design-record.json`";
+    const longest = series.steps.reduce((x, y) => (y.items > x.items ? y : x));
 
     // The forms behind the labels A, B, C: the per-form rows of #49, in order, by item count.
     expect(a.reliability.map((r) => [r.name, r.items])).toEqual([
@@ -209,6 +214,14 @@ describe("technical report", () => {
       ["較正の分析の対象（ds-004）", n(chain.calibration.n), "`scale.v1.json` の `chain.calibration`"],
       [`検証調査の分析の対象（ds-007 の ${itemsOf("shortform/1")} 問の検査の標本）`, n(a.persons.shortform.length), `\`analyse().persons\`${AN}`],
       [`検証調査の分析の対象（ds-007 の ${itemsOf("longform/1")} 問の検査の標本）`, n(a.persons.longform.length), `\`analyse().persons\`${AN}`],
+      ["数列の課題の判定", series.outcome === "missed" ? "満たさない" : `満たす（k = ${series.chosenK}）`, SR],
+      ["数列の課題の最大の問題数", n(longest.items), SR],
+      ["数列の課題の θ* の周辺信頼性（最大の問題数）", f(longest.marginal.reliability, 3), SR],
+      ["数列の課題の周辺信頼性の SE（最大の問題数）", f(longest.marginal.reliabilitySe, 4), SR],
+      ["数列の課題の信頼性の下限", f(SERIES_CRITERIA.P1_RELIABILITY, 3), "`CRITERIA`（`tools/series/rule.ts`）"],
+      ["数列の課題の問題の誤差がない場合の周辺信頼性（最大の問題数）", f(longest.variants.noError.reliability, 3), SR],
+      ["数列の課題のモデル間の誤差の SD", f(series.components.tau, 3), SR],
+      ["数列の課題のモデル内の誤差の SD", f(series.components.sigmaW, 3), SR],
     ];
 
     const table = section(report, "## 主な数値");

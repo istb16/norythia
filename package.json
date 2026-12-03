@@ -22,6 +22,7 @@
     "report:conditions": "node tools/conditions/report.ts",
     "gen:reestimate": "node tools/reestimate/cli.ts",
     "sim:baseline": "node tools/reestimate/baseline-cli.ts",
+    "sim:series": "node tools/series/cli.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:browser": "vitest run --config vitest.browser.config.ts",

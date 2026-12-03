@@ -1,0 +1,3026 @@
+{
+  "methodVersion": "series-1",
+  "formRuleVersion": "series-form-1",
+  "prereg": {
+    "commit": "13dc7d6961b27045b5d55088971f327095a11f1f",
+    "hash": "831b64653472aa182b50e37a91abbd8b4fad962005ec5ab5e432f65554b3bedd"
+  },
+  "outcome": "missed",
+  "chosenK": null,
+  "narrowPass": false,
+  "seeds": {
+    "table": 1320181,
+    "validation": 1320182,
+    "bank": 1320183
+  },
+  "counts": {
+    "tableReplications": 40000,
+    "nodes": 81,
+    "fixedReplications": 20000,
+    "fixedTheta": [
+      -4,
+      -3.95,
+      -3.5,
+      -3.33,
+      -3,
+      -2.5,
+      -2,
+      -1.15,
+      -1,
+      -0.5,
+      0,
+      0.05,
+      0.5,
+      1,
+      1.5,
+      2,
+      2.25,
+      2.5,
+      2.75,
+      3,
+      3.5,
+      3.95,
+      4
+    ],
+    "marginalReplications": 100000,
+    "batches": 20,
+    "capReplications": 20000,
+    "ladder": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "checks": {
+    "d1": [],
+    "d2MaxDifference": 0.01
+  },
+  "difficulties": {
+    "cycle": [
+      4,
+      3,
+      6,
+      7,
+      5,
+      9,
+      11,
+      8,
+      10,
+      12,
+      13
+    ],
+    "models": [
+      {
+        "model": 3,
+        "row": "10010",
+        "bLogit": -2.6,
+        "se": 0.34,
+        "a": 1.292285,
+        "b": -2.0119,
+        "c": 0.25
+      },
+      {
+        "model": 4,
+        "row": "01000",
+        "bLogit": -3.49,
+        "se": 0.58,
+        "a": 1.292285,
+        "b": -2.7006,
+        "c": 0.25
+      },
+      {
+        "model": 5,
+        "row": "01010",
+        "bLogit": -0.4,
+        "se": 0.36,
+        "a": 1.292285,
+        "b": -0.3095,
+        "c": 0.25
+      },
+      {
+        "model": 6,
+        "row": "10001",
+        "bLogit": -1.41,
+        "se": 0.31,
+        "a": 1.292285,
+        "b": -1.0911,
+        "c": 0.25
+      },
+      {
+        "model": 7,
+        "row": "10001",
+        "bLogit": -1.41,
+        "se": 0.31,
+        "a": 1.292285,
+        "b": -1.0911,
+        "c": 0.25
+      },
+      {
+        "model": 8,
+        "row": "00110",
+        "bLogit": 0.02,
+        "se": 0.5,
+        "a": 1.292285,
+        "b": 0.0155,
+        "c": 0.25
+      },
+      {
+        "model": 9,
+        "row": "10110",
+        "bLogit": -0.35,
+        "se": 0.27,
+        "a": 1.292285,
+        "b": -0.2708,
+        "c": 0.25
+      },
+      {
+        "model": 10,
+        "row": "01001",
+        "bLogit": 0.79,
+        "se": 0.32,
+        "a": 1.292285,
+        "b": 0.6113,
+        "c": 0.25
+      },
+      {
+        "model": 11,
+        "row": "10110",
+        "bLogit": -0.35,
+        "se": 0.27,
+        "a": 1.292285,
+        "b": -0.2708,
+        "c": 0.25
+      },
+      {
+        "model": 12,
+        "row": "01110",
+        "bLogit": 1.85,
+        "se": 0.29,
+        "a": 1.292285,
+        "b": 1.4316,
+        "c": 0.25
+      },
+      {
+        "model": 13,
+        "row": "01110",
+        "bLogit": 1.85,
+        "se": 0.29,
+        "a": 1.292285,
+        "b": 1.4316,
+        "c": 0.25
+      }
+    ],
+    "rows": [
+      {
+        "row": "10010",
+        "se": 0.34,
+        "models": [
+          3
+        ]
+      },
+      {
+        "row": "01000",
+        "se": 0.58,
+        "models": [
+          4
+        ]
+      },
+      {
+        "row": "01010",
+        "se": 0.36,
+        "models": [
+          5
+        ]
+      },
+      {
+        "row": "10001",
+        "se": 0.31,
+        "models": [
+          6,
+          7
+        ]
+      },
+      {
+        "row": "00110",
+        "se": 0.5,
+        "models": [
+          8
+        ]
+      },
+      {
+        "row": "10110",
+        "se": 0.27,
+        "models": [
+          9,
+          11
+        ]
+      },
+      {
+        "row": "01001",
+        "se": 0.32,
+        "models": [
+          10
+        ]
+      },
+      {
+        "row": "01110",
+        "se": 0.29,
+        "models": [
+          12,
+          13
+        ]
+      }
+    ],
+    "rmsSe": 0.361839,
+    "meanSe": 0.283115,
+    "sdRelSe": 0.029617
+  },
+  "reml": {
+    "tau": 0.611,
+    "sigmaW": 1.0263,
+    "logLik": -31.33314,
+    "gridMax": -31.352833,
+    "tauAtZero": false,
+    "tauUpper": 1.6089,
+    "tauUpperAtBound": false,
+    "naiveTau": 0.277633,
+    "refitEasiness": {
+      "constant": 5.220078,
+      "AOS": 0.329836,
+      "PS": -2.013412,
+      "CF": -2.375288,
+      "NPCP": -3.31729,
+      "PCP": -4.531371
+    },
+    "published": {
+      "constant": 5.32,
+      "AOS": 0.37,
+      "PS": -1.83,
+      "CF": -2.25,
+      "NPCP": -3.09,
+      "PCP": -4.28
+    }
+  },
+  "components": {
+    "tau": 0.611,
+    "sigmaW": 1.0263,
+    "tauUpper": 1.6089,
+    "altSd": 1.01
+  },
+  "pathDigest": "afbf539296c234d0",
+  "steps": [
+    {
+      "k": 2,
+      "items": 22,
+      "formDigest": "702c053f86d42bec",
+      "tablesHash": "0e420d63384241da",
+      "repairs": {
+        "mean": {
+          "violations": 0,
+          "nodes": []
+        },
+        "lower": {
+          "violations": 0,
+          "nodes": []
+        },
+        "upper": {
+          "violations": 0,
+          "nodes": []
+        }
+      },
+      "marginal": {
+        "n": 100000,
+        "reliability": 0.458107,
+        "reliabilitySe": 0.002823,
+        "squaredCorrelation": 0.670002,
+        "rmse": 0.740494,
+        "eapReliability": 0.674782,
+        "eapSquaredCorrelation": 0.678895,
+        "eapRmse": 0.573657,
+        "coverage": 0.96174
+      },
+      "fixed": [
+        {
+          "theta": -4,
+          "n": 20000,
+          "coverage": 0.97605,
+          "bias": 0.514166,
+          "medianBias": 0,
+          "rmse": 0.890632,
+          "eapBias": 1.932255,
+          "eapMean": -2.067745,
+          "eapSd": 0.390517,
+          "tableMean": -2.0686,
+          "openLower": 0.97355,
+          "openUpper": 0,
+          "flagged": 0.53835,
+          "finite": 0.02645,
+          "meanWidth": 3.424953
+        },
+        {
+          "theta": -3.95,
+          "n": 20000,
+          "coverage": 0.95545,
+          "bias": 0.490329,
+          "medianBias": -0.05,
+          "rmse": 0.883541,
+          "eapBias": 1.895945,
+          "eapMean": -2.054055,
+          "eapSd": 0.39229,
+          "tableMean": null,
+          "openLower": 0.9732,
+          "openUpper": 0,
+          "flagged": 0.5211,
+          "finite": 0.0268,
+          "meanWidth": 3.437687
+        },
+        {
+          "theta": -3.5,
+          "n": 20000,
+          "coverage": 0.9603,
+          "bias": 0.215737,
+          "medianBias": -0.095051,
+          "rmse": 0.844422,
+          "eapBias": 1.545047,
+          "eapMean": -1.954953,
+          "eapSd": 0.409064,
+          "tableMean": -1.9604,
+          "openLower": 0.9545,
+          "openUpper": 0,
+          "flagged": 0.42285,
+          "finite": 0.0455,
+          "meanWidth": 3.43022
+        },
+        {
+          "theta": -3.33,
+          "n": 20000,
+          "coverage": 0.95335,
+          "bias": 0.126188,
+          "medianBias": -0.104954,
+          "rmse": 0.860073,
+          "eapBias": 1.417438,
+          "eapMean": -1.912562,
+          "eapSd": 0.420292,
+          "tableMean": null,
+          "openLower": 0.94075,
+          "openUpper": 0,
+          "flagged": 0.38205,
+          "finite": 0.05925,
+          "meanWidth": 3.408692
+        },
+        {
+          "theta": -3,
+          "n": 20000,
+          "coverage": 0.96205,
+          "bias": -0.005298,
+          "medianBias": -0.057263,
+          "rmse": 0.901476,
+          "eapBias": 1.189055,
+          "eapMean": -1.810945,
+          "eapSd": 0.429175,
+          "tableMean": -1.8117,
+          "openLower": 0.91025,
+          "openUpper": 0,
+          "flagged": 0.2972,
+          "finite": 0.08975,
+          "meanWidth": 3.39454
+        },
+        {
+          "theta": -2.5,
+          "n": 20000,
+          "coverage": 0.9609,
+          "bias": -0.111072,
+          "medianBias": -0.037128,
+          "rmse": 0.950949,
+          "eapBias": 0.88023,
+          "eapMean": -1.61977,
+          "eapSd": 0.447134,
+          "tableMean": -1.6188,
+          "openLower": 0.81895,
+          "openUpper": 0,
+          "flagged": 0.16155,
+          "finite": 0.18105,
+          "meanWidth": 3.341149
+        },
+        {
+          "theta": -2,
+          "n": 20000,
+          "coverage": 0.96345,
+          "bias": -0.122477,
+          "medianBias": -0.024524,
+          "rmse": 0.927882,
+          "eapBias": 0.618644,
+          "eapMean": -1.381356,
+          "eapSd": 0.458918,
+          "tableMean": -1.3793,
+          "openLower": 0.64785,
+          "openUpper": 0,
+          "flagged": 0.06395,
+          "finite": 0.35215,
+          "meanWidth": 3.278106
+        },
+        {
+          "theta": -1.15,
+          "n": 20000,
+          "coverage": 0.96135,
+          "bias": -0.068359,
+          "medianBias": -0.017024,
+          "rmse": 0.780077,
+          "eapBias": 0.267605,
+          "eapMean": -0.882395,
+          "eapSd": 0.469845,
+          "tableMean": null,
+          "openLower": 0.24385,
+          "openUpper": 0.00005,
+          "flagged": 0.00495,
+          "finite": 0.7561,
+          "meanWidth": 3.090987
+        },
+        {
+          "theta": -1,
+          "n": 20000,
+          "coverage": 0.96695,
+          "bias": -0.04665,
+          "medianBias": -0.003587,
+          "rmse": 0.755964,
+          "eapBias": 0.224303,
+          "eapMean": -0.775697,
+          "eapSd": 0.473243,
+          "tableMean": -0.7772,
+          "openLower": 0.17915,
+          "openUpper": 0,
+          "flagged": 0.003,
+          "finite": 0.82085,
+          "meanWidth": 3.044046
+        },
+        {
+          "theta": -0.5,
+          "n": 20000,
+          "coverage": 0.96465,
+          "bias": -0.024897,
+          "medianBias": -0.005602,
+          "rmse": 0.700545,
+          "eapBias": 0.068731,
+          "eapMean": -0.431269,
+          "eapSd": 0.477541,
+          "tableMean": -0.4307,
+          "openLower": 0.05045,
+          "openUpper": 0.0003,
+          "flagged": 0.00045,
+          "finite": 0.94925,
+          "meanWidth": 2.900643
+        },
+        {
+          "theta": 0,
+          "n": 20000,
+          "coverage": 0.9659,
+          "bias": -0.002503,
+          "medianBias": -0.002443,
+          "rmse": 0.66863,
+          "eapBias": -0.066511,
+          "eapMean": -0.066511,
+          "eapSd": 0.47246,
+          "tableMean": -0.0662,
+          "openLower": 0.00715,
+          "openUpper": 0.00275,
+          "flagged": 0,
+          "finite": 0.9901,
+          "meanWidth": 2.802267
+        },
+        {
+          "theta": 0.05,
+          "n": 20000,
+          "coverage": 0.9604,
+          "bias": 0.002841,
+          "medianBias": -0.001809,
+          "rmse": 0.66637,
+          "eapBias": -0.077193,
+          "eapMean": -0.027193,
+          "eapSd": 0.470976,
+          "tableMean": null,
+          "openLower": 0.0056,
+          "openUpper": 0.00305,
+          "flagged": 0.0001,
+          "finite": 0.99135,
+          "meanWidth": 2.79482
+        },
+        {
+          "theta": 0.5,
+          "n": 20000,
+          "coverage": 0.9656,
+          "bias": 0.010535,
+          "medianBias": -0.015977,
+          "rmse": 0.686253,
+          "eapBias": -0.2053,
+          "eapMean": 0.2947,
+          "eapSd": 0.473402,
+          "tableMean": 0.3008,
+          "openLower": 0.00085,
+          "openUpper": 0.0161,
+          "flagged": 0.00075,
+          "finite": 0.98305,
+          "meanWidth": 2.791389
+        },
+        {
+          "theta": 1,
+          "n": 20000,
+          "coverage": 0.97405,
+          "bias": 0.041483,
+          "medianBias": -0.001887,
+          "rmse": 0.740786,
+          "eapBias": -0.348959,
+          "eapMean": 0.651041,
+          "eapSd": 0.46753,
+          "tableMean": 0.6543,
+          "openLower": 0,
+          "openUpper": 0.07665,
+          "flagged": 0.0072,
+          "finite": 0.92335,
+          "meanWidth": 2.857199
+        },
+        {
+          "theta": 1.5,
+          "n": 20000,
+          "coverage": 0.98325,
+          "bias": 0.08193,
+          "medianBias": 0.000209,
+          "rmse": 0.82038,
+          "eapBias": -0.519712,
+          "eapMean": 0.980288,
+          "eapSd": 0.451701,
+          "tableMean": 0.9824,
+          "openLower": 0,
+          "openUpper": 0.22345,
+          "flagged": 0.03315,
+          "finite": 0.77655,
+          "meanWidth": 2.959906
+        },
+        {
+          "theta": 2,
+          "n": 20000,
+          "coverage": 0.98275,
+          "bias": 0.13186,
+          "medianBias": -0.049602,
+          "rmse": 0.903283,
+          "eapBias": -0.72773,
+          "eapMean": 1.27227,
+          "eapSd": 0.42576,
+          "tableMean": 1.2743,
+          "openLower": 0,
+          "openUpper": 0.4509,
+          "flagged": 0.1086,
+          "finite": 0.5491,
+          "meanWidth": 3.066126
+        },
+        {
+          "theta": 2.25,
+          "n": 20000,
+          "coverage": 0.97915,
+          "bias": 0.146821,
+          "medianBias": -0.161931,
+          "rmse": 0.921266,
+          "eapBias": -0.850888,
+          "eapMean": 1.399112,
+          "eapSd": 0.405168,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.57235,
+          "flagged": 0.16855,
+          "finite": 0.42765,
+          "meanWidth": 3.114591
+        },
+        {
+          "theta": 2.5,
+          "n": 20000,
+          "coverage": 0.9823,
+          "bias": 0.144346,
+          "medianBias": 0.179347,
+          "rmse": 0.919641,
+          "eapBias": -0.990059,
+          "eapMean": 1.509941,
+          "eapSd": 0.381298,
+          "tableMean": 1.5114,
+          "openLower": 0,
+          "openUpper": 0.6812,
+          "flagged": 0.24175,
+          "finite": 0.3188,
+          "meanWidth": 3.158375
+        },
+        {
+          "theta": 2.75,
+          "n": 20000,
+          "coverage": 0.9786,
+          "bias": 0.130019,
+          "medianBias": 0.050927,
+          "rmse": 0.904458,
+          "eapBias": -1.1416,
+          "eapMean": 1.6084,
+          "eapSd": 0.356875,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.77285,
+          "flagged": 0.33235,
+          "finite": 0.22715,
+          "meanWidth": 3.191569
+        },
+        {
+          "theta": 3,
+          "n": 20000,
+          "coverage": 0.98295,
+          "bias": 0.096942,
+          "medianBias": -0.199073,
+          "rmse": 0.855305,
+          "eapBias": -1.304129,
+          "eapMean": 1.695871,
+          "eapSd": 0.323206,
+          "tableMean": 1.6932,
+          "openLower": 0,
+          "openUpper": 0.85375,
+          "flagged": 0.4247,
+          "finite": 0.14625,
+          "meanWidth": 3.231658
+        },
+        {
+          "theta": 3.5,
+          "n": 20000,
+          "coverage": 0.9817,
+          "bias": -0.083494,
+          "medianBias": 0.5,
+          "rmse": 0.750555,
+          "eapBias": -1.684094,
+          "eapMean": 1.815906,
+          "eapSd": 0.266881,
+          "tableMean": 1.8181,
+          "openLower": 0,
+          "openUpper": 0.9384,
+          "flagged": 0.5961,
+          "finite": 0.0616,
+          "meanWidth": 3.282062
+        },
+        {
+          "theta": 3.95,
+          "n": 20000,
+          "coverage": 0.9815,
+          "bias": -0.316531,
+          "medianBias": 0.05,
+          "rmse": 0.699465,
+          "eapBias": -2.056985,
+          "eapMean": 1.893015,
+          "eapSd": 0.215331,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.97535,
+          "flagged": 0.7314,
+          "finite": 0.02465,
+          "meanWidth": 3.307302
+        },
+        {
+          "theta": 4,
+          "n": 20000,
+          "coverage": 0.9846,
+          "bias": -0.349338,
+          "medianBias": 0,
+          "rmse": 0.70258,
+          "eapBias": -2.100848,
+          "eapMean": 1.899152,
+          "eapSd": 0.209213,
+          "tableMean": 1.9019,
+          "openLower": 0,
+          "openUpper": 0.97945,
+          "flagged": 0.7422,
+          "finite": 0.02055,
+          "meanWidth": 3.306569
+        }
+      ],
+      "maxInteriorCoverage": 0.98325,
+      "variants": {
+        "noError": {
+          "reliability": 0.489833,
+          "reliabilitySe": 0.003043,
+          "rmse": 0.716791
+        },
+        "altItemSd": {
+          "reliability": 0.468512,
+          "reliabilitySe": 0.00371,
+          "rmse": 0.728481
+        },
+        "correlated": {
+          "reliability": 0.372426,
+          "reliabilitySe": 0.003786,
+          "rmse": 0.788379
+        },
+        "tauUpper": {
+          "reliability": 0.32292,
+          "reliabilitySe": 0.004134,
+          "rmse": 0.821807
+        }
+      },
+      "cap": [
+        {
+          "share": 0.1,
+          "unanswered": 3,
+          "theta": -2,
+          "bias": -0.208455,
+          "coverage": 0.96765
+        },
+        {
+          "share": 0.1,
+          "unanswered": 3,
+          "theta": -1,
+          "bias": -0.192559,
+          "coverage": 0.975
+        },
+        {
+          "share": 0.1,
+          "unanswered": 3,
+          "theta": 0,
+          "bias": -0.257183,
+          "coverage": 0.97205
+        },
+        {
+          "share": 0.1,
+          "unanswered": 3,
+          "theta": 1,
+          "bias": -0.498161,
+          "coverage": 0.95125
+        },
+        {
+          "share": 0.1,
+          "unanswered": 3,
+          "theta": 2,
+          "bias": -0.958372,
+          "coverage": 0.8759
+        },
+        {
+          "share": 0.25,
+          "unanswered": 6,
+          "theta": -2,
+          "bias": -0.514385,
+          "coverage": 0.9666
+        },
+        {
+          "share": 0.25,
+          "unanswered": 6,
+          "theta": -1,
+          "bias": -0.594733,
+          "coverage": 0.9534
+        },
+        {
+          "share": 0.25,
+          "unanswered": 6,
+          "theta": 0,
+          "bias": -0.842483,
+          "coverage": 0.8857
+        },
+        {
+          "share": 0.25,
+          "unanswered": 6,
+          "theta": 1,
+          "bias": -1.29783,
+          "coverage": 0.57565
+        },
+        {
+          "share": 0.25,
+          "unanswered": 6,
+          "theta": 2,
+          "bias": -1.963596,
+          "coverage": 0
+        }
+      ],
+      "conditions": [
+        {
+          "id": "P1",
+          "pass": false,
+          "failures": [
+            "reliability 0.4581 < 0.809"
+          ]
+        },
+        {
+          "id": "P2",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P3",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P4",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P5",
+          "pass": true,
+          "failures": []
+        }
+      ],
+      "pass": false,
+      "narrowPass": false
+    },
+    {
+      "k": 3,
+      "items": 33,
+      "formDigest": "bf7a6a3a7d2ebb1a",
+      "tablesHash": "6d75615814ee7392",
+      "repairs": {
+        "mean": {
+          "violations": 0,
+          "nodes": []
+        },
+        "lower": {
+          "violations": 0,
+          "nodes": []
+        },
+        "upper": {
+          "violations": 0,
+          "nodes": []
+        }
+      },
+      "marginal": {
+        "n": 100000,
+        "reliability": 0.636394,
+        "reliabilitySe": 0.002616,
+        "squaredCorrelation": 0.745618,
+        "rmse": 0.602674,
+        "eapReliability": 0.74635,
+        "eapSquaredCorrelation": 0.751603,
+        "eapRmse": 0.503367,
+        "coverage": 0.96243
+      },
+      "fixed": [
+        {
+          "theta": -4,
+          "n": 20000,
+          "coverage": 0.97805,
+          "bias": 0.452054,
+          "medianBias": 0,
+          "rmse": 0.779113,
+          "eapBias": 1.693881,
+          "eapMean": -2.306119,
+          "eapSd": 0.371074,
+          "tableMean": -2.3055,
+          "openLower": 0.9745,
+          "openUpper": 0,
+          "flagged": 0.53385,
+          "finite": 0.0255,
+          "meanWidth": 3.05549
+        },
+        {
+          "theta": -3.95,
+          "n": 20000,
+          "coverage": 0.9532,
+          "bias": 0.414811,
+          "medianBias": -0.05,
+          "rmse": 0.764568,
+          "eapBias": 1.652306,
+          "eapMean": -2.297694,
+          "eapSd": 0.372842,
+          "tableMean": null,
+          "openLower": 0.9731,
+          "openUpper": 0,
+          "flagged": 0.52435,
+          "finite": 0.0269,
+          "meanWidth": 3.065613
+        },
+        {
+          "theta": -3.5,
+          "n": 20000,
+          "coverage": 0.9576,
+          "bias": 0.158478,
+          "medianBias": -0.072089,
+          "rmse": 0.745099,
+          "eapBias": 1.31991,
+          "eapMean": -2.18009,
+          "eapSd": 0.389792,
+          "tableMean": -2.181,
+          "openLower": 0.94755,
+          "openUpper": 0,
+          "flagged": 0.3992,
+          "finite": 0.05245,
+          "meanWidth": 3.041277
+        },
+        {
+          "theta": -3.33,
+          "n": 20000,
+          "coverage": 0.95655,
+          "bias": 0.076725,
+          "medianBias": -0.070729,
+          "rmse": 0.762542,
+          "eapBias": 1.199547,
+          "eapMean": -2.130453,
+          "eapSd": 0.396882,
+          "tableMean": null,
+          "openLower": 0.93065,
+          "openUpper": 0,
+          "flagged": 0.3524,
+          "finite": 0.06935,
+          "meanWidth": 3.035256
+        },
+        {
+          "theta": -3,
+          "n": 20000,
+          "coverage": 0.95925,
+          "bias": -0.029001,
+          "medianBias": -0.044067,
+          "rmse": 0.812783,
+          "eapBias": 0.990823,
+          "eapMean": -2.009177,
+          "eapSd": 0.410091,
+          "tableMean": -2.0097,
+          "openLower": 0.8817,
+          "openUpper": 0,
+          "flagged": 0.2487,
+          "finite": 0.1183,
+          "meanWidth": 3.000761
+        },
+        {
+          "theta": -2.5,
+          "n": 20000,
+          "coverage": 0.95945,
+          "bias": -0.092837,
+          "medianBias": -0.013541,
+          "rmse": 0.847206,
+          "eapBias": 0.713576,
+          "eapMean": -1.786424,
+          "eapSd": 0.429956,
+          "tableMean": -1.7881,
+          "openLower": 0.74245,
+          "openUpper": 0,
+          "flagged": 0.11495,
+          "finite": 0.25755,
+          "meanWidth": 2.940827
+        },
+        {
+          "theta": -2,
+          "n": 20000,
+          "coverage": 0.96655,
+          "bias": -0.09635,
+          "medianBias": -0.007836,
+          "rmse": 0.793285,
+          "eapBias": 0.477556,
+          "eapMean": -1.522444,
+          "eapSd": 0.432857,
+          "tableMean": -1.5193,
+          "openLower": 0.5124,
+          "openUpper": 0,
+          "flagged": 0.03555,
+          "finite": 0.4876,
+          "meanWidth": 2.865176
+        },
+        {
+          "theta": -1.15,
+          "n": 20000,
+          "coverage": 0.9582,
+          "bias": -0.029176,
+          "medianBias": 0.009555,
+          "rmse": 0.641097,
+          "eapBias": 0.197518,
+          "eapMean": -0.952482,
+          "eapSd": 0.436671,
+          "tableMean": null,
+          "openLower": 0.1013,
+          "openUpper": 0,
+          "flagged": 0.0013,
+          "finite": 0.8987,
+          "meanWidth": 2.609019
+        },
+        {
+          "theta": -1,
+          "n": 20000,
+          "coverage": 0.9667,
+          "bias": -0.029733,
+          "medianBias": 0.002455,
+          "rmse": 0.622885,
+          "eapBias": 0.151754,
+          "eapMean": -0.848246,
+          "eapSd": 0.436312,
+          "tableMean": -0.8466,
+          "openLower": 0.06375,
+          "openUpper": 0,
+          "flagged": 0.00055,
+          "finite": 0.93625,
+          "meanWidth": 2.560048
+        },
+        {
+          "theta": -0.5,
+          "n": 20000,
+          "coverage": 0.9666,
+          "bias": -0.010788,
+          "medianBias": -0.000611,
+          "rmse": 0.570824,
+          "eapBias": 0.03151,
+          "eapMean": -0.46849,
+          "eapSd": 0.430163,
+          "tableMean": -0.469,
+          "openLower": 0.00855,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.99145,
+          "meanWidth": 2.396167
+        },
+        {
+          "theta": 0,
+          "n": 20000,
+          "coverage": 0.969,
+          "bias": 0.004291,
+          "medianBias": 0.004301,
+          "rmse": 0.546322,
+          "eapBias": -0.073828,
+          "eapMean": -0.073828,
+          "eapSd": 0.422658,
+          "tableMean": -0.0789,
+          "openLower": 0.00035,
+          "openUpper": 0.00015,
+          "flagged": 0,
+          "finite": 0.9995,
+          "meanWidth": 2.303347
+        },
+        {
+          "theta": 0.05,
+          "n": 20000,
+          "coverage": 0.9596,
+          "bias": -0.000099,
+          "medianBias": -0.001994,
+          "rmse": 0.550286,
+          "eapBias": -0.088453,
+          "eapMean": -0.038453,
+          "eapSd": 0.425851,
+          "tableMean": null,
+          "openLower": 0.00025,
+          "openUpper": 0.00025,
+          "flagged": 0,
+          "finite": 0.9995,
+          "meanWidth": 2.299905
+        },
+        {
+          "theta": 0.5,
+          "n": 20000,
+          "coverage": 0.9721,
+          "bias": 0.014082,
+          "medianBias": -0.002376,
+          "rmse": 0.548927,
+          "eapBias": -0.179782,
+          "eapMean": 0.320218,
+          "eapSd": 0.419735,
+          "tableMean": 0.3151,
+          "openLower": 0,
+          "openUpper": 0.00255,
+          "flagged": 0.00005,
+          "finite": 0.99745,
+          "meanWidth": 2.2961
+        },
+        {
+          "theta": 1,
+          "n": 20000,
+          "coverage": 0.9658,
+          "bias": 0.018234,
+          "medianBias": -0.012381,
+          "rmse": 0.593594,
+          "eapBias": -0.301341,
+          "eapMean": 0.698659,
+          "eapSd": 0.428664,
+          "tableMean": 0.7,
+          "openLower": 0,
+          "openUpper": 0.0229,
+          "flagged": 0.0009,
+          "finite": 0.9771,
+          "meanWidth": 2.367265
+        },
+        {
+          "theta": 1.5,
+          "n": 20000,
+          "coverage": 0.9793,
+          "bias": 0.047635,
+          "medianBias": 0.000808,
+          "rmse": 0.656011,
+          "eapBias": -0.431548,
+          "eapMean": 1.068452,
+          "eapSd": 0.422895,
+          "tableMean": 1.0696,
+          "openLower": 0,
+          "openUpper": 0.10885,
+          "flagged": 0.00645,
+          "finite": 0.89115,
+          "meanWidth": 2.489188
+        },
+        {
+          "theta": 2,
+          "n": 20000,
+          "coverage": 0.9846,
+          "bias": 0.081782,
+          "medianBias": -0.004485,
+          "rmse": 0.734684,
+          "eapBias": -0.601015,
+          "eapMean": 1.398985,
+          "eapSd": 0.4096,
+          "tableMean": 1.4013,
+          "openLower": 0,
+          "openUpper": 0.3148,
+          "flagged": 0.0373,
+          "finite": 0.6852,
+          "meanWidth": 2.611208
+        },
+        {
+          "theta": 2.25,
+          "n": 20000,
+          "coverage": 0.9806,
+          "bias": 0.094584,
+          "medianBias": 0.10564,
+          "rmse": 0.762712,
+          "eapBias": -0.704394,
+          "eapMean": 1.545606,
+          "eapSd": 0.396266,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.448,
+          "flagged": 0.0739,
+          "finite": 0.552,
+          "meanWidth": 2.663487
+        },
+        {
+          "theta": 2.5,
+          "n": 20000,
+          "coverage": 0.9852,
+          "bias": 0.101722,
+          "medianBias": -0.052663,
+          "rmse": 0.765334,
+          "eapBias": -0.819417,
+          "eapMean": 1.680583,
+          "eapSd": 0.375002,
+          "tableMean": 1.6808,
+          "openLower": 0,
+          "openUpper": 0.5859,
+          "flagged": 0.12085,
+          "finite": 0.4141,
+          "meanWidth": 2.714658
+        },
+        {
+          "theta": 2.75,
+          "n": 20000,
+          "coverage": 0.978,
+          "bias": 0.092936,
+          "medianBias": 0.329614,
+          "rmse": 0.766662,
+          "eapBias": -0.951321,
+          "eapMean": 1.798679,
+          "eapSd": 0.360298,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.7068,
+          "flagged": 0.19795,
+          "finite": 0.2932,
+          "meanWidth": 2.752439
+        },
+        {
+          "theta": 3,
+          "n": 20000,
+          "coverage": 0.9842,
+          "bias": 0.059797,
+          "medianBias": 0.114629,
+          "rmse": 0.731956,
+          "eapBias": -1.098832,
+          "eapMean": 1.901168,
+          "eapSd": 0.333258,
+          "tableMean": 1.8992,
+          "openLower": 0,
+          "openUpper": 0.80625,
+          "flagged": 0.28005,
+          "finite": 0.19375,
+          "meanWidth": 2.785265
+        },
+        {
+          "theta": 3.5,
+          "n": 20000,
+          "coverage": 0.9839,
+          "bias": -0.092805,
+          "medianBias": -0.30378,
+          "rmse": 0.638853,
+          "eapBias": -1.442018,
+          "eapMean": 2.057982,
+          "eapSd": 0.276417,
+          "tableMean": 2.0577,
+          "openLower": 0,
+          "openUpper": 0.9268,
+          "flagged": 0.4681,
+          "finite": 0.0732,
+          "meanWidth": 2.848907
+        },
+        {
+          "theta": 3.95,
+          "n": 20000,
+          "coverage": 0.97885,
+          "bias": -0.317446,
+          "medianBias": 0.05,
+          "rmse": 0.611575,
+          "eapBias": -1.793997,
+          "eapMean": 2.156003,
+          "eapSd": 0.224599,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.97325,
+          "flagged": 0.63375,
+          "finite": 0.02675,
+          "meanWidth": 2.888224
+        },
+        {
+          "theta": 4,
+          "n": 20000,
+          "coverage": 0.9827,
+          "bias": -0.348721,
+          "medianBias": 0,
+          "rmse": 0.618542,
+          "eapBias": -1.835945,
+          "eapMean": 2.164055,
+          "eapSd": 0.21927,
+          "tableMean": 2.163,
+          "openLower": 0,
+          "openUpper": 0.97775,
+          "flagged": 0.64905,
+          "finite": 0.02225,
+          "meanWidth": 2.88809
+        }
+      ],
+      "maxInteriorCoverage": 0.9852,
+      "variants": {
+        "noError": {
+          "reliability": 0.666766,
+          "reliabilitySe": 0.002035,
+          "rmse": 0.576303
+        },
+        "altItemSd": {
+          "reliability": 0.656289,
+          "reliabilitySe": 0.002409,
+          "rmse": 0.584495
+        },
+        "correlated": {
+          "reliability": 0.565211,
+          "reliabilitySe": 0.002956,
+          "rmse": 0.659077
+        },
+        "tauUpper": {
+          "reliability": 0.498254,
+          "reliabilitySe": 0.002922,
+          "rmse": 0.707277
+        }
+      },
+      "cap": [
+        {
+          "share": 0.1,
+          "unanswered": 4,
+          "theta": -2,
+          "bias": -0.196206,
+          "coverage": 0.97015
+        },
+        {
+          "share": 0.1,
+          "unanswered": 4,
+          "theta": -1,
+          "bias": -0.186482,
+          "coverage": 0.97555
+        },
+        {
+          "share": 0.1,
+          "unanswered": 4,
+          "theta": 0,
+          "bias": -0.288915,
+          "coverage": 0.9664
+        },
+        {
+          "share": 0.1,
+          "unanswered": 4,
+          "theta": 1,
+          "bias": -0.526395,
+          "coverage": 0.92895
+        },
+        {
+          "share": 0.1,
+          "unanswered": 4,
+          "theta": 2,
+          "bias": -0.9637,
+          "coverage": 0.77175
+        },
+        {
+          "share": 0.25,
+          "unanswered": 9,
+          "theta": -2,
+          "bias": -0.721088,
+          "coverage": 0.9391
+        },
+        {
+          "share": 0.25,
+          "unanswered": 9,
+          "theta": -1,
+          "bias": -0.845388,
+          "coverage": 0.8853
+        },
+        {
+          "share": 0.25,
+          "unanswered": 9,
+          "theta": 0,
+          "bias": -1.118832,
+          "coverage": 0.60745
+        },
+        {
+          "share": 0.25,
+          "unanswered": 9,
+          "theta": 1,
+          "bias": -1.572452,
+          "coverage": 0.0727
+        },
+        {
+          "share": 0.25,
+          "unanswered": 9,
+          "theta": 2,
+          "bias": -2.209577,
+          "coverage": 0
+        }
+      ],
+      "conditions": [
+        {
+          "id": "P1",
+          "pass": false,
+          "failures": [
+            "reliability 0.6364 < 0.809"
+          ]
+        },
+        {
+          "id": "P2",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P3",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P4",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P5",
+          "pass": true,
+          "failures": []
+        }
+      ],
+      "pass": false,
+      "narrowPass": false
+    },
+    {
+      "k": 4,
+      "items": 44,
+      "formDigest": "d976952b5df0c3c0",
+      "tablesHash": "1a272029e6e9d5a9",
+      "repairs": {
+        "mean": {
+          "violations": 0,
+          "nodes": []
+        },
+        "lower": {
+          "violations": 0,
+          "nodes": []
+        },
+        "upper": {
+          "violations": 0,
+          "nodes": []
+        }
+      },
+      "marginal": {
+        "n": 100000,
+        "reliability": 0.720476,
+        "reliabilitySe": 0.00247,
+        "squaredCorrelation": 0.789578,
+        "rmse": 0.528385,
+        "eapReliability": 0.7888,
+        "eapSquaredCorrelation": 0.794481,
+        "eapRmse": 0.459291,
+        "coverage": 0.95969
+      },
+      "fixed": [
+        {
+          "theta": -4,
+          "n": 20000,
+          "coverage": 0.98015,
+          "bias": 0.404983,
+          "medianBias": 0,
+          "rmse": 0.694975,
+          "eapBias": 1.532818,
+          "eapMean": -2.467182,
+          "eapSd": 0.350466,
+          "tableMean": -2.4661,
+          "openLower": 0.97645,
+          "openUpper": 0,
+          "flagged": 0.52855,
+          "finite": 0.02355,
+          "meanWidth": 2.835244
+        },
+        {
+          "theta": -3.95,
+          "n": 20000,
+          "coverage": 0.95515,
+          "bias": 0.368678,
+          "medianBias": -0.05,
+          "rmse": 0.684457,
+          "eapBias": 1.492473,
+          "eapMean": -2.457527,
+          "eapSd": 0.355077,
+          "tableMean": null,
+          "openLower": 0.9742,
+          "openUpper": 0,
+          "flagged": 0.51995,
+          "finite": 0.0258,
+          "meanWidth": 2.810078
+        },
+        {
+          "theta": -3.5,
+          "n": 20000,
+          "coverage": 0.9613,
+          "bias": 0.114263,
+          "medianBias": -0.087379,
+          "rmse": 0.675528,
+          "eapBias": 1.167044,
+          "eapMean": -2.332956,
+          "eapSd": 0.373041,
+          "tableMean": -2.3277,
+          "openLower": 0.94285,
+          "openUpper": 0,
+          "flagged": 0.38675,
+          "finite": 0.05715,
+          "meanWidth": 2.807174
+        },
+        {
+          "theta": -3.33,
+          "n": 20000,
+          "coverage": 0.95505,
+          "bias": 0.056891,
+          "medianBias": -0.052005,
+          "rmse": 0.708392,
+          "eapBias": 1.06171,
+          "eapMean": -2.26829,
+          "eapSd": 0.385075,
+          "tableMean": null,
+          "openLower": 0.91805,
+          "openUpper": 0,
+          "flagged": 0.32425,
+          "finite": 0.08195,
+          "meanWidth": 2.789628
+        },
+        {
+          "theta": -3,
+          "n": 20000,
+          "coverage": 0.96265,
+          "bias": -0.034016,
+          "medianBias": -0.019721,
+          "rmse": 0.749455,
+          "eapBias": 0.865273,
+          "eapMean": -2.134727,
+          "eapSd": 0.394008,
+          "tableMean": -2.1386,
+          "openLower": 0.854,
+          "openUpper": 0,
+          "flagged": 0.2126,
+          "finite": 0.146,
+          "meanWidth": 2.762877
+        },
+        {
+          "theta": -2.5,
+          "n": 20000,
+          "coverage": 0.9648,
+          "bias": -0.073135,
+          "medianBias": 0.017045,
+          "rmse": 0.764997,
+          "eapBias": 0.61325,
+          "eapMean": -1.88675,
+          "eapSd": 0.410744,
+          "tableMean": -1.8942,
+          "openLower": 0.66475,
+          "openUpper": 0,
+          "flagged": 0.08275,
+          "finite": 0.33525,
+          "meanWidth": 2.689202
+        },
+        {
+          "theta": -2,
+          "n": 20000,
+          "coverage": 0.96495,
+          "bias": -0.06108,
+          "medianBias": 0.021243,
+          "rmse": 0.702498,
+          "eapBias": 0.407399,
+          "eapMean": -1.592601,
+          "eapSd": 0.416584,
+          "tableMean": -1.5976,
+          "openLower": 0.3834,
+          "openUpper": 0,
+          "flagged": 0.02015,
+          "finite": 0.6166,
+          "meanWidth": 2.582752
+        },
+        {
+          "theta": -1.15,
+          "n": 20000,
+          "coverage": 0.95935,
+          "bias": -0.029526,
+          "medianBias": -0.006634,
+          "rmse": 0.556177,
+          "eapBias": 0.151059,
+          "eapMean": -0.998941,
+          "eapSd": 0.407507,
+          "tableMean": null,
+          "openLower": 0.04365,
+          "openUpper": 0,
+          "flagged": 0.00025,
+          "finite": 0.95635,
+          "meanWidth": 2.298672
+        },
+        {
+          "theta": -1,
+          "n": 20000,
+          "coverage": 0.9676,
+          "bias": -0.020092,
+          "medianBias": 0.005018,
+          "rmse": 0.540619,
+          "eapBias": 0.120422,
+          "eapMean": -0.879578,
+          "eapSd": 0.40621,
+          "tableMean": -0.8765,
+          "openLower": 0.02355,
+          "openUpper": 0,
+          "flagged": 0.00005,
+          "finite": 0.97645,
+          "meanWidth": 2.24099
+        },
+        {
+          "theta": -0.5,
+          "n": 20000,
+          "coverage": 0.9711,
+          "bias": -0.004532,
+          "medianBias": 0.005618,
+          "rmse": 0.497953,
+          "eapBias": 0.020868,
+          "eapMean": -0.479132,
+          "eapSd": 0.394962,
+          "tableMean": -0.4799,
+          "openLower": 0.0015,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.9985,
+          "meanWidth": 2.085613
+        },
+        {
+          "theta": 0,
+          "n": 20000,
+          "coverage": 0.9687,
+          "bias": -0.00182,
+          "medianBias": -0.002155,
+          "rmse": 0.482004,
+          "eapBias": -0.076107,
+          "eapMean": -0.076107,
+          "eapSd": 0.388566,
+          "tableMean": -0.0752,
+          "openLower": 0.00005,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.99995,
+          "meanWidth": 2.010886
+        },
+        {
+          "theta": 0.05,
+          "n": 20000,
+          "coverage": 0.96085,
+          "bias": -0.003363,
+          "medianBias": -0.002854,
+          "rmse": 0.480913,
+          "eapBias": -0.087053,
+          "eapMean": -0.037053,
+          "eapSd": 0.387978,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 2.00817
+        },
+        {
+          "theta": 0.5,
+          "n": 20000,
+          "coverage": 0.97035,
+          "bias": 0.000607,
+          "medianBias": -0.011707,
+          "rmse": 0.482317,
+          "eapBias": -0.17143,
+          "eapMean": 0.32857,
+          "eapSd": 0.386132,
+          "tableMean": 0.331,
+          "openLower": 0,
+          "openUpper": 0.00015,
+          "flagged": 0,
+          "finite": 0.99985,
+          "meanWidth": 2.012632
+        },
+        {
+          "theta": 1,
+          "n": 20000,
+          "coverage": 0.967,
+          "bias": 0.016877,
+          "medianBias": -0.009658,
+          "rmse": 0.512921,
+          "eapBias": -0.264383,
+          "eapMean": 0.735617,
+          "eapSd": 0.393378,
+          "tableMean": 0.7321,
+          "openLower": 0,
+          "openUpper": 0.00505,
+          "flagged": 0.00015,
+          "finite": 0.99495,
+          "meanWidth": 2.088723
+        },
+        {
+          "theta": 1.5,
+          "n": 20000,
+          "coverage": 0.9698,
+          "bias": 0.030112,
+          "medianBias": -0.024334,
+          "rmse": 0.570385,
+          "eapBias": -0.382526,
+          "eapMean": 1.117474,
+          "eapSd": 0.398763,
+          "tableMean": 1.1169,
+          "openLower": 0,
+          "openUpper": 0.0473,
+          "flagged": 0.00185,
+          "finite": 0.9527,
+          "meanWidth": 2.219628
+        },
+        {
+          "theta": 2,
+          "n": 20000,
+          "coverage": 0.97035,
+          "bias": 0.059643,
+          "medianBias": -0.017042,
+          "rmse": 0.642223,
+          "eapBias": -0.526664,
+          "eapMean": 1.473336,
+          "eapSd": 0.391386,
+          "tableMean": 1.4725,
+          "openLower": 0,
+          "openUpper": 0.1996,
+          "flagged": 0.01435,
+          "finite": 0.8004,
+          "meanWidth": 2.364824
+        },
+        {
+          "theta": 2.25,
+          "n": 20000,
+          "coverage": 0.978,
+          "bias": 0.064704,
+          "medianBias": 0.034845,
+          "rmse": 0.674954,
+          "eapBias": -0.621762,
+          "eapMean": 1.628238,
+          "eapSd": 0.38663,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.3276,
+          "flagged": 0.03085,
+          "finite": 0.6724,
+          "meanWidth": 2.424249
+        },
+        {
+          "theta": 2.5,
+          "n": 20000,
+          "coverage": 0.9842,
+          "bias": 0.087405,
+          "medianBias": -0.117979,
+          "rmse": 0.694108,
+          "eapBias": -0.716432,
+          "eapMean": 1.783568,
+          "eapSd": 0.372253,
+          "tableMean": 1.7828,
+          "openLower": 0,
+          "openUpper": 0.4834,
+          "flagged": 0.0638,
+          "finite": 0.5166,
+          "meanWidth": 2.481204
+        },
+        {
+          "theta": 2.75,
+          "n": 20000,
+          "coverage": 0.98115,
+          "bias": 0.074029,
+          "medianBias": 0.001597,
+          "rmse": 0.688525,
+          "eapBias": -0.838471,
+          "eapMean": 1.911529,
+          "eapSd": 0.354428,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.62645,
+          "flagged": 0.1138,
+          "finite": 0.37355,
+          "meanWidth": 2.523665
+        },
+        {
+          "theta": 3,
+          "n": 20000,
+          "coverage": 0.9819,
+          "bias": 0.045648,
+          "medianBias": -0.205105,
+          "rmse": 0.668187,
+          "eapBias": -0.974226,
+          "eapMean": 2.025774,
+          "eapSd": 0.336442,
+          "tableMean": 2.0299,
+          "openLower": 0,
+          "openUpper": 0.74785,
+          "flagged": 0.1832,
+          "finite": 0.25215,
+          "meanWidth": 2.560539
+        },
+        {
+          "theta": 3.5,
+          "n": 20000,
+          "coverage": 0.98485,
+          "bias": -0.084693,
+          "medianBias": -0.039978,
+          "rmse": 0.575047,
+          "eapBias": -1.288685,
+          "eapMean": 2.211315,
+          "eapSd": 0.282748,
+          "tableMean": 2.2119,
+          "openLower": 0,
+          "openUpper": 0.9136,
+          "flagged": 0.36425,
+          "finite": 0.0864,
+          "meanWidth": 2.614583
+        },
+        {
+          "theta": 3.95,
+          "n": 20000,
+          "coverage": 0.98245,
+          "bias": -0.30893,
+          "medianBias": 0.05,
+          "rmse": 0.554211,
+          "eapBias": -1.62539,
+          "eapMean": 2.32461,
+          "eapSd": 0.233178,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.9737,
+          "flagged": 0.54045,
+          "finite": 0.0263,
+          "meanWidth": 2.640494
+        },
+        {
+          "theta": 4,
+          "n": 20000,
+          "coverage": 0.98305,
+          "bias": -0.342233,
+          "medianBias": 0,
+          "rmse": 0.565741,
+          "eapBias": -1.667001,
+          "eapMean": 2.332999,
+          "eapSd": 0.228949,
+          "tableMean": 2.3355,
+          "openLower": 0,
+          "openUpper": 0.9753,
+          "flagged": 0.556,
+          "finite": 0.0247,
+          "meanWidth": 2.640486
+        }
+      ],
+      "maxInteriorCoverage": 0.98485,
+      "variants": {
+        "noError": {
+          "reliability": 0.752229,
+          "reliabilitySe": 0.001099,
+          "rmse": 0.497075
+        },
+        "altItemSd": {
+          "reliability": 0.746818,
+          "reliabilitySe": 0.00136,
+          "rmse": 0.502346
+        },
+        "correlated": {
+          "reliability": 0.653658,
+          "reliabilitySe": 0.00169,
+          "rmse": 0.58966
+        },
+        "tauUpper": {
+          "reliability": 0.584242,
+          "reliabilitySe": 0.003061,
+          "rmse": 0.647144
+        }
+      },
+      "cap": [
+        {
+          "share": 0.1,
+          "unanswered": 5,
+          "theta": -2,
+          "bias": -0.206103,
+          "coverage": 0.96975
+        },
+        {
+          "share": 0.1,
+          "unanswered": 5,
+          "theta": -1,
+          "bias": -0.21459,
+          "coverage": 0.9696
+        },
+        {
+          "share": 0.1,
+          "unanswered": 5,
+          "theta": 0,
+          "bias": -0.328005,
+          "coverage": 0.9545
+        },
+        {
+          "share": 0.1,
+          "unanswered": 5,
+          "theta": 1,
+          "bias": -0.573174,
+          "coverage": 0.88745
+        },
+        {
+          "share": 0.1,
+          "unanswered": 5,
+          "theta": 2,
+          "bias": -0.983113,
+          "coverage": 0.63505
+        },
+        {
+          "share": 0.25,
+          "unanswered": 11,
+          "theta": -2,
+          "bias": -1.090013,
+          "coverage": 0.8307
+        },
+        {
+          "share": 0.25,
+          "unanswered": 11,
+          "theta": -1,
+          "bias": -1.1528,
+          "coverage": 0.63015
+        },
+        {
+          "share": 0.25,
+          "unanswered": 11,
+          "theta": 0,
+          "bias": -1.326597,
+          "coverage": 0.25365
+        },
+        {
+          "share": 0.25,
+          "unanswered": 11,
+          "theta": 1,
+          "bias": -1.675623,
+          "coverage": 0.01025
+        },
+        {
+          "share": 0.25,
+          "unanswered": 11,
+          "theta": 2,
+          "bias": -2.232512,
+          "coverage": 0
+        }
+      ],
+      "conditions": [
+        {
+          "id": "P1",
+          "pass": false,
+          "failures": [
+            "reliability 0.7205 < 0.809"
+          ]
+        },
+        {
+          "id": "P2",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P3",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P4",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P5",
+          "pass": true,
+          "failures": []
+        }
+      ],
+      "pass": false,
+      "narrowPass": false
+    },
+    {
+      "k": 5,
+      "items": 55,
+      "formDigest": "b38fa90771bd412e",
+      "tablesHash": "fc6fb94e95dac2fd",
+      "repairs": {
+        "mean": {
+          "violations": 0,
+          "nodes": []
+        },
+        "lower": {
+          "violations": 0,
+          "nodes": []
+        },
+        "upper": {
+          "violations": 0,
+          "nodes": []
+        }
+      },
+      "marginal": {
+        "n": 100000,
+        "reliability": 0.772168,
+        "reliabilitySe": 0.001358,
+        "squaredCorrelation": 0.819109,
+        "rmse": 0.477608,
+        "eapReliability": 0.816886,
+        "eapSquaredCorrelation": 0.823166,
+        "eapRmse": 0.428179,
+        "coverage": 0.96058
+      },
+      "fixed": [
+        {
+          "theta": -4,
+          "n": 20000,
+          "coverage": 0.98085,
+          "bias": 0.373356,
+          "medianBias": 0,
+          "rmse": 0.647661,
+          "eapBias": 1.415471,
+          "eapMean": -2.584529,
+          "eapSd": 0.342267,
+          "tableMean": -2.5824,
+          "openLower": 0.97605,
+          "openUpper": 0,
+          "flagged": 0.53175,
+          "finite": 0.02395,
+          "meanWidth": 2.652818
+        },
+        {
+          "theta": -3.95,
+          "n": 20000,
+          "coverage": 0.953,
+          "bias": 0.345797,
+          "medianBias": -0.05,
+          "rmse": 0.642434,
+          "eapBias": 1.383414,
+          "eapMean": -2.566586,
+          "eapSd": 0.342835,
+          "tableMean": null,
+          "openLower": 0.9703,
+          "openUpper": 0,
+          "flagged": 0.5136,
+          "finite": 0.0297,
+          "meanWidth": 2.651515
+        },
+        {
+          "theta": -3.5,
+          "n": 20000,
+          "coverage": 0.9602,
+          "bias": 0.103417,
+          "medianBias": -0.063717,
+          "rmse": 0.645161,
+          "eapBias": 1.067231,
+          "eapMean": -2.432769,
+          "eapSd": 0.366379,
+          "tableMean": -2.4333,
+          "openLower": 0.93555,
+          "openUpper": 0,
+          "flagged": 0.36775,
+          "finite": 0.06445,
+          "meanWidth": 2.610784
+        },
+        {
+          "theta": -3.33,
+          "n": 20000,
+          "coverage": 0.95545,
+          "bias": 0.038892,
+          "medianBias": -0.037949,
+          "rmse": 0.667953,
+          "eapBias": 0.959529,
+          "eapMean": -2.370471,
+          "eapSd": 0.374452,
+          "tableMean": null,
+          "openLower": 0.9075,
+          "openUpper": 0,
+          "flagged": 0.3052,
+          "finite": 0.0925,
+          "meanWidth": 2.61
+        },
+        {
+          "theta": -3,
+          "n": 20000,
+          "coverage": 0.9582,
+          "bias": -0.043302,
+          "medianBias": -0.012941,
+          "rmse": 0.712839,
+          "eapBias": 0.769521,
+          "eapMean": -2.230479,
+          "eapSd": 0.39031,
+          "tableMean": -2.2303,
+          "openLower": 0.8291,
+          "openUpper": 0,
+          "flagged": 0.1906,
+          "finite": 0.1709,
+          "meanWidth": 2.569895
+        },
+        {
+          "theta": -2.5,
+          "n": 20000,
+          "coverage": 0.9638,
+          "bias": -0.075348,
+          "medianBias": 0.001523,
+          "rmse": 0.713866,
+          "eapBias": 0.532497,
+          "eapMean": -1.967503,
+          "eapSd": 0.40037,
+          "tableMean": -1.9694,
+          "openLower": 0.61185,
+          "openUpper": 0,
+          "flagged": 0.0659,
+          "finite": 0.38815,
+          "meanWidth": 2.49526
+        },
+        {
+          "theta": -2,
+          "n": 20000,
+          "coverage": 0.96615,
+          "bias": -0.05156,
+          "medianBias": 0.019101,
+          "rmse": 0.64355,
+          "eapBias": 0.348883,
+          "eapMean": -1.651117,
+          "eapSd": 0.403902,
+          "tableMean": -1.6522,
+          "openLower": 0.30245,
+          "openUpper": 0,
+          "flagged": 0.0132,
+          "finite": 0.69755,
+          "meanWidth": 2.376912
+        },
+        {
+          "theta": -1.15,
+          "n": 20000,
+          "coverage": 0.957,
+          "bias": -0.013014,
+          "medianBias": 0.013067,
+          "rmse": 0.503296,
+          "eapBias": 0.129831,
+          "eapMean": -1.020169,
+          "eapSd": 0.386438,
+          "tableMean": null,
+          "openLower": 0.02,
+          "openUpper": 0,
+          "flagged": 0.0001,
+          "finite": 0.98,
+          "meanWidth": 2.074107
+        },
+        {
+          "theta": -1,
+          "n": 20000,
+          "coverage": 0.9653,
+          "bias": -0.017096,
+          "medianBias": 0.000487,
+          "rmse": 0.491566,
+          "eapBias": 0.093598,
+          "eapMean": -0.906402,
+          "eapSd": 0.385254,
+          "tableMean": -0.9018,
+          "openLower": 0.0094,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.9906,
+          "meanWidth": 2.024515
+        },
+        {
+          "theta": -0.5,
+          "n": 20000,
+          "coverage": 0.9681,
+          "bias": -0.001456,
+          "medianBias": 0.008473,
+          "rmse": 0.451875,
+          "eapBias": 0.008347,
+          "eapMean": -0.491653,
+          "eapSd": 0.369597,
+          "tableMean": -0.494,
+          "openLower": 0.00015,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.99985,
+          "meanWidth": 1.884393
+        },
+        {
+          "theta": 0,
+          "n": 20000,
+          "coverage": 0.97115,
+          "bias": -0.005469,
+          "medianBias": -0.003954,
+          "rmse": 0.434008,
+          "eapBias": -0.082546,
+          "eapMean": -0.082546,
+          "eapSd": 0.359674,
+          "tableMean": -0.0784,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 1.81988
+        },
+        {
+          "theta": 0.05,
+          "n": 20000,
+          "coverage": 0.9614,
+          "bias": -0.001154,
+          "medianBias": -0.002466,
+          "rmse": 0.4352,
+          "eapBias": -0.087528,
+          "eapMean": -0.037528,
+          "eapSd": 0.360802,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 1.817365
+        },
+        {
+          "theta": 0.5,
+          "n": 20000,
+          "coverage": 0.971,
+          "bias": 0.000808,
+          "medianBias": -0.009762,
+          "rmse": 0.438934,
+          "eapBias": -0.163498,
+          "eapMean": 0.336502,
+          "eapSd": 0.361315,
+          "tableMean": 0.3385,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 1.82453
+        },
+        {
+          "theta": 1,
+          "n": 20000,
+          "coverage": 0.9719,
+          "bias": 0.009151,
+          "medianBias": -0.010977,
+          "rmse": 0.460643,
+          "eapBias": -0.250003,
+          "eapMean": 0.749997,
+          "eapSd": 0.366323,
+          "tableMean": 0.75,
+          "openLower": 0,
+          "openUpper": 0.00215,
+          "flagged": 0.00005,
+          "finite": 0.99785,
+          "meanWidth": 1.892955
+        },
+        {
+          "theta": 1.5,
+          "n": 20000,
+          "coverage": 0.9681,
+          "bias": 0.012315,
+          "medianBias": -0.014588,
+          "rmse": 0.501063,
+          "eapBias": -0.358544,
+          "eapMean": 1.141456,
+          "eapSd": 0.37222,
+          "tableMean": 1.1468,
+          "openLower": 0,
+          "openUpper": 0.0253,
+          "flagged": 0.00035,
+          "finite": 0.9747,
+          "meanWidth": 2.01621
+        },
+        {
+          "theta": 2,
+          "n": 20000,
+          "coverage": 0.97855,
+          "bias": 0.041781,
+          "medianBias": -0.011148,
+          "rmse": 0.581717,
+          "eapBias": -0.482887,
+          "eapMean": 1.517113,
+          "eapSd": 0.378167,
+          "tableMean": 1.5185,
+          "openLower": 0,
+          "openUpper": 0.15115,
+          "flagged": 0.00555,
+          "finite": 0.84885,
+          "meanWidth": 2.161801
+        },
+        {
+          "theta": 2.25,
+          "n": 20000,
+          "coverage": 0.96755,
+          "bias": 0.062279,
+          "medianBias": -0.005211,
+          "rmse": 0.610839,
+          "eapBias": -0.557131,
+          "eapMean": 1.692869,
+          "eapSd": 0.369654,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.2793,
+          "flagged": 0.01475,
+          "finite": 0.7207,
+          "meanWidth": 2.228958
+        },
+        {
+          "theta": 2.5,
+          "n": 20000,
+          "coverage": 0.9834,
+          "bias": 0.069636,
+          "medianBias": 0.037769,
+          "rmse": 0.644266,
+          "eapBias": -0.652609,
+          "eapMean": 1.847391,
+          "eapSd": 0.366043,
+          "tableMean": 1.8489,
+          "openLower": 0,
+          "openUpper": 0.4246,
+          "flagged": 0.03595,
+          "finite": 0.5754,
+          "meanWidth": 2.283716
+        },
+        {
+          "theta": 2.75,
+          "n": 20000,
+          "coverage": 0.9806,
+          "bias": 0.071428,
+          "medianBias": -0.139157,
+          "rmse": 0.645755,
+          "eapBias": -0.759183,
+          "eapMean": 1.990817,
+          "eapSd": 0.34929,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.58685,
+          "flagged": 0.06765,
+          "finite": 0.41315,
+          "meanWidth": 2.330388
+        },
+        {
+          "theta": 3,
+          "n": 20000,
+          "coverage": 0.98465,
+          "bias": 0.063338,
+          "medianBias": -0.018324,
+          "rmse": 0.633626,
+          "eapBias": -0.877331,
+          "eapMean": 2.122669,
+          "eapSd": 0.334526,
+          "tableMean": 2.1179,
+          "openLower": 0,
+          "openUpper": 0.7319,
+          "flagged": 0.1293,
+          "finite": 0.2681,
+          "meanWidth": 2.365349
+        },
+        {
+          "theta": 3.5,
+          "n": 20000,
+          "coverage": 0.98295,
+          "bias": -0.063847,
+          "medianBias": 0.161675,
+          "rmse": 0.545241,
+          "eapBias": -1.178035,
+          "eapMean": 2.321965,
+          "eapSd": 0.289427,
+          "tableMean": 2.323,
+          "openLower": 0,
+          "openUpper": 0.90825,
+          "flagged": 0.29375,
+          "finite": 0.09175,
+          "meanWidth": 2.418965
+        },
+        {
+          "theta": 3.95,
+          "n": 20000,
+          "coverage": 0.97845,
+          "bias": -0.277677,
+          "medianBias": -0.288325,
+          "rmse": 0.505201,
+          "eapBias": -1.498697,
+          "eapMean": 2.451303,
+          "eapSd": 0.239517,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.97215,
+          "flagged": 0.47135,
+          "finite": 0.02785,
+          "meanWidth": 2.451706
+        },
+        {
+          "theta": 4,
+          "n": 20000,
+          "coverage": 0.9821,
+          "bias": -0.311278,
+          "medianBias": -0.338325,
+          "rmse": 0.514347,
+          "eapBias": -1.538526,
+          "eapMean": 2.461474,
+          "eapSd": 0.234063,
+          "tableMean": 2.462,
+          "openLower": 0,
+          "openUpper": 0.97795,
+          "flagged": 0.49045,
+          "finite": 0.02205,
+          "meanWidth": 2.447392
+        }
+      ],
+      "maxInteriorCoverage": 0.98465,
+      "variants": {
+        "noError": {
+          "reliability": 0.797058,
+          "reliabilitySe": 0.001323,
+          "rmse": 0.452066
+        },
+        "altItemSd": {
+          "reliability": 0.796906,
+          "reliabilitySe": 0.001378,
+          "rmse": 0.450876
+        },
+        "correlated": {
+          "reliability": 0.706242,
+          "reliabilitySe": 0.001282,
+          "rmse": 0.542094
+        },
+        "tauUpper": {
+          "reliability": 0.631116,
+          "reliabilitySe": 0.002956,
+          "rmse": 0.606632
+        }
+      },
+      "cap": [
+        {
+          "share": 0.1,
+          "unanswered": 6,
+          "theta": -2,
+          "bias": -0.186751,
+          "coverage": 0.97075
+        },
+        {
+          "share": 0.1,
+          "unanswered": 6,
+          "theta": -1,
+          "bias": -0.219955,
+          "coverage": 0.96565
+        },
+        {
+          "share": 0.1,
+          "unanswered": 6,
+          "theta": 0,
+          "bias": -0.348271,
+          "coverage": 0.94775
+        },
+        {
+          "share": 0.1,
+          "unanswered": 6,
+          "theta": 1,
+          "bias": -0.58963,
+          "coverage": 0.85265
+        },
+        {
+          "share": 0.1,
+          "unanswered": 6,
+          "theta": 2,
+          "bias": -0.986011,
+          "coverage": 0.5324
+        },
+        {
+          "share": 0.25,
+          "unanswered": 14,
+          "theta": -2,
+          "bias": -0.888127,
+          "coverage": 0.87045
+        },
+        {
+          "share": 0.25,
+          "unanswered": 14,
+          "theta": -1,
+          "bias": -0.927428,
+          "coverage": 0.7099
+        },
+        {
+          "share": 0.25,
+          "unanswered": 14,
+          "theta": 0,
+          "bias": -1.105287,
+          "coverage": 0.3635
+        },
+        {
+          "share": 0.25,
+          "unanswered": 14,
+          "theta": 1,
+          "bias": -1.473584,
+          "coverage": 0.01635
+        },
+        {
+          "share": 0.25,
+          "unanswered": 14,
+          "theta": 2,
+          "bias": -2.05785,
+          "coverage": 0
+        }
+      ],
+      "conditions": [
+        {
+          "id": "P1",
+          "pass": false,
+          "failures": [
+            "reliability 0.7722 < 0.809"
+          ]
+        },
+        {
+          "id": "P2",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P3",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P4",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P5",
+          "pass": true,
+          "failures": []
+        }
+      ],
+      "pass": false,
+      "narrowPass": false
+    },
+    {
+      "k": 6,
+      "items": 66,
+      "formDigest": "526b9d27e8aae714",
+      "tablesHash": "75325e422ff3e992",
+      "repairs": {
+        "mean": {
+          "violations": 0,
+          "nodes": []
+        },
+        "lower": {
+          "violations": 0,
+          "nodes": []
+        },
+        "upper": {
+          "violations": 0,
+          "nodes": []
+        }
+      },
+      "marginal": {
+        "n": 100000,
+        "reliability": 0.804598,
+        "reliabilitySe": 0.001183,
+        "squaredCorrelation": 0.840074,
+        "rmse": 0.441219,
+        "eapReliability": 0.836604,
+        "eapSquaredCorrelation": 0.843435,
+        "eapRmse": 0.403469,
+        "coverage": 0.9622
+      },
+      "fixed": [
+        {
+          "theta": -4,
+          "n": 20000,
+          "coverage": 0.98075,
+          "bias": 0.348521,
+          "medianBias": 0,
+          "rmse": 0.604829,
+          "eapBias": 1.32283,
+          "eapMean": -2.67717,
+          "eapSd": 0.332076,
+          "tableMean": -2.6749,
+          "openLower": 0.977,
+          "openUpper": 0,
+          "flagged": 0.5334,
+          "finite": 0.023,
+          "meanWidth": 2.535217
+        },
+        {
+          "theta": -3.95,
+          "n": 20000,
+          "coverage": 0.9552,
+          "bias": 0.32111,
+          "medianBias": -0.05,
+          "rmse": 0.599911,
+          "eapBias": 1.289828,
+          "eapMean": -2.660172,
+          "eapSd": 0.33567,
+          "tableMean": null,
+          "openLower": 0.9748,
+          "openUpper": 0,
+          "flagged": 0.51135,
+          "finite": 0.0252,
+          "meanWidth": 2.522024
+        },
+        {
+          "theta": -3.5,
+          "n": 20000,
+          "coverage": 0.96245,
+          "bias": 0.093591,
+          "medianBias": -0.031926,
+          "rmse": 0.61345,
+          "eapBias": 0.987452,
+          "eapMean": -2.512548,
+          "eapSd": 0.360317,
+          "tableMean": -2.5153,
+          "openLower": 0.9281,
+          "openUpper": 0,
+          "flagged": 0.34495,
+          "finite": 0.0719,
+          "meanWidth": 2.513213
+        },
+        {
+          "theta": -3.33,
+          "n": 20000,
+          "coverage": 0.95655,
+          "bias": 0.026641,
+          "medianBias": -0.039141,
+          "rmse": 0.638424,
+          "eapBias": 0.881658,
+          "eapMean": -2.448342,
+          "eapSd": 0.36794,
+          "tableMean": null,
+          "openLower": 0.89905,
+          "openUpper": 0,
+          "flagged": 0.2849,
+          "finite": 0.10095,
+          "meanWidth": 2.496335
+        },
+        {
+          "theta": -3,
+          "n": 20000,
+          "coverage": 0.96225,
+          "bias": -0.05338,
+          "medianBias": -0.021997,
+          "rmse": 0.680594,
+          "eapBias": 0.696913,
+          "eapMean": -2.303087,
+          "eapSd": 0.382222,
+          "tableMean": -2.2986,
+          "openLower": 0.8126,
+          "openUpper": 0,
+          "flagged": 0.1751,
+          "finite": 0.1874,
+          "meanWidth": 2.459578
+        },
+        {
+          "theta": -2.5,
+          "n": 20000,
+          "coverage": 0.96305,
+          "bias": -0.068891,
+          "medianBias": 0.009843,
+          "rmse": 0.675954,
+          "eapBias": 0.476935,
+          "eapMean": -2.023065,
+          "eapSd": 0.394804,
+          "tableMean": -2.0225,
+          "openLower": 0.557,
+          "openUpper": 0,
+          "flagged": 0.0543,
+          "finite": 0.443,
+          "meanWidth": 2.381975
+        },
+        {
+          "theta": -2,
+          "n": 20000,
+          "coverage": 0.9653,
+          "bias": -0.044207,
+          "medianBias": 0.018067,
+          "rmse": 0.597442,
+          "eapBias": 0.308052,
+          "eapMean": -1.691948,
+          "eapSd": 0.39295,
+          "tableMean": -1.6926,
+          "openLower": 0.2454,
+          "openUpper": 0,
+          "flagged": 0.00895,
+          "finite": 0.7546,
+          "meanWidth": 2.250225
+        },
+        {
+          "theta": -1.15,
+          "n": 20000,
+          "coverage": 0.9611,
+          "bias": -0.005125,
+          "medianBias": 0.017201,
+          "rmse": 0.46583,
+          "eapBias": 0.115663,
+          "eapMean": -1.034337,
+          "eapSd": 0.369918,
+          "tableMean": null,
+          "openLower": 0.00935,
+          "openUpper": 0,
+          "flagged": 0.00005,
+          "finite": 0.99065,
+          "meanWidth": 1.935214
+        },
+        {
+          "theta": -1,
+          "n": 20000,
+          "coverage": 0.96945,
+          "bias": -0.007706,
+          "medianBias": 0.008327,
+          "rmse": 0.450198,
+          "eapBias": 0.083919,
+          "eapMean": -0.916081,
+          "eapSd": 0.364082,
+          "tableMean": -0.916,
+          "openLower": 0.0033,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.9967,
+          "meanWidth": 1.887418
+        },
+        {
+          "theta": -0.5,
+          "n": 20000,
+          "coverage": 0.9718,
+          "bias": -0.006408,
+          "medianBias": 0.002119,
+          "rmse": 0.421508,
+          "eapBias": -0.003359,
+          "eapMean": -0.503359,
+          "eapSd": 0.350978,
+          "tableMean": -0.4998,
+          "openLower": 0.00005,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 0.99995,
+          "meanWidth": 1.765168
+        },
+        {
+          "theta": 0,
+          "n": 20000,
+          "coverage": 0.97225,
+          "bias": -0.000176,
+          "medianBias": -0.000462,
+          "rmse": 0.40405,
+          "eapBias": -0.079526,
+          "eapMean": -0.079526,
+          "eapSd": 0.339424,
+          "tableMean": -0.08,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 1.704915
+        },
+        {
+          "theta": 0.05,
+          "n": 20000,
+          "coverage": 0.96095,
+          "bias": -0.002259,
+          "medianBias": -0.002747,
+          "rmse": 0.405543,
+          "eapBias": -0.089266,
+          "eapMean": -0.039266,
+          "eapSd": 0.340764,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 1.70302
+        },
+        {
+          "theta": 0.5,
+          "n": 20000,
+          "coverage": 0.97025,
+          "bias": -0.000975,
+          "medianBias": -0.006341,
+          "rmse": 0.407797,
+          "eapBias": -0.160152,
+          "eapMean": 0.339848,
+          "eapSd": 0.341772,
+          "tableMean": 0.3416,
+          "openLower": 0,
+          "openUpper": 0,
+          "flagged": 0,
+          "finite": 1,
+          "meanWidth": 1.703505
+        },
+        {
+          "theta": 1,
+          "n": 20000,
+          "coverage": 0.9708,
+          "bias": -0.00186,
+          "medianBias": -0.017012,
+          "rmse": 0.422185,
+          "eapBias": -0.245262,
+          "eapMean": 0.754738,
+          "eapSd": 0.345333,
+          "tableMean": 0.7614,
+          "openLower": 0,
+          "openUpper": 0.0007,
+          "flagged": 0,
+          "finite": 0.9993,
+          "meanWidth": 1.759201
+        },
+        {
+          "theta": 1.5,
+          "n": 20000,
+          "coverage": 0.96975,
+          "bias": 0.018682,
+          "medianBias": -0.015084,
+          "rmse": 0.465372,
+          "eapBias": -0.329358,
+          "eapMean": 1.170642,
+          "eapSd": 0.356495,
+          "tableMean": 1.1665,
+          "openLower": 0,
+          "openUpper": 0.01285,
+          "flagged": 0.00015,
+          "finite": 0.98715,
+          "meanWidth": 1.87902
+        },
+        {
+          "theta": 2,
+          "n": 20000,
+          "coverage": 0.97015,
+          "bias": 0.03468,
+          "medianBias": -0.011421,
+          "rmse": 0.532122,
+          "eapBias": -0.44861,
+          "eapMean": 1.55139,
+          "eapSd": 0.363597,
+          "tableMean": 1.5497,
+          "openLower": 0,
+          "openUpper": 0.10245,
+          "flagged": 0.00215,
+          "finite": 0.89755,
+          "meanWidth": 2.025692
+        },
+        {
+          "theta": 2.25,
+          "n": 20000,
+          "coverage": 0.97435,
+          "bias": 0.046279,
+          "medianBias": -0.032055,
+          "rmse": 0.575424,
+          "eapBias": -0.522768,
+          "eapMean": 1.727232,
+          "eapSd": 0.364668,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.20905,
+          "flagged": 0.0063,
+          "finite": 0.79095,
+          "meanWidth": 2.09072
+        },
+        {
+          "theta": 2.5,
+          "n": 20000,
+          "coverage": 0.98525,
+          "bias": 0.060824,
+          "medianBias": -0.028772,
+          "rmse": 0.599689,
+          "eapBias": -0.604854,
+          "eapMean": 1.895146,
+          "eapSd": 0.354792,
+          "tableMean": 1.8945,
+          "openLower": 0,
+          "openUpper": 0.3568,
+          "flagged": 0.0176,
+          "finite": 0.6432,
+          "meanWidth": 2.151873
+        },
+        {
+          "theta": 2.75,
+          "n": 20000,
+          "coverage": 0.98015,
+          "bias": 0.071493,
+          "medianBias": 0.012614,
+          "rmse": 0.621568,
+          "eapBias": -0.700927,
+          "eapMean": 2.049073,
+          "eapSd": 0.347748,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.52745,
+          "flagged": 0.04405,
+          "finite": 0.47255,
+          "meanWidth": 2.197207
+        },
+        {
+          "theta": 3,
+          "n": 20000,
+          "coverage": 0.9844,
+          "bias": 0.061365,
+          "medianBias": 0.135579,
+          "rmse": 0.614042,
+          "eapBias": -0.815951,
+          "eapMean": 2.184049,
+          "eapSd": 0.33281,
+          "tableMean": 2.1828,
+          "openLower": 0,
+          "openUpper": 0.68195,
+          "flagged": 0.08515,
+          "finite": 0.31805,
+          "meanWidth": 2.233737
+        },
+        {
+          "theta": 3.5,
+          "n": 20000,
+          "coverage": 0.98235,
+          "bias": -0.03886,
+          "medianBias": 0.277875,
+          "rmse": 0.528379,
+          "eapBias": -1.096004,
+          "eapMean": 2.403996,
+          "eapSd": 0.2897,
+          "tableMean": 2.4042,
+          "openLower": 0,
+          "openUpper": 0.8928,
+          "flagged": 0.2261,
+          "finite": 0.1072,
+          "meanWidth": 2.287034
+        },
+        {
+          "theta": 3.95,
+          "n": 20000,
+          "coverage": 0.9783,
+          "bias": -0.247032,
+          "medianBias": -0.119826,
+          "rmse": 0.47379,
+          "eapBias": -1.404001,
+          "eapMean": 2.545999,
+          "eapSd": 0.242979,
+          "tableMean": null,
+          "openLower": 0,
+          "openUpper": 0.96945,
+          "flagged": 0.4059,
+          "finite": 0.03055,
+          "meanWidth": 2.321931
+        },
+        {
+          "theta": 4,
+          "n": 20000,
+          "coverage": 0.98045,
+          "bias": -0.278508,
+          "medianBias": -0.169826,
+          "rmse": 0.480974,
+          "eapBias": -1.442463,
+          "eapMean": 2.557537,
+          "eapSd": 0.23864,
+          "tableMean": 2.5578,
+          "openLower": 0,
+          "openUpper": 0.9731,
+          "flagged": 0.42475,
+          "finite": 0.0269,
+          "meanWidth": 2.316357
+        }
+      ],
+      "maxInteriorCoverage": 0.98525,
+      "variants": {
+        "noError": {
+          "reliability": 0.830924,
+          "reliabilitySe": 0.001127,
+          "rmse": 0.410946
+        },
+        "altItemSd": {
+          "reliability": 0.829307,
+          "reliabilitySe": 0.001064,
+          "rmse": 0.413459
+        },
+        "correlated": {
+          "reliability": 0.738646,
+          "reliabilitySe": 0.001259,
+          "rmse": 0.509331
+        },
+        "tauUpper": {
+          "reliability": 0.657596,
+          "reliabilitySe": 0.002372,
+          "rmse": 0.584727
+        }
+      },
+      "cap": [
+        {
+          "share": 0.1,
+          "unanswered": 7,
+          "theta": -2,
+          "bias": -0.203921,
+          "coverage": 0.97165
+        },
+        {
+          "share": 0.1,
+          "unanswered": 7,
+          "theta": -1,
+          "bias": -0.238063,
+          "coverage": 0.96765
+        },
+        {
+          "share": 0.1,
+          "unanswered": 7,
+          "theta": 0,
+          "bias": -0.369736,
+          "coverage": 0.9321
+        },
+        {
+          "share": 0.1,
+          "unanswered": 7,
+          "theta": 1,
+          "bias": -0.604514,
+          "coverage": 0.81965
+        },
+        {
+          "share": 0.1,
+          "unanswered": 7,
+          "theta": 2,
+          "bias": -0.99344,
+          "coverage": 0.4317
+        },
+        {
+          "share": 0.25,
+          "unanswered": 17,
+          "theta": -2,
+          "bias": -0.820948,
+          "coverage": 0.87165
+        },
+        {
+          "share": 0.25,
+          "unanswered": 17,
+          "theta": -1,
+          "bias": -0.902651,
+          "coverage": 0.6782
+        },
+        {
+          "share": 0.25,
+          "unanswered": 17,
+          "theta": 0,
+          "bias": -1.116775,
+          "coverage": 0.2578
+        },
+        {
+          "share": 0.25,
+          "unanswered": 17,
+          "theta": 1,
+          "bias": -1.521423,
+          "coverage": 0.00145
+        },
+        {
+          "share": 0.25,
+          "unanswered": 17,
+          "theta": 2,
+          "bias": -2.120323,
+          "coverage": 0
+        }
+      ],
+      "conditions": [
+        {
+          "id": "P1",
+          "pass": false,
+          "failures": [
+            "reliability 0.8046 < 0.809"
+          ]
+        },
+        {
+          "id": "P2",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P3",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P4",
+          "pass": true,
+          "failures": []
+        },
+        {
+          "id": "P5",
+          "pass": true,
+          "failures": []
+        }
+      ],
+      "pass": false,
+      "narrowPass": false
+    }
+  ],
+  "table": null
+}

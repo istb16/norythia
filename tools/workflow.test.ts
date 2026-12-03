@@ -50,6 +50,13 @@ describe("workflow", () => {
     expect(workflow).toMatch(/^\s*- run: npm run gen:correction -- --check\s*$/m);
   });
 
+  it("recomputes the number-series design and checks its pre-registration lock with the whole history", () => {
+    expect(workflow).toMatch(/^\s*- run: npm run sim:series -- --check\s*$/m);
+    // `git diff` against the pre-registration commit needs it in the clone.
+    const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
+    expect(verify).toMatch(/^\s*fetch-depth: 0\s*$/m);
+  });
+
   it("runs the long simulations as a step of their own", () => {
     expect(workflow).toMatch(/^\s*- run: npm run test:slow\s*$/m);
   });
