@@ -24,6 +24,10 @@ NORYTHIA の設計の根拠を、(a) 確立した知見、(b) 仮説、(c) 開�
 | 2026-12-02 | ITC 2006 | Crossref で DOI 10.1207/s15327574ijt0602_4 の著者（団体名）、年、題名、掲載誌・巻号・ページを照合（下の「指針の原文の確認」） | 一致。`itc2006`（用途 `conditions`）として掲載（#16） |
 | 2026-12-02 | ITC & Association of Test Publishers 2022 | DOI がないため、ITC のサイトにある PDF の奥付で発行者、年、題名、ISBN 979-8-88862-517-0、推奨の引用の形を確認（下の「指針の原文の確認」） | 一致。DOI のない資料として URL の項目 `itcatp2022`（用途 `conditions`）で掲載し、URL を `sources.test.ts` で固定（#16） |
 | 2026-12-03 | Loe et al. 2018 | PubMed Central の記事の XML（PMC6480725。SHA-256 は ds-008 の `NOTICE.md`）で、著者 4 名（B. S. Loe、L. Sun、F. Simonfy、P. Doebler）、年（2018）、題名、掲載誌・巻号・論文番号（*Journal of Intelligence*, 6(2), 20）、DOI、著作権とライセンスの表示を確かめた | DOI リゾルバー、出版社のページ、Crossref での照合はまだ。`sources.ts` には載せない。数列の課題は受け入れの条件を満たさず、アプリに足さないので、載せる予定はない（#13） |
+| 2026-11-30 | Wereszczyński et al. 2025 | Crossref で書誌情報を確認（ds-002 の `NOTICE.md` に記録） | 一致 |
+| 2026-12-04 | Wereszczyński et al. 2025 | Crossref（`https://api.crossref.org/works/10.1016/j.dib.2025.111923`）で著者 6 名、年、題名、掲載誌・巻・論文番号（*Data in Brief*, 62, 111923）、ライセンス（CC BY 4.0）を照合し直した | 一致。`sources.ts` には対称スパン課題をアプリに足すときに載せる（#13） |
+| 2026-12-04 | Wereszczyński et al. 2025 | 論文の本文（PubMed Central の版 PMC12337015 の写し。リポジトリには置かない）の記載で、著者 6 名（M. Wereszczyński、P. Chwiłka、E. Smołka、E. Ilczuk、S. Öner、K. Barzykowski）、年（2025）、題名、掲載誌・巻・論文番号（*Data in Brief*, 62, 111923）、DOI、CC BY の表示を確かめた | ds-002 の記録と一致。手順と標本の事実は「対称スパン課題のパラメータ推定（#13）」の「元の手順の確認」 |
+| 2026-12-04 | RODBUK のデータセット（doi:10.57903/UJ/JXOPW3） | ファイルを取得したときの取得元の記録で、題名、版 1.1、公開日、ライセンス（CC0 1.0）を確かめ、DataCite（`https://api.datacite.org/dois/10.57903/UJ/JXOPW3`）で題名、作成者 6 名、公開者、年、版、ライセンスを照合した（ds-009 の `NOTICE.md`） | 一致。`sources.ts` には対称スパン課題をアプリに足すときに載せる（#13） |
 
 確認済みで掲載している資料: Carpenter, Just & Shell 1990、Matzen et al. 2010、Bock & Mislevy 1982、Chierchia et al. 2019、Zorowitz et al. 2023、OECD 2024、U.S. Census Bureau 2022、ITC 2006、ITC & Association of Test Publishers 2022 の 9 件（上の表のとおり 2026-11-30 と 2026-12-02 に確認。OECD 2024 までと ITC 2006 は Crossref、U.S. Census Bureau 2022 は census.gov のページ、ITC & Association of Test Publishers 2022 は ITC のサイトにある PDF の奥付）。DOI のない資料は、発行者のサイトで確かめたときに限り URL で載せます。Kingsbury & Zara 1989 は確認済みですが、使わなくなったため掲載していません。Schneider & McGrew 2012 は要確認です。
 
@@ -40,6 +44,8 @@ NORYTHIA の設計の根拠を、(a) 確立した知見、(b) 仮説、(c) 開�
 | Zorowitz et al. 2023 | S. Zorowitz, G. Chierchia, S.-J. Blakemore, N. D. Daw, "An item response theory analysis of the Matrix Reasoning Item Bank (MaRs-IB)", *Behavior Research Methods*, 56(3), 1104–1122. doi:10.3758/s13428-023-02067-8 | `items`、`model`、`parameters`、`norms` | 確認済み（2026-11-30） |
 | OECD 2024 | OECD, *Do Adults Have the Skills They Need to Thrive in a Changing World?*, OECD Skills Studies, OECD Publishing. doi:10.1787/b263dc5d-en | `norms` | 確認済み（2026-11-30） |
 | U.S. Census Bureau 2022 | U.S. Census Bureau, "Table 1. Educational Attainment of the Population 18 Years and Over, by Age, Sex, Race, and Hispanic Origin: 2022"（CPS ASEC 2022 の詳細表）。DOI なし。URL は ds-005 の `NOTICE.md` | `norms` | 確認済み（2026-11-30） |
+| Wereszczyński et al. 2025 | M. Wereszczyński, P. Chwiłka, E. Smołka, E. Ilczuk, S. Öner, K. Barzykowski, "Data from SymSPAN and OSPAN working memory capacity tasks in online and laboratory settings", *Data in Brief*, 62, 111923. doi:10.1016/j.dib.2025.111923 | なし（対称スパン課題のデータ ds-002・ds-009 と手順の出典。#13） | Crossref で照合（2026-11-30、2026-12-04 にやり直し） |
+| RODBUK のデータセット | *Working memory (capacity) behavioral tasks in online and laboratory settings: data from SymSPAN and OSPAN tasks*（版 1.1）、RODBUK。doi:10.57903/UJ/JXOPW3 | なし（ds-002・ds-009 の取得元。#13） | DataCite で照合（2026-12-04） |
 
 - 確認済みの資料は Crossref の記録と照合した書誌情報です（DOI のない U.S. Census Bureau 2022 と ITC & Association of Test Publishers 2022 は、発行者のサイトで照合）。Schneider & McGrew 2012 の書誌情報は計画書にもとづくもので、未確認です。
 - 新たに確認できた資料は `sources.ts` に加え、この表の状態を「確認済み」にし、確認記録の表に 1 行追加します。
@@ -1764,6 +1770,372 @@ npx vitest run tools/series src/core/series
 - 実装は、方法の定数が `tools/series/rule.ts`、難しさと基準の定数が `difficulty.ts`、REML が `reml.ts`、シミュレーションが `simulate.ts`（スレッドは `tasks.ts` と `worker.ts`）、条件の判定が `criteria.ts`、全体と記録が `design.ts`、固定の確かめが `lock.ts`、コマンドが `cli.ts`（引数、固定の確かめ、記録の書き出しと比べ方は `run.ts`）です。出題の形と採点は `src/core/series/`（`form.ts`、`score.ts`、`hash.ts`）にあり、アプリには登録も import もしていません。
 - 実行時間（手元の 24 コア）: シミュレーションの部分は 12.4 秒です。`--check --workers 4` では 27.1 秒でした。
 
+## 対称スパン課題のパラメータ推定（#13）
+
+作業記憶（Gwm）の課題として、対称スパン課題（4 × 4 の格子の赤い四角の位置を順番どおりに覚えながら、8 × 8 の白黒のパターンが左右対称かを判断する課題）を、図形の課題とは別の検査として足します（#13）。項目パラメータは、Wereszczyński et al. (2025)（doi:10.1016/j.dib.2025.111923）が記述した RODBUK のデータセット（doi:10.57903/UJ/JXOPW3、CC0 1.0）のオンラインの実施から、NORYTHIA が推定し直します。データは ds-009 の `symspan-trials.csv`（生データの書庫から `tools/symmetry-span/extract.ts` で抜き出したもの）です。
+
+この節の「方法」と「事前に決めた条件」は、試行のデータから得点のパラメータ、度数、平均、適合の統計量、信頼性、相関、表のどれも計算する前に書き、`tools/symmetry-span/rule.ts`・`src/core/symmetry-span/acceptance.ts`・`symspan-trials.csv` と一緒に置きました（2026-12-04）。それまでにデータから読んだのは、下の「ファイルの形から決めたこと」と「値を求める前に見えていたこと」に書いたものだけです。`tools/symmetry-span/prereg.test.ts` が `rule.ts`・`acceptance.ts`・`symspan-trials.csv`・「事前に決めた条件」の節の SHA-256 を固定し、`rule.test.ts` が下の定数と `rule.ts` の値が一致することを確かめます。結果を見て、方法、条件、定数を変えません。
+
+マージの前に所有者が確かめること:
+
+- **基準集団の定義**: 基準は「オンラインの実施で選んだ 534 人」として定義し、そう書きます。ポーランドの若い成人全体ではなく、見込み幅は 0 です（下の「方法」）。
+- **ライセンスの文**: CC0 1.0 は、取得元の記録と DataCite の記録の両方で確かめ、表示と CC0 1.0 の全文を ds-009 の `NOTICE.md` に写しました。
+- **四角の提示の時間**: 計画では、論文かスクリプトの公開の説明に時間が書かれていなければ 1,000 ms としていました。論文には書かれていませんが、生データの本番の `show_square` の行はどれも 650 ms なので、650 ms にしました（下の「ファイルの形から決めたこと」）。
+
+### 元の手順の確認
+
+論文の本文（PubMed Central の版 PMC12337015 の写し。CC BY。リポジトリには置かない）で確かめたことです。論文の文は写さず、NORYTHIA の言葉で書きます。
+
+| 事実 | 論文の箇所 |
+| --- | --- |
+| オンラインの標本は 566 人（女性 406、男性 138、「その他」13、答えなかった人 9）。年齢は 18〜40 歳、平均 22.01、標準偏差 3.72 | 4.1 Participants |
+| オンラインの参加者は Facebook、大学の告知、ちらしで集めた | 4.1 Participants と Specifications Table |
+| オンラインの実施は 2023-05-05 から 2023-12-06、実験室は 2024-02-23 から 2024-06-03 | Specifications Table |
+| 実施は Inquisit Web（仕様の表は版 7.1、参考文献は Inquisit Web 6 と書く） | Specifications Table と 4.2、参考文献 11 |
+| 実験室には 226 人を招き、207 人が 2 回とも終えた。オンラインの 2 課題の z 得点の平均で 3 つの群に分け、各群から無作為に選んだ | 4.1 Participants |
+| 実験室の 2 回は 1 週間の間をあけ、それぞれ課題の前に 1-back か 3-back の課題を行った。2 回で入れ替えた | 4.3 Procedure と 2 Background |
+| 課題の版はオンラインと実験室で同じ | 4.2 と 4.3 |
+| 大学の研究倫理委員会の承認（KE/39_2021）、書面の同意、いつでもやめられること | Ethics Statement |
+| 謝礼は 100 PLN | 4.1 Participants |
+| 記憶するのは 4 × 4 の格子の赤い四角の位置（2〜5 個）。処理の課題は 8 × 8 の白黒のパターンが左右対称かの判断で、およそ半分が対称 | 4.2 の SymSPAN の段落 |
+| 本番は 12 試行。練習は、四角だけ 4 試行（大きさ 2 と 3）、判断だけ 15 回、両方 3 試行（大きさ 2） | 4.2 の SymSPAN の段落 |
+| 判断の制限時間は、15 回の判断の練習の反応時間の平均 + 2.5 × 標準偏差。超えたら判断の画面を飛ばし、誤りとして記録する | 4.2 の OSPAN の段落。同じ仕組みを SymSPAN にも使うと書く |
+| オンラインの後で実施の条件を尋ね、条件が良いと答えなかった 6 人は実験室の候補にしなかった | 4.3 Procedure |
+| 著者の挙げる限界: 若い女性が多い、社会経済的な地位と学歴を統制していない、うつや ADHD などの状態を統制していない、端末による反応時間のばらつき、実験室で n-back の課題を先に行った | Limitations |
+
+論文に書かれていないこと（どれも推定や記憶で埋めていません）:
+
+- セットの大きさごとの試行の数（3 試行ずつはファイルから）、出題の順、四角の提示と間隔の時間、フィードバックの内容、メモを取らないようにという指示の有無。
+- 得点の記述統計。論文の表は変数の説明だけで、得点の平均や分布は印刷されていません。
+- 制限時間の標準偏差の式（n か n − 1 か）。
+
+### ファイルの形から決めたこと
+
+書庫の 3 つの生データの形だけを確かめて決めました（2026-12-04）。得点の度数、合計、平均は数えていません。
+
+| 定数 | 決め方（計画で先に決めた規則） | ファイルで分かったこと | 値 |
+| --- | --- | --- | --- |
+| `PROCEDURE.TRIAL_ORDER` | 選んだ id のすべてが同じ大きさの並びなら `fixed`。そうでなく 1〜4、5〜8、9〜12 試行の各組に 4 つの大きさがそろえば `blocked`。どちらでもなければ `shuffled` | 3 つのファイルのすべての完全な実施が 2、2、2、3、3、3、4、4、4、5、5、5 | `fixed`（`PROCEDURE.FIXED_ORDER`） |
+| `PROCEDURE.SQUARES_DISTINCT` | 1 試行の中で同じ四角が 2 回提示されなければ true | 2 回提示された試行はない | true |
+| `PROCEDURE.ALLOW_BLANK` | 再生の行に飛ばす応答があれば、飛ばすことができる | 応答 `_` がある。位置を占め、点にならず、後の位置をずらさない（作り直した得点が `totalcorrectsquares` の差とすべての完全な実施で一致する） | true |
+| `PROCEDURE.RECALL_REPEATS` | （計画にない定数。ファイルのとおりにする） | 再生では同じ四角を 2 回選べる | true |
+| `PROCEDURE.PROCESSING_LIMIT.SD` | n − 1 と n のうち、確かめた回のすべてで `symmetrytimeout` を再現する方。どちらでもなければ n − 1 | 練習の判断がちょうど 15 ある回のすべて（オンライン 566、実験室 208 と 207）で、n − 1 の式が 1e-6 ms の内で一致し、n の式は一致しない | `sample` |
+| `STIMULUS.SQUARE_MS` | 論文かスクリプトの公開の説明に書かれていれば、その値。なければ 1,000 ms | 論文には書かれていない。本番の `show_square` の行はどれも 650 ms | 650（計画からの変更。上の「マージの前に所有者が確かめること」） |
+| `PRACTICE.SQUARE_SET_SIZES` | 論文の練習の構成 | 練習の四角だけの試行は、どの完全な実施でも 2、2、3、3 | 2, 2, 3, 3 |
+
+ほかに、ファイルの形と選び方について確かめたことです。
+
+- **判断の遅れ**: `show_symmetry` の応答が `0` の行で、反応時間は制限時間を切り上げた値かその 1 少ない値、判断の画面（`solve_symmetry`）の行はありません。抜き出しではこれを `judgmentsLate` に数え、`judgmentsCorrect` には入れません。
+- **試行の後の画面**: 練習でも本番でも、各試行の後に 2,500 ms の `square_feedback` の行があります。何を見せたかはファイルからは分かりません。NORYTHIA は計画どおり、練習でだけ正誤を示します（`PRACTICE.FEEDBACK`）。
+- **除く id の数**: 設計の規則で除くのはオンラインの 2 つの id（`#N/A` の 13 試行と 553 の 24 試行）で、実験室では 0 です。処理の正答率の規則で除くのは、オンライン 29（563 から 534 へ）、実験室の 1 回目 9（208 から 199 へ）、2 回目 17（207 から 190 へ）です。選んだ人と除いた人の得点は、どちらも計算していません。
+- **13 試行の id**: 計画は「4 回目の大きさ 5 の試行がある 1 人」と見ていましたが、実際は表計算の誤りの値 `#N/A` の id で、8 つの別の回（本番の 12 試行がそろう 1 回、本番の終わりの行 1 つだけの 1 回、練習の途中までの回）が混ざっています。試行の数で除く規則は変わりません。
+- **565 と 566 の差**: オンラインのファイルの数字の id は 564 で、`#N/A` を入れて 565 通りです。ds-002 の 566 の id のうち 53 と 588 は、このファイルにその id の行がありません。`#N/A` の回のどれかがこの 2 人のものかは分かりません。理由は書かれておらず、分からないままにします。
+- **ds-002 との結び付き**: ds-002 の id の列は `ID LAB` の 1 つだけで、その番号はオンラインの `subjectid` と実験室の `subject` に共通です。オンラインの数字の id 564 はすべて ds-002 にあります。ds-002 で実験室の 1 回目の対称スパン課題の値がある 207 の id は、実験室の 1 回目のファイルの 208 の id に含まれ（残りの 1 つは id 38）、2 回目の 207 は 2 回目のファイルの id と一致します。そのため、再検査と OSPAN の報告だけの確認は id で結び付けて行います。
+- **条件が良いと答えなかった 6 人**: ds-002 の条件の列（`ONLINE_SURVEY_testing_context`）には「良い」と「どちらでもない」の 2 つの区分しかなく、6 人を見分けられません。除かず、選んだ人の中の人数も示しません。
+- **制限時間の範囲**: 設計どおりの id の元の制限時間のうち、NORYTHIA の収める範囲（1,000〜10,000 ms）の外にあるのは、オンラインで 10,000 ms を超える 37、実験室の 1 回目で 1,000 ms 未満 1 と 10,000 ms 超 6、2 回目で 1,000 ms 未満 22 と 10,000 ms 超 1 です。推定には関わりません。
+- **ほかの食い違い**: ファイルの Inquisit の版の記録（`build`）は 6.6.1 と 6.6.3 で、論文の「7.1」と合いません。実験室のファイルの日付は 2024-01-23 から始まり、論文の実験室の期間より早いです。どちらも理由は分かりません。
+
+NORYTHIA の選択（どれも推定には関わらず、限界に書きます）:
+
+| 定数 | 値 | 説明 |
+| --- | --- | --- |
+| `STIMULUS.GAP_MS` | 250 | 四角と次のパターンの間の時間。ファイルからは分からない |
+| `PROCEDURE.PROCESSING_LIMIT.MIN_MS`・`MAX_MS`・`ROUNDING` | 1,000・10,000・ms | 元の手順は収める範囲を持たない。監督のない受検では練習の途中で手を止める人がいるため、NORYTHIA が収める |
+| `PRACTICE.FEEDBACK` | practice | 正誤を練習でだけ示す |
+| `STIMULUS` のパターンの定数 | 下の「パターンの作り方」 | Inquisit の画像は使わず、写さない |
+
+**パターンの作り方**（NORYTHIA のもの）:
+
+- 対称のパターン: 左の 4 × 8 の半分を、シードから決めた乱数で 1 マスずつ確率 `STIMULUS.BLACK_PROBABILITY` で黒にします。黒が 32 マスのうち `STIMULUS.MIN_BLACK_HALF`〜`STIMULUS.MAX_BLACK_HALF` で、すべて白かすべて黒の行がなくなるまで引き直し、右の半分に鏡に写します。
+- 対称でないパターン: 対称のパターンを同じように作り、鏡の対になるマスの組を `STIMULUS.ASYM_PAIRS` のどちらかの数（等しい確率）だけ選び、右のマスを反転します。ちょうどその数の組が合わないので、偶然に対称になることはなく、大半は対称のままなので一目では見分けられません。
+- 対称かどうかは、判断ごとに確率 `STIMULUS.SYMMETRIC_SHARE` で決めます。
+- 描画は SVG の `rect` の属性だけで、色は `--item-*` の変数から取り、明暗のどちらでも同じです。
+- 元の画像と比べたこのパターンの難しさは分からず、データを集めないと測れません（#11）。限界に書きます。
+
+### 値を求める前に見えていたこと
+
+- 論文の本文（標本の説明と手順）。得点の統計は印刷されていません。
+- ds-002 の要約のファイル（2026-11-30 からリポジトリにある）。この節を書くために読んだのは、列の名前、id の列の集合、条件の列の区分の名前と数だけで、得点の列は読んでいません。
+- 生データの形（上の「ファイルの形から決めたこと」）。抜き出しの形を確かめるときに、CSV の数行を目で見ました。
+- 処理の正答率の規則を当てるために、人ごとの正しい判断の数を数えました。書いたのは除く id の数だけです。
+- そのため、ここでいう事前の登録は「試行のデータから得点の値を一つも計算する前に決めた」もので、「すべてを知らずに決めた」ものではありません。
+- 定数の多くは、#13 の以前の案から値を変えずに引き継ぎました。このデータに合わせて新しく決めたのは、書庫とファイルの固定、データの選び方、セットの大きさと出現の数、2 つの合わない設計の分け方、上の「ファイルの形から決めたこと」の定数、パターンと練習の定数、報告だけの確認（再検査、OSPAN、`LINK`、`CORRELATION`、`SEEDS.RETEST`・`SEEDS.ONLINE_LAB`・`SEEDS.OSPAN` とその回数、`CHECK.CORRELATION_TOL`）、基準の id と年齢の範囲です。得点の値から決めた定数はありません。
+
+### 方法
+
+- **データ**: ds-009 の `symspan-trials.csv` の、`session` が `SELECTION.CALIBRATION_SESSION` の行のうち、次の 2 つの規則を満たす id（H1 で 534 に固定する）。
+  - **設計**: セットの大きさ 2〜5 を `DESIGN.TRIALS_PER_SET_SIZE` 試行ずつ、ちょうど 12 試行。24 試行の id は、1 つの id の 2 回の実施と、2 人が同じ id を持つ場合とを見分けられず、2 回目は繰り返しの受検なので除きます。どちらかの回を選ぶのは判断になるので、しません。13 試行の id（`#N/A`）は 1 人の実施ではないので除きます。どちらも試行の数だけで決め、得点は見ていません。
+  - **処理の正答率**: 42 の判断のうち `SELECTION.MIN_CORRECT` 以上が正しい（遅れた判断は誤り）。課題は処理の課題に注意を向けながらの再生として定義されていて、85% はこの種の課題で一般的な基準です。アプリでも同じ値を処理の印（`PROCEDURE.PROCESSING_MIN_ACCURACY`）に使うので、基準集団と印の立たない利用者は同じ規則に従います。
+  - 条件が良いと答えなかった 6 人は除きません（NORYTHIA の利用者もこの方法では選ばず、論文の標本にも入っているため）。
+  - 実験室の 2 回（`SELECTION.RETEST_SESSIONS`）は、報告だけの再検査の確認にだけ使い、同じ 2 つの規則を回ごとに当てます。
+- **試行の得点**: 正しい位置で思い出した四角の数（0..k）。値は `scoreCumulative`（`SCORE.PRIMARY`）を使います。`scoreEvents`（`SCORE.CROSS_CHECK`）は、提示と再生の行から作り直した同じ数です。設計どおりの行のどれかで 2 つが違うか、0..k の外なら H1 で止め、どちらかを選ぶことはしません（抜き出しの時点で、3 つの回のすべての設計どおりの行で一致）。
+- **モデル**: セットの大きさ k ∈ {2, 3, 4, 5} ごとの GPCM です。大きさごとの 3 つの試行でパラメータを共通にし、較正の標本では θ ~ N(0, 1) とします。P(X = x | θ) ∝ exp(Σ_{h≤x} a_k(θ − b_kh))。大きさ k の r 番目の出現は、その人の順番で k の r 番目の試行です。まとめがなければ、識別力 4 と閾値 14（2 + 3 + 4 + 5）の 18 のパラメータです。
+- **まれなカテゴリの規則**: 推定の前に、機械的に当てます。数は大きさごとに 3 つの試行をまとめて数え、まとめるたびに数を足して、カテゴリの番号を振り直します。
+  1. **下の端**: カテゴリが 2 つ以上あり、いちばん下の数が `MODEL.MIN_CATEGORY_COUNT` より少ないあいだ、そのすぐ上のカテゴリにまとめます。
+  2. **上の端**: カテゴリが 2 つ以上あり、いちばん上の数が `MODEL.MIN_CATEGORY_COUNT` より少ないあいだ、そのすぐ下のカテゴリにまとめます。
+  3. **内側**: 内側のカテゴリを下から順に見て、最初に `MODEL.MIN_CATEGORY_COUNT` より少ないものを、そのすぐ下のカテゴリにまとめ、内側のいちばん下から見直します。一通り見て一つもなければ終わります。
+  - 例: 数が `[10, 6, 6, 10]` なら `[16, 6, 10]`、次に `[22, 10]` になります。
+  - 結果は、元の得点 0..k からモデルのカテゴリ 0..m_k への対応 `categoryOf` です。モデル、適合の統計量、表、アプリはどれもモデルのカテゴリを使います。
+  - ある大きさのカテゴリが 2 つより少なく残れば、H3 で止めます。
+- **推定**: Bock–Aitkin の EM による周辺事後最頻値（marginal MAP）で、(ln a, b) に制約を置きません。
+  - 格子は `MODEL.GRID_MIN` から `MODEL.GRID_MAX` まで `MODEL.GRID_POINTS` 点（両端を含む等間隔）です。
+  - 事前分布は ln a ~ N(`MODEL.LN_A_PRIOR_MEAN`, `MODEL.LN_A_PRIOR_SD`²)、b ~ N(`MODEL.B_PRIOR_MEAN`, `MODEL.B_PRIOR_SD`²)。
+  - 始めの値は a = `MODEL.START_A`、大きさごとの閾値は [`MODEL.START_B_MIN`, `MODEL.START_B_MAX`] に等間隔（閾値が 1 つなら `MODEL.START_B_SINGLE`）です。
+  - パラメータの変化の最大が `MODEL.EM_TOL` より小さくなったら止めます。反復は `MODEL.EM_MAX_ITER` 回までです。
+  - 事前分布のない最尤の推定は、報告だけにします。
+- **SE**: 罰則つきの周辺対数尤度の (ln a, b) での Hessian を、中心差分（刻み `MODEL.HESSIAN_STEP`）で求めます。
+- **乱数**: すべて `rngFor(SEEDS.SEED, salt)`（`src/core/irt/rng.ts`）から取ります。
+  - 再出発: salt は `"restart:" + i`（i = 0..`MODEL.RESTARTS` − 1）。ln a は [`MODEL.RESTART_LN_A_MIN`, `MODEL.RESTART_LN_A_MAX`]、b は [`MODEL.RESTART_B_MIN`, `MODEL.RESTART_B_MAX`] の一様分布から始めます。
+  - 適合のブートストラップ: `"gof:" + b`（b = 0..`BOOTSTRAP.GOF_REPLICATIONS` − 1）。
+  - 基準集団のブートストラップ: `"norm:" + b`（b = 0..`BOOTSTRAP.NORM_REPLICATIONS` − 1）。
+  - 報告だけのブートストラップ: `"retest:" + b`、`"online-lab:" + b`、`"ospan:" + b`（b = 0..それぞれの `BOOTSTRAP` の回数 − 1）。
+  - ブートストラップの確認: `"cal:" + r` と `"power:" + design + ":" + r`（design は `CALIBRATION.POWER_DESIGNS`）。
+- **基準集団**: 項目パラメータを固定し、選んだオンラインの標本に N(μ̂, σ̂²) を `fitMarginal`（`tools/norms/latent.ts`）で当てはめます。
+  - 出荷する基準には、0 と 1 ではなく μ̂ と σ̂ そのものを使います。
+  - 人を単位にしたブートストラップ（`BOOTSTRAP.NORM_REPLICATIONS` 回）で `meanSe`、`sdRelSe`、`corr` を求めます。
+  - (μ̂, σ̂) の (0, 1) からの距離は報告だけにします。
+- **見込み幅**: `SCALE.ALLOWANCE`。基準集団は「オンラインの実施で選んだ標本」として定義し、そう書きます。ポーランドの若い成人全体ではありません。基準の id は `SCALE.REFERENCE_ID`、年齢の範囲は論文の値 `SCALE.AGE_MIN`〜`SCALE.AGE_MAX` 歳です。
+- **補正表と精度**: シミュレーションではなく、正確に求めます。
+  - a_k が正で決まっていれば、GPCM の尤度の閾値の項は θ を含まず、事後分布から消えます。
+  - そのため EAP は、大きさごとのモデルのカテゴリの合計 4 つだけで決まります。合計はそれぞれ 0..3·m_k で、まとめがなければ 7 × 10 × 13 × 16 = 14,560 通りです。
+  - 合計の確率は、1 試行のカテゴリの分布を 3 回畳み込んで求めます。
+  - 真の θ の節点（`TABLE.THETA_MIN` から `TABLE.THETA_MAX` まで `TABLE.THETA_STEP` 刻み）のそれぞれで、EAP の平均と `TABLE.TAIL`・1 − `TABLE.TAIL` 点を、この数え上げから求めます。信頼性と偏りも、この数え上げの上の積分です。
+  - 計算は 1 秒よりずっと短い見込みで、`gen:symmetry-span -- --check` は CI に置きます。
+  - 丸めは図形の課題の表と同じで、平均は小数 `TABLE.DECIMALS` 桁に丸め、下限は切り下げ、上限は切り上げます。
+- **尺度**: 平均 `SCALE.MEAN`・標準偏差 `SCALE.SD` の尺度の値です。表示の上限と下限は、図形の課題の `scale.v1.json` の `norms.display` を写します。この尺度のほかの形の値、年齢層ごとの値、2 つ目の基準は置きません。
+- **出題の順**（`PROCEDURE.TRIAL_ORDER`）: `fixed`。`PROCEDURE.FIXED_ORDER` の順に出します（上の「ファイルの形から決めたこと」）。
+- **四角、再生、刺激、練習**（`PROCEDURE.SQUARES_DISTINCT`、`PROCEDURE.ALLOW_BLANK`、`PROCEDURE.RECALL_REPEATS`、`STIMULUS`、`PRACTICE`）: 上の「ファイルの形から決めたこと」と NORYTHIA の選択のとおり。
+- **処理課題の制限時間**（`PROCEDURE.PROCESSING_LIMIT`）: 判断の練習の `PRACTICE.JUDGMENTS` 回の反応時間の、平均 + `PROCEDURE.PROCESSING_LIMIT.SD_MULTIPLIER` × 標準偏差（n − 1）。ms に丸め、[`PROCEDURE.PROCESSING_LIMIT.MIN_MS`, `PROCEDURE.PROCESSING_LIMIT.MAX_MS`] に収めます。
+- **処理の印のしきい値**（`PROCEDURE.PROCESSING_MIN_ACCURACY`）: 選び方の規則と同じ値です。
+- **出力の丸め**: パラメータ、SE、基準集団の値、p 値、信頼性、偏り、報告だけの相関は小数 `OUTPUT.DECIMALS` 桁にします。受け入れの比べ方は、ジェネレーターでも読み込みでも、丸めた値で行います。
+- **再検査の相関（報告だけ）**: 項目パラメータと `categoryOf` をオンラインの推定に固定し、補正しない EAP の θ を、実験室の 1 回目と 2 回目のそれぞれで、両方の回で 2 つの規則を満たす id について求めます。1 回目と 2 回目の Pearson の相関と、人を単位に `BOOTSTRAP.RETEST_REPLICATIONS` 回選び直した `CORRELATION.INTERVAL_LEVEL` のパーセンタイルの区間を書きます。オンラインと 1 回目の相関も、両方で選んだ id について同じように求めます（`BOOTSTRAP.ONLINE_LAB_REPLICATIONS` 回）。値には必ず、実験室の各回の前に n-back の課題があったこと、実験室の人はオンラインの得点の 3 つの群から選んだこと、実験室の回は繰り返しの受検であること、実験室の人は較正の標本にも入っていることを添えます。
+- **OSPAN との相関（報告だけ）**: オンラインの補正しない EAP の θ と、ds-002 のオンラインの OSPAN の部分得点（`LINK.OSPAN_PARTIAL_HEADER`）の Pearson の相関を、id（`LINK.ID_HEADER`）で結び付けて、同じ区間の求め方（`BOOTSTRAP.OSPAN_REPLICATIONS` 回）で書きます。見込む向きは正（`CORRELATION.EXPECTED_SIGN`）で、負や小さい値でもそのまま書きます。OSPAN の生データは抜き出さず、OSPAN のモデルは当てはめません。
+- **一致の確認（報告だけ）**: 選んだ人の 12 試行の得点の合計と、ds-002 の `LINK.SYMSPAN_PARTIAL_HEADER` の一致を書きます。止めません。
+- **`--check` の許容差**:
+
+| コマンド | 完全に一致すること | 許容差 |
+| --- | --- | --- |
+| `gen:symmetry-span:estimate -- --check` | 構造、定数、入力のハッシュ、行の数、カテゴリの対応、推定し直しの数 | パラメータ `CHECK.PARAMETER_TOL`、SE `CHECK.SE_TOL`、基準集団 `CHECK.NORM_TOL`、相関 `CHECK.CORRELATION_TOL`、p 値 `CHECK.P_TOL` |
+| `gen:symmetry-span -- --check` | 構造、版、`inputsHash`、すべての `met` | 表と状態の値 `CHECK.TABLE_TOL` |
+
+### 事前に決めた条件
+
+値を計算する前に決め、結果を見て変えないことにした条件です。
+
+定数（`tools/symmetry-span/rule.ts` と `src/core/symmetry-span/acceptance.ts`）:
+
+- `METHOD_VERSION` = symmetry-span-gpcm-1
+- `SOURCE.DOI` = 10.57903/UJ/JXOPW3
+- `SOURCE.VERSION` = "1.1"
+- `SOURCE.ZIP` = Data_raw_Online-Lab.zip
+- `SOURCE.ZIP_BYTES` = 104064821
+- `SOURCE.ZIP_MD5` = fdead33d945e4d6ea26946f411c42fbb
+- `SOURCE.ZIP_SHA256` = 9d1f5e80ad118c157b6eee506cafb9586f953d56ed71a0a0982bf2af1652d0fa
+- `SOURCE.SHEET` = Inquisit Data
+- `SOURCE.MEMBERS.online.NAME` = data in brief_raw data/ONLINE_SYMSPAN_raw.xlsx
+- `SOURCE.MEMBERS.online.BYTES` = 20230309
+- `SOURCE.MEMBERS.online.SHA256` = 37329a361dea257ffb7adee0292518165f58dc24e2c0959f333ef17de5263c04
+- `SOURCE.MEMBERS.L1.NAME` = data in brief_raw data/L1_SYMSPAN_raw.xlsx
+- `SOURCE.MEMBERS.L1.BYTES` = 8970245
+- `SOURCE.MEMBERS.L1.SHA256` = 7eb591f18215c6af632de6480c39c41db084435bdd47d4c4da6963f17ec31082
+- `SOURCE.MEMBERS.L2.NAME` = data in brief_raw data/L2_SYMSPAN_raw.xlsx
+- `SOURCE.MEMBERS.L2.BYTES` = 8924865
+- `SOURCE.MEMBERS.L2.SHA256` = 5b01dc99aec28f197a41e0c496e131217c12bca05237e042f2d70c784c4e91ca
+- `DATASET.ID` = ds-009
+- `DATASET.FILE` = symspan-trials.csv
+- `DATASET.SHA256` = 8d38e03a0b285214b412e26fd129c201c60f3006e902dd852d218c724760adcf
+- `DATASET.COLUMNS` = session, subjectid, trial, setSize, scoreCumulative, scoreEvents, judgmentsCorrect, judgmentsLate, deadlineMs
+- `DATASET.SESSIONS` = online, L1, L2
+- `DATASET.ROWS.online` = 6793
+- `DATASET.ROWS.L1` = 2496
+- `DATASET.ROWS.L2` = 2484
+- `DATASET.IDS.online` = 565
+- `DATASET.IDS.L1` = 208
+- `DATASET.IDS.L2` = 207
+- `DATASET.DESIGN_IDS.online` = 563
+- `DATASET.DESIGN_IDS.L1` = 208
+- `DATASET.DESIGN_IDS.L2` = 207
+- `DATASET.SELECTED_IDS.online` = 534
+- `DATASET.SELECTED_IDS.L1` = 199
+- `DATASET.SELECTED_IDS.L2` = 190
+- `DESIGN.SET_SIZES` = 2, 3, 4, 5
+- `DESIGN.TRIALS_PER_SET_SIZE` = 3
+- `SELECTION.CALIBRATION_SESSION` = online
+- `SELECTION.RETEST_SESSIONS` = L1, L2
+- `SELECTION.MIN_CORRECT` = 36
+- `SCORE.PRIMARY` = scoreCumulative
+- `SCORE.CROSS_CHECK` = scoreEvents
+- `MODEL.MIN_CATEGORY_COUNT` = 10
+- `MODEL.GRID_MIN` = -6
+- `MODEL.GRID_MAX` = 6
+- `MODEL.GRID_POINTS` = 121
+- `MODEL.LN_A_PRIOR_MEAN` = 0
+- `MODEL.LN_A_PRIOR_SD` = 1
+- `MODEL.B_PRIOR_MEAN` = 0
+- `MODEL.B_PRIOR_SD` = 3
+- `MODEL.START_A` = 1
+- `MODEL.START_B_MIN` = -1
+- `MODEL.START_B_MAX` = 1
+- `MODEL.START_B_SINGLE` = 0
+- `MODEL.EM_TOL` = 1e-8
+- `MODEL.EM_MAX_ITER` = 5000
+- `MODEL.GRADIENT_TOL` = 1e-4
+- `MODEL.HESSIAN_STEP` = 1e-3
+- `MODEL.RESTARTS` = 20
+- `MODEL.RESTART_LN_A_MIN` = -0.5
+- `MODEL.RESTART_LN_A_MAX` = 0.5
+- `MODEL.RESTART_B_MIN` = -2
+- `MODEL.RESTART_B_MAX` = 2
+- `MODEL.RESTART_TOL` = 1e-6
+- `SEEDS.SEED` = 132026
+- `SEEDS.RESTART` = restart:
+- `SEEDS.GOF` = gof:
+- `SEEDS.NORM` = norm:
+- `SEEDS.RETEST` = retest:
+- `SEEDS.ONLINE_LAB` = online-lab:
+- `SEEDS.OSPAN` = ospan:
+- `SEEDS.CALIBRATION` = cal:
+- `SEEDS.POWER` = power:
+- `BOOTSTRAP.GOF_REPLICATIONS` = 1000
+- `BOOTSTRAP.NORM_REPLICATIONS` = 2000
+- `BOOTSTRAP.RETEST_REPLICATIONS` = 2000
+- `BOOTSTRAP.ONLINE_LAB_REPLICATIONS` = 2000
+- `BOOTSTRAP.OSPAN_REPLICATIONS` = 2000
+- `CALIBRATION.DATASETS` = 200
+- `CALIBRATION.REFITS` = 99
+- `CALIBRATION.ALPHA` = 0.05
+- `CALIBRATION.SE_FACTOR` = 3
+- `CALIBRATION.MAX_REJECT_SHARE` = 0.096
+- `CALIBRATION.POWER_DATASETS` = 100
+- `CALIBRATION.POWER_MIN_SHARE` = 0.5
+- `CALIBRATION.POWER_DESIGNS` = A1, A2
+- `CALIBRATION.A2_SHIFTED_OCCURRENCE` = 3
+- `CALIBRATION.A2_THRESHOLD_SHIFT` = 1
+- `CALIBRATION.A1_FIRST_SET_SIZES` = 2, 3
+- `CALIBRATION.A1_SECOND_SET_SIZES` = 4, 5
+- `CALIBRATION.A1_FACTOR_CORRELATION` = 0.3
+- `TABLE.THETA_MIN` = -4
+- `TABLE.THETA_MAX` = 4
+- `TABLE.THETA_STEP` = 0.1
+- `TABLE.TAIL` = 0.025
+- `TABLE.MIN_COVERAGE` = 0.95
+- `TABLE.BIAS_THETA` = -1, 0, 1
+- `TABLE.DECIMALS` = 4
+- `OUTPUT.DECIMALS` = 4
+- `CHECK.PARAMETER_TOL` = 1e-6
+- `CHECK.SE_TOL` = 1e-4
+- `CHECK.NORM_TOL` = 1e-4
+- `CHECK.CORRELATION_TOL` = 1e-4
+- `CHECK.P_TOL` = 0.002
+- `CHECK.TABLE_TOL` = 1e-4
+- `SCALE.MEAN` = 100
+- `SCALE.SD` = 15
+- `SCALE.ALLOWANCE` = 0
+- `SCALE.REFERENCE_ID` = pl-young-adults
+- `SCALE.AGE_MIN` = 18
+- `SCALE.AGE_MAX` = 40
+- `REPORT.A_MIN` = 0.2
+- `REPORT.A_MAX` = 5
+- `REPORT.B_MIN` = -6
+- `REPORT.B_MAX` = 6
+- `CORRELATION.ESTIMATE` = eap
+- `CORRELATION.INTERVAL_LEVEL` = 0.95
+- `CORRELATION.EXPECTED_SIGN` = positive
+- `LINK.DATASET` = ds-002
+- `LINK.FILE` = Data_Base_WMC_Lab-Online.xlsx
+- `LINK.SHEET` = Batch#2_ONLINE_BASE_V1_Bez_
+- `LINK.ID_HEADER` = ID LAB
+- `LINK.OSPAN_PARTIAL_HEADER` = ONLINE_OSPAN_totalcorrectletters
+- `LINK.SYMSPAN_PARTIAL_HEADER` = ONLINE_SYMSPAN_totalcorrectsquares
+- `PROCEDURE.TRIAL_ORDER` = fixed
+- `PROCEDURE.FIXED_ORDER` = 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5
+- `PROCEDURE.SQUARES_DISTINCT` = true
+- `PROCEDURE.ALLOW_BLANK` = true
+- `PROCEDURE.RECALL_REPEATS` = true
+- `PROCEDURE.PROCESSING_LIMIT.SD_MULTIPLIER` = 2.5
+- `PROCEDURE.PROCESSING_LIMIT.SD` = sample
+- `PROCEDURE.PROCESSING_LIMIT.ROUNDING` = ms
+- `PROCEDURE.PROCESSING_LIMIT.MIN_MS` = 1000
+- `PROCEDURE.PROCESSING_LIMIT.MAX_MS` = 10000
+- `PROCEDURE.PROCESSING_MIN_ACCURACY` = 0.85
+- `STIMULUS.GRID_ROWS` = 4
+- `STIMULUS.GRID_COLS` = 4
+- `STIMULUS.PATTERN_SIZE` = 8
+- `STIMULUS.BLACK_PROBABILITY` = 0.5
+- `STIMULUS.MIN_BLACK_HALF` = 10
+- `STIMULUS.MAX_BLACK_HALF` = 22
+- `STIMULUS.ASYM_PAIRS` = 3, 4
+- `STIMULUS.SYMMETRIC_SHARE` = 0.5
+- `STIMULUS.SQUARE_MS` = 650
+- `STIMULUS.GAP_MS` = 250
+- `PRACTICE.SQUARE_SET_SIZES` = 2, 2, 3, 3
+- `PRACTICE.JUDGMENTS` = 15
+- `PRACTICE.COMBINED_TRIALS` = 3
+- `PRACTICE.COMBINED_SET_SIZE` = 2
+- `PRACTICE.FEEDBACK` = practice
+- `ACCEPTANCE.A1.threshold` = 0.05
+- `ACCEPTANCE.A1.direction` = min
+- `ACCEPTANCE.A2.threshold` = 0.05
+- `ACCEPTANCE.A2.direction` = min
+- `ACCEPTANCE.A3.threshold` = 0.7
+- `ACCEPTANCE.A3.direction` = min
+- `ACCEPTANCE.A4.threshold` = 0.1
+- `ACCEPTANCE.A4.direction` = max
+- `MAX_FAILED_REFIT_SHARE` = 0.01
+- `ACCEPTANCE_DECIMALS` = 4
+
+**止める条件**（入力が正しくないか、数値の結果が使えないとき）。ツールは何も書かず、0 以外で終わり、どの条件かを示します。代わりの方法に切り替えることも、定数を変えることもしません。
+
+| id | 条件 |
+| --- | --- |
+| H1 | ファイルの SHA-256 が `DATASET.SHA256` と一致する。見出しが `DATASET.COLUMNS` とちょうど一致する。`session` が `DATASET.SESSIONS` のどれか。`subjectid` が整数か `#N/A`。どの行でも、`setSize` が 2..5、`scoreEvents`・`judgmentsCorrect`・`judgmentsLate` が 0..k の整数で、判断の 2 つの和が k 以下、`scoreCumulative` が整数、`deadlineMs` が正の数。`trial` が (session, id) ごとに 1..n で抜けがない。設計どおりの id のすべての行で、`scoreCumulative` が 0..k で `scoreEvents` と等しい。行の数、id の数、設計どおりの id の数、選んだ id の数が、回ごとに `DATASET.ROWS`・`DATASET.IDS`・`DATASET.DESIGN_IDS`・`DATASET.SELECTED_IDS` と一致する |
+| H2 | EM が収束し、勾配の絶対値の最大が `MODEL.GRADIENT_TOL` 以下 |
+| H3 | まれなカテゴリの規則の後、どの大きさにもモデルのカテゴリが 2 つ以上残る |
+| H4 | Hessian が負定値 |
+| H5 | `MODEL.RESTARTS` 回の再出発のどれも、報告する最大を `MODEL.RESTART_TOL` より大きく上回らない |
+| H6 | `fitMarginal` が有限の μ̂ と正の σ̂ を返す |
+| H7 | 表の区間の正確な被覆率が、81 の節点と 80 の中点のすべてで `TABLE.MIN_COVERAGE` 以上（作り方が正しいことの確認） |
+
+止まったときは、使えるパラメータも表もないので、「条件を外しても試験的なものとして出す」（Q4）は当てはまりません。結果を記録し、所有者に戻します。下の受け入れの条件を外すこととは別で、そちらは出すことを止めません。
+
+**受け入れの条件**（中身の確認）。外したら課題を試験的なもの（experimental）と示し、外した条件を書いたうえで出します（Q4）。
+
+| id | 条件 | しきい値 |
+| --- | --- | --- |
+| A1 | 組ごとの適合: 66 組の試行の間の相関（12 試行）の、観測値とモデルの値の SRMSR（モデルのカテゴリで求める）。パラメトリック・ブートストラップ（標本の大きさのデータを `BOOTSTRAP.GOF_REPLICATIONS` 組作り、同じ推定とカテゴリの対応で推定し直す）で判定 | p ≥ `ACCEPTANCE.A1.threshold`。p = (1 + #{T_b ≥ T_obs}) / (B + 1) |
+| A2 | 3 つの出現の交換可能性: Σ_k Var_r（r 番目の出現のカテゴリの平均）/ m_k²。同じブートストラップ | p ≥ `ACCEPTANCE.A2.threshold` |
+| A3 | 示す θ\* の周辺信頼性（誤差分散の形、θ ~ N(0, 1)、正確な値） | `ACCEPTANCE.A3.threshold` 以上 |
+| A4 | θ ∈ `TABLE.BIAS_THETA` での \|E[θ\*] − θ\| の最大（正確な値） | `ACCEPTANCE.A4.threshold` 以下 |
+
+- しきい値ちょうどの値は、満たしたものとします。比べるのは小数 `ACCEPTANCE_DECIMALS` 桁に丸めた値です。
+- **推定し直しの失敗**: H2 か H4 を満たさないブートストラップの推定し直しは、p の分母と分子の両方から外します。A1 と A2 は、p がしきい値以上で、かつ失敗の割合が `MAX_FAILED_REFIT_SHARE` 以下のときだけ満たします。
+- **判定は一つの関数**: 4 つの条件の判定は `acceptance.ts` の `conditionMet` が持ち、ジェネレーターと読み込みの両方がこれを呼びます。しきい値は入力からではなく、`ACCEPTANCE` から取ります。
+- A3 の 0.7 は NORYTHIA が決めた値で、データから導いたものではありません。
+- A4 は作り方からして満たすはずの条件で、表の誤りを見つけるためのものです。
+- 出題の順が `fixed` で大きさの昇順なので、A2 は、同じ大きさの中の練習の効果と干渉も拾います。それは元の手順の性質で、外したときはそのように書きます。
+
+**ブートストラップそのものの確認**（`npm run sim:symmetry-span:calibration`。値を求める段階で手で実行します。定数はここで決めます）:
+
+- **較正**: 当てはめたモデルからデータを `CALIBRATION.DATASETS` 組作り、それぞれを `CALIBRATION.REFITS` 回の推定し直しで判定します。p < `CALIBRATION.ALPHA` の割合が、A1 と A2 のそれぞれで `CALIBRATION.ALPHA` + `CALIBRATION.SE_FACTOR`·√(`CALIBRATION.ALPHA`(1 − `CALIBRATION.ALPHA`)/`CALIBRATION.DATASETS`) を小数 3 桁に丸めた `CALIBRATION.MAX_REJECT_SHARE` 以下であること。粗い確認です（標準誤差 0.015）。
+- **検出力**: 合わないように作った 2 つの設計から、それぞれ `CALIBRATION.POWER_DATASETS` 組のデータを作り、同じ回数で判定します。
+  - A2 の設計: `CALIBRATION.A2_SHIFTED_OCCURRENCE` 番目の出現の閾値を `CALIBRATION.A2_THRESHOLD_SHIFT` だけずらします。
+  - A1 の設計: 大きさ `CALIBRATION.A1_FIRST_SET_SIZES` と `CALIBRATION.A1_SECOND_SET_SIZES` が、相関 `CALIBRATION.A1_FACTOR_CORRELATION` の 2 つの能力に載ります。
+  - 対応する条件が、`CALIBRATION.POWER_MIN_SHARE` 以上の割合のデータで p < `CALIBRATION.ALPHA` を出すこと。
+- 出力は `tools/symmetry-span/calibration-record.json` に書きます。ここで外れたことは A1・A2 の結果と並べて書き、限界にも書きますが、A1・A2 の判定は変えません。
+
+**報告だけ（条件には入れない）**: SE つきのパラメータの表、事前分布のない最尤の推定、パラメータのブートストラップの標準偏差、a が [`REPORT.A_MIN`, `REPORT.A_MAX`] の外か b が [`REPORT.B_MIN`, `REPORT.B_MAX`] の外のパラメータ、(μ̂, σ̂) と (0, 1) の比べ、θ ~ N(0, 1) で区間の端が開く割合、θ ごとの正確な被覆率、処理の正答率で除かずに設計どおりの id のすべてで当てはめた結果、再検査の相関とオンラインと実験室の相関とその区間、OSPAN との相関とその区間、ds-002 の合計との一致。
+
+**結果を見て変えないもの**: データの選び方（設計と処理の正答率の規則）、試行の得点の定義と照合、出題の順・四角の重なり・飛ばす応答・標準偏差の式の決め方とその結果、モデル、まれなカテゴリの規則（順番と数を含む）、事前分布、格子、始めの値、許容誤差、Hessian の刻みとパラメータの取り方、シード、salt と乱数、回数（較正の組数と推定し直しの回数、2 つの合わない設計を含む）、丸め、`--check` の許容差、統計量と上のすべてのしきい値、推定し直しの失敗の上限、見込み幅、表示の上限と下限、処理の印のしきい値、制限時間の式と収める範囲、パターンの作り方と時間の定数、報告だけの確認の定義、それぞれの止める条件と外したときの扱い。
+
+**変えていないことの確かめ方**:
+
+- `tools/symmetry-span/prereg.test.ts` が、`rule.ts`、`acceptance.ts`、`symspan-trials.csv`、この「事前に決めた条件」の節（`tools/markdown-section.ts` で取り出す）の SHA-256 を持ち、`npm test` で確かめます。
+- 値を求める段階の最初のコミット（値を一つも計算する前）で、この変更のマージコミットの SHA を持つ `tools/symmetry-span/prereg.json` を足します。
+- 同じコミットで CI に `node tools/symmetry-span/prereg-check.ts` を足します。マージコミットとの差分を、固定したファイルとこの節で取り、違いがあれば失敗します。CI の checkout は履歴をすべて取ります。
+- `.github/CODEOWNERS` で、`prereg.json`、`prereg-check.ts`、`prereg.test.ts`、`ci.yml` を所有者のものにします。
+- これは改ざんを見えるようにするもので、防ぐものではありません。所有者が `main` でコード所有者のレビューを必須にしない限り、一つのコミットで固定の値と規則を一緒に変えることはでき、差分には見えます。
+- 抜き出しの CSV は CI では元の書庫と比べません（書庫はリポジトリにない）。比べるのは手元の `node tools/symmetry-span/extract.ts <書庫> --check` で、2026-12-04 に一致を確かめました（ds-009 の `NOTICE.md`）。
+
 ## 呼称の基準の根拠（#10）
 
 [呼称の受け入れ基準](../design/iq-readiness.md) の数値と観点の背景です。どれも `sources.ts` には載せません。ds-007 で求め直した Raven との相関を除き、要確認です。基準の数値は所有者の決定によるもので、下の資料の記述に依るものではありません。
@@ -1838,7 +2210,7 @@ npx vitest run tools/series src/core/series
 
 ### 測定領域を足す候補（#13）
 
-#13 の条件（利用条件が公開のウェブアプリでの利用と正答の公開を許し、人の回答から推定した項目パラメータが公開されている）に照らして、2026-12-01 に探した結果です。どれもまだ取り込んでいません。
+#13 の条件（利用条件が公開のウェブアプリでの利用と正答の公開を許し、人の回答から推定した項目パラメータが公開されている）に照らして、2026-12-01 に探した結果です（複合スパンの行は 2026-12-04 に足しました）。取り込んだのは、数列（ds-008）と、複合スパンの対称スパン課題（ds-009）のデータです。
 
 | 領域 | 候補 | 状態 |
 | --- | --- | --- |
@@ -1846,6 +2218,7 @@ npx vitest run tools/series src/core/series
 | Gf・数量（数列） | ANSIG（Loe et al. 2018、doi:10.3390/jintelligence6020020、論文は CC BY 4.0） | 取り込みを始めた（2026-12-03）。重みの表（Table 4・6）と 49 問の難しさ（Table 8）がそろっていることを確かめ、ds-008 に置いた。標本は TurkPrime で集めた 570 人で、約 85% が米国、約 69% が女性、年齢は報告されていない。生成器のコード（`numGen`、GPL-3）は使わず、論文の定義から自前で作る。方法と条件は「数列の課題（#13）」。シミュレーションでは、66 問でも精度の下限を満たさず（2026-12-03）、課題は登録しない |
 | Gv（心的回転） | Ganis & Kievit 2015（doi:10.5334/jopd.ai、刺激とデータは CC BY 4.0） | 確認が要る。刺激の記述から形を描ける見込みはあるが、較正の標本が小さく、IRT の値はない |
 | Gwm（記憶範囲） | 数唱、Corsi（手続きで作れる）、NCPT のノルム（Jaffe et al. 2022、データは CC BY 4.0） | 確認が要る。項目パラメータはない。NCPT のノルムは独自の実装の得点で、そのままは使えない |
+| Gwm（複合スパン） | 対称スパン課題の試行ごとの得点（Wereszczyński et al. 2025、doi:10.1016/j.dib.2025.111923。データは RODBUK、doi:10.57903/UJ/JXOPW3、CC0 1.0。2026-12-04 に追加） | 取り込んだ（ds-009。生データの書庫から本番の試行を抜き出した。オンラインの選んだ 534 人）。項目パラメータは公開されていないので、NORYTHIA の方法で推定する。方法と条件は値を求める前に決めた（「対称スパン課題のパラメータ推定（#13）」） |
 | Gs（符号置換） | NCPT の Digit Symbol のノルム | 確認が要る。Gwm と同じ理由 |
 | Gc（日本語） | LexJP（Suzukida & Saito 2025）、分類語彙表の単語親密度（WLSP-familiarity） | 使える候補はない。人の回答から推定した IRT の値が公開ライセンスで出ている日本語の語彙の課題は見つからなかった。単語親密度は自己評定で、ライセンスの記載がない |
 
