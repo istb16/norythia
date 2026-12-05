@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeXml, readSheet } from "./xlsx.ts";
+import { buildXlsx, buildZip } from "../zip-fixture.ts";
+import { decodeXml, forEachCell, readSheet, readZipEntry, sharedStrings, sheetPath, zipEntries } from "./xlsx.ts";
 
 const TABLE = new URL("../../docs/reference/datasets/ds-005/table-1-1.xlsx", import.meta.url);
 
@@ -21,6 +22,41 @@ describe("readSheet", () => {
 
   it("throws for an unknown sheet", () => {
     expect(() => readSheet(TABLE, "no such sheet")).toThrow(/not found/);
+  });
+});
+
+describe("the zip part on a buffer", () => {
+  it("reads stored and deflated members of a zip held in memory, and an .xlsx inside it", () => {
+    const inner = buildXlsx("Data", [
+      ["id", "value"],
+      ["1", "a & b"],
+      ["#N/A", ""],
+    ]);
+    const outer = buildZip([
+      { name: "dir/readme.txt", data: "hello", deflate: true },
+      { name: "dir/book.xlsx", data: inner },
+    ]);
+    const entries = zipEntries(outer);
+    expect([...entries.keys()]).toEqual(["dir/readme.txt", "dir/book.xlsx"]);
+    expect(entries.get("dir/book.xlsx")?.method).toBe(0);
+    expect(readZipEntry(outer, entries, "dir/readme.txt").toString("utf8")).toBe("hello");
+    const book = readZipEntry(outer, entries, "dir/book.xlsx");
+    expect(book.equals(inner)).toBe(true);
+    const bookEntries = zipEntries(book);
+    const cells = new Map<string, string>();
+    const xml = readZipEntry(book, bookEntries, sheetPath(book, bookEntries, "Data")).toString("utf8");
+    forEachCell(xml, sharedStrings(book, bookEntries), (ref, value) => cells.set(ref, value));
+    expect(Object.fromEntries(cells)).toEqual({ A1: "id", B1: "value", A2: "1", B2: "a & b", A3: "#N/A" });
+  });
+
+  it("rejects a missing member and a size that does not match the directory", () => {
+    const zip = buildZip([{ name: "a.txt", data: "abc" }]);
+    const entries = zipEntries(zip);
+    expect(() => readZipEntry(zip, entries, "b.txt")).toThrow(/b\.txt not found/);
+    const entry = entries.get("a.txt");
+    if (!entry) throw new Error("no entry");
+    entry.size = 4;
+    expect(() => readZipEntry(zip, entries, "a.txt")).toThrow(/3 bytes, expected 4/);
   });
 });
 
