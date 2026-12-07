@@ -10,6 +10,10 @@ import { VALIDATION_REPLICATIONS, coverageFloor } from "./correction/validate.ts
 import { markdownSection } from "./markdown-section.ts";
 import { readRecord as readSeriesRecord, type DesignRecord } from "./series/design.ts";
 import { CRITERIA as SERIES_CRITERIA } from "./series/rule.ts";
+import { ACCEPTANCE as SSPAN_ACCEPTANCE } from "../src/core/symmetry-span/acceptance.ts";
+import type { CalibrationRecord as SymmetrySpanCalibration } from "./symmetry-span/calibration.ts";
+import { readEstimates as readSymmetrySpanEstimates } from "./symmetry-span/estimates.ts";
+import type { GenerationRecord as SymmetrySpanRecord } from "./symmetry-span/generate.ts";
 import { analyse, type Analysis } from "./validation/analysis.ts";
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
@@ -27,6 +31,9 @@ const correction = v.parse(CorrectionFileSchema, json("public/data/correction.v1
 const manifest = json("public/data/manifest.json") as { dataVersion: string };
 const record = readPrecisionRecord();
 const series = readSeriesRecord() as DesignRecord;
+const sspan = readSymmetrySpanEstimates();
+const sspanRecord = json("tools/symmetry-span/generation-record.json") as SymmetrySpanRecord;
+const sspanCal = json("tools/symmetry-span/calibration-record.json") as SymmetrySpanCalibration;
 const data = { items, model };
 
 const norms = scale.norms;
@@ -166,6 +173,10 @@ describe("technical report", () => {
     const templates = new Set(items.items.map((i) => i.source.template)).size;
     const SR = "`tools/series/design-record.json`";
     const longest = series.steps.reduce((x, y) => (y.items > x.items ? y : x));
+    const SE = "`tools/symmetry-span/estimates.json`";
+    const SG = "`tools/symmetry-span/generation-record.json`";
+    const SA = "`ACCEPTANCE`（`src/core/symmetry-span/acceptance.ts`）";
+    const SC = "`tools/symmetry-span/calibration-record.json`";
 
     // The forms behind the labels A, B, C: the per-form rows of #49, in order, by item count.
     expect(a.reliability.map((r) => [r.name, r.items])).toEqual([
@@ -222,6 +233,21 @@ describe("technical report", () => {
       ["数列の課題の問題の誤差がない場合の周辺信頼性（最大の問題数）", f(longest.variants.noError.reliability, 3), SR],
       ["数列の課題のモデル間の誤差の SD", f(series.components.tau, 3), SR],
       ["数列の課題のモデル内の誤差の SD", f(series.components.sigmaW, 3), SR],
+      ["対称スパン課題の較正の標本", n(sspan.n), SE],
+      ["対称スパン課題の組ごとの適合の p 値", f(sspan.conditions.A1.value, 3), SE],
+      ["対称スパン課題の出現の交換可能性の p 値", f(sspan.conditions.A2.value, 3), SE],
+      ["対称スパン課題の適合の p 値の下限", f(SSPAN_ACCEPTANCE.A1.threshold, 2), SA],
+      ["対称スパン課題の θ* の周辺信頼性", f(sspanRecord.a3.reliability, 3), SG],
+      ["対称スパン課題の信頼性の下限", f(SSPAN_ACCEPTANCE.A3.threshold, 2), SA],
+      ["対称スパン課題の θ* の偏りの最大", f(sspanRecord.a4.maxAbsBias, 3), SG],
+      ["対称スパン課題の偏りの上限", f(SSPAN_ACCEPTANCE.A4.threshold, 2), SA],
+      ["対称スパン課題の固定の θ での被覆率の最小", `${f(sspanRecord.h7.minCoverage, 3)}（θ = ${u(sspanRecord.h7.at, 2)}）`, SG],
+      ["対称スパン課題の区間の上の端が開く割合", f(sspanRecord.report.openUpper, 3), SG],
+      ["対称スパン課題の適合の検査が誤って外す割合（大きいほう）", f(Math.max(sspanCal.calibration.A1.share, sspanCal.calibration.A2.share), 3), SC],
+      ["対称スパン課題の誤って外す割合の上限", f(sspanCal.calibration.A1.bound, 3), SC],
+      ["対称スパン課題の適合の検査の検出力（小さいほう）", f(Math.min(sspanCal.power.A1.matching.share, sspanCal.power.A2.matching.share), 2), SC],
+      ["対称スパン課題の検出力の下限", f(sspanCal.power.A1.matching.bound, 2), SC],
+      ["対称スパン課題の再検査の相関（参考）", sspan.report ? `${f(sspan.report.retest.r, 3)}（${f(sspan.report.retest.lo, 3)}〜${f(sspan.report.retest.hi, 3)}）` : "", SE],
     ];
 
     const table = section(report, "## 主な数値");

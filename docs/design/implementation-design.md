@@ -34,7 +34,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  │  ├─ session/        セッションの進行と localStorage
 │  │  ├─ share/          共有テキストと投稿 URL
 │  │  ├─ sources/        参照資料の一覧（型付き定数）
-│  │  └─ series/         数列の課題の出題の形と採点（登録していない。#13）
+│  │  ├─ series/         数列の課題の出題の形と採点（登録していない。#13）
+│  │  └─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証（登録していない。#13）
 │  ├─ router/            History API による自前ルーター
 │  ├─ screens/           各画面
 │  ├─ components/        matrix（図形描画）、ui、layout
@@ -46,6 +47,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  ├─ norms/             scale.v1.json のジェネレーターと PIAAC の集計
 │  ├─ precision/         出題の形を比べるシミュレーション（#42 の記録）
 │  ├─ series/            数列の課題の事前に決めた条件、書き写し、条件のシミュレーションと記録（#13）
+│  ├─ symmetry-span/     対称スパン課題の事前に決めた条件、抜き出し、パラメータの推定、正確な補正表、データの生成（#13）
 │  └─ *.test.ts          ファイルを node:fs で読むリポジトリ単位のテスト
 └─ docs/                 資料（分け方は docs/README.md）
    ├─ design/            設計（この資料、ブランド設計）
@@ -466,6 +468,23 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - `withoutAllowance(group, δ)` は、集団の誤差から見込み幅を除いたものを返します（meanSe' = √max(0, meanSe² − δ²)、corr' = corr·meanSe/meanSe' を −1〜1 に収めたもの、meanSe' が 0 なら 0）。
 - `sensitivity(corrected, group, δ, norms)` は、`withoutAllowance(group, δ)` の平均を −δ と +δ ずらした換算の結果を `meanLower`・`meanHigher` として返します。どちらも区間を持ち、その区間に見込み幅は入りません。開いた端も同じ分岐を通ります。ずらした区間がもとの区間より狭いとは限りません（θ の区間が左右で違うため）。
 
+### 対称スパン課題のファイル（`public/data/symmetry-span/`、#13）
+
+対称スパン課題のファイルは、図形の課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/symmetry-span/generate.ts` の `DATA_VERSION`）を持ちます。課題はまだ登録していないので、配信はしますが、アプリは読み込みません。どのファイルも `npm run gen:symmetry-span`（`tools/symmetry-span/generate.ts`）の生成物で、項目パラメータと基準集団の値は `tools/symmetry-span/estimates.json`（`npm run gen:symmetry-span:estimate`）から取ります。方法と結果は [調査ノート](../reference/research-notes.md) の「対称スパン課題のパラメータ推定（#13）」にあります。
+
+| ファイル | 内容 |
+|---|---|
+| `manifest.json` | `dataVersion`、各ファイル名（`items`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
+| `items.v1.json` | セットの大きさ 2〜5 ごとの GPCM のパラメータ（`k`、元の得点 0..k からモデルのカテゴリへの対応 `categoryOf`、`a`、閾値 `b`）と、出どころ（`parameterSource`。ds-009、オンラインの実施、人数、方法の版、ライセンス、引用、変更の説明） |
+| `model.v1.json` | 測定と手順の定数（格子、出現の数、出題の順、四角の重なり、飛ばす応答、格子とパターンの定数、時間、練習、所要時間の見込み、制限時間の式と収める範囲、処理の印のしきい値）。値は `tools/symmetry-span/rule.ts` の定数から書きます |
+| `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`pl-young-adults`。オンラインの実施で選んだ人。見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
+| `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、下側・上側 2.5% 点。12 試行の 1 つの形式） |
+| `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数、判定 `met` |
+
+- 検証は `src/core/symmetry-span/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkSymmetrySpanFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、補正表の `inputsHash`（項目、格子、出現の数、節点、裾の割合、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
+- `status.v1.json` は、A1〜A4 がちょうど一度ずつこの順にあり、しきい値、向き、`maxFailedShare` が `src/core/symmetry-span/acceptance.ts` の定数と同じで、`met` が `conditionMet` で求め直した値と同じときだけ通ります。しきい値を書き換えたファイルは、`met` がそれに合っていても拒否します。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
+- 項目は、セットの大きさがちょうど 2、3、4、5 で、`categoryOf` が 0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。
+
 ### ローダー
 
 - 起動時に `cache: "no-cache"` で全ファイルを取得し、メモリに保持します。読み込み後はオフラインでも受検できます。
@@ -826,6 +845,20 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `tools/series/tasks.test.ts` | スレッドで仕事が例外を投げたときと、スレッドが仕事の途中で終了コード 0 で止まったときに、止まらずに失敗すること |
 | | `tools/series/cli.test.ts` | `sim:series` の引数（`--workers` の不正な値での終了コード 2、`--record`）、`--check` で記録がない・壊れている・`prereg` がないときに何も求めずに終了コード 1 で止まること、`--check` が記録を書き換えないこと、`--check` なしで書き出すこと |
 | | `tools/series/lock.test.ts`、`tools/series/record.test.ts` | 凍結したファイルのハッシュが記録と調査ノートの行に一致し、どのファイルの 1 バイトの変更でも（調査ノートを合わせても）失敗すること、`git diff` が事前の登録のコミットとの違いがないことと、ファイルのないコミットとの違いを見つけること、記録の出どころ（方法の版、シード、回数、難しさ、分散成分、ダイジェスト）、判定の一貫性、調査ノートの表と文中の数値（D2 の差、REML、当てはめ直した重み、P2〜P5 の値、不足の幅）が記録と一致すること |
+| | `core/symmetry-span/eap.test.ts` | 対称スパン課題（#13、登録していない）: GPCM の確率が元の式と一致し和が 1 になること、カテゴリの対応の検査、EAP が、テストの中で元の式から組み立てた格子の上の事後分布（まとめのある項目とない項目）と一致すること、3 点の格子での 2 試行の手計算の値、大きさごとの合計が同じ得点の並びで EAP が同じになること |
+| | `core/symmetry-span/schemas.test.ts` | コミット済みのファイルが読み込めること、項目（大きさの欠けと順番、対応の誤り、閾値の数）、モデル、尺度、補正表（単調でない曲線、増えない θ、`tail` の範囲、長さ、形式の試行の数、2 つのハッシュとその範囲に入る求積の格子、表示の境界に届かない節点。`norms` が `null` のときは境界を見ないこと）、状態（手で書き換えた `met`、`met` を合わせてもしきい値を書き換えたもの、`maxFailedShare`、条件の欠けと順番、推定し直しの数）、版の食い違いをそれぞれ、ほかの検査で代わられないように決まった文言で拒否すること。設計の値（大きさ、出現の数、格子、パターンの大きさ）を直に書かず、ほかの値でもそろっていれば読み込み、ファイルの間で食い違えば（固定の順と項目の大きさ、試行の数と大きさ × 出現の数）拒否すること |
+| | `tools/symmetry-span/collapse.test.ts` | まれなカテゴリの規則: 空の下の端、ほとんど空の上の端、内側の 1 つ、隣り合う内側（`[10, 6, 6, 10]` が `[0, 0, 0, 1]`）、まとめのないもの、2 つより少なく残るときの H3 |
+| | `tools/symmetry-span/estimate.test.ts` | 4 つの大きさと 3 つの出現のシミュレーションでのパラメータの回復、解析的な勾配と数値の勾配の一致と最適点での勾配、事前分布のない当てはめ、EM を打ち切ったときの H2、合わない 2 つの設計のシミュレーション、カテゴリの対応での応答の組み立て |
+| | `tools/symmetry-span/fit.test.ts` | 手計算の観測の相関、浮動小数点の平均が正確でないときも得点が全員同じ試行で `ZeroVarianceStop` になること、`inDataset` がデータの名前を足しほかの例外は変えないこと、A2 の統計量、SRMSR、p の数え方（同点を含み、失敗した推定し直しを除く） |
+| | `tools/symmetry-span/tasks.test.ts` | 1 と 2 のスレッドで同じ答えが仕事の順に返ること、スレッドの中の例外と途中で終わるスレッドで止まらずに失敗すること、分散のない試行が数える失敗にならず、どちらのスレッドの数でも試行とデータの salt を示す `ZeroVarianceStop` になること、検出力の 2 つの設計とその例外 |
+| | `tools/symmetry-span/calibration.test.ts` | 確認の仕事の順と salt、答えを群に分けて最初の当てはめの失敗を除き、設計ごとに自分の p を使うこと、当てはめが H2 を外すときに何も始めず何も書かないこと、分散のない試行で名前を添えて止まり 1 で終わり何も書かないこと |
+| | `tools/symmetry-span/calibration.slow.test.ts` | 小さな大きさでの記録の書き出し（形、`codeHash`、1 つずつ求めた値との一致）。オンラインの標本を当てはめるので `npm run test:slow` で実行する |
+| | `tools/symmetry-span/cli.test.ts` | コマンドを起動して、`--workers` の不正な値と値の欠け、`calibration --check`、知らない副コマンドで終了コード 2、`generate --check` で 0 になること（`estimate --check` は `estimate.slow.test.ts` がコマンドから実行する） |
+| | `tools/symmetry-span/tables.test.ts` | 正確な数え上げ: まとめのないときの 14,560 通り、どの節点でも確率の和が 1、大きさ 2 と 3 の設計で順序つきの得点の並びをすべて数えた値と畳み込みの一致、θ = −2・0・2 での 200,000 回のモンテカルロとの一致、恒等の表で A4 が外れること |
+| | `tools/symmetry-span/retest.test.ts` | 手計算の Pearson の相関とパーセンタイル点、両方の回で選ばれた id だけを使うこと、シードからの区間の再現、ds-002 の列の読み方と 12 試行の合計の照合、報告だけの値がどの `met` もデータのファイルも変えないこと |
+| | `tools/symmetry-span/estimates.test.ts` | H1〜H6 をそれぞれ起こしたとき（H3 は推定の入り口から）と分散のない試行で止まったときに、0 以外で終わり、条件の id か試行とデータを示し、記録も `public/data` のファイルも書かないこと、コミット済みの `estimates.json` の入力のハッシュ・定数・人数・カテゴリの対応・判定、`--check` の許容差（定数はすべて正確に、勾配と再出発の差は許容の値のどちら側か、EM の回数は比べず、目的関数は 1e-4） |
+| | `tools/symmetry-span/generate.test.ts` | コミット済みのデータのファイルと生成の記録の作り直しとの一致、モデルのファイルが `rule.ts` の定数を持つこと、A1〜A4 を一つずつ外したときにその条件だけが外れて読み込めること、失敗の割合が 1% を超えるときと境界の値、恒等の表での A4、狭すぎる表で H7 が何も書かずに止まること、`--check`（書き換えた値とハッシュの場所を示すこと、コミット済みのファイルがないこと）、`compareGenerated` の許容差のちょうどの値とその外、形・文字列・真偽値の正確な比べ方 |
+| | `tools/symmetry-span/prereg-check.test.ts`、`calibration-record.test.ts` | 事前の登録の固定（このブランチで通り、`rule.ts` の 1 バイトの変更や「事前に決めた条件」の変更で失敗し、調査ノートのほかの場所の変更では失敗しないこと）、ブートストラップの確認の記録の定数・入力のハッシュ・確認が実行するコードのハッシュ（改行を LF にそろえ、どのファイルの変更でも変わる）・2 つの限界 |
 | | `tools/correction/generate.test.ts` | 分位点の取り方（0〜39 で 1 と 38、0〜40 で 1 と 39、数値としての並べ替え、切れ目の同点）、外向きの丸め、節点、速い EAP が `estimateEap` と一致すること、シミュレーションの EAP が規則で選んだ問題での `estimateEap` と一致すること（前の節点の使い回しを含む）、単調化（作った曲線、記録、3 SE を超えたときの失敗）、コミット済みの表の構造・ハッシュ・定数とローダー、10 点ごとの節点の作り直し（直した節点では直す前の値と比べる）、生成の記録の一致と `--check` の比べ方（壊れた形の記録を、直した節点がない曲線でも報告すること）、スレッドの数（1 と 2。501 回で、500 回の塊と 1 回の塊を 2 つのスレッドが受け持つ。1 と 3 は `generate.slow.test.ts`）で出力が変わらないこと、スレッドが失敗したときに止まらずに失敗すること、構造の数を超える長さでの `advanceWalk` の例外、`--workers` の不正な値での終了コード 2 |
 | | `tools/correction/parity.test.ts` | 50 本の受検（無作為な回答と時間切れ）を、エンジン、検証の `drawSession`、ジェネレーターの再生（最初から、と節点の使い回し）の 3 通りで行い、64 問の id と最後の EAP が一致すること |
 | | `tools/correction/validate.test.ts` | 検証の乱数の流れが表と分かれていること、事前に決めた基準（被覆率の下限は R = 40,000 のまま）、小さな実行（200 回）の行の形と割合が 0〜1 にあること、`precisionFailures` の厳しい基準と下限（3 つ目の引数で別の比べる元を渡したときを含む。既定は `PRECISION_BASELINE`）、時間切れの扱い。基準を満たすかどうかは `validate.slow.test.ts` |
@@ -871,6 +904,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `tools/correction/generate.slow.test.ts` | スレッドの数（1 と 3。1,500 回で 500 回ずつの 3 つの塊を 3 つのスレッドが 1 つずつ受け持つ）で表と生成の記録が変わらないこと |
 | `tools/correction/validate.slow.test.ts` | 回帰の実行（各版・各 θ で 4,000 回）が事前に決めた基準を満たすこと、短縮版の θ = −2 で補正した区間が下限以上を覆い、元の区間より多く覆うこと、精度の回帰の下限（θ ~ N(0,1) で各版 20,000 回、#38 の固定の形式の信頼性と RMSE を上回ること） |
 | `tools/reestimate/baseline.slow.test.ts` | コミット済みの `fixed-form-baseline.json` が作り直した値と一致すること、同じ関数を ds-001 の clone の平均のバンクで実行すると 4 つの値が `PRECISION_BASELINE` と `BASELINE.ANCHOR_TOL` 以内であること（#51） |
+| `tools/symmetry-span/estimate.slow.test.ts` | コミット済みの `estimates.json` が、すべての当てはめ、再出発、ブートストラップを求め直した値と、事前に決めた `--check` の許容差の内で一致すること（#13） |
 
 ### 実ブラウザテスト
 

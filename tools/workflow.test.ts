@@ -57,6 +57,11 @@ describe("workflow", () => {
     expect(verify).toMatch(/^\s*fetch-depth: 0\s*$/m);
   });
 
+  it("checks the symmetry span pre-registration lock and regenerates its data files", () => {
+    expect(workflow).toMatch(/^\s*- run: node tools\/symmetry-span\/prereg-check\.ts\s*$/m);
+    expect(workflow).toMatch(/^\s*- run: npm run gen:symmetry-span -- --check\s*$/m);
+  });
+
   it("runs the long simulations as a step of their own", () => {
     expect(workflow).toMatch(/^\s*- run: npm run test:slow\s*$/m);
   });

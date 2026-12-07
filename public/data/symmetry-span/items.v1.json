@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.05-1",
+  "setSizes": [
+    {
+      "k": 2,
+      "categoryOf": [
+        0,
+        0,
+        1
+      ],
+      "a": 0.6994,
+      "b": [
+        -3.5556
+      ]
+    },
+    {
+      "k": 3,
+      "categoryOf": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "a": 0.6245,
+      "b": [
+        -3.1562,
+        -2.0303,
+        -2.8726
+      ]
+    },
+    {
+      "k": 4,
+      "categoryOf": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "a": 0.5465,
+      "b": [
+        -2.4907,
+        -1.928,
+        -0.5481,
+        -2.3491
+      ]
+    },
+    {
+      "k": 5,
+      "categoryOf": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "a": 0.3954,
+      "b": [
+        -1.6076,
+        -1.0723,
+        -0.5361,
+        0.4669,
+        -1.6481
+      ]
+    }
+  ],
+  "parameterSource": {
+    "dataset": "ds-009",
+    "session": "online",
+    "n": 534,
+    "method": "symmetry-span-gpcm-1",
+    "license": "Creative Commons Zero v1.0 Universal (CC0 1.0), https://creativecommons.org/publicdomain/zero/1.0/legalcode. Working memory (capacity) behavioral tasks in online and laboratory settings: data from SymSPAN and OSPAN tasks, version 1.1, RODBUK, https://doi.org/10.57903/UJ/JXOPW3.",
+    "attribution": "Wereszczyński, M., Chwiłka, P., Smołka, E., Ilczuk, E., Öner, S., & Barzykowski, K. (2025). Data from SymSPAN and OSPAN working memory capacity tasks in online and laboratory settings. Data in Brief, 62, 111923. https://doi.org/10.1016/j.dib.2025.111923",
+    "changes": "NORYTHIA re-estimated the parameters from the trial scores of the online session (ds-009), after the pre-registered selection and sparse-category rules; the patterns shown are NORYTHIA's own, not the source's."
+  }
+}

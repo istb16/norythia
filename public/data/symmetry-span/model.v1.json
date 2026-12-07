@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.05-1",
+  "quadrature": {
+    "min": -6,
+    "max": 6,
+    "points": 121
+  },
+  "occurrencesPerSetSize": 3,
+  "trialOrder": "fixed",
+  "fixedOrder": [
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5
+  ],
+  "squaresDistinct": true,
+  "allowBlank": true,
+  "recallRepeats": true,
+  "grid": {
+    "rows": 4,
+    "cols": 4
+  },
+  "pattern": {
+    "size": 8,
+    "blackProbability": 0.5,
+    "minBlackHalf": 10,
+    "maxBlackHalf": 22,
+    "asymPairs": [
+      3,
+      4
+    ],
+    "symmetricShare": 0.5
+  },
+  "timing": {
+    "squareMs": 650,
+    "gapMs": 250
+  },
+  "practice": {
+    "squareSetSizes": [
+      2,
+      2,
+      3,
+      3
+    ],
+    "judgments": 15,
+    "combinedTrials": 3,
+    "combinedSetSize": 2,
+    "feedback": "practice"
+  },
+  "estimatedMinutes": 10,
+  "processingLimit": {
+    "sdMultiplier": 2.5,
+    "sdKind": "sample",
+    "practiceJudgments": 15,
+    "minMs": 1000,
+    "maxMs": 10000
+  },
+  "conditions": {
+    "processing": {
+      "minAccuracy": 0.85
+    }
+  }
+}
