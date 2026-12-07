@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
 ### Added
 
 - 流動性推理（Gf）を測る、完全クライアントサイドの SPA（React + TypeScript + Vite、Firebase Hosting）。
