@@ -24,7 +24,9 @@ import { ja } from "../i18n/messages/ja.ts";
 import { MATRIX_ROLES, testRedirect } from "../router/guards.ts";
 import { useAppState, useTestState, type CommitResult } from "../screens/AppState.tsx";
 import { ResultScreen } from "../screens/ResultScreen.tsx";
-import { finishedSession, renderScreen, savedSession, shippedData } from "../screens/testing.tsx";
+import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, sspanShippedData, sspanSlot } from "../screens/testing.tsx";
+import { SspanCompleteScreen } from "../screens/symmetry-span/SspanCompleteScreen.tsx";
+import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { TopScreen } from "../screens/TopScreen.tsx";
 import { MATRIX } from "./matrix.tsx";
 import { buildRegistry } from "./registry.ts";
@@ -745,10 +747,43 @@ describe("App with tests", () => {
     expect(container.querySelector('[data-test-card="matrix"] [role="status"]')).toBeNull();
   });
 
-  it("without tests shows the one-test top page", async () => {
-    const { container } = await renderApp();
+  it("with matrix alone shows the one-test top page", async () => {
+    const { container } = await renderApp(MATRIX_ONLY);
     expect(container.querySelector("[data-test-card]")).toBeNull();
     expect(screen.getByText("Short: 16 items, at most 8 minutes of answering")).toBeTruthy();
+  });
+
+  it("without tests uses the shipped registry: matrix and the symmetry span task", async () => {
+    vi.stubGlobal("fetch", sspanFetch);
+    try {
+      const { container } = await renderApp();
+      expect([...container.querySelectorAll("[data-test-card]")].map((card) => card.getAttribute("data-test-card"))).toEqual([
+        "matrix",
+        "symmetry-span",
+      ]);
+      // The experimental notice and the norm note belong to the symmetry span card, and so does the start link.
+      const card = container.querySelector('[data-test-card="symmetry-span"]');
+      expect(card?.querySelector("[data-experimental]")?.textContent).toBe(en["sspan.top.experimental"]);
+      expect(card?.querySelector("[data-sspan-norm-note]")?.textContent).toBe(en["sspan.top.estimate"]);
+      expect(container.querySelector('[data-test-card="matrix"] [data-experimental]')).toBeNull();
+      expect(within(card as HTMLElement).getByRole("link", { name: en["sspan.top.begin"] }).getAttribute("href")).toBe("/symmetry-span/start");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("the symmetry span card shows no norm note without norms, and the notice stays", () => {
+    const shipped = sspanShippedData();
+    const noNorms = { ...shipped, scale: { ...shipped.scale, norms: null } };
+    const TopNote = SYMMETRY_SPAN.TopNote as () => ReactNode;
+    const { container } = renderScreen(<TopNote />, { others: [sspanSlot(noNorms)] });
+    expect(container.querySelector("[data-sspan-norm-note]")).toBeNull();
+    expect(container.querySelector("[data-experimental]")).not.toBeNull();
+  });
+
+  it("the symmetry span complete screen links to its result", () => {
+    renderScreen(<SspanCompleteScreen />, { others: [sspanSlot()] });
+    expect(screen.getByRole("link", { name: en["complete.viewResult"] }).getAttribute("href")).toBe("/symmetry-span/result");
   });
 
   it("with tests, loadData still supplies the matrix data", async () => {

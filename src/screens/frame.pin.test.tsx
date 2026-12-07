@@ -8,7 +8,7 @@ import type { Locale } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { PINS } from "./frame.pins.ts";
-import { MIXED, finishedSession, savedSession, shippedData } from "./testing.tsx";
+import { MATRIX_ONLY, MIXED, finishedSession, savedSession, shippedData } from "./testing.tsx";
 
 /**
  * The DOM of the top page and the result screen as the app rendered it before
@@ -33,7 +33,7 @@ async function renderApp(path: string, locale: Locale) {
   localStorage.setItem(PREFS_KEY, JSON.stringify({ locale }));
   window.history.replaceState(null, "", path);
   const data = shippedData();
-  const view = render(<App loadData={() => Promise.resolve(data)} />);
+  const view = render(<App loadData={() => Promise.resolve(data)} tests={MATRIX_ONLY} />);
   await screen.findByRole("heading", { level: 1 });
   return view;
 }

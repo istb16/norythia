@@ -7,7 +7,12 @@ import {
   GENERAL_ESTIMATE_KEYS,
   NAMING_STATEMENT,
   REFERENCE_NAMES,
+  SPAN_JUXTAPOSITION_KEYS,
+  SPAN_NORM_FULL,
+  SPAN_NORM_NAMES,
   findCatalogViolations,
+  isSpanKey,
+  juxtaposesNorms,
   findShortFormsWithoutNaming,
   findUnnegatedTerms,
   findUnqualifiedTerms,
@@ -411,5 +416,54 @@ describe("wording check", () => {
       { key: "norm.share.line", term: "IQ", reason: "value" },
     ]);
     expect(findCatalogViolations([["norm.share.line", `${JP}: {iq}（約 95% 区間 {lo}〜{hi}）`]])).toEqual([]);
+  });
+});
+
+describe("symmetry span norm label", () => {
+  const SPAN = `推定 IQ（参考値・${SPAN_NORM_NAMES.ja}基準）`;
+  const ESPAN = `Estimated IQ (reference only, ${SPAN_NORM_NAMES.en})`;
+
+  it("is a full label in sspan keys only", () => {
+    const jaText = `${SPAN}: 102（約 95% 区間 90〜114）。`;
+    const enText = `${ESPAN}: 102 (about 95% interval 90 to 114).`;
+    expect(findCatalogViolations([["sspan.share.value", jaText], ["sspan.share.value", enText]])).toEqual([]);
+    expect(findCatalogViolations([["result.share.value", jaText]]).length).toBeGreaterThan(0);
+    expect(maskAllowed(jaText, "value", SPAN_NORM_FULL)).not.toMatch(/IQ/);
+    expect(maskAllowed(jaText, "value")).toMatch(/IQ/);
+  });
+
+  it("still needs an interval after the value", () => {
+    expect(findCatalogViolations([["sspan.share.value", `${SPAN}: 102。`]]).map((v) => v.reason)).toContain("value");
+  });
+
+  it("may not stand with an adult-norm label, except where the two are said not to be comparable", () => {
+    const text = `${SPAN}は、${JP}とは比べられません。`;
+    expect(juxtaposesNorms(text)).toBe(true);
+    expect(findCatalogViolations([["sspan.result.note", text]]).map((v) => v.reason)).toContain("juxtaposed");
+    const allowed = SPAN_JUXTAPOSITION_KEYS[0] ?? "";
+    expect(findCatalogViolations([[allowed, text]]).map((v) => v.reason)).not.toContain("juxtaposed");
+    expect(juxtaposesNorms(`${ESPAN} and ${EUS}`)).toBe(true);
+    expect(juxtaposesNorms(SPAN)).toBe(false);
+  });
+
+  it("has no deviation form and no short form", () => {
+    const dev = `推定偏差値（参考値・${SPAN_NORM_NAMES.ja}基準）: 55（約 95% 区間 48〜62）。`;
+    expect(findCatalogViolations([["sspan.share.value", dev]]).length).toBeGreaterThan(0);
+    expect(findCatalogViolations([["sspan.share.value", "推定 IQ（参考値）: 102（約 95% 区間 90〜114）。"]]).length).toBeGreaterThan(0);
+  });
+
+  it("is kept apart from the adult references", () => {
+    const adult = Object.values(REFERENCE_NAMES).flatMap((names) => Object.values(names) as string[]);
+    expect(adult).not.toContain(SPAN_NORM_NAMES.ja);
+    expect(adult).not.toContain(SPAN_NORM_NAMES.en);
+  });
+
+  it("appears in the catalogs in sspan keys only, and draft names are absent", () => {
+    for (const [name, catalog] of Object.entries({ ja, en })) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (SPAN_NORM_FULL.some((p) => text.search(p) >= 0)) expect(isSpanKey(key), `${name}: ${key}`).toBe(true);
+        expect(text, `${name}: ${key}`).not.toMatch(/Polish adults|ポーランドの成人基準|Gwm IQ/);
+      }
+    }
   });
 });

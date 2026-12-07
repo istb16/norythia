@@ -93,10 +93,38 @@ describe("symmetry span data files", () => {
     rejects((f) => (f.model.processingLimit.sdMultiplier = 0), /^model: Invalid value: Expected >0 but received 0$/);
     rejects((f) => (f.model.processingLimit.practiceJudgments = 1), /^model: Invalid value: Expected >=2 but received 1$/);
     rejects((f) => (f.model.processingLimit.minMs = 10000), /^model: processingLimit\.minMs must be below maxMs$/);
-    rejects((f) => (f.model.pattern.minBlackHalf = 23), /^model: pattern bounds must be ordered$/);
+    // Reversed bounds admit no left half either, so both checks report.
+    rejects(
+      (f) => (f.model.pattern.minBlackHalf = 23),
+      /^model: pattern bounds must be ordered; pattern must admit a left half whose rows all mix black and white within the black bounds$/,
+    );
     rejects((f) => (f.model.pattern.maxBlackHalf = 33), /^model: pattern\.maxBlackHalf must fit in half of the pattern$/);
     rejects((f) => (f.model.pattern.asymPairs = [0]), /^model: Invalid value: Expected >=1 but received 0$/);
     rejects((f) => (f.model.pattern.asymPairs = [3, 33]), /^model: pattern\.asymPairs must fit in half of the pattern$/);
+    const noLeftHalf = /^model: pattern must admit a left half whose rows all mix black and white within the black bounds$/;
+    rejects((f) => {
+      f.model.pattern.size = 2;
+      f.model.pattern.minBlackHalf = 0;
+      f.model.pattern.maxBlackHalf = 2;
+      f.model.pattern.asymPairs = [1];
+    }, noLeftHalf);
+    rejects((f) => {
+      f.model.pattern.minBlackHalf = 0;
+      f.model.pattern.maxBlackHalf = f.model.pattern.size - 1;
+    }, noLeftHalf);
+    rejects((f) => {
+      f.model.pattern.minBlackHalf = f.model.pattern.size * (f.model.pattern.size / 2 - 1) + 1;
+      f.model.pattern.maxBlackHalf = f.model.pattern.size * (f.model.pattern.size / 2);
+    }, noLeftHalf);
+    // On the edges a left half exists, so the model loads.
+    accepts((f) => {
+      f.model.pattern.minBlackHalf = 0;
+      f.model.pattern.maxBlackHalf = f.model.pattern.size;
+    });
+    accepts((f) => {
+      f.model.pattern.minBlackHalf = f.model.pattern.size * (f.model.pattern.size / 2 - 1);
+      f.model.pattern.maxBlackHalf = f.model.pattern.size * (f.model.pattern.size / 2);
+    });
     rejects((f) => (f.model.pattern.size = 7), /^model: pattern\.size must be even$/);
     rejects((f) => (f.model.grid.rows = 0), /^model: Invalid value: Expected >=1 but received 0(;|$)/);
     rejects((f) => (f.model.grid = { rows: 2, cols: 2 }), /^model: with distinct squares, every set size must fit in the grid$/);

@@ -90,6 +90,18 @@ function occurrences(list: readonly number[]): Map<number, number> {
 /** The distinct values of a list, ascending. */
 const distinct = (list: readonly number[]) => [...new Set(list)].sort((a, b) => a - b);
 
+/**
+ * Whether a left half exists whose every row mixes black and white (1..half − 1
+ * black cells per row) with a total in `minBlackHalf`..`maxBlackHalf`. Without
+ * one, the pattern generator would redraw forever. The bounds must be ordered
+ * too: reversed bounds can each overlap size..size·(half − 1) and still admit
+ * no total.
+ */
+export function patternAdmitsLeftHalf(p: { readonly size: number; readonly minBlackHalf: number; readonly maxBlackHalf: number }): boolean {
+  const half = p.size / 2;
+  return half >= 2 && p.minBlackHalf <= p.maxBlackHalf && p.maxBlackHalf >= p.size && p.minBlackHalf <= p.size * (half - 1);
+}
+
 export const SspanModelSchema = v.pipe(
   v.strictObject({
     ...Versioned,
@@ -116,6 +128,7 @@ export const SspanModelSchema = v.pipe(
       v.check((p) => p.minBlackHalf <= p.maxBlackHalf, "pattern bounds must be ordered"),
       v.check((p) => p.maxBlackHalf <= (p.size * p.size) / 2, "pattern.maxBlackHalf must fit in half of the pattern"),
       v.check((p) => p.asymPairs.every((x) => x <= (p.size * p.size) / 2), "pattern.asymPairs must fit in half of the pattern"),
+      v.check((p) => patternAdmitsLeftHalf(p),"pattern must admit a left half whose rows all mix black and white within the black bounds"),
     ),
     timing: v.strictObject({ squareMs: PositiveInteger, gapMs: Integer(0, 60000) }),
     practice: v.strictObject({

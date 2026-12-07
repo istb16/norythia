@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
 import { referenceById } from "./core/norms/norms.ts";
 import { formLength, startSession, type Session } from "./core/session/engine.ts";
@@ -8,13 +8,18 @@ import { format } from "./i18n/index.ts";
 import { en } from "./i18n/messages/en.ts";
 import { ja } from "./i18n/messages/ja.ts";
 import { PREFS_KEY, SESSION_KEY, purgeExpired } from "./core/session/storage.ts";
-import { finishedSession, savedSession, shippedData, storedSession } from "./screens/testing.tsx";
+import { finishedSession, savedSession, shippedData, sspanFetch, storedSession } from "./screens/testing.tsx";
 
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem(PREFS_KEY, JSON.stringify({ locale: "en" }));
+  // The shipped registry loads the symmetry span files through fetch.
+  vi.stubGlobal("fetch", sspanFetch);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function renderApp(path: string) {
   const data = shippedData();
@@ -188,6 +193,44 @@ describe("app flow", () => {
     expect(Object.keys(localStorage).filter((k) => k.startsWith("norythia."))).toEqual([]);
     expect(localStorage.getItem("other.app")).toBe("kept");
     expect(main().getByRole("status").textContent).toBe(en["common.deleted"]);
+  });
+
+  describe("when a symmetry span file cannot be loaded", () => {
+    const itemsPath = "/data/symmetry-span/items.v1.json";
+    const cases: [string, (input: RequestInfo | URL) => Promise<Response>][] = [
+      ["a missing file", (input) => (urlPath(input) === itemsPath ? Promise.resolve(new Response("", { status: 404 })) : sspanFetch(input))],
+      [
+        "invalid JSON",
+        (input) => (urlPath(input) === itemsPath ? Promise.resolve(new Response("{not json", { status: 200 })) : sspanFetch(input)),
+      ],
+      [
+        "a version that does not match the manifest",
+        (input) =>
+          urlPath(input) === itemsPath
+            ? Promise.resolve(new Response(JSON.stringify({ schemaVersion: 1, dataVersion: "0000.00.00-0" }), { status: 200 }))
+            : sspanFetch(input),
+      ],
+    ];
+
+    function urlPath(input: RequestInfo | URL): string {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      return new URL(url, "http://localhost").pathname;
+    }
+
+    it.each(cases)("%s shows the load-error screen with reload and delete, not the top page", async (_name, failing) => {
+      vi.stubGlobal("fetch", failing);
+      localStorage.setItem("other.app", "kept");
+      window.history.replaceState(null, "", "/");
+      render(<App loadData={() => Promise.resolve(shippedData())} />);
+      await screen.findByRole("heading", { level: 1, name: en["loadError.title"] });
+      expect(main().getAllByRole("button", { name: en["loadError.retry"] })).toHaveLength(1);
+      expect(main().getAllByRole("button", { name: en["common.deleteData"] })).toHaveLength(1);
+      expect(screen.queryByRole("heading", { level: 1, name: "NORYTHIA" })).toBeNull();
+      fireEvent.click(main().getByRole("button", { name: en["common.deleteData"] }));
+      fireEvent.click(main().getByRole("button", { name: en["common.deleteConfirm.confirm"] }));
+      expect(Object.keys(localStorage).filter((k) => k.startsWith("norythia."))).toEqual([]);
+      expect(localStorage.getItem("other.app")).toBe("kept");
+    });
   });
 
   it("short form, then continuing to the whole form", async () => {

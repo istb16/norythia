@@ -1,5 +1,15 @@
 /** Steps of NORYTHIA's method that a referenced material can support. */
-export const SOURCE_STEPS = ["construct", "items", "model", "estimation", "parameters", "norms", "conditions"] as const;
+export const SOURCE_STEPS = [
+  "construct",
+  "items",
+  "model",
+  "estimation",
+  "parameters",
+  "norms",
+  "conditions",
+  "symmetrySpanTask",
+  "symmetrySpanParameters",
+] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
 
@@ -108,6 +118,25 @@ export const SOURCES: readonly SourceEntry[] = [
     venue: "Association of Test Publishers and International Test Commission",
     url: "https://www.intestcom.org/upload/media-library/guidelines-for-technology-based-assessment-v20221108-16684036687NAG8.pdf",
     usedFor: ["conditions"],
+  },
+  {
+    id: "wereszczynski2025",
+    authors: "Wereszczyński, M., Chwiłka, P., Smołka, E., Ilczuk, E., Öner, S., & Barzykowski, K.",
+    year: 2025,
+    title: "Data from SymSPAN and OSPAN working memory capacity tasks in online and laboratory settings",
+    venue: "Data in Brief, 62, 111923",
+    doi: "10.1016/j.dib.2025.111923",
+    usedFor: ["symmetrySpanTask", "symmetrySpanParameters"],
+  },
+  {
+    id: "wereszczynski2025data",
+    authors: "Wereszczyński, M., Smołka, E., Ilczuk, E., Chwiłka, P., Öner, S., & Barzykowski, K.",
+    year: 2025,
+    title:
+      "Working memory (capacity) behavioral tasks in online and laboratory settings: data from SymSPAN and OSPAN tasks",
+    venue: "Jagiellonian University in Kraków (dataset, version 1.1)",
+    doi: "10.57903/UJ/JXOPW3",
+    usedFor: ["symmetrySpanParameters"],
   },
 ];
 

@@ -82,6 +82,34 @@ describe("sources", () => {
     );
   });
 
+  it("lists the symmetry span article with the recorded details and no other span source", () => {
+    expect(SOURCES.find((s) => s.id === "wereszczynski2025")).toEqual({
+      id: "wereszczynski2025",
+      authors: "Wereszczyński, M., Chwiłka, P., Smołka, E., Ilczuk, E., Öner, S., & Barzykowski, K.",
+      year: 2025,
+      title: "Data from SymSPAN and OSPAN working memory capacity tasks in online and laboratory settings",
+      venue: "Data in Brief, 62, 111923",
+      doi: "10.1016/j.dib.2025.111923",
+      usedFor: ["symmetrySpanTask", "symmetrySpanParameters"],
+    });
+    // The dataset, checked against its DataCite record (creators in the record's order).
+    expect(SOURCES.find((s) => s.id === "wereszczynski2025data")).toEqual({
+      id: "wereszczynski2025data",
+      authors: "Wereszczyński, M., Smołka, E., Ilczuk, E., Chwiłka, P., Öner, S., & Barzykowski, K.",
+      year: 2025,
+      title:
+        "Working memory (capacity) behavioral tasks in online and laboratory settings: data from SymSPAN and OSPAN tasks",
+      venue: "Jagiellonian University in Kraków (dataset, version 1.1)",
+      doi: "10.57903/UJ/JXOPW3",
+      usedFor: ["symmetrySpanParameters"],
+    });
+    expect(sourcesForStep("symmetrySpanTask").map((s) => s.id)).toEqual(["wereszczynski2025"]);
+    expect(sourcesForStep("symmetrySpanParameters").map((s) => s.id)).toEqual(["wereszczynski2025", "wereszczynski2025data"]);
+    // Materials the plan considered but whose terms or records were not checked stay out.
+    const pattern = /Draheim|Harrison|Navarro/;
+    for (const entry of SOURCES) expect(entry.authors).not.toMatch(pattern);
+  });
+
   it("has no item-selection step or source", () => {
     expect(SOURCE_STEPS).not.toContain("selection");
     expect(SOURCES.map((s) => s.id)).not.toContain("kingsbury1989");

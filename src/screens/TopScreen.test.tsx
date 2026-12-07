@@ -13,7 +13,7 @@ import { ja } from "../i18n/messages/ja.ts";
 import { useAppState } from "./AppState.tsx";
 import { TopScreen } from "./TopScreen.tsx";
 import { HISTORY_KEY, SESSION_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
-import { finishedSession, renderScreen, savedSession, shippedData } from "./testing.tsx";
+import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData } from "./testing.tsx";
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);
@@ -83,7 +83,8 @@ describe("TopScreen discard", () => {
     recordCompletion(utcDay(Date.now()), "short", Date.now());
     const record = localStorage.getItem(HISTORY_KEY);
     expect(record).not.toBeNull();
-    renderScreen(<TopScreen />, { path: "/", data, session });
+    // The one-test layout, where the discard button stands alone.
+    renderScreen(<TopScreen />, { path: "/", data, session, tests: MATRIX_ONLY });
     expect(screen.getByText(en["top.resume.body"])).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: en["top.resume.discard"] }));
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();

@@ -59,6 +59,7 @@ export const ja = {
     "短縮版は、通常版と同じ選び方の最初の部分で終えます。問題数が少ないため、結果の区間は通常版より広くなります。終了後に残りを続けて、通常版の結果にできます。",
   "top.about": "測定について",
   "test.matrix.name": "図形の推理課題",
+  "test.symmetrySpan.name": "対称スパン課題",
   "top.resume.heading": "中断した測定があります",
   "top.resume.body":
     "前回の続きから再開するか、破棄して最初からやり直せます。破棄で消えるのは途中の測定だけで、完了日の記録は残ります（保存データの削除で消えます）。",
@@ -102,6 +103,8 @@ export const ja = {
   "sources.usage.parameters": "問題の構造と項目パラメータにあたり参考にしました。",
   "sources.usage.norms": "基準にした集団ごとの推定値の算出にあたり参考にしました。",
   "sources.usage.conditions": "実施の条件の決定にあたり参考にしました。",
+  "sources.usage.symmetrySpanTask": "対称スパン課題の手順の設計にあたり参考にしました。",
+  "sources.usage.symmetrySpanParameters": "対称スパン課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
   "sources.note":
     "これらの資料に含まれる画像や文章は転載していません。問題の構造と項目パラメータは、資料の一つとともに公開された MIT ライセンスのデータから導いたもので、図形はすべて NORYTHIA が描画しています。",
   "sources.empty": "掲載している資料はまだありません。",
@@ -363,6 +366,189 @@ export const ja = {
     "区間には、θ の単位で {allowance} の見込み幅を含めています。これは標本の選ばれ方の分で、検証していない判断の値です。仮に基準にした集団の平均がこの幅だけ低かったとすると、推定 IQ（参考値・{reference}基準）は {ifLower}（約 95% 区間 {ifLowerLo}〜{ifLowerHi}）になります。同じだけ高かったとすると、推定 IQ（参考値・{reference}基準）は {ifHigher}（約 95% 区間 {ifHigherLo}〜{ifHigherHi}）になります。この二つの区間は、ずれを仮定として置いているため、見込み幅を含みません。",
   "norm.details.sensitivity.us.body.outside":
     "区間には、θ の単位で {allowance} の見込み幅を含めています。これは標本の選ばれ方の分で、検証していない判断の値です。仮に基準にした集団の平均がこの幅だけ低かったとすると、推定 IQ（参考値・{reference}基準）は {ifLower}（目安の区間 {ifLowerLo}〜{ifLowerHi}）になります。同じだけ高かったとすると、推定 IQ（参考値・{reference}基準）は {ifHigher}（目安の区間 {ifHigherLo}〜{ifHigherHi}）になります。この二つの区間は、ずれを仮定として置いているため、見込み幅を含みません。",
+
+  "sources.sspan.heading": "対称スパン課題の計算方法",
+  "sources.sspan.intro":
+    "対称スパン課題の結果として表示する「NORYTHIA Gwm θ（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
+  "sspan.section.task": "課題",
+  "sspan.section.scoring": "採点",
+  "sspan.section.model": "回答モデル",
+  "sspan.section.estimation": "能力の推定",
+  "sspan.section.interval": "区間",
+  "sspan.section.deadline": "判断の制限時間",
+  "sspan.section.conditions": "実施の条件",
+  "sspan.section.reference": "項目パラメータ",
+  "sspan.section.status": "事前に決めた条件の判定",
+  "sspan.section.norms": "推定値（参考値）の求め方",
+  "sspan.section.normsScale": "推定値の尺度と区間",
+  "sspan.section.limits": "仮定と限界",
+  "sspan.method.task":
+    "{rows} × {cols} のマスに出る四角の位置を、出た順に覚えながら、四角の前に出る {size} × {size} の白黒の模様が左右対称かを判断する課題です。覚える四角の数（セットの大きさ）は {minSize}〜{maxSize} で、大きさごとに {occurrences} 試行、全 {count} 試行を、{order}で出します。四角は {squareMs} ミリ秒ずつ示し、次の模様までの間は {gapMs} ミリ秒です。模様は NORYTHIA が測定ごとのシードから作り、元の課題の画像は使いません。練習は、四角だけ、判断だけ、両方の三つの部分で、採点しません。",
+  "sspan.method.order.fixed": "{list} の決まった順番",
+  "sspan.method.order.blocked": "大きさをひとそろいずつ、そろいの中では測定ごとに無作為な順番",
+  "sspan.method.order.shuffled": "測定ごとに無作為な順番",
+  "sspan.method.scoring":
+    "試行の得点は、正しい順番の位置で選んだ四角の数です。空白にした位置は点にならず、後の位置をずらしません。違う位置で選んだ四角も点になりません。",
+  "sspan.method.model":
+    "回答のモデルには、セットの大きさごとの一般化部分得点モデル（GPCM）を使い、同じ大きさの {occurrences} 試行でパラメータを共通にします。得点がまれなカテゴリは、値を求める前に決めた規則で隣のカテゴリとまとめます。",
+  "sspan.method.estimation":
+    "θ は EAP（事後分布の平均）で推定します。事前分布に標準正規分布 N(0,1) を置き、θ = {gridMin} から {gridMax} までを等間隔の {gridPoints} 点で区切った格子の上で求めます。EAP は事前分布の影響で較正標本の平均の側に引き寄せられるため、θ = {thetaMin} から {thetaMax} までの点のそれぞれで、すべての得点の組み合わせを数え上げて EAP の平均を求めた表で補正します。シミュレーションは使いません。表の端を越えるときは、端の値に「以下」「以上」を付けて示します。",
+  "sspan.method.interval":
+    "区間も同じ数え上げから作ります。各点で EAP の分布の中央の 95% の範囲を求めておき、回答から求めた EAP がその範囲に入る点を集めて区間とし、端は隣の点まで外側に広げます。約 95% という性質は、項目パラメータとモデルが正しく、中断せずに受けた場合のものです。",
+  "sspan.method.deadline":
+    "模様の判断の制限時間は、判断だけの練習 {practiceJudgments} 回の反応時間の平均に、標準偏差（{sdKind}）の {sdMultiplier} 倍を足した値です。元の手順の式をミリ秒に丸め、NORYTHIA が {minSeconds}〜{maxSeconds} 秒の範囲に収めます。時間内に判断しなかった模様は誤りとして数えます。",
+  "sspan.method.sd.sample": "n − 1 で割るもの",
+  "sspan.method.sd.population": "n で割るもの",
+  "sspan.method.conditions":
+    "この課題は監督のない環境で受けるものです。次のどれかに当たった結果も値はすべて示し、区間を「目安の区間」として注記します。一つ目は、本番の模様の判断の正答率（遅れた判断は誤り）が {minAccuracy} より低いときで、基準集団を選んだ規則と同じ値です。二つ目は、途中で中断してやり直した試行があるときです。中断した試行は別の内容で最初からやり直し、やり直しが {maxAttempt} 回に達したあとでさらに中断された試行は得点なしにします。三つ目は、このブラウザで {retakeDays} 日以内にこの課題を終えた記録があるときに始めたときです。メモなどの道具の使用は見分けられません。",
+  "sspan.method.reference":
+    "項目パラメータは、Wereszczyński ほかが記述した RODBUK のデータセットのオンラインの受検から、値を求める前に決めた方法で NORYTHIA が推定し直したものです（{n} 人）。パラメータは元の課題の画像での値で、NORYTHIA の模様に当てはめています。両者の難しさが同じかどうかは確かめていません。",
+  "sspan.method.status.missed":
+    "値を求める前に決めた条件のうち、{missed}を満たしていないため、試験的な課題として示します。方法と条件は、結果を見てから変えていません。",
+  "sspan.method.status.met": "値を求める前に決めた条件をすべて満たしています。尺度は標準化していません。",
+  "sspan.method.norms":
+    "推定 IQ（参考値・ポーランドの若年成人基準）は、θ を基準にした集団の分布の中の位置に換算して表した参考値で、基準の名前を添えて、区間と一緒に示します。",
+  "sspan.method.normsScale":
+    "換算には、基準集団 {normN} 人の θ の分布（平均 {mean}、標準偏差 {sd}）を使い、位置 z を {iqMean} + {iqSd}z で表します。区間は、θ の区間に基準集団の平均と標準偏差の推定の誤差を左右それぞれ合わせて求め、見込み幅は {allowance} です。θ の区間の端が「以下」「以上」のときは、換算した区間の端もそのように示します。z が {zMin} 以下または {zMax} 以上のときは、その境界の値に「以下」「以上」を付けて示します。",
+  "sspan.method.limits":
+    "基準集団は、自分で応募したポーランドの {ageMin}〜{ageMax} 歳で、多くが女性、監督のないオンラインの受検です。ポーランドの若い成人全体ではなく、見込み幅を置いていないため、区間はこの違いを含みません。メモなどの道具の使用は、元のデータでも見分けられません。試行が少なく、得点の高い側では差がつきにくいため、精度は低く、とくに高い側の値は不確かです。図形の課題の推定値とは比べられません。",
+  "sspan.conditionName.A1": "組ごとの適合",
+  "sspan.conditionName.A2": "同じ大きさの試行の交換可能性",
+  "sspan.conditionName.A3": "示す θ の周辺信頼性",
+  "sspan.conditionName.A4": "θ の偏り",
+  "sspan.conditionName.separator": "、",
+  "sspan.condition.A1": "組ごとの適合: p 値 {value}（基準は {threshold} 以上）",
+  "sspan.condition.A2": "同じ大きさの試行の交換可能性: p 値 {value}（基準は {threshold} 以上）",
+  "sspan.condition.A3": "示す θ の周辺信頼性: {value}（基準は {threshold} 以上）",
+  "sspan.condition.A4": "θ の偏りの最大: {value}（基準は {threshold} 以下）",
+  "sspan.condition.refits": "推定し直しの失敗の割合 {share}（基準は {maxShare} 以下）",
+
+  "sspan.top.what":
+    "作業記憶の課題です。{rows} × {cols} のマスに一つずつ出る四角の位置を、出た順に覚えながら、間に出る白黒の模様が左右対称かを判断します。",
+  "sspan.top.begin": "対称スパン課題を始める",
+  "sspan.top.length": "本番は全 {count} 試行で、練習を含めて約 {minutes} 分です（設計上の見込みで、測っていません）。",
+  "sspan.top.experimental":
+    "この課題は試験的なものです。値を求める前に決めた精度の条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
+  "sspan.top.estimate":
+    "結果には、θ に加えて、推定 IQ（参考値・ポーランドの若年成人基準）を区間と一緒に示します。図形の課題の推定値とは比べられません。",
+
+  "sspan.start.title": "対称スパン課題を始める前に",
+  "sspan.start.notice.what":
+    "{rows} × {cols} のマスに一つずつ出る四角の位置を、出た順に覚えます。四角の前には {size} × {size} の白黒の模様が出るので、左右対称かどうかを判断します。最後に、四角の位置を出た順にマスで選びます。",
+  "sspan.start.notice.vision":
+    "四角と模様を見て回答するため、視覚を使います。色の違いを見分ける必要はありません。画面読み上げソフトでは回答できない形式です。",
+  "sspan.start.notice.trials": "練習のあと、本番は全 {count} 試行です。一度に覚える四角の数は {minSize}〜{maxSize} 個です。",
+  "sspan.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。設計上の見込みで、測ってはいません。",
+  "sspan.start.notice.deadline":
+    "模様の判断には、判断の練習の速さから決める制限時間があります。時間内に判断しなかった模様は誤りとして数えます。",
+  "sspan.start.notice.restart":
+    "試行の途中でページを離れたり再読み込みしたりすると、その試行は別の内容で最初からやり直しになり、結果にその旨を添えます。",
+  "sspan.start.consent.unaided": "メモや写真、ほかの人の手助け、AI などの道具を使わず、覚えて取り組みます",
+  "sspan.start.begin": "練習へ進む",
+
+  "sspan.practice.title": "練習",
+  "sspan.practice.intro": "本番の前に、三つの部分に分けて練習します。練習は採点しません。",
+  "sspan.practice.progress": "{current} / {total}",
+  "sspan.practice.squares.heading": "四角の位置を覚える練習",
+  "sspan.practice.squares.body":
+    "マスに四角が一つずつ出ます。位置を出た順に覚え、最後にマスを出た順に選んでください。{trials} 回行います。",
+  "sspan.practice.judgments.heading": "模様を判断する練習",
+  "sspan.practice.judgments.body":
+    "白黒の模様が左右対称かどうかを、なるべく速く正確に判断してください。{judgments} 回行います。この練習の速さから、本番の判断の制限時間を決めます。",
+  "sspan.practice.combined.heading": "両方を組み合わせる練習",
+  "sspan.practice.combined.body":
+    "模様の判断と四角を交互に行い、最後に四角の位置を出た順に選びます。判断には制限時間があります。{trials} 回行います。",
+  "sspan.practice.start": "始める",
+  "sspan.practice.next": "次へ",
+  "sspan.practice.judgment.correct": "正しい判断です。",
+  "sspan.practice.judgment.incorrect": "誤った判断です。",
+  "sspan.practice.recall.feedback": "{count} 個のうち {score} 個を、正しい順番の位置で選びました。",
+  "sspan.practice.combined.feedback": "模様の判断は {total} 回のうち {correct} 回が、時間内の正しい判断でした。",
+  "sspan.practice.done.heading": "練習が終わりました",
+  "sspan.practice.limit": "本番の模様の判断の制限時間は {seconds} 秒です。",
+  "sspan.practice.toTestNote":
+    "本番は全 {count} 試行です。試行の途中でページを離れると、その試行は最初からやり直しになります。",
+  "sspan.practice.toTest": "本番を始める",
+
+  "sspan.trial.patternLabel": "{size} × {size} の白黒の模様",
+  "sspan.trial.question": "この模様は左右対称ですか。",
+  "sspan.trial.yes": "対称",
+  "sspan.trial.no": "対称でない",
+  "sspan.trial.gridSquare": "{rows} × {cols} のマス。四角が一つ出ています。",
+  "sspan.trial.gridEmpty": "{rows} × {cols} のマス。四角は出ていません。",
+  "sspan.trial.watch": "四角の位置を覚えてください。",
+  "sspan.trial.recall.heading": "四角の位置を、出た順に選んでください。",
+  "sspan.trial.recall.gridLabel": "{rows} × {cols} のマス",
+  "sspan.trial.recall.cell": "{row} 行 {col} 列",
+  "sspan.trial.recall.cellChosen": "{row} 行 {col} 列（{order} 番目に選択）",
+  "sspan.trial.recall.count": "{total} 個のうち {count} 個を選びました。",
+  "sspan.trial.recall.hint": "矢印キーでマスを移り、Enter キーかスペースキーで選べます。",
+  "sspan.trial.recall.hintBlank":
+    "矢印キーでマスを移り、Enter キーかスペースキーで選べます。覚えていない位置は「空白」で飛ばせます。",
+  "sspan.trial.recall.blank": "空白",
+  "sspan.trial.recall.clear": "選び直す",
+  "sspan.trial.recall.submit": "回答する",
+
+  "sspan.test.heading": "試行 {current}",
+  "sspan.test.progress": "{current} 試行目（全 {max} 試行）",
+  "sspan.test.readyHeading": "{current} 試行目",
+  "sspan.test.ready": "準備ができたら始めてください。始めたら、この試行が終わるまでページを離れないでください。",
+  "sspan.test.begin": "試行を始める",
+  "sspan.test.restarted": "前の試行は途中で中断されたため、別の内容で最初からやり直します。結果にはその旨を添えます。",
+  "sspan.test.elsewhere":
+    "この試行は別のタブかウィンドウで進んでいます。このページで続けるには再読み込みしてください。試行は別の内容で最初からやり直しになります。",
+
+  "sspan.result.scoreLabel": "NORYTHIA Gwm θ（暫定）",
+  "sspan.result.note.processing": "模様の判断の正答率が低かったため、区間は目安として示しています。",
+  "sspan.result.note.interrupted": "途中で中断してやり直した試行があったため、区間は目安として示しています。",
+  "sspan.result.squares": "正しい順番の位置で選んだ四角: {total} 個のうち {score} 個（{count} 試行）",
+  "sspan.result.referenceNote":
+    "θ は、ポーランドのオンラインの受検の記録から NORYTHIA が推定し直した項目パラメータで求めています。模様は NORYTHIA が作ったもので、元の課題の模様での同等性は確かめていません。尺度も標準化していません。",
+  "sspan.result.norm.heading": "ポーランドの若年成人（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）",
+  "sspan.result.iq": "推定 IQ（参考値・ポーランドの若年成人基準）",
+  "sspan.result.norm.limits":
+    "基準は、ポーランドで自分で応募した {ageMin}〜{ageMax} 歳の {n} 人で、多くが女性、監督のないオンラインの受検です。この値は、図形の課題の推定値とは比べられません。",
+  "sspan.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
+  "sspan.result.experimental.heading": "試験的な課題です",
+  "sspan.result.experimental.body":
+    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
+  "sspan.share.include": "推定 IQ（参考値・ポーランドの若年成人基準）を含める",
+  "sspan.share.line": "NORYTHIA の対称スパン課題（{count} 試行）に取り組みました。",
+  "sspan.share.lineWithTheta": "NORYTHIA の対称スパン課題（{count} 試行）に取り組みました。Gwm θ（暫定）: {theta}",
+  "sspan.share.lineShort": "NORYTHIA の対称スパン課題に取り組みました。",
+  "sspan.share.lineShortWithTheta": "NORYTHIA 対称スパン課題。Gwm θ（暫定）: {theta}",
+  "sspan.share.value":
+    "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "sspan.share.value.outside":
+    "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "sspan.share.limits": "対称スパン課題の基準はポーランドで自ら応募した{ageMin}〜{ageMax}歳、主に女性、オンライン。",
+  "sspan.share.notComparable": "図形の課題の推定値とは比べられません。",
+  "sspan.share.experimental": "試験的な課題。",
+  "sspan.share.separator": "",
+  "sspan.share.thetaDropped": "推定値を含めると文字数の上限を超えるため、θ の値は外しています。",
+
+  "sspan.details.theta.body":
+    "θ は、項目パラメータの尺度上での推定値です。試行ごとに、正しい順番の位置で選んだ四角の数を得点とし、セットの大きさごとの部分得点のモデルで求めた推定値（EAP）を、すべての得点の組み合わせを数え上げて求めた表で補正しています。パラメータは元の課題の模様で推定したもので、θ そのものは他の人との比較ではありません。",
+  "sspan.details.interval.body":
+    "区間は推定の不確かさを表します。本番は {count} 試行と少なく、得点の高い側では差がつきにくいため、区間は広く、上の端が「以上」の形になることも多くなります。",
+  "sspan.details.processing":
+    "模様の判断のうち、時間内に正しく判断したのは {total} 回のうち {correct} 回でした（注記するのは正答率が {threshold} より低いとき）。基準集団は、元のデータで正答率がこの値以上の人に限っているため、この結果の区間は目安として示しています。",
+  "sspan.details.interrupted":
+    "途中で中断して試行をやり直した回数は {restarts} 回、やり直しの上限に達して得点なしにした試行は {forfeited} 試行でした。やり直した試行は別の内容で受けていますが、区間を求める表は中断のない受検を前提にしているため、この結果の区間は目安として示しています。",
+  "sspan.details.experimental.heading": "試験的な課題であること",
+  "sspan.details.experimental.body":
+    "値を求める前に決めた条件のうち、次のものを満たしていません。方法と条件は、結果を見てから変えていません。",
+  "sspan.details.conditions.body":
+    "この課題は監督のない環境で受けるものです。メモや写真などの道具は、元のデータでも NORYTHIA でも使えてしまい、見分けられません。そのため、基準集団にも道具を使った人が含まれているかもしれません。元のデータも、監督のないオンラインの受検で集めたものです。手助けや道具を使わないという確認が守られたかどうかは確かめられません。",
+  "sspan.details.patterns":
+    "模様は NORYTHIA がシードから作ったもので、元の課題の画像は使っていません。四角の色も元の課題と違います。項目パラメータは元の課題の画像で推定したもので、NORYTHIA の模様の難しさが同じかどうかは、データを集めないと分かりません。",
+  "sspan.details.procedure":
+    "四角は {squareMs} ミリ秒ずつ示し、次の模様までの間は {gapMs} ミリ秒です。四角を示す時間は元のデータの記録のとおりで、間の時間は NORYTHIA が決めました。模様の判断の制限時間は、判断の練習の反応時間の平均に標準偏差の {sdMultiplier} 倍を足した値で、NORYTHIA が {minSeconds}〜{maxSeconds} 秒の範囲に収めています。練習でだけ正誤を示します。",
+  "sspan.details.norm.heading": "基準にした集団について",
+  "sspan.details.norm.body":
+    "基準は、ポーランドのオンラインの受検で、値を求める前に決めた規則で選んだ {n} 人です。参加者は自分で応募した {ageMin}〜{ageMax} 歳の人で、多くが女性でした。選ぶ規則には、模様の判断の正答率が {threshold} 以上であることを含みます。ポーランドの若い成人全体を表すものではなく、標準化もしていません。",
+  "sspan.details.notComparable":
+    "推定 IQ（参考値・ポーランドの若年成人基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）とは、課題も基準も違うため比べられません。",
 
   "privacy.title": "プライバシーと利用条件",
   "privacy.local.heading": "処理の場所",

@@ -25,7 +25,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  └─ data/              実行時に読み込むデータ（JSON）
 ├─ src/
 │  ├─ main.tsx, App.tsx, config.ts
-│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）
+│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）
 │  ├─ core/              React と DOM に依存しない純粋なロジック
 │  │  ├─ battery/        課題の共通部分（キー、セッションの共通の形、保存・確認・削除）
 │  │  ├─ irt/            モデル、EAP、乱数、出題の規則（cat.ts）
@@ -35,9 +35,9 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  │  ├─ share/          共有テキストと投稿 URL
 │  │  ├─ sources/        参照資料の一覧（型付き定数）
 │  │  ├─ series/         数列の課題の出題の形と採点（登録していない。#13）
-│  │  └─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証（登録していない。#13）
+│  │  └─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証と読み込み、内容の生成、受検の進行、印、推定値、投稿文（#13）
 │  ├─ router/            History API による自前ルーター
-│  ├─ screens/           各画面
+│  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/）
 │  ├─ components/        matrix（図形描画）、ui、layout
 │  ├─ i18n/              ja / en のカタログ、文言チェック
 │  └─ styles/            デザイントークンとグローバル CSS
@@ -92,6 +92,12 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/result` | 結果 | 同上 |
 | `/result/details` | 結果の詳しい説明 | 同上 |
 | `/privacy` | プライバシーと利用条件、保存データの削除 | なし |
+| `/symmetry-span/start` | 対称スパン課題の開始前の確認 | 下の「課題ごとのルート」 |
+| `/symmetry-span/practice` | 対称スパン課題の練習（四角だけ、判断だけ、両方） | 同意済み |
+| `/symmetry-span/test` | 対称スパン課題の本番。判断の制限時間がまだなければ練習へ | 同意済み |
+| `/symmetry-span/complete` | 対称スパン課題の完了 | 終了したセッションがある |
+| `/symmetry-span/result` | 対称スパン課題の結果 | 同上 |
+| `/symmetry-span/result/details` | 対称スパン課題の結果の詳しい説明 | 同上 |
 | `*` | NotFound | なし |
 
 ### 課題ごとのルートと、途中の課題は一つだけ
@@ -112,7 +118,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - ほかに途中の課題がなければ、図形の課題の行は今の `guardRedirect` と同じです。
 - ほかの課題が途中のとき、セッションのない課題の練習と本番は、2 回の移動のあと `/` に着きます。
 - 二つのタブの競合で二つの課題が途中になったときは、どちらもそのまま再開でき、どちらの開始のパスも開け、何も破棄しません。
-- ほかの課題が途中の間は、短縮版の続きのボタンを出さず、続きも受け付けません（登録が一つの今は起こりません）。
+- ほかの課題が途中の間は、短縮版の続きのボタンを出さず、続きも受け付けません。
 
 **トップの画面**:
 
@@ -217,6 +223,9 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `estimation` | 能力推定方法の設計にあたり参考にしました。 | Referenced when designing the ability-estimation method. |
 | `parameters` | 問題の構造と項目パラメータにあたり参考にしました。 | Referenced for the item structures and parameters. |
 | `norms` | 基準にした集団ごとの推定値の算出にあたり参考にしました。 | Referenced when deriving the estimated values for each reference population. |
+| `conditions` | 実施の条件の決定にあたり参考にしました。 | Referenced when deciding the administration conditions. |
+| `symmetrySpanTask` | 対称スパン課題の手順の設計にあたり参考にしました。 | Referenced when designing the procedure of the symmetry span task. |
+| `symmetrySpanParameters` | 対称スパン課題の項目パラメータと基準にした集団の推定にあたり参考にしました。 | Referenced when estimating the item parameters and the reference population of the symmetry span task. |
 
 - 項目ごとの自由記述欄はありません。そのため、このページが資料の内容を説明・要約することは構造上できません。資料の内容についての議論は `docs/reference/research-notes.md` にだけ書きます。
 - 一覧の下に固定の注記（`sources.note`）を置き、これらの資料の画像や文章を転載していないこと、問題の構造と項目パラメータは資料の一つとともに公開された MIT ライセンスのデータ（ds-001）から導いたこと、図形はすべて NORYTHIA が描画していることを示します。
@@ -255,6 +264,12 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - 各節には、その段階を `usedFor` に含む掲載資料の `id` を添えます（`method.items` → `items`、`method.model` → `model`、`method.estimation` と `method.interval` → `estimation`、`method.reference` → `parameters`、`method.norms*` → `norms`）。
 - 推定値の節の見出しは `sources.section.norms`（「推定値（参考値）の求め方」）、`sources.section.normsScale`・`normsUs`・`normsJp`・`normsDeviation`・`normsLimits` で、用語を含めません。基準ごとの節は、その基準があるときだけ表示します。`normsDeviation` の節は、日本語の表示で `jp` の基準があるときだけ表示します。`norms` が `null` のときは推定値の節をすべて出しません。
 - 説明文は NORYTHIA 自身の説明であり、資料の要約ではありません。
+
+**対称スパン課題の計算方法（#13）**: 対称スパン課題が登録されているときだけ、第 2 部の後ろに別の見出し（`sources.sspan.heading`）で節の組を置きます（`src/screens/symmetry-span/method.ts`）。図形の課題の節は変えません。
+
+- 節は `task`、`scoring`、`model`、`estimation`、`interval`、`deadline`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` の順で、見出しは `sspan.section.*`、本文は `sspan.method.*` です。`status` は、満たさない条件があれば `sspan.method.status.missed`（条件の名前 `sspan.conditionName.*` を並べる）、すべて満たせば `sspan.method.status.met` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
+- 数値はすべて対称スパン課題のファイルから埋めます（格子、セットの大きさ、出現の数、出題の順、時間、求積の格子、補正表の節点の両端、制限時間の式と範囲、処理の印のしきい値、推定し直しの人数、基準集団の人数・平均・標準偏差・年齢・見込み幅、表示の範囲）。やり直しの上限 `{maxAttempt}` はコードの定数 `MAX_ATTEMPT`（保存の上限で、測定の値ではない）、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `N(0,1)`、`95`、`n − 1` の固定表記だけで、カタログのテストが確かめます。
+- `task` の節には `symmetrySpanTask`、`reference` と `norms` の節には `symmetrySpanParameters` の資料を添えます。`reference` の節には `items.v1.json` の `parameterSource.attribution` をそのまま示します。
 
 ## 5. データスキーマ
 
@@ -470,7 +485,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 対称スパン課題のファイル（`public/data/symmetry-span/`、#13）
 
-対称スパン課題のファイルは、図形の課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/symmetry-span/generate.ts` の `DATA_VERSION`）を持ちます。課題はまだ登録していないので、配信はしますが、アプリは読み込みません。どのファイルも `npm run gen:symmetry-span`（`tools/symmetry-span/generate.ts`）の生成物で、項目パラメータと基準集団の値は `tools/symmetry-span/estimates.json`（`npm run gen:symmetry-span:estimate`）から取ります。方法と結果は [調査ノート](../reference/research-notes.md) の「対称スパン課題のパラメータ推定（#13）」にあります。
+対称スパン課題のファイルは、図形の課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/symmetry-span/generate.ts` の `DATA_VERSION`）を持ちます。課題は `symmetry-span` として登録してあり、アプリは起動時に `loadSspanData`（`src/core/symmetry-span/load.ts`）でこのディレクトリを読み込みます。どのファイルも `npm run gen:symmetry-span`（`tools/symmetry-span/generate.ts`）の生成物で、項目パラメータと基準集団の値は `tools/symmetry-span/estimates.json`（`npm run gen:symmetry-span:estimate`）から取ります。方法と結果は [調査ノート](../reference/research-notes.md) の「対称スパン課題のパラメータ推定（#13）」にあります。
 
 | ファイル | 内容 |
 |---|---|
@@ -484,6 +499,29 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 検証は `src/core/symmetry-span/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkSymmetrySpanFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、補正表の `inputsHash`（項目、格子、出現の数、節点、裾の割合、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
 - `status.v1.json` は、A1〜A4 がちょうど一度ずつこの順にあり、しきい値、向き、`maxFailedShare` が `src/core/symmetry-span/acceptance.ts` の定数と同じで、`met` が `conditionMet` で求め直した値と同じときだけ通ります。しきい値を書き換えたファイルは、`met` がそれに合っていても拒否します。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
 - 項目は、セットの大きさがちょうど 2、3、4、5 で、`categoryOf` が 0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。
+
+### 対称スパン課題のセッションと画面（#13）
+
+**保存の形**（`norythia.session.symmetry-span.v1`。共通の項目に足すもの。`src/core/symmetry-span/definition.ts`、`engine.ts`）:
+
+| 項目 | 内容 |
+|---|---|
+| `form` | `"standard"` だけ |
+| `processingLimitMs` | 判断の制限時間（ミリ秒の整数）。判断だけの練習の終わりに一度だけ決め、そのあと変えない。決まるまでは `null` で、そのあいだは試行を `ready` から進められない |
+| `trials` | 終えた試行の並び。各試行は `index`、`attempt`、`forfeited`、`setSize`、`recalled`（位置ごとのマス。飛ばした位置は −1）、`score`、`processing`（`correct`・`timedOut`・`total`） |
+| `current` | 今の試行の `index`、`attempt`、`phase`（`ready`・`presenting`・`recall`）。終えたら `null` |
+
+- 内容（試行の順、四角、模様）はすべてシードから作ります（`src/core/symmetry-span/content.ts`。試行 `i` のやり直し `a` は `rngFor(seed, "trial:i:a")` から四角、模様の順に引く）。内容の銀行はありません。作り方を変えたら、見る内容が変わるので `DATA_VERSION` を上げます（`content.test.ts` が出力を固定）。
+- 出題の順は `model.trialOrder` に従い（今は `fixed`）、四角は `squaresDistinct` のとき重ならない。思い出すときに同じマスを選び直せるかは `recallRepeats` に従います（今は `true`。計画では「四角が重ならないなら思い出しも重ならない」としていたが、ファイルの定数に合わせた）。
+- 試行の得点は位置ごとの一致の数で、飛ばした位置は点にならず後ろをずらしません。保存の値は確認のときに目標から求め直し、合わなければ拒否します。
+- **確認**（`checkSspanSession`）: 形式、試行の数、制限時間（`null` は試行がなく `ready` のときだけ、それ以外は収める範囲の整数）、各試行の位置と大きさ（順の規則から）、やり直しの番号、判断の数の範囲、思い出しの長さとマスの範囲（−1 は `allowBlank` のときだけ）、`recallRepeats` が偽なら重なりがないこと、得点の求め直し、得点なしの試行の形、終了と `current` の対応。
+- **進み**（`keepsProgress`）: 前の試行は変えない、決まった制限時間は変えない、（試行、やり直し、段階）の位置は戻らない。`head` は `t<index>.a<attempt>.<phase>` と試行の数と、制限時間と試行の並びのハッシュです。時計は持ち越しません（`elapsed` の範囲は `step`、値は常に 0）。
+- **中断とやり直し**: 段階は、試行を始めたときに `presenting`、思い出しを開いたときに `recall` を保存します。判断と四角の進みはその画面の中だけにあり、保存しません。本番の画面を開いたとき（その一度だけ）、保存された段階が `ready` でなく、その画面がその試行を始めたものでなければ、次のやり直し（`attempt + 1`、別の内容、`ready`）にします。やり直しの番号が `MAX_ATTEMPT`（99）の試行は、得点 0、すべての位置を飛ばし、すべての判断を遅れとして記録して次の試行へ進みます（`restartTrial`）。ほかのタブが始めた試行は、そのタブにだけ表示し、こちらには「ほかの画面で進んでいます」の注記を出します。保存の頭が合わない書き込みは `stale` になり、保存されている状態を取り込みます。
+- **結果**（`computeSspanResult`）: 大きさごとの合計から GPCM の EAP を求め、正確な補正表で補正します。区間は同じ表の区間です。値は「NORYTHIA Gwm θ（暫定）」と、`norms` があるときは推定 IQ（参考値・ポーランドの若年成人基準）を区間つきで示します（`normedIq`。`estimateNormed` と同じ計算で、テストで一致を確かめる）。表示の上限と下限は `norms.display` です。この課題には、偏差値の形の表示はありません。百分位も示しません。
+- **印**（`src/core/symmetry-span/conditions.ts`）: 判断の正答率が `conditions.processing.minAccuracy` より低い（遅れた判断は誤り。判断がないときも当たる）、やり直しか得点なしの試行がある、再受検（`retake`）。どれかに当たれば、値はすべて示したまま区間を「目安の区間」にして注記します。採点は変えません。
+- **試験的な課題**: `status.v1.json` のどれかの条件が `met: false` なら、トップ、開始前の確認、結果、結果の詳細、共有の文に試験的な課題であることを示し、結果と詳細には満たさない条件とその値を並べます。
+- **画面**: 開始前の確認（成人であること、環境、手助けや道具を使わないことの 3 つの確認）→ 練習（四角だけ、判断だけ、両方。正誤は練習でだけ示す）→ 本番（試行ごとに「試行を始める」）→ 完了 → 結果 → 結果の詳細。図形はすべて SVG の属性で描き、色は `--item-*` の変数から取ります（四角は `--item-warm`）。思い出す格子は行ごとのボタンで、一つのタブ位置（roving tabindex）、矢印キーと Home・End で移り、Enter か Space で選びます。
+- **共有**（`src/core/symmetry-span/share.ts`、`src/screens/symmetry-span/result.ts`）: 最初の行（課題と試行の数、選べば θ）、選べば基準の名前のある推定値の行（値と区間）、その行があるときは基準の限界と図形の課題とは比べられないこと、試験的なら試験的であることを、一つの行にまとめて添えます。長さが上限を超えるときは、最初の行を短い形に、次に θ を外し、最後に最初の行そのものを外します（限界の行が課題の名前を含む）。推定値の行と添え書きは外しません。届くすべての結果で上限に収まることをテストで確かめています。
 
 ### ローダー
 
@@ -650,10 +688,10 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs, retake, completedDay}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか、`retake` は始めたときに期間内の完了日の記録があったかどうか、`completedDay` はこのセッションが最初に終わった UTC の日の番号（終わる前は `null`） |
 | `norythia.prefs.v1` | `{locale}` |
 | `norythia.history.v1` | 完了日の記録 `{schemaVersion: 1, last: {day, mode}}`。最後に終えた検査の UTC の日の番号と版だけで、時刻、回答、結果は持ちません（[実施条件](./administration-conditions.md) の「完了日の記録」） |
-| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション（今は登録がありません） |
+| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」） |
 | `norythia.history.<id>.v1` | あとから足す課題 `<id>` の完了日の記録。形は上と同じで、`mode` はその課題の `forms` のどれか |
 
-- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 3 つ）。
+- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 5 つ）。
 - **セッションの共通の形**: フレームが `baseSessionEntries(schemaVersion)` として `schemaVersion`（その課題の値）、`dataVersion`（64 文字まで）、`seed`、`consent: true`、`status`、有限の `updatedAt`、`retake`、`completedDay`（`null` か 0 以上の整数）を持ちます。課題は自分の項目を足すだけで、共通の項目を省いたり別のスキーマに替えたりすると `buildRegistry` が例外を投げます。項目の順だけは課題が決めるので、図形の課題は今の順のままで、読み込みと保存のバイト列は変わりません。全体は厳密なオブジェクトにします。
 - **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
@@ -845,7 +883,13 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `tools/series/tasks.test.ts` | スレッドで仕事が例外を投げたときと、スレッドが仕事の途中で終了コード 0 で止まったときに、止まらずに失敗すること |
 | | `tools/series/cli.test.ts` | `sim:series` の引数（`--workers` の不正な値での終了コード 2、`--record`）、`--check` で記録がない・壊れている・`prereg` がないときに何も求めずに終了コード 1 で止まること、`--check` が記録を書き換えないこと、`--check` なしで書き出すこと |
 | | `tools/series/lock.test.ts`、`tools/series/record.test.ts` | 凍結したファイルのハッシュが記録と調査ノートの行に一致し、どのファイルの 1 バイトの変更でも（調査ノートを合わせても）失敗すること、`git diff` が事前の登録のコミットとの違いがないことと、ファイルのないコミットとの違いを見つけること、記録の出どころ（方法の版、シード、回数、難しさ、分散成分、ダイジェスト）、判定の一貫性、調査ノートの表と文中の数値（D2 の差、REML、当てはめ直した重み、P2〜P5 の値、不足の幅）が記録と一致すること |
-| | `core/symmetry-span/eap.test.ts` | 対称スパン課題（#13、登録していない）: GPCM の確率が元の式と一致し和が 1 になること、カテゴリの対応の検査、EAP が、テストの中で元の式から組み立てた格子の上の事後分布（まとめのある項目とない項目）と一致すること、3 点の格子での 2 試行の手計算の値、大きさごとの合計が同じ得点の並びで EAP が同じになること |
+| | `core/symmetry-span/content.test.ts` | 対称スパン課題の内容: 出題の順の規則（`fixed` はシードによらない、`blocked` はそろいごとに大きさを一つずつ、`shuffled` は大きさごとの数）、四角が重ならないこととマスの範囲、模様（左右対称、非対称は `asymPairs` のどれかの組だけ違う、左半分の黒の数と行の混ざり）、左右対称の割合（二項分布の 4 SD）、シードからの再現とやり直し・試行・シードで内容が変わること、本番と練習の内容の固定（変えたら `DATA_VERSION` を上げる）、位置ごとの採点（飛ばした位置、重ねて選んだマス） |
+| | `core/symmetry-span/engine.test.ts` | 制限時間の式（`sample` と `population`）と収める範囲、一度だけ決まること、制限時間がなければ `ready` を出られないこと、得点の求め直し、全試行での終了、やり直しと上限での得点なし、確認（長さ、範囲、`allowBlank`、`recallRepeats`、得点、大きさと位置、判断の数、上限より前の得点なし、制限時間、状態）、セッションのスキーマ、`head` と `keepsProgress`、印（35/42 で当たり、36/42 と 0.85 ちょうどでは当たらず、判断がなければ当たる、やり直しか得点なしで当たる、注記の順）、結果（全試行で補正、得点が増えれば EAP が下がらない、印と再受検）、`normedIq` と `estimateNormed` の一致 |
+| | `core/symmetry-span/load.test.ts` | 出荷したファイルをこの課題のディレクトリから読み込むこと、版の食い違い、`met` を書き換えた状態、パターンに合わないファイル名（取りに行かない）をそれぞれ拒否すること |
+| | `screens/symmetry-span/screens.test.tsx` | 3 つの確認がそろうまで始められないこと、練習の 3 つの部分と制限時間が判断の時間から一度だけ決まること、制限時間がなければ本番から練習へ移すこと、試行の実行（遅れた判断、飛ばした位置、得点と判断の数の保存）、`presenting`・`recall` で開いたときだけ一度やり直し、`ready` ではやり直さないこと、上限での得点なし、ほかのタブが始めた試行に注記を出し、こちらではやり直さないこと、`stale` で保存された状態を取り込むこと、最後の試行で完了へ移ること、結果（θ と基準の名前のある推定値の区間、試験的な課題と満たさない条件、印の注記と目安の区間、`norms` が `null` のときに推定値を隠すこと）、詳細の「比べられない」の注記 |
+| | `screens/symmetry-span/result.test.ts` | 共有の文: 届くすべての結果（大きさごとの合計のすべての組み合わせ）と θ・目安の区間の組み合わせで、日本語と英語のどちらも上限に収まり、推定値の行と添え書きがすべて入ること、試験的なときだけ試験的の行があること、推定値を含めないときは名前のある値と添え書きがないこと、短くする順（1 行目の短い形、θ を外す、1 行目を外す）の境目 |
+| | `screens/symmetry-span/sources.test.tsx` | `/sources` の対称スパン課題の節の順、満たさない条件の名前、出典表示、資料の id、プレースホルダーがすべてデータから埋まること、`norms` が `null` のときに推定値の節を出さないこと、すべて満たしたときの文、登録していないときに節がないこと |
+| | `core/symmetry-span/eap.test.ts` | 対称スパン課題（#13）: GPCM の確率が元の式と一致し和が 1 になること、カテゴリの対応の検査、EAP が、テストの中で元の式から組み立てた格子の上の事後分布（まとめのある項目とない項目）と一致すること、3 点の格子での 2 試行の手計算の値、大きさごとの合計が同じ得点の並びで EAP が同じになること |
 | | `core/symmetry-span/schemas.test.ts` | コミット済みのファイルが読み込めること、項目（大きさの欠けと順番、対応の誤り、閾値の数）、モデル、尺度、補正表（単調でない曲線、増えない θ、`tail` の範囲、長さ、形式の試行の数、2 つのハッシュとその範囲に入る求積の格子、表示の境界に届かない節点。`norms` が `null` のときは境界を見ないこと）、状態（手で書き換えた `met`、`met` を合わせてもしきい値を書き換えたもの、`maxFailedShare`、条件の欠けと順番、推定し直しの数）、版の食い違いをそれぞれ、ほかの検査で代わられないように決まった文言で拒否すること。設計の値（大きさ、出現の数、格子、パターンの大きさ）を直に書かず、ほかの値でもそろっていれば読み込み、ファイルの間で食い違えば（固定の順と項目の大きさ、試行の数と大きさ × 出現の数）拒否すること |
 | | `tools/symmetry-span/collapse.test.ts` | まれなカテゴリの規則: 空の下の端、ほとんど空の上の端、内側の 1 つ、隣り合う内側（`[10, 6, 6, 10]` が `[0, 0, 0, 1]`）、まとめのないもの、2 つより少なく残るときの H3 |
 | | `tools/symmetry-span/estimate.test.ts` | 4 つの大きさと 3 つの出現のシミュレーションでのパラメータの回復、解析的な勾配と数値の勾配の一致と最適点での勾配、事前分布のない当てはめ、EM を打ち切ったときの H2、合わない 2 つの設計のシミュレーション、カテゴリの対応での応答の組み立て |
@@ -918,6 +962,8 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `screens/ResultScreen.browser.test.tsx` | 基準のラジオ | Tab で選択中のラジオに届き、矢印キーで基準が替わり、値の領域が更新される |
 | `core/irt/cat.browser.test.ts` | ブラウザの JavaScript エンジンでの出題の規則 | 固定した 9 本の道筋（シード 0・1・4294967295 × 全問正答・全問誤答・交互）をエンジンで受けると、Node と同じ問題の id になる。Chromium だけで、Node と JavaScript エンジンが同じなので、確かめるのはブラウザ向けのバンドル。Firefox と Safari では実行しない |
 | `styles/theme.browser.test.ts` | 配色の切り替え | `prefers-color-scheme: dark` で画面の色が変わり、課題の図形の色（`--item-*`）は変わらない |
+| `screens/symmetry-span/figures.browser.test.tsx` | 思い出す格子のキー操作 | 格子が一つのタブ位置で、矢印キーと Home・End で移り、Enter と Space で選び、フォーカスの輪が見え、Tab で一度に抜けること。マスがファイルの列の数ごとに行に並ぶこと |
+| `screens/symmetry-span/figures.browser.test.tsx` | 模様と格子の描画 | SVG が大きさを持って描かれ、塗りが明暗どちらの配色でも同じであること |
 
 ## 12. リリースと較正のパイプライン
 

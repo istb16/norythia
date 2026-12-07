@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
 import { answer, extendSession, isFinished } from "../core/session/engine.ts";
-import { finishedSession, renderScreen, savedSession, shippedData } from "../screens/testing.tsx";
+import { finishedSession, renderScreen, savedSession, shippedData, sspanFetch } from "../screens/testing.tsx";
 import { guardRedirect } from "./guards.ts";
 import { Link, RouterProvider, navigate, useRoute } from "./router.tsx";
 
-beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  // The shipped registry loads the symmetry span files through fetch.
+  vi.stubGlobal("fetch", sspanFetch);
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("router", () => {
   it("guards", () => {
