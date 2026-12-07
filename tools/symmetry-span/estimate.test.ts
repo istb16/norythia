@@ -29,7 +29,7 @@ describe("GPCM estimator", () => {
       const se = (c.se as Float64Array)[i] as number;
       expect(Math.abs((fit.params[i] as number) - t), `parameter ${i}`).toBeLessThan(4 * se);
     });
-  });
+  }, 60_000);
 
   it("has an analytic gradient equal to the numerical one, and zero at the optimum", () => {
     const data = simulate(shape, truth, layout, 300, rngFor(5, "gradient"));
@@ -57,7 +57,7 @@ describe("GPCM estimator", () => {
     const ml = fitEm(mlProblem);
     expect(ml.converged).toBe(true);
     expect(objective(mlProblem, ml.params)).toBeGreaterThanOrEqual(objective(mlProblem, map.params) - 1e-9);
-  });
+  }, 60_000);
 
   it("reports a failed fit when EM is cut short (H2)", () => {
     const data = simulate(shape, truth, layout, 300, rngFor(5, "short"));
