@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック、`battery/` と `core/battery/` は課題のレジストリ） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、`symmetry-span/` 対称スパン課題の事前に決めた方法、生データの書庫からの抜き出し、パラメータの推定、正確な補正表とデータの生成（#13）、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -77,7 +77,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 
 - 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
-- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、数列の課題の記録の求め直しによる検査（`npm run sim:series -- --check`）、実ブラウザテスト、ビルドを実行します。数列の課題の事前の登録の固定を `git diff` で確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、数列の課題の記録の求め直しによる検査（`npm run sim:series -- --check`）、対称スパン課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`）とデータのファイルの作り直しによる検査（`npm run gen:symmetry-span -- --check`）、実ブラウザテスト、ビルドを実行します。2 つの課題の事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -190,6 +190,26 @@ npm run sim:series -- --check --record <file>     # 別の記録のファイル�
 - **事前の登録の固定**: 実行のたびに、凍結したファイルのハッシュが調査ノートの行に一致することと、`git diff --quiet <事前の登録のマージコミット> -- <凍結したファイル>` が空であることを確かめ、外れれば何も求めずに止まります。`--check` は、コミット済みの記録のハッシュとコミットも確かめ、記録のすべての値を求め直した値と 2e-6 以内で比べます。`tools/series/lock.test.ts` も同じ確かめを `npm test` で行います。
 - **作り直す時**: 記録は `public/data/` を読まないので、図形の課題の `DATA_VERSION` を上げても作り直しません。`tools/series/` か `src/core/series/` の計算のコードを変えたら `sim:series` を実行し、記録と調査ノートの「結果」と技術資料の値を合わせます（`tools/series/record.test.ts` と `tools/technical-report.test.ts` が確かめます）。凍結したファイルと条件は、結果を見て変えません。
 - **所要時間**: 手元（24 コア）でシミュレーションの部分が約 12 秒、`--check --workers 4` で約 30 秒（シミュレーション 27.1 秒）でした（2026-12-03）。全体の回帰は CI の `npm run sim:series -- --check` だけで行い、`npm run test:slow` では同じ計算を繰り返しません。`npm test` の `design.test.ts` は小さな実行だけで、`cli.test.ts` がコマンドの引数、固定の確かめ、`--check` が書き出さないことを確かめます。
+
+## 対称スパン課題のパラメータの推定と生成（#13）
+
+対称スパン課題 `symmetry-span` の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「対称スパン課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題はまだ登録していません（データのファイルは配信しますが、アプリは読み込みません）。
+
+```bash
+node tools/symmetry-span/prereg-check.ts             # 事前の登録の固定を確かめる
+npm run gen:symmetry-span:estimate                   # tools/symmetry-span/estimates.json を書く（推定、SE、再出発、基準集団、A1・A2 のブートストラップ、報告だけの値）
+npm run gen:symmetry-span:estimate -- --check        # 求め直して、コミット済みの estimates.json と比べるだけ
+npm run gen:symmetry-span                            # public/data/symmetry-span/ と tools/symmetry-span/generation-record.json を書く（正確な補正表、H7、A3・A4、状態）
+npm run gen:symmetry-span -- --check                 # 作り直して、コミット済みのファイルと比べるだけ
+npm run sim:symmetry-span:calibration                # ブートストラップそのものの確認を求め、tools/symmetry-span/calibration-record.json を書く
+```
+
+- **順番**: `gen:symmetry-span:estimate` → `gen:symmetry-span` → `sim:symmetry-span:calibration`。生成は `estimates.json` を入力に取り、確認は推定と同じ当てはめから始めます。どのコマンドも、最初に事前の登録の固定（`tools/symmetry-span/prereg-check.ts`。`prereg.json` のコミットと、凍結したファイルと「事前に決めた条件」の節を比べる）を確かめ、外れれば何も求めません。
+- **止める条件**: H1〜H7 のどれかに当たると、条件の id を示して 0 以外で終わり、何も書きません。代わりの方法に切り替えることも、定数を変えることもしません。受け入れの条件 A1〜A4 を外したときは止めず、`status.v1.json` にそのまま書きます。
+- **分散のない試行**: あるデータで 1 つの試行の得点が全員同じだと、A1 の観測の相関を求められません。事前の登録はこの場合を決めていないので、H1〜H7 にも、数える当てはめ直しの失敗にも入れず、`ZeroVarianceStop`（`tools/symmetry-span/fit.ts`）で止めます。試行の番号とデータ（salt と seed）を示して 0 以外で終わり、何も書きません。
+- **スレッド**: ブートストラップと再出発は `worker_threads` に分けます（`--workers n`、既定は使えるコアの数）。どの仕事も自分の salt の乱数だけを使うので、記録はスレッドの数によりません。
+- **CI**: `prereg-check.ts` と `gen:symmetry-span -- --check` を毎回実行します（正確な数え上げで 1 秒ほど）。推定の求め直しは `tools/symmetry-span/estimate.slow.test.ts`（`npm run test:slow`）で行います。ブートストラップそのものの確認は手で実行し、記録の定数と入力のハッシュと 2 つの限界を `calibration-record.test.ts` が確かめます。記録は確認が実行するコード（`calibration.ts` の `CALIBRATION_CODE_FILES`。改行を LF にそろえる）のハッシュ `codeHash` も持ち、同じテストが今のファイルと比べます。推定や確認のコードを変えて失敗したら、`npm run sim:symmetry-span:calibration` をやり直し、値が変わったら調査ノートと技術資料も合わせます。コマンドの引数と副コマンドの振り分けは `cli.test.ts` が確かめます。
+- **作り直す時**: `tools/symmetry-span/` か `src/core/symmetry-span/` の計算のコードを変えたら、上の順番で作り直し、調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。データのファイルの形か内容の作り方を変えたら、`tools/symmetry-span/generate.ts` の `DATA_VERSION` を上げます。凍結したファイルと条件は、結果を見て変えません。
 
 ## 実施条件の規則の集計
 

@@ -1,0 +1,692 @@
+{
+  "dataVersion": "2026.12.05-1",
+  "methodVersion": "symmetry-span-gpcm-1",
+  "estimatesInputsHash": "a6d367ff96350650178c3f72f79a6d6af1d373dea205a3b5b44e9bfc5ba0948d",
+  "inputsHash": "a757fc4fc9eb4449",
+  "tablesHash": "2d3e255df89b4dd2",
+  "vectors": 8320,
+  "h7": {
+    "minCoverage": 0.958504,
+    "at": -3.65,
+    "threshold": 0.95,
+    "nodes": [
+      {
+        "theta": -4,
+        "coverage": 0.98291
+      },
+      {
+        "theta": -3.9,
+        "coverage": 0.965689
+      },
+      {
+        "theta": -3.8,
+        "coverage": 0.966439
+      },
+      {
+        "theta": -3.7,
+        "coverage": 0.966215
+      },
+      {
+        "theta": -3.6,
+        "coverage": 0.96554
+      },
+      {
+        "theta": -3.5,
+        "coverage": 0.966492
+      },
+      {
+        "theta": -3.4,
+        "coverage": 0.966413
+      },
+      {
+        "theta": -3.3,
+        "coverage": 0.966699
+      },
+      {
+        "theta": -3.2,
+        "coverage": 0.967331
+      },
+      {
+        "theta": -3.1,
+        "coverage": 0.967277
+      },
+      {
+        "theta": -3,
+        "coverage": 0.967389
+      },
+      {
+        "theta": -2.9,
+        "coverage": 0.967578
+      },
+      {
+        "theta": -2.8,
+        "coverage": 0.967718
+      },
+      {
+        "theta": -2.7,
+        "coverage": 0.967928
+      },
+      {
+        "theta": -2.6,
+        "coverage": 0.968264
+      },
+      {
+        "theta": -2.5,
+        "coverage": 0.968341
+      },
+      {
+        "theta": -2.4,
+        "coverage": 0.968923
+      },
+      {
+        "theta": -2.3,
+        "coverage": 0.968922
+      },
+      {
+        "theta": -2.2,
+        "coverage": 0.969189
+      },
+      {
+        "theta": -2.1,
+        "coverage": 0.969064
+      },
+      {
+        "theta": -2,
+        "coverage": 0.969061
+      },
+      {
+        "theta": -1.9,
+        "coverage": 0.969107
+      },
+      {
+        "theta": -1.8,
+        "coverage": 0.969123
+      },
+      {
+        "theta": -1.7,
+        "coverage": 0.969258
+      },
+      {
+        "theta": -1.6,
+        "coverage": 0.968986
+      },
+      {
+        "theta": -1.5,
+        "coverage": 0.969195
+      },
+      {
+        "theta": -1.4,
+        "coverage": 0.968927
+      },
+      {
+        "theta": -1.3,
+        "coverage": 0.968645
+      },
+      {
+        "theta": -1.2,
+        "coverage": 0.968629
+      },
+      {
+        "theta": -1.1,
+        "coverage": 0.968381
+      },
+      {
+        "theta": -1,
+        "coverage": 0.968649
+      },
+      {
+        "theta": -0.9,
+        "coverage": 0.969576
+      },
+      {
+        "theta": -0.8,
+        "coverage": 0.967862
+      },
+      {
+        "theta": -0.7,
+        "coverage": 0.967499
+      },
+      {
+        "theta": -0.6,
+        "coverage": 0.968478
+      },
+      {
+        "theta": -0.5,
+        "coverage": 0.969634
+      },
+      {
+        "theta": -0.4,
+        "coverage": 0.967752
+      },
+      {
+        "theta": -0.3,
+        "coverage": 0.970176
+      },
+      {
+        "theta": -0.2,
+        "coverage": 0.96751
+      },
+      {
+        "theta": -0.1,
+        "coverage": 0.96629
+      },
+      {
+        "theta": 0,
+        "coverage": 0.968992
+      },
+      {
+        "theta": 0.1,
+        "coverage": 0.966972
+      },
+      {
+        "theta": 0.2,
+        "coverage": 0.966076
+      },
+      {
+        "theta": 0.3,
+        "coverage": 0.973682
+      },
+      {
+        "theta": 0.4,
+        "coverage": 0.97039
+      },
+      {
+        "theta": 0.5,
+        "coverage": 0.966007
+      },
+      {
+        "theta": 0.6,
+        "coverage": 0.982697
+      },
+      {
+        "theta": 0.7,
+        "coverage": 0.982921
+      },
+      {
+        "theta": 0.8,
+        "coverage": 0.982266
+      },
+      {
+        "theta": 0.9,
+        "coverage": 0.982419
+      },
+      {
+        "theta": 1,
+        "coverage": 0.982117
+      },
+      {
+        "theta": 1.1,
+        "coverage": 0.981802
+      },
+      {
+        "theta": 1.2,
+        "coverage": 0.981663
+      },
+      {
+        "theta": 1.3,
+        "coverage": 0.982282
+      },
+      {
+        "theta": 1.4,
+        "coverage": 0.981609
+      },
+      {
+        "theta": 1.5,
+        "coverage": 0.981238
+      },
+      {
+        "theta": 1.6,
+        "coverage": 0.981296
+      },
+      {
+        "theta": 1.7,
+        "coverage": 0.980943
+      },
+      {
+        "theta": 1.8,
+        "coverage": 0.980751
+      },
+      {
+        "theta": 1.9,
+        "coverage": 0.981769
+      },
+      {
+        "theta": 2,
+        "coverage": 0.981287
+      },
+      {
+        "theta": 2.1,
+        "coverage": 0.980328
+      },
+      {
+        "theta": 2.2,
+        "coverage": 0.98028
+      },
+      {
+        "theta": 2.3,
+        "coverage": 0.980055
+      },
+      {
+        "theta": 2.4,
+        "coverage": 0.979909
+      },
+      {
+        "theta": 2.5,
+        "coverage": 0.981621
+      },
+      {
+        "theta": 2.6,
+        "coverage": 0.98024
+      },
+      {
+        "theta": 2.7,
+        "coverage": 0.981326
+      },
+      {
+        "theta": 2.8,
+        "coverage": 0.982391
+      },
+      {
+        "theta": 2.9,
+        "coverage": 0.979849
+      },
+      {
+        "theta": 3,
+        "coverage": 0.983324
+      },
+      {
+        "theta": 3.1,
+        "coverage": 0.979913
+      },
+      {
+        "theta": 3.2,
+        "coverage": 0.980621
+      },
+      {
+        "theta": 3.3,
+        "coverage": 0.981131
+      },
+      {
+        "theta": 3.4,
+        "coverage": 0.979318
+      },
+      {
+        "theta": 3.5,
+        "coverage": 0.980479
+      },
+      {
+        "theta": 3.6,
+        "coverage": 0.983392
+      },
+      {
+        "theta": 3.7,
+        "coverage": 0.979397
+      },
+      {
+        "theta": 3.8,
+        "coverage": 0.980101
+      },
+      {
+        "theta": 3.9,
+        "coverage": 0.980615
+      },
+      {
+        "theta": 4,
+        "coverage": 0.980503
+      }
+    ],
+    "midpoints": [
+      {
+        "theta": -3.95,
+        "coverage": 0.95911
+      },
+      {
+        "theta": -3.85,
+        "coverage": 0.959731
+      },
+      {
+        "theta": -3.75,
+        "coverage": 0.959335
+      },
+      {
+        "theta": -3.65,
+        "coverage": 0.958504
+      },
+      {
+        "theta": -3.55,
+        "coverage": 0.959451
+      },
+      {
+        "theta": -3.45,
+        "coverage": 0.959067
+      },
+      {
+        "theta": -3.35,
+        "coverage": 0.959126
+      },
+      {
+        "theta": -3.25,
+        "coverage": 0.959845
+      },
+      {
+        "theta": -3.15,
+        "coverage": 0.959554
+      },
+      {
+        "theta": -3.05,
+        "coverage": 0.959764
+      },
+      {
+        "theta": -2.95,
+        "coverage": 0.959531
+      },
+      {
+        "theta": -2.85,
+        "coverage": 0.959748
+      },
+      {
+        "theta": -2.75,
+        "coverage": 0.959841
+      },
+      {
+        "theta": -2.65,
+        "coverage": 0.959914
+      },
+      {
+        "theta": -2.55,
+        "coverage": 0.960222
+      },
+      {
+        "theta": -2.45,
+        "coverage": 0.960624
+      },
+      {
+        "theta": -2.35,
+        "coverage": 0.960581
+      },
+      {
+        "theta": -2.25,
+        "coverage": 0.96098
+      },
+      {
+        "theta": -2.15,
+        "coverage": 0.960615
+      },
+      {
+        "theta": -2.05,
+        "coverage": 0.960557
+      },
+      {
+        "theta": -1.95,
+        "coverage": 0.960588
+      },
+      {
+        "theta": -1.85,
+        "coverage": 0.960621
+      },
+      {
+        "theta": -1.75,
+        "coverage": 0.960916
+      },
+      {
+        "theta": -1.65,
+        "coverage": 0.96066
+      },
+      {
+        "theta": -1.55,
+        "coverage": 0.960488
+      },
+      {
+        "theta": -1.45,
+        "coverage": 0.960828
+      },
+      {
+        "theta": -1.35,
+        "coverage": 0.960457
+      },
+      {
+        "theta": -1.25,
+        "coverage": 0.960301
+      },
+      {
+        "theta": -1.15,
+        "coverage": 0.960277
+      },
+      {
+        "theta": -1.05,
+        "coverage": 0.960028
+      },
+      {
+        "theta": -0.95,
+        "coverage": 0.960773
+      },
+      {
+        "theta": -0.85,
+        "coverage": 0.961541
+      },
+      {
+        "theta": -0.75,
+        "coverage": 0.959778
+      },
+      {
+        "theta": -0.65,
+        "coverage": 0.959705
+      },
+      {
+        "theta": -0.55,
+        "coverage": 0.960669
+      },
+      {
+        "theta": -0.45,
+        "coverage": 0.962548
+      },
+      {
+        "theta": -0.35,
+        "coverage": 0.960219
+      },
+      {
+        "theta": -0.25,
+        "coverage": 0.963405
+      },
+      {
+        "theta": -0.15,
+        "coverage": 0.960381
+      },
+      {
+        "theta": -0.05,
+        "coverage": 0.9592
+      },
+      {
+        "theta": 0.05,
+        "coverage": 0.962574
+      },
+      {
+        "theta": 0.15,
+        "coverage": 0.96019
+      },
+      {
+        "theta": 0.25,
+        "coverage": 0.959748
+      },
+      {
+        "theta": 0.35,
+        "coverage": 0.968531
+      },
+      {
+        "theta": 0.45,
+        "coverage": 0.96457
+      },
+      {
+        "theta": 0.55,
+        "coverage": 0.960084
+      },
+      {
+        "theta": 0.65,
+        "coverage": 0.979579
+      },
+      {
+        "theta": 0.75,
+        "coverage": 0.978914
+      },
+      {
+        "theta": 0.85,
+        "coverage": 0.979183
+      },
+      {
+        "theta": 0.95,
+        "coverage": 0.978928
+      },
+      {
+        "theta": 1.05,
+        "coverage": 0.978661
+      },
+      {
+        "theta": 1.15,
+        "coverage": 0.978594
+      },
+      {
+        "theta": 1.25,
+        "coverage": 0.979384
+      },
+      {
+        "theta": 1.35,
+        "coverage": 0.978712
+      },
+      {
+        "theta": 1.45,
+        "coverage": 0.97838
+      },
+      {
+        "theta": 1.55,
+        "coverage": 0.97853
+      },
+      {
+        "theta": 1.65,
+        "coverage": 0.978219
+      },
+      {
+        "theta": 1.75,
+        "coverage": 0.97809
+      },
+      {
+        "theta": 1.85,
+        "coverage": 0.979298
+      },
+      {
+        "theta": 1.95,
+        "coverage": 0.978838
+      },
+      {
+        "theta": 2.05,
+        "coverage": 0.977856
+      },
+      {
+        "theta": 2.15,
+        "coverage": 0.977878
+      },
+      {
+        "theta": 2.25,
+        "coverage": 0.977701
+      },
+      {
+        "theta": 2.35,
+        "coverage": 0.977612
+      },
+      {
+        "theta": 2.45,
+        "coverage": 0.979545
+      },
+      {
+        "theta": 2.55,
+        "coverage": 0.978106
+      },
+      {
+        "theta": 2.65,
+        "coverage": 0.979343
+      },
+      {
+        "theta": 2.75,
+        "coverage": 0.980553
+      },
+      {
+        "theta": 2.85,
+        "coverage": 0.977864
+      },
+      {
+        "theta": 2.95,
+        "coverage": 0.981665
+      },
+      {
+        "theta": 3.05,
+        "coverage": 0.978044
+      },
+      {
+        "theta": 3.15,
+        "coverage": 0.978852
+      },
+      {
+        "theta": 3.25,
+        "coverage": 0.979446
+      },
+      {
+        "theta": 3.35,
+        "coverage": 0.977558
+      },
+      {
+        "theta": 3.45,
+        "coverage": 0.978845
+      },
+      {
+        "theta": 3.55,
+        "coverage": 0.981992
+      },
+      {
+        "theta": 3.65,
+        "coverage": 0.977782
+      },
+      {
+        "theta": 3.75,
+        "coverage": 0.978568
+      },
+      {
+        "theta": 3.85,
+        "coverage": 0.979149
+      },
+      {
+        "theta": 3.95,
+        "coverage": 0.979069
+      }
+    ]
+  },
+  "a3": {
+    "reliability": 0.265739
+  },
+  "a4": {
+    "bias": [
+      {
+        "theta": -1,
+        "bias": 0.011231
+      },
+      {
+        "theta": 0,
+        "bias": 0.092553
+      },
+      {
+        "theta": 1,
+        "bias": 0.262497
+      }
+    ],
+    "maxAbsBias": 0.262497
+  },
+  "report": {
+    "openLower": 0.005945,
+    "openUpper": 0.159281,
+    "openEither": 0.165226,
+    "maxEap": 1.494695
+  },
+  "experimental": true,
+  "missed": [
+    "A3",
+    "A4"
+  ]
+}

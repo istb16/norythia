@@ -1,0 +1,13 @@
+# The pre-registration lock of the symmetry span task (#13), everything that
+# can switch it off, and the workflow that runs it. With required code-owner
+# review on main, a change to these needs the owner's approval; without it,
+# the lock is tamper-evident only.
+/.github/CODEOWNERS @istb16
+/.github/workflows/ci.yml @istb16
+/package.json @istb16
+/vite.config.ts @istb16
+/vitest.slow.config.ts @istb16
+/tools/markdown-section.ts @istb16
+/tools/symmetry-span/ @istb16
+/src/core/symmetry-span/acceptance.ts @istb16
+/docs/reference/datasets/ds-009/ @istb16
