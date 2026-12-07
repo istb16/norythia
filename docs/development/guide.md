@@ -193,7 +193,7 @@ npm run sim:series -- --check --record <file>     # 別の記録のファイル�
 
 ## 対称スパン課題のパラメータの推定と生成（#13）
 
-対称スパン課題 `symmetry-span` の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「対称スパン課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題はまだ登録していません（データのファイルは配信しますが、アプリは読み込みません）。
+対称スパン課題 `symmetry-span` の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「対称スパン課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題は `symmetry-span` として登録してあり、アプリは起動時にデータのファイルを読み込みます（画面と保存の形は [実装設計](../design/implementation-design.md) の「対称スパン課題のセッションと画面」）。内容の作り方（`src/core/symmetry-span/content.ts`）を変えたら、受検する人が見る内容が変わるので、`DATA_VERSION` を上げます。
 
 ```bash
 node tools/symmetry-span/prereg-check.ts             # 事前の登録の固定を確かめる
@@ -221,7 +221,7 @@ npm run sim:symmetry-span:calibration                # ブートストラップ�
 
 ## 課題を足す
 
-課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）だけです。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
+課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）と対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）です。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
 
 1. **純粋な部分**: `TestCore`（`src/core/battery/types.ts`）を作ります。id は `^[a-z][a-z0-9-]{0,31}$` で、予約した区切り（`reservedIds()`）は使えません。`schemaVersion` と `dataVersion` は課題ごとに持ちます。`sessionEntries(base)` では、`base` の項目をそのままの物で入れ、自分の項目を足し、配列と文字列の上限を決めます。`check`、`head`、`keepsProgress`、`elapsed`（1 問ごとの時間なら `step`、全体の時間と全体の上限なら `session`）を書きます。手本は `src/core/session/definition.ts` の `MATRIX_CORE` と、テスト用の `src/core/battery/testing.ts`。
 2. **データ**: `public/data/<id>/manifest.json` とファイルを、自分のジェネレーターで作ります（手で直さない）。読み込みは `fetchJson`（ディレクトリ `/data/<id>/`）、`parse`、`checkVersions` と、`manifestBaseEntries(schemaVersion)`・`versioned(schemaVersion)` で書きます。ほかの課題のファイルや `DATA_VERSION` は変えません。
@@ -229,6 +229,8 @@ npm run sim:symmetry-span:calibration                # ブートストラップ�
 4. **そのほか**: 文言のキー（`ja.ts`・`en.ts`）、結果と共有の文、基準の名前、`claims.ts` の項目、資料の節を、その課題の変更で足します。`buildRegistry` が id、共通の項目、ルート、役割ごとのパス（開始のパスが一つ以上あり、どの役割のパスもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）を確かめます。
 
 保存のキーは `norythia.session.<id>.v1` と `norythia.history.<id>.v1` になり、起動時の削除は登録した課題の規則で確かめます。
+
+テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、`sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
 
 ## 配色
 

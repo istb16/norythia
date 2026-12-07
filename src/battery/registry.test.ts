@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import { TEST_ID_PATTERN } from "../core/battery/keys.ts";
 import { BASE_SESSION_KEYS } from "../core/battery/schema.ts";
 import { fixtureEntries, makeFixtureCore } from "../core/battery/testing.ts";
 import { MATRIX } from "./matrix.tsx";
 import { TESTS, buildRegistry, reservedIds } from "./registry.ts";
+import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { FIXTURE, makeFixture } from "./testing.tsx";
 
 describe("registry", () => {
-  it("ships matrix only, and accepts the fixture beside it", () => {
-    expect(TESTS).toEqual([MATRIX]);
+  it("ships matrix and the symmetry span task, and accepts the fixture beside matrix", () => {
+    expect(TESTS).toEqual([MATRIX, SYMMETRY_SPAN]);
+    expect(TEST_ID_PATTERN.test(SYMMETRY_SPAN.core.id)).toBe(true);
+    expect(reservedIds().has(SYMMETRY_SPAN.core.id)).toBe(false);
+    expect(Object.keys(SYMMETRY_SPAN.routes).every((path) => path.startsWith(`/${SYMMETRY_SPAN.core.id}/`))).toBe(true);
     expect(buildRegistry([MATRIX, FIXTURE])).toEqual([MATRIX, FIXTURE]);
   });
 

@@ -53,6 +53,7 @@ export const en: Record<MessageKey, string> = {
     "The Short form ends after the first part of the same selection as the Standard form. With fewer items, its result has a wider interval. Afterwards you can continue with the rest to get the Standard result.",
   "top.about": "About the measurement",
   "test.matrix.name": "Figural reasoning tasks",
+  "test.symmetrySpan.name": "Symmetry span task",
   "top.resume.heading": "You have an unfinished session",
   "top.resume.body":
     "You can continue where you left off, or discard it and start over. Discarding removes only the unfinished test; the completion date record stays (deleting saved data removes it).",
@@ -96,6 +97,9 @@ export const en: Record<MessageKey, string> = {
   "sources.usage.parameters": "Referenced for the item structures and parameters.",
   "sources.usage.norms": "Referenced when deriving the estimates for each reference population.",
   "sources.usage.conditions": "Referenced when deciding the administration conditions.",
+  "sources.usage.symmetrySpanTask": "Referenced when designing the procedure of the symmetry span task.",
+  "sources.usage.symmetrySpanParameters":
+    "Referenced when estimating the item parameters and the reference population of the symmetry span task.",
   "sources.note":
     "No images or text from these materials are reproduced. The item structures and parameters are derived from the MIT-licensed dataset published with one of them, and every figure is drawn by NORYTHIA.",
   "sources.empty": "No materials are listed yet.",
@@ -366,6 +370,192 @@ export const en: Record<MessageKey, string> = {
     "The interval includes an allowance of {allowance} in θ units. It is for how the calibration sample was selected, and it is a judgement that has not been validated. If the mean of the reference population were lower by this amount, the Estimated IQ (reference only, {reference}) would be {ifLower} (about 95% interval {ifLowerLo} to {ifLowerHi}). If it were higher by the same amount, the Estimated IQ (reference only, {reference}) would be {ifHigher} (about 95% interval {ifHigherLo} to {ifHigherHi}). These two intervals do not include the allowance, because the shift is assumed instead.",
   "norm.details.sensitivity.us.body.outside":
     "The interval includes an allowance of {allowance} in θ units. It is for how the calibration sample was selected, and it is a judgement that has not been validated. If the mean of the reference population were lower by this amount, the Estimated IQ (reference only, {reference}) would be {ifLower} (indicative interval {ifLowerLo} to {ifLowerHi}). If it were higher by the same amount, the Estimated IQ (reference only, {reference}) would be {ifHigher} (indicative interval {ifHigherLo} to {ifHigherHi}). These two intervals do not include the allowance, because the shift is assumed instead.",
+
+  "sources.sspan.heading": "How the symmetry span task is scored",
+  "sources.sspan.intro":
+    "How the symmetry span task's result, \"NORYTHIA Gwm θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
+  "sspan.section.task": "Task",
+  "sspan.section.scoring": "Scoring",
+  "sspan.section.model": "Response model",
+  "sspan.section.estimation": "Ability estimation",
+  "sspan.section.interval": "Interval",
+  "sspan.section.deadline": "Judgment time limit",
+  "sspan.section.conditions": "Administration conditions",
+  "sspan.section.reference": "Item parameters",
+  "sspan.section.status": "Pre-registered conditions",
+  "sspan.section.norms": "How the estimate (reference only) is derived",
+  "sspan.section.normsScale": "Scale and interval of the estimate",
+  "sspan.section.limits": "Assumptions and limits",
+  "sspan.method.task":
+    "You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether a {size} × {size} black-and-white pattern shown before each square is symmetrical left to right. The number of squares to remember (the set size) is {minSize} to {maxSize}, with {occurrences} trials of each size; the {count} trials are given in {order}. Each square is shown for {squareMs} ms, followed by {gapMs} ms before the next pattern. NORYTHIA generates the patterns from each sitting's seed and does not use the original task's images. Practice has three parts (squares only, judgments only, both) and is not scored.",
+  "sspan.method.order.fixed": "a fixed order ({list})",
+  "sspan.method.order.blocked": "rounds that hold each size once, in a random order within each round for each sitting",
+  "sspan.method.order.shuffled": "a random order for each sitting",
+  "sspan.method.scoring":
+    "A trial's score is the number of squares chosen at their correct position in the order. A blank position earns nothing and does not shift later positions; a square chosen at another position earns nothing either.",
+  "sspan.method.model":
+    "The response model is a generalized partial credit model (GPCM) for each set size, with the parameters shared by the {occurrences} trials of a size. Score categories that are rare are merged with a neighbour by a rule fixed before any value was computed.",
+  "sspan.method.estimation":
+    "θ is estimated as the EAP (the posterior mean) with a standard normal prior N(0,1), on a grid of {gridPoints} equally spaced points from θ = {gridMin} to {gridMax}. The prior pulls the EAP toward the calibration sample's mean, so it is corrected with a table of the mean EAP at each point from θ = {thetaMin} to {thetaMax}, computed by enumerating every combination of scores; no simulation is used. Beyond the ends of the table the end value is shown with \"or below\" or \"or above\".",
+  "sspan.method.interval":
+    "The interval comes from the same enumeration. At each point the middle 95% of the EAP's distribution is found; the interval collects the points whose range contains the EAP from your answers, with each end moved out to the next point. The about-95% property holds when the item parameters and the model are right and the test was taken without interruption.",
+  "sspan.method.deadline":
+    "The time limit for a judgment is the mean response time of the {practiceJudgments} judgment-only practice items plus {sdMultiplier} standard deviations ({sdKind}). This is the source procedure's formula; NORYTHIA rounds it to the millisecond and keeps it within {minSeconds} to {maxSeconds} seconds. A pattern not judged in time counts as wrong.",
+  "sspan.method.sd.sample": "dividing by n − 1",
+  "sspan.method.sd.population": "dividing by n",
+  "sspan.method.conditions":
+    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, accuracy on the test's judgments (a late judgment counts as wrong) below {minAccuracy}, the same figure as the rule that selected the reference population. Second, a trial that was interrupted and restarted: an interrupted trial starts again with different content, and a trial interrupted again after {maxAttempt} restarts gets no score. Third, a test started while this browser held a record of finishing this task within the last {retakeDays} days. The use of notes or other aids cannot be detected.",
+  "sspan.method.reference":
+    "The item parameters were re-estimated by NORYTHIA, with a method fixed before any value was computed, from the online sessions of the RODBUK dataset described by Wereszczyński and colleagues ({n} people). They are the values for the original task's images and are applied to NORYTHIA's patterns; whether the two are equally difficult has not been checked.",
+  "sspan.method.status.missed":
+    "Of the conditions fixed before any value was computed, these are not met: {missed}. The task is therefore shown as experimental. The method and the conditions were not changed after the results were seen.",
+  "sspan.method.status.met": "Every condition fixed before any value was computed is met. The scale is not standardized.",
+  "sspan.method.norms":
+    "The Estimated IQ (reference only, Polish young adults) expresses θ as a position in the distribution of the reference population. It is shown with the name of the reference population and with an interval.",
+  "sspan.method.normsScale":
+    "The conversion uses the θ distribution of the {normN} people of the reference population (mean {mean}, standard deviation {sd}) and expresses the position z as {iqMean} + {iqSd}z. The interval combines, on each side, the θ interval with the estimation error of the population's mean and standard deviation; the allowance is {allowance}. When an end of the θ interval is \"or below\" or \"or above\", so is the converted end. When z is at or below {zMin} or at or above {zMax}, that bound's value is shown with \"or below\" or \"or above\".",
+  "sspan.method.limits":
+    "The reference population is self-selected people aged {ageMin} to {ageMax} in Poland, mostly women, tested online without supervision. It is not Polish young adults in general, and with no allowance the interval does not cover that difference. The use of notes or other aids cannot be detected in the source data either. With few trials, and little difference between scores at the high end, precision is low and high values are especially uncertain. The value is not comparable with the estimates of the figural reasoning tasks.",
+  "sspan.conditionName.A1": "pairwise fit",
+  "sspan.conditionName.A2": "exchangeability of the trials of a size",
+  "sspan.conditionName.A3": "marginal reliability of the shown θ",
+  "sspan.conditionName.A4": "bias of θ",
+  "sspan.conditionName.separator": ", ",
+  "sspan.condition.A1": "Pairwise fit: p-value {value} (needed: at least {threshold})",
+  "sspan.condition.A2": "Exchangeability of the trials of a size: p-value {value} (needed: at least {threshold})",
+  "sspan.condition.A3": "Marginal reliability of the shown θ: {value} (needed: at least {threshold})",
+  "sspan.condition.A4": "Largest bias of θ: {value} (needed: at most {threshold})",
+  "sspan.condition.refits": "share of failed refits {share} (needed: at most {maxShare})",
+
+  "sspan.top.what":
+    "A working memory task. You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether black-and-white patterns shown in between are symmetrical left to right.",
+  "sspan.top.begin": "Begin the symmetry span task",
+  "sspan.top.length":
+    "The test has {count} trials and takes about {minutes} minutes including practice (a design estimate, not measured).",
+  "sspan.top.experimental":
+    "This task is experimental: it does not meet some of the precision conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
+  "sspan.top.estimate":
+    "Besides θ, the result shows the Estimated IQ (reference only, Polish young adults) with an interval. It is not comparable with the estimates of the figural reasoning tasks.",
+
+  "sspan.start.title": "Before you begin the symmetry span task",
+  "sspan.start.notice.what":
+    "You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in the order they appear. Before each square a {size} × {size} black-and-white pattern appears, and you judge whether it is symmetrical left to right. At the end you choose the squares' positions in the grid, in order.",
+  "sspan.start.notice.vision":
+    "You answer by looking at squares and patterns, so the task relies on vision. You do not need to tell colours apart. It cannot be answered with a screen reader.",
+  "sspan.start.notice.trials": "After practice, the test has {count} trials. Each trial asks you to remember {minSize} to {maxSize} squares.",
+  "sspan.start.notice.duration": "It takes about {minutes} minutes including practice. This is a design estimate; it was not measured.",
+  "sspan.start.notice.deadline":
+    "Each pattern has a time limit set from your speed in the judgment practice. A pattern not judged in time counts as wrong.",
+  "sspan.start.notice.restart":
+    "If you leave or reload the page during a trial, that trial starts again with different content, and the result says so.",
+  "sspan.start.consent.unaided":
+    "I will work from memory, without notes, photos, help from other people or tools such as AI",
+  "sspan.start.begin": "Go to practice",
+
+  "sspan.practice.title": "Practice",
+  "sspan.practice.intro": "Before the test you practise in three parts. Practice is not scored.",
+  "sspan.practice.progress": "{current} / {total}",
+  "sspan.practice.squares.heading": "Practice: remembering squares",
+  "sspan.practice.squares.body":
+    "Squares appear one at a time in the grid. Remember their positions in order, then choose them in the grid in the same order. There are {trials} rounds.",
+  "sspan.practice.judgments.heading": "Practice: judging patterns",
+  "sspan.practice.judgments.body":
+    "Judge whether each black-and-white pattern is symmetrical left to right, as quickly and accurately as you can. There are {judgments} patterns. Your speed here sets the time limit for judgments in the test.",
+  "sspan.practice.combined.heading": "Practice: both together",
+  "sspan.practice.combined.body":
+    "Patterns to judge and squares alternate; at the end you choose the squares' positions in order. Judgments have a time limit. There are {trials} rounds.",
+  "sspan.practice.start": "Start",
+  "sspan.practice.next": "Next",
+  "sspan.practice.judgment.correct": "Correct judgment.",
+  "sspan.practice.judgment.incorrect": "Wrong judgment.",
+  "sspan.practice.recall.feedback": "You chose {score} of {count} squares at their correct position in the order.",
+  "sspan.practice.combined.feedback": "{correct} of {total} pattern judgments were correct and in time.",
+  "sspan.practice.done.heading": "Practice is complete",
+  "sspan.practice.limit": "The time limit for judgments in the test is {seconds} seconds.",
+  "sspan.practice.toTestNote":
+    "The test has {count} trials. If you leave the page during a trial, that trial starts again.",
+  "sspan.practice.toTest": "Start the test",
+
+  "sspan.trial.patternLabel": "A {size} × {size} black-and-white pattern",
+  "sspan.trial.question": "Is this pattern symmetrical left to right?",
+  "sspan.trial.yes": "Symmetrical",
+  "sspan.trial.no": "Not symmetrical",
+  "sspan.trial.gridSquare": "A {rows} × {cols} grid with one square shown.",
+  "sspan.trial.gridEmpty": "A {rows} × {cols} grid with no square shown.",
+  "sspan.trial.watch": "Remember the position of the square.",
+  "sspan.trial.recall.heading": "Choose the squares' positions in the order they appeared.",
+  "sspan.trial.recall.gridLabel": "{rows} × {cols} grid",
+  "sspan.trial.recall.cell": "Row {row}, column {col}",
+  "sspan.trial.recall.cellChosen": "Row {row}, column {col} (chosen as number {order})",
+  "sspan.trial.recall.count": "{count} of {total} chosen.",
+  "sspan.trial.recall.hint": "Move between cells with the arrow keys and choose with Enter or Space.",
+  "sspan.trial.recall.hintBlank":
+    "Move between cells with the arrow keys and choose with Enter or Space. Skip a position you do not remember with \"Blank\".",
+  "sspan.trial.recall.blank": "Blank",
+  "sspan.trial.recall.clear": "Clear",
+  "sspan.trial.recall.submit": "Submit",
+
+  "sspan.test.heading": "Trial {current}",
+  "sspan.test.progress": "Trial {current} of {max}",
+  "sspan.test.readyHeading": "Trial {current}",
+  "sspan.test.ready": "Start when you are ready. Once started, please stay on this page until the trial ends.",
+  "sspan.test.begin": "Start the trial",
+  "sspan.test.restarted":
+    "The previous trial was interrupted, so it starts again with different content. The result will say so.",
+  "sspan.test.elsewhere":
+    "This trial is running in another tab or window. To continue on this page, reload it; the trial will start again with different content.",
+
+  "sspan.result.scoreLabel": "NORYTHIA Gwm θ (provisional)",
+  "sspan.result.note.processing": "Accuracy on the pattern judgments was low, so the interval is shown as indicative.",
+  "sspan.result.note.interrupted": "A trial was interrupted and restarted, so the interval is shown as indicative.",
+  "sspan.result.squares": "Squares chosen at their correct position: {score} of {total} ({count} trials)",
+  "sspan.result.referenceNote":
+    "θ uses item parameters NORYTHIA re-estimated from records of online sessions in Poland. The patterns are NORYTHIA's own, and equivalence with the original task's patterns has not been checked. The scale is not standardized.",
+  "sspan.result.norm.heading": "Estimated value relative to Polish young adults aged {ageMin} to {ageMax} (reference only)",
+  "sspan.result.iq": "Estimated IQ (reference only, Polish young adults)",
+  "sspan.result.norm.limits":
+    "The reference is {n} self-selected people aged {ageMin} to {ageMax} in Poland, mostly women, tested online without supervision. This value is not comparable with the estimates of the figural reasoning tasks.",
+  "sspan.result.norm.note": "The value shown is an estimate and is not guaranteed. It is not a value measured by an intelligence test.",
+  "sspan.result.experimental.heading": "This task is experimental",
+  "sspan.result.experimental.body":
+    "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
+  "sspan.share.include": "Include the Estimated IQ (reference only, Polish young adults)",
+  "sspan.share.line": "I took the NORYTHIA symmetry span task ({count} trials).",
+  "sspan.share.lineWithTheta": "I took the NORYTHIA symmetry span task ({count} trials). Gwm θ (provisional): {theta}",
+  "sspan.share.lineShort": "I took the NORYTHIA symmetry span task.",
+  "sspan.share.lineShortWithTheta": "NORYTHIA symmetry span task. Gwm θ (provisional): {theta}",
+  "sspan.share.value":
+    "Estimated IQ (reference only, Polish young adults): {iq} (about 95% interval {lo} to {hi}). Not guaranteed.",
+  "sspan.share.value.outside":
+    "Estimated IQ (reference only, Polish young adults): {iq} (indicative interval {lo} to {hi}). Not guaranteed.",
+  "sspan.share.limits": "Symmetry span norm: Polish volunteers {ageMin}–{ageMax}, mostly women, online.",
+  "sspan.share.notComparable": "Not comparable to figural results.",
+  "sspan.share.experimental": "Experimental.",
+  "sspan.share.separator": " ",
+  "sspan.share.thetaDropped": "With the estimate included the text would be over the limit, so the θ value is left out.",
+
+  "sspan.details.theta.body":
+    "θ is the estimate on the scale of the item parameters. Each trial is scored as the number of squares chosen at their correct position, and the estimate (EAP) from a partial credit model for each set size is corrected with a table computed by enumerating every combination of scores. The parameters were estimated with the original task's patterns, and θ itself is not a comparison with other people.",
+  "sspan.details.interval.body":
+    "The interval shows the uncertainty of the estimate. With only {count} trials, and little difference between scores at the high end, the interval is wide, and its upper end often reads \"or above\".",
+  "sspan.details.processing":
+    "You judged {correct} of {total} patterns correctly and in time (the note appears when accuracy is below {threshold}). The reference population was limited to people at or above this accuracy in the source data, so the interval of this result is shown as indicative.",
+  "sspan.details.interrupted":
+    "Trials were interrupted and restarted {restarts} times, and {forfeited} trials reached the restart cap and got no score. A restarted trial is taken with different content, but the table behind the interval assumes a sitting without interruptions, so the interval of this result is shown as indicative.",
+  "sspan.details.experimental.heading": "Why the task is experimental",
+  "sspan.details.experimental.body":
+    "Of the conditions fixed before any value was computed, the task does not meet the following. The method and the conditions were not changed after the results were seen.",
+  "sspan.details.conditions.body":
+    "This task is taken without supervision. Notes, photos and other aids could be used in the source data and can be used here, and neither can detect them, so the reference population may include people who used them. The source data were also collected online without supervision. Whether the confirmation of working without help or tools was kept cannot be checked.",
+  "sspan.details.patterns":
+    "The patterns are generated by NORYTHIA from a seed; the original task's images are not used. The colour of the squares also differs from the original. The item parameters were estimated with the original images, and whether NORYTHIA's patterns are equally difficult cannot be known without collecting data.",
+  "sspan.details.procedure":
+    "Each square is shown for {squareMs} ms, followed by {gapMs} ms before the next pattern. The square time follows the source data's records; the gap is NORYTHIA's choice. The time limit for a judgment is the mean response time in the judgment practice plus {sdMultiplier} standard deviations, kept by NORYTHIA within {minSeconds} to {maxSeconds} seconds. Right or wrong is shown in practice only.",
+  "sspan.details.norm.heading": "About the reference population",
+  "sspan.details.norm.body":
+    "The reference is {n} people from the online sessions in Poland, chosen by rules fixed before any value was computed. The participants were self-selected people aged {ageMin} to {ageMax}, mostly women. The rules include an accuracy of at least {threshold} on the pattern judgments. It does not represent Polish young adults in general, and it is not standardized.",
+  "sspan.details.notComparable":
+    "The Estimated IQ (reference only, Polish young adults) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks: both the task and the reference differ.",
 
   "privacy.title": "Privacy and terms",
   "privacy.local.heading": "Where processing happens",

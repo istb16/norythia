@@ -1,0 +1,92 @@
+/*
+ * Stimuli use only the --item-* tokens, which are the same in light and dark
+ * mode, so the patterns and the grid look identical in both themes.
+ */
+
+.stage {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.figure {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+}
+
+.paper {
+  fill: var(--item-paper);
+}
+
+.ink {
+  fill: var(--item-ink);
+}
+
+.square {
+  fill: var(--item-warm);
+}
+
+.line {
+  stroke: var(--item-ink);
+  fill: none;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Rows of flexible cells: the column count comes from the data, not from CSS. */
+.recall {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 320px;
+  padding: 4px;
+  background: var(--item-ink);
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+}
+
+.cell {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  aspect-ratio: 1;
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: var(--item-paper);
+  color: var(--item-ink);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cell:focus-visible {
+  outline: var(--focus-ring-width) solid var(--item-warm);
+  outline-offset: calc(-1 * var(--focus-ring-width) - 2px);
+}
+
+.chosen {
+  background: var(--item-warm);
+  color: var(--item-paper);
+}
+
+.order {
+  position: relative;
+}
+
+.feedback {
+  font-weight: 600;
+}

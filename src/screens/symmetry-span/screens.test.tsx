@@ -1,0 +1,496 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppRoutes } from "../../App.tsx";
+import { sessionKey } from "../../core/battery/keys.ts";
+import { recordCompletionOf, saveStoredSession, utcDay } from "../../core/battery/store.ts";
+import { MATRIX_CORE } from "../../core/session/definition.ts";
+import { practiceCombined, practicePatterns, practiceSquares, trialContent } from "../../core/symmetry-span/content.ts";
+import { SSPAN_ID, SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
+import { completeTrial, MAX_ATTEMPT, processingLimitFrom, SSPAN_FORMS, startSspanSession, targetsFor, trialCount, withPhase, withProcessingLimit, type SspanSession } from "../../core/symmetry-span/engine.ts";
+import type { SspanData } from "../../core/symmetry-span/schemas.ts";
+import { PERFECT, playSspan, restartTimes } from "../../core/symmetry-span/testing.ts";
+import { format } from "../../i18n/index.ts";
+import { en } from "../../i18n/messages/en.ts";
+import { renderScreen, sspanShippedData, sspanSlot } from "../testing.tsx";
+import { RETAKE_DAYS } from "../../config.ts";
+import { MAX_WEIGHTED_LENGTH, buildIntentUrl } from "../../core/share/share.ts";
+import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
+import { sspanPaths } from "./paths.ts";
+import { formatPercent, shareFor } from "./result.ts";
+import { isOutsideClaim } from "../../core/symmetry-span/conditions.ts";
+import { experimental } from "../../core/symmetry-span/schemas.ts";
+import type { Translate } from "../../i18n/index.ts";
+
+const NOW = Date.UTC(2026, 11, 7, 12);
+const SEED = 4242;
+const KEY = sessionKey(SSPAN_ID);
+const data = sspanShippedData();
+const { model } = data;
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers({ now: NOW });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+/** Saves `session` and renders the routes at `path` with it as the stored state. */
+function renderAt(path: string, session: SspanSession | null, options: { data?: SspanData } = {}) {
+  const d = options.data ?? data;
+  if (session) saveStoredSession(SYMMETRY_SPAN_CORE, session, Date.now());
+  return renderScreen(<AppRoutes />, { path, others: [sspanSlot(d, session)] });
+}
+
+function stored(): SspanSession | null {
+  const raw = localStorage.getItem(KEY);
+  return raw === null ? null : (JSON.parse(raw) as SspanSession);
+}
+
+const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+/** Chooses `cells` on the recall grid. */
+function choose(cells: readonly number[]) {
+  const { cols } = model.grid;
+  for (const cell of cells) {
+    const name = format(en["sspan.trial.recall.cell"], { row: Math.floor(cell / cols) + 1, col: (cell % cols) + 1 });
+    const button = screen.getAllByRole("button").find((b) => b.getAttribute("aria-label")?.startsWith(name));
+    if (!button) throw new Error(`no cell ${name}`);
+    act(() => fireEvent.click(button));
+  }
+}
+
+/** Chooses `cells` on the recall grid and submits. */
+function recall(cells: readonly number[]) {
+  choose(cells);
+  click(en["sspan.trial.recall.submit"]);
+}
+
+/** Chooses every cell but the last, leaves the last position blank, and submits. */
+function recallWithBlank(cells: readonly number[]) {
+  choose(cells.slice(0, -1));
+  click(en["sspan.trial.recall.blank"]);
+  click(en["sspan.trial.recall.submit"]);
+}
+
+/** Runs a combined trial: every judgment by `answer` (null: let it time out), each square shown, then recall. */
+function runCombined(content: { squares: readonly number[]; patterns: readonly { symmetric: boolean }[] }, deadline: number, answer: (symmetric: boolean) => boolean | null = (s) => s) {
+  content.squares.forEach((_, i) => {
+    const pick = answer(content.patterns[i]?.symmetric ?? true);
+    if (pick === null) advance(deadline);
+    else click(pick ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
+    advance(model.timing.squareMs);
+    advance(model.timing.gapMs);
+  });
+}
+
+describe("start", () => {
+  it("needs all three consents and begins a session at practice", () => {
+    renderAt(sspanPaths.start, null);
+    const begin = screen.getByRole("button", { name: en["sspan.start.begin"] });
+    expect((begin as HTMLButtonElement).disabled).toBe(true);
+    for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
+    expect((begin as HTMLButtonElement).disabled).toBe(false);
+    click(en["sspan.start.begin"]);
+    expect(window.location.pathname).toBe(sspanPaths.practice);
+    expect(stored()?.processingLimitMs).toBeNull();
+  });
+});
+
+describe("retake", () => {
+  const begin = () => {
+    for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
+    click(en["sspan.start.begin"]);
+  };
+
+  it("a record of finishing this task marks the start screen and the session as a retake", () => {
+    expect(recordCompletionOf(SYMMETRY_SPAN_CORE, utcDay(NOW), SSPAN_FORMS[0], NOW)).toBe(true);
+    renderAt(sspanPaths.start, null);
+    expect(document.querySelector("[data-retake-notice]")).not.toBeNull();
+    begin();
+    expect(stored()?.retake).toBe(true);
+  });
+
+  it("a record of the figural task only does not", () => {
+    expect(recordCompletionOf(MATRIX_CORE, utcDay(NOW), "standard", NOW)).toBe(true);
+    renderAt(sspanPaths.start, null);
+    expect(document.querySelector("[data-retake-notice]")).toBeNull();
+    begin();
+    expect(stored()?.retake).toBe(false);
+  });
+});
+
+describe("practice", () => {
+  it("runs the three parts and sets the processing limit once from the judgment times", async () => {
+    const session = startSspanSession(data.manifest.dataVersion, SEED, NOW);
+    renderAt(sspanPaths.practice, session);
+    // Squares only.
+    click(en["sspan.practice.start"]);
+    model.practice.squareSetSizes.forEach((k, i) => {
+      const squares = practiceSquares(model, SEED, i, k);
+      squares.forEach(() => {
+        advance(model.timing.squareMs);
+        advance(model.timing.gapMs);
+      });
+      recall(squares);
+      expect(screen.getByText(format(en["sspan.practice.recall.feedback"], { score: k, count: k }))).toBeTruthy();
+      click(en["sspan.practice.next"]);
+    });
+    // Judgments only: answers alternate between 1.5 and 2.5 seconds after they are shown, so the SD is not 0.
+    click(en["sspan.practice.start"]);
+    const patterns = practicePatterns(model, SEED, model.practice.judgments);
+    const times = patterns.map((_, i) => (i % 2 === 0 ? 1500 : 2500));
+    expect(patterns.length).toBeGreaterThan(1);
+    for (const [i, p] of patterns.entries()) {
+      // Every judgment, the first and each one after Next, takes focus on its first answer
+      // once the page has moved focus to its heading for the new step.
+      await act(async () => {});
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: en["sspan.trial.yes"] }));
+      advance(times[i] as number);
+      click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
+      expect(screen.getByText(en["sspan.practice.judgment.correct"])).toBeTruthy();
+      click(en["sspan.practice.next"]);
+    }
+    // Every judgment's time is collected once, in order: the limit comes from exactly these times.
+    const limit = processingLimitFrom(times, model.processingLimit);
+    expect(limit).not.toBe(processingLimitFrom(times.map(() => 2000), model.processingLimit));
+    expect(stored()?.processingLimitMs).toBe(limit);
+    // Both together, under the limit.
+    click(en["sspan.practice.start"]);
+    for (let i = 0; i < model.practice.combinedTrials; i++) {
+      const content = practiceCombined(model, SEED, i, model.practice.combinedSetSize);
+      runCombined(content, limit);
+      recall(content.squares);
+      click(en["sspan.practice.next"]);
+    }
+    expect(screen.getByRole("heading", { level: 2, name: en["sspan.practice.done.heading"] })).toBeTruthy();
+    expect(stored()?.processingLimitMs).toBe(limit);
+    expect(stored()?.trials).toEqual([]);
+    click(en["sspan.practice.toTest"]);
+    expect(window.location.pathname).toBe(sspanPaths.test);
+  });
+});
+
+describe("practice commits", () => {
+  /** The squares-only part, every set recalled right. */
+  function runSquares() {
+    click(en["sspan.practice.start"]);
+    model.practice.squareSetSizes.forEach((k, i) => {
+      const squares = practiceSquares(model, SEED, i, k);
+      squares.forEach(() => {
+        advance(model.timing.squareMs);
+        advance(model.timing.gapMs);
+      });
+      recall(squares);
+      click(en["sspan.practice.next"]);
+    });
+  }
+  /** The judgments-only part, each answered `ms` after it is shown. */
+  function runJudgments(ms: number) {
+    click(en["sspan.practice.start"]);
+    for (const p of practicePatterns(model, SEED, model.practice.judgments)) {
+      advance(ms);
+      click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
+      click(en["sspan.practice.next"]);
+    }
+  }
+  const fresh = () => startSspanSession(data.manifest.dataVersion, SEED, NOW);
+
+  it("a failed save still moves on, keeps the limit in memory, and the test screen does not send the person back", () => {
+    const { container } = renderAt(sspanPaths.practice, fresh());
+    runSquares();
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    try {
+      runJudgments(2000);
+      expect(screen.getByRole("alert").textContent).toBe(en["test.saveFailed"]);
+      expect(container.querySelector('[data-practice-part="combined"]')).not.toBeNull();
+      expect(stored()?.processingLimitMs).toBeNull();
+      // Through the combined part, then to the test: the in-memory limit is what the guard reads.
+      click(en["sspan.practice.start"]);
+      for (let i = 0; i < model.practice.combinedTrials; i++) {
+        const content = practiceCombined(model, SEED, i, model.practice.combinedSetSize);
+        runCombined(content, 2000);
+        recall(content.squares);
+        click(en["sspan.practice.next"]);
+      }
+      click(en["sspan.practice.toTest"]);
+      expect(window.location.pathname).toBe(sspanPaths.test);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it("a stale save stays on the judgments part and sets no limit", () => {
+    const session = fresh();
+    const { container } = renderAt(sspanPaths.practice, session);
+    runSquares();
+    // Another tab moves the stored session on (the trial restarted).
+    saveStoredSession(SYMMETRY_SPAN_CORE, { ...session, current: { index: 0, attempt: 1, phase: "ready" } }, Date.now());
+    runJudgments(2000);
+    expect(container.querySelector('[data-practice-part="combined"]')).toBeNull();
+    expect(container.querySelector('[data-stage="judge"]')).not.toBeNull();
+    expect(stored()?.processingLimitMs).toBeNull();
+  });
+
+  it("a session that already has a limit keeps it on a second pass", () => {
+    renderAt(sspanPaths.practice, withProcessingLimit(fresh(), 4000));
+    runSquares();
+    runJudgments(2000);
+    expect(stored()?.processingLimitMs).toBe(4000);
+    expect(document.querySelector('[data-practice-part="combined"]')).not.toBeNull();
+  });
+});
+
+describe("test screen", () => {
+  const ready = () => withProcessingLimit(startSspanSession(data.manifest.dataVersion, SEED, NOW), 3000);
+
+  it("sends a session without a limit to practice", () => {
+    renderAt(sspanPaths.test, startSspanSession(data.manifest.dataVersion, SEED, NOW));
+    expect(window.location.pathname).toBe(sspanPaths.practice);
+  });
+
+  it("runs a trial from ready and stores its score and judgments", () => {
+    renderAt(sspanPaths.test, ready());
+    expect(screen.queryByText(en["sspan.test.restarted"])).toBeNull();
+    click(en["sspan.test.begin"]);
+    expect(stored()?.current?.phase).toBe("presenting");
+    const content = trialContent(model, SEED, 0, 0, targetsFor(data, SEED, 0, 0).length);
+    const size = content.squares.length;
+    // The first judgment times out; the rest are right.
+    let n = 0;
+    runCombined(content, 3000, (symmetric) => (n++ === 0 ? null : symmetric));
+    expect(stored()?.current?.phase).toBe("recall");
+    // The last position is left blank.
+    click(en["sspan.trial.recall.blank"]);
+    act(() => fireEvent.click(screen.getByRole("button", { name: en["sspan.trial.recall.clear"] })));
+    recallWithBlank(content.squares);
+    const s = stored();
+    expect(s?.trials[0]).toMatchObject({
+      index: 0,
+      attempt: 0,
+      score: size - 1,
+      recalled: [...content.squares.slice(0, -1), -1],
+      processing: { correct: size - 1, timedOut: 1, total: size },
+    });
+    expect(s?.current).toEqual({ index: 1, attempt: 0, phase: "ready" });
+  });
+
+  it.each(["presenting", "recall"] as const)("restarts an attempt stored as %s, once, on mount", (phase) => {
+    renderAt(sspanPaths.test, withPhase(ready(), phase));
+    expect(stored()?.current).toEqual({ index: 0, attempt: 1, phase: "ready" });
+    expect(screen.getByText(en["sspan.test.restarted"])).toBeTruthy();
+  });
+
+  it("does not restart an attempt stored as ready", () => {
+    renderAt(sspanPaths.test, ready());
+    expect(stored()?.current).toEqual({ index: 0, attempt: 0, phase: "ready" });
+  });
+
+  it("at the attempt cap, mounting on an interrupted attempt forfeits the trial", () => {
+    const capped = withPhase(restartTimes(ready(), data, MAX_ATTEMPT), "presenting");
+    renderAt(sspanPaths.test, capped);
+    const s = stored();
+    expect(s?.trials[0]).toMatchObject({ forfeited: true, attempt: MAX_ATTEMPT, score: 0 });
+    expect(s?.current).toEqual({ index: 1, attempt: 0, phase: "ready" });
+  });
+
+  it("shows the notice instead of running an attempt another tab started", () => {
+    const session = ready();
+    renderAt(sspanPaths.test, session);
+    // Another tab begins the trial.
+    saveStoredSession(SYMMETRY_SPAN_CORE, withPhase(session, "presenting"), Date.now());
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+    });
+    expect(document.querySelector("[data-elsewhere]")).not.toBeNull();
+    expect(document.querySelector("[data-stage]")).toBeNull();
+    // This tab does not restart it: only a mount does.
+    expect(stored()?.current?.attempt).toBe(0);
+  });
+
+  it("a begin over a state another tab changed is stale and adopts the stored state", () => {
+    const session = ready();
+    renderAt(sspanPaths.test, session);
+    saveStoredSession(SYMMETRY_SPAN_CORE, withPhase(session, "presenting"), Date.now());
+    click(en["sspan.test.begin"]);
+    expect(document.querySelector("[data-stage]")).toBeNull();
+    expect(document.querySelector("[data-elsewhere]")).not.toBeNull();
+  });
+
+  it("finishing the last trial goes to the complete screen", () => {
+    const last = playSspan(data, SEED, NOW, PERFECT, trialCount(data) - 1);
+    renderAt(sspanPaths.test, last);
+    click(en["sspan.test.begin"]);
+    const index = trialCount(data) - 1;
+    const targets = targetsFor(data, SEED, index, 0);
+    runCombined({ squares: targets, patterns: targets.map(() => ({ symmetric: true })) }, 3000, () => true);
+    recall(targets);
+    expect(stored()?.status).toBe("finished");
+    expect(window.location.pathname).toBe(sspanPaths.complete);
+  });
+});
+
+describe("result", () => {
+  const done = (play = PERFECT) => ({ ...playSspan(data, SEED, NOW, play), completedDay: 0 });
+  /** A finished sitting whose first trial was restarted once. */
+  const restartedDone = (play = PERFECT): SspanSession => {
+    let s = restartTimes(withProcessingLimit(startSspanSession(data.manifest.dataVersion, SEED, NOW), 3000), data, 1);
+    for (let i = 0; i < trialCount(data); i++) {
+      const c = s.current;
+      if (!c) break;
+      const targets = targetsFor(data, SEED, c.index, c.attempt);
+      const a = play(targets, i);
+      s = completeTrial(withPhase(s, "recall"), data, a.recalled, a);
+    }
+    return { ...s, completedDay: 0 };
+  };
+
+  it("shows θ with its interval, the named value with its interval, and the experimental notice", () => {
+    const { container } = renderAt(sspanPaths.result, done());
+    expect(screen.getByRole("heading", { name: en["sspan.result.scoreLabel"] })).toBeTruthy();
+    expect(container.querySelector("[data-experimental]")).not.toBeNull();
+    for (const c of data.status.conditions.filter((x) => !x.met)) expect(container.querySelector(`[data-missed="${c.id}"]`)).not.toBeNull();
+    expect(screen.getAllByText(en["sspan.result.iq"]).length).toBeGreaterThan(0);
+    expect(container.textContent).not.toMatch(/percentile|百分位/i);
+  });
+
+  it("notes the processing, interruption and retake flags and makes the interval indicative", () => {
+    const sloppy = restartedDone((t) => ({ recalled: t, correct: 0, timedOut: t.length }));
+    const { container } = renderAt(sspanPaths.result, { ...sloppy, retake: true });
+    expect([...container.querySelectorAll("[data-interval-note]")].map((n) => n.getAttribute("data-interval-note"))).toEqual([
+      "processing",
+      "interrupted",
+      "retake",
+    ]);
+    expect(container.querySelector("[data-theta-interval]")?.textContent).toMatch(/^Indicative interval/);
+  });
+
+  it("a calm sitting has no notes and the nominal interval", () => {
+    const { container } = renderAt(sspanPaths.result, done());
+    expect(container.querySelectorAll("[data-interval-note]")).toHaveLength(0);
+    expect(container.querySelector("[data-theta-interval]")?.textContent).toMatch(/^About 95% interval/);
+  });
+
+  it("hides the named value without norms", () => {
+    const noNorms: SspanData = { ...data, scale: { ...data.scale, norms: null } };
+    const { container } = renderAt(sspanPaths.result, done(), { data: noNorms });
+    expect(screen.queryByText(en["sspan.result.iq"])).toBeNull();
+    expect(container.querySelector("[data-norms]")).toBeNull();
+    expect(screen.getByRole("heading", { name: en["sspan.result.scoreLabel"] })).toBeTruthy();
+  });
+
+  it("the details say the value is not comparable with the figural task", () => {
+    renderAt(sspanPaths.details, done());
+    expect(screen.getByText(en["sspan.details.notComparable"])).toBeTruthy();
+  });
+
+  describe("details notes", () => {
+    const sloppy = () => restartedDone((t) => ({ recalled: t, correct: 0, timedOut: t.length }));
+    const notes = (container: HTMLElement) => [...container.querySelectorAll("[data-interval-note]")];
+
+    it("lists the processing, interruption and retake notes in order with their numbers", () => {
+      const session = { ...sloppy(), retake: true };
+      const result = computeSspanResult(session, data);
+      const { container } = renderAt(sspanPaths.details, session);
+      expect(notes(container).map((n) => n.getAttribute("data-interval-note"))).toEqual(["processing", "interrupted", "retake"]);
+      expect(notes(container).map((n) => n.textContent)).toEqual([
+        format(en["sspan.details.processing"], {
+          correct: result.processing.correct,
+          total: result.processing.total,
+          threshold: formatPercent(model.conditions.processing.minAccuracy),
+        }),
+        format(en["sspan.details.interrupted"], { restarts: result.interrupted.restarts, forfeited: result.interrupted.forfeited }),
+        format(en["details.interval.retake"], { retakeDays: RETAKE_DAYS }),
+      ]);
+      expect(result.processing.correct).toBe(0);
+      expect(result.interrupted.restarts).toBe(1);
+      expect(result.interrupted.forfeited).toBe(0);
+    });
+
+    it("shows the indicative form of the θ values when a flag fires, and the nominal form otherwise", () => {
+      const outside = renderAt(sspanPaths.details, sloppy());
+      expect(outside.container.querySelector("[data-theta-values]")?.textContent).toContain("indicative interval");
+      cleanup();
+      const calm = renderAt(sspanPaths.details, done());
+      expect(notes(calm.container)).toHaveLength(0);
+      expect(calm.container.querySelector("[data-theta-values]")?.textContent).toContain("about 95% interval");
+    });
+
+    it("leaves out the norm section without norms but keeps the notes and the experimental list", () => {
+      const noNorms: SspanData = { ...data, scale: { ...data.scale, norms: null } };
+      const { container } = renderAt(sspanPaths.details, sloppy(), { data: noNorms });
+      expect(container.querySelector("[data-norms]")).toBeNull();
+      expect(container.querySelector("[data-not-comparable]")).toBeNull();
+      expect(notes(container)).toHaveLength(2);
+      expect(container.querySelector("[data-experimental]")).not.toBeNull();
+    });
+  });
+
+  describe("share", () => {
+    const textarea = () => screen.getByRole("textbox", { name: en["result.share.textLabel"] }) as HTMLTextAreaElement;
+    const toggle = (name: string) => act(() => fireEvent.click(screen.getByRole("checkbox", { name })));
+    const openLink = () => screen.queryByRole("link", { name: new RegExp(en["result.share.open"]) });
+    const openButton = () => screen.queryByRole("button", { name: en["result.share.open"] }) as HTMLButtonElement | null;
+    const include = en["sspan.share.include"];
+
+    it("toggling the estimate changes the text and the link", () => {
+      renderAt(sspanPaths.result, done());
+      const before = textarea().value;
+      expect(before).not.toMatch(/IQ/);
+      expect(openLink()?.getAttribute("href")).toBe(buildIntentUrl(before));
+      toggle(include);
+      const after = textarea().value;
+      expect(after).not.toBe(before);
+      expect(after).toMatch(/IQ/);
+      expect(openLink()?.getAttribute("href")).toBe(buildIntentUrl(after));
+    });
+
+    it("an edit is reset by the next toggle", () => {
+      renderAt(sspanPaths.result, done());
+      act(() => void fireEvent.change(textarea(), { target: { value: "my own words" } }));
+      expect(textarea().value).toBe("my own words");
+      expect(openLink()?.getAttribute("href")).toBe(buildIntentUrl("my own words"));
+      toggle(en["result.share.includeTheta"]);
+      expect(textarea().value).not.toBe("my own words");
+      act(() => void fireEvent.change(textarea(), { target: { value: "again" } }));
+      toggle(include);
+      expect(textarea().value).not.toBe("again");
+    });
+
+    it("an edit over the limit disables the link", () => {
+      renderAt(sspanPaths.result, done());
+      act(() => void fireEvent.change(textarea(), { target: { value: "x".repeat(MAX_WEIGHTED_LENGTH + 1) } }));
+      expect(openLink()).toBeNull();
+      expect(openButton()?.disabled).toBe(true);
+      expect(screen.getByText(new RegExp(en["result.share.tooLong"]))).toBeTruthy();
+      act(() => void fireEvent.change(textarea(), { target: { value: "x".repeat(MAX_WEIGHTED_LENGTH) } }));
+      expect(openButton()).toBeNull();
+      expect(openLink()).not.toBeNull();
+    });
+
+    it("says θ was left out when the text with the estimate cannot hold it, and not after an edit", () => {
+      const session = done();
+      // The setup, checked rather than assumed: for this result the builder keeps θ alone but drops
+      // it next to the named value. If copy or data change that, this fails here, not below.
+      const result = computeSspanResult(session, data);
+      if (!result.corrected) throw new Error("no corrected estimate");
+      const t: Translate = (key, vars) => format(en[key], vars);
+      const options = { count: session.trials.length, includeTheta: true, outside: isOutsideClaim(result), experimental: experimental(data.status) };
+      expect(shareFor(t, data, result.corrected, { ...options, includeEstimate: false }).theta).toBe(true);
+      expect(shareFor(t, data, result.corrected, { ...options, includeEstimate: true }).theta).toBe(false);
+
+      const { container } = renderAt(sspanPaths.result, session);
+      toggle(en["result.share.includeTheta"]);
+      expect(container.querySelector("[data-theta-dropped]")).toBeNull();
+      toggle(include);
+      expect(container.querySelector("[data-theta-dropped]")?.textContent).toBe(en["sspan.share.thetaDropped"]);
+      act(() => void fireEvent.change(textarea(), { target: { value: "edited" } }));
+      expect(container.querySelector("[data-theta-dropped]")).toBeNull();
+    });
+  });
+});

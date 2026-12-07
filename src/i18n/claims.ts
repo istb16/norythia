@@ -75,16 +75,47 @@ export const ALLOWED_PHRASES = {
   formula: FORMULA_PHRASES,
 } as const;
 
-/** Phrases masked before Rule 2 in the given scope. */
-function maskedGroups(scope: Scope): readonly RegExp[] {
-  const { full, short, goal, formula } = ALLOWED_PHRASES;
-  return scope === "general" ? [...full, ...short, ...goal, ...formula] : [...full, ...goal, ...formula];
+/**
+ * The norm name of the symmetry span task (#13). Kept apart from
+ * `REFERENCE_NAMES`, so the deviation phrase and every check that loops over
+ * the adult references never see it.
+ */
+export const SPAN_NORM_NAMES = { ja: "ポーランドの若年成人", en: "Polish young adults" } as const;
+
+/**
+ * The full labels with the span norm name: the IQ-style label only (no
+ * deviation wording, no short form). They count as full labels only where
+ * a caller passes them as `extraFull`: `sspan.*` catalog keys and the
+ * repository documents.
+ */
+export const SPAN_NORM_FULL: readonly RegExp[] = [
+  new RegExp(`推定 IQ（参考値・${SPAN_NORM_NAMES.ja}基準）`, "g"),
+  new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${SPAN_NORM_NAMES.en}\\)`, "g"),
+];
+
+/** True for a catalog key of the symmetry span task, which is checked with `SPAN_NORM_FULL`. */
+export function isSpanKey(key: string): boolean {
+  return key.startsWith("sspan.");
 }
 
-/** Replaces allowed phrases with spaces of equal length, so offsets stay. */
-export function maskAllowed(text: string, scope: Scope): string {
+/**
+ * `sspan.*` keys that may hold the span label together with an adult-norm
+ * label, because they state that the two are not comparable.
+ */
+export const SPAN_JUXTAPOSITION_KEYS: readonly string[] = ["sspan.details.notComparable"];
+
+/** Phrases masked before Rule 2 in the given scope. */
+function maskedGroups(scope: Scope, extraFull: readonly RegExp[]): readonly RegExp[] {
+  const { full, short, goal, formula } = ALLOWED_PHRASES;
+  return scope === "general"
+    ? [...full, ...extraFull, ...short, ...goal, ...formula]
+    : [...full, ...extraFull, ...goal, ...formula];
+}
+
+/** Replaces allowed phrases (and `extraFull`, as full labels) with spaces of equal length, so offsets stay. */
+export function maskAllowed(text: string, scope: Scope, extraFull: readonly RegExp[] = []): string {
   let out = text;
-  for (const pattern of maskedGroups(scope)) {
+  for (const pattern of maskedGroups(scope, extraFull)) {
     out = out.replace(pattern, (m) => " ".repeat(m.length));
   }
   return out;
@@ -285,9 +316,10 @@ const INTERVAL = new RegExp(
 
 type Phrase = { readonly start: number; readonly end: number; readonly full: boolean; readonly formula: boolean };
 
-function phraseMatches(block: string): Phrase[] {
+function phraseMatches(block: string, extraFull: readonly RegExp[] = []): Phrase[] {
   const out: Phrase[] = [];
-  for (const [group, patterns] of Object.entries(ALLOWED_PHRASES)) {
+  const groups: [string, readonly RegExp[]][] = [...Object.entries(ALLOWED_PHRASES), ["full", extraFull]];
+  for (const [group, patterns] of groups) {
     for (const pattern of patterns) {
       for (const m of block.matchAll(pattern)) {
         out.push({
@@ -338,8 +370,8 @@ type Subject = TermHit & { readonly full: boolean; readonly end: number };
  * Rule 1. Reports score terms and allowed phrases that stand near a value;
  * negation never excuses them. See the header comment.
  */
-export function findValueUses(block: string, window: Window = "adjacent"): TermHit[] {
-  const phrases = phraseMatches(block);
+export function findValueUses(block: string, window: Window = "adjacent", extraFull: readonly RegExp[] = []): TermHit[] {
+  const phrases = phraseMatches(block, extraFull);
   const subjects: Subject[] = [];
   for (const p of phrases) {
     if (!p.formula) {
@@ -425,7 +457,9 @@ export function findShortFormsWithoutNaming(block: string): TermHit[] {
 
 /**
  * Violations of both rules for one block: value uses, then (value scope) short
- * forms, then the terms left after masking that are not negated.
+ * forms, then the terms left after masking that are not negated. The span
+ * norm's full labels (`SPAN_NORM_FULL`) are always full labels here: this is
+ * the check of README, AGENTS and the docs.
  */
 export function findUnqualifiedTerms(
   block: string,
@@ -433,9 +467,9 @@ export function findUnqualifiedTerms(
   window: Window = "adjacent",
 ): TermHit[] {
   const all = [
-    ...findValueUses(block, window),
+    ...findValueUses(block, window, SPAN_NORM_FULL),
     ...(scope === "value" ? shortFormHits(block) : []),
-    ...findUnnegatedTerms(maskAllowed(block, scope)),
+    ...findUnnegatedTerms(maskAllowed(block, scope, SPAN_NORM_FULL)),
   ];
   const seen = new Set<string>();
   return all
@@ -458,24 +492,36 @@ export function isEstimateKey(key: string): boolean {
 export type CatalogViolation = {
   readonly key: string;
   readonly term: string;
-  readonly reason: "outside-disclaimer" | "not-negated" | "value" | "short-form";
+  readonly reason: "outside-disclaimer" | "not-negated" | "value" | "short-form" | "juxtaposed";
 };
+
+/** True when a text holds both a span norm label and an adult-norm label. */
+export function juxtaposesNorms(text: string): boolean {
+  const has = (patterns: readonly RegExp[]) => patterns.some((p) => text.search(p) >= 0);
+  return has(SPAN_NORM_FULL) && has(ALLOWED_PHRASES.full);
+}
 
 /**
  * Checks catalog-like `[key, text]` entries (window `block`):
  * - value uses (`value`) in every key;
- * - short forms (`short-form`) outside `GENERAL_ESTIMATE_KEYS`;
+ * - short forms (`short-form`) outside `GENERAL_ESTIMATE_KEYS` (so in every
+ *   `sspan.*` key, which is always read in the value scope);
  * - then, after masking the allowed phrases: under estimate keys
  *   (`isEstimateKey`) every remaining term must be negated; everywhere else no
  *   term may remain.
+ * The span norm's full labels count as full labels only in `sspan.*` keys;
+ * there a block may not also hold an adult-norm label (`juxtaposed`) unless
+ * its key is in `SPAN_JUXTAPOSITION_KEYS`.
  */
 export function findCatalogViolations(
   entries: Iterable<readonly [key: string, text: string]>,
 ): CatalogViolation[] {
   const violations: CatalogViolation[] = [];
   for (const [key, text] of entries) {
-    const scope: Scope = isGeneralEstimateKey(key) ? "general" : "value";
-    for (const hit of findValueUses(text, "block")) {
+    const span = isSpanKey(key);
+    const extraFull = span ? SPAN_NORM_FULL : [];
+    const scope: Scope = !span && isGeneralEstimateKey(key) ? "general" : "value";
+    for (const hit of findValueUses(text, "block", extraFull)) {
       violations.push({ key, term: hit.term, reason: "value" });
     }
     if (scope === "value") {
@@ -483,7 +529,10 @@ export function findCatalogViolations(
         violations.push({ key, term: hit.term, reason: "short-form" });
       }
     }
-    const masked = maskAllowed(text, scope);
+    if (span && juxtaposesNorms(text) && !SPAN_JUXTAPOSITION_KEYS.includes(key)) {
+      violations.push({ key, term: "IQ", reason: "juxtaposed" });
+    }
+    const masked = maskAllowed(text, scope, extraFull);
     if (isEstimateKey(key)) {
       for (const hit of findUnnegatedTerms(masked)) {
         violations.push({ key, term: hit.term, reason: "not-negated" });

@@ -6,11 +6,14 @@ import { RETAKE_DAYS } from "../config.ts";
 import { runThreshold, shareThreshold } from "../core/session/conditions.ts";
 import { formLength } from "../core/session/engine.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
+import { SSPAN_ID } from "../core/symmetry-span/definition.ts";
+import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
-import { useAppState } from "./AppState.tsx";
+import { useAppState, useTestStates } from "./AppState.tsx";
 import { formatDecimal } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./SourcesScreen.module.css";
+import { sspanBodyKey, sspanMethodVars, sspanSections, type SspanMethodSection } from "./symmetry-span/method.ts";
 
 /** The method sections in display order, with the source step each one cites. */
 const METHOD_SECTIONS = [
@@ -164,6 +167,46 @@ function SourceItem({ entry }: { readonly entry: SourceEntry }) {
   );
 }
 
+/** The source step each symmetry span method section cites. */
+const SSPAN_SECTION_STEPS: Partial<Record<SspanMethodSection, SourceStep>> = {
+  task: "symmetrySpanTask",
+  reference: "symmetrySpanParameters",
+  norms: "symmetrySpanParameters",
+};
+
+/** How the symmetry span task's scores are computed; shown only when the task is registered. */
+function SspanMethod({ data, sources }: { readonly data: SspanData; readonly sources: readonly SourceEntry[] }) {
+  const t = useT();
+  const vars = sspanMethodVars(t, data);
+  return (
+    <section className={shared.section} aria-labelledby="sources-sspan" data-method-group={SSPAN_ID}>
+      <h2 id="sources-sspan" className={shared.sectionTitle}>
+        {t("sources.sspan.heading")}
+      </h2>
+      <p>{t("sources.sspan.intro")}</p>
+      {sspanSections(data).map((section) => {
+        const heading: MessageKey = `sspan.section.${section}`;
+        const step = SSPAN_SECTION_STEPS[section];
+        const related = step === undefined ? [] : sourcesForStep(step, sources);
+        return (
+          <section key={section} className={styles.method} aria-labelledby={`sspan-method-${section}`} data-sspan-method={section}>
+            <h3 id={`sspan-method-${section}`} className={styles.methodTitle}>
+              {t(heading)}
+            </h3>
+            <p>{t(sspanBodyKey(section, data), vars)}</p>
+            {section === "reference" && <p data-sspan-attribution>{data.items.parameterSource.attribution}</p>}
+            {related.length > 0 && (
+              <p className={shared.muted}>
+                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
 export type SourcesScreenProps = {
   /** The listed materials; the shipped list unless a test passes a fixture. */
   readonly sources?: readonly SourceEntry[];
@@ -173,6 +216,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const t = useT();
   const [locale] = useLocale();
   const { data } = useAppState();
+  const sspan = useTestStates().find((state) => state.id === SSPAN_ID);
   const vars = methodVars(data);
   const norms = data.scale.norms;
   const hasNorms = norms !== null;
@@ -226,6 +270,8 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
           );
         })}
       </section>
+
+      {sspan && <SspanMethod data={sspan.data as SspanData} sources={sources} />}
     </Page>
   );
 }

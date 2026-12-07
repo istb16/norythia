@@ -8,6 +8,7 @@ import {
   GENERAL_ESTIMATE_KEYS,
   maskAllowed,
   REFERENCE_NAMES,
+  SPAN_NORM_FULL,
 } from "./claims.ts";
 import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
@@ -279,6 +280,20 @@ describe("catalogs", () => {
     }
   });
 
+  it("takes every number of the symmetry span method from the data", () => {
+    let checked = 0;
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (!key.startsWith("sspan.")) continue;
+        checked += 1;
+        // The standard normal prior, the nominal 95% and the n − 1 divisor are part of the method's name, not data values.
+        const rest = text.replace(/\{\w+\}/g, "").replace(/N\(0,1\)/g, "").replace(/95%|95 %/g, "").replace(/n − 1/g, "");
+        expect(rest, `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it("states no literal day count, and takes the retake period from a placeholder", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       const entries = Object.entries(catalog);
@@ -291,7 +306,7 @@ describe("catalogs", () => {
       expect(
         entries.filter(([, text]) => text.includes("{retakeDays}")).map(([key]) => key).sort(),
         name,
-      ).toEqual(["details.interval.retake", "method.conditions", "privacy.storage.retake"]);
+      ).toEqual(["details.interval.retake", "method.conditions", "privacy.storage.retake", "sspan.method.conditions"]);
       for (const key of ["privacy.storage.retake", "privacy.storage.body"] as const) {
         expect(catalog[key].replace(/\{\w+\}/g, ""), `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
       }
@@ -381,7 +396,9 @@ describe("catalogs", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const key of Object.keys(ja)) {
         const text = textOf(catalog, key);
-        const bareTerm = findTerms(maskAllowed(text, "value")).some((hit) =>
+        // The symmetry span texts may also hold that task's full label.
+        const extra = key.startsWith("sspan.") ? SPAN_NORM_FULL : [];
+        const bareTerm = findTerms(maskAllowed(text, "value", extra)).some((hit) =>
           ["IQ", "知能指数", "偏差値"].includes(hit.term),
         );
         if (bareTerm || subjects.some((p) => text.search(p) >= 0)) {
