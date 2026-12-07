@@ -95,16 +95,22 @@ export function roundNearest(x: number): number {
   return Math.round(x * SCALE) / SCALE;
 }
 
-/** Largest value with `DECIMALS` decimals that is at most `x`. */
+/**
+ * Largest value with `DECIMALS` decimals that is at most `x`. `x · SCALE` can
+ * miss the integer in either direction (0.0003 · 10⁴ = 2.9999999999999996),
+ * so the step is checked both ways against `x` itself.
+ */
 export function roundDown(x: number): number {
   let k = Math.floor(x * SCALE);
+  if ((k + 1) / SCALE <= x) k += 1;
   if (k / SCALE > x) k -= 1;
   return k / SCALE;
 }
 
-/** Smallest value with `DECIMALS` decimals that is at least `x`. */
+/** Smallest value with `DECIMALS` decimals that is at least `x`; the mirror of `roundDown`. */
 export function roundUp(x: number): number {
   let k = Math.ceil(x * SCALE);
+  if ((k - 1) / SCALE >= x) k -= 1;
   if (k / SCALE < x) k += 1;
   return k / SCALE;
 }

@@ -101,6 +101,17 @@ describe("rounding", () => {
     expect(roundDown(-1.23456)).toBe(-1.2346);
     expect(roundUp(-1.23456)).toBe(-1.2345);
   });
+
+  it("keeps a value that already has 4 decimals, even when x · 10⁴ is not an integer", () => {
+    // 0.0003 · 10⁴ = 2.9999999999999996 and 0.0007 · 10⁴ = 7.000000000000001.
+    expect(roundDown(0.0003)).toBe(0.0003);
+    expect(roundUp(0.0007)).toBe(0.0007);
+    for (let k = -60000; k <= 60000; k++) {
+      const x = k / 1e4;
+      expect(roundDown(x)).toBe(x);
+      expect(roundUp(x)).toBe(x);
+    }
+  });
 });
 
 describe("trueThetaNodes", () => {
