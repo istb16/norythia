@@ -456,7 +456,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - **丸め**: `mean` は小数 4 桁に四捨五入し、`lower` は切り下げ、`upper` は切り上げます。外向きに丸めるので、EAP が分位点の値にちょうど重なる受検（たとえば全問正答）も、丸めのあとの範囲から外れません。
 - **`inputsHash`**（`"correction-inputs-v2"`）: 表が依存するものの 64 ビット FNV-1a（16 桁の 16 進数）です。対象は、問題の id 順の `id`・`a`・`b`・`c`・`source.template`、`quadrature`（`min`・`max`・`points`）、`cat`（`shortItems`・`topK`）、出題の規則の版 `CAT_RULE_VERSION`（`src/core/irt/cat.ts`、今は `"cat-1"`）です。ブラウザが求め直すのはこれだけです。規則そのものの変更は、ブラウザでは `CAT_RULE_VERSION` を通してしか見つけられません。
 - **`tablesHash`**: `seed`・`replications`・`tail`・`theta` と、版ごとの `items` と 3 つの曲線の FNV-1a です。
-- 二つのハッシュは `src/core/irt/correction.ts` の `correctionInputsHash`・`correctionTablesHash` が求めます。食い違いと手で直したことを見つけるためのもので、改ざんを防ぐものではありません。ジェネレーター自身のコードはハッシュに入らないので、CI の `npm run gen:correction -- --check` が全体を作り直して比べます（構造、版、`method` の定数、`inputsHash`、節点、問題数は完全に一致、表の値は 1e-3 以内。生成の記録も比べる）。
+- 二つのハッシュは `src/core/irt/correction.ts` の `correctionInputsHash`・`correctionTablesHash` が求めます。食い違いと手で直したことを見つけるためのもので、改ざんを防ぐものではありません。ジェネレーター自身のコードはハッシュに入らないので、ジェネレーターや規則を変えたら `npm run gen:correction -- --check`（`npm run check:data` に含み、手で実行する）で全体を作り直して比べます（構造、版、`method` の定数、`inputsHash`、節点、問題数は完全に一致、表の値は 1e-3 以内。生成の記録も比べる）。
 - **生成の記録**（`tools/correction/generation-record.json`。生成物でコミットするが、配信しない）:
   - `ruleVersion`: `CAT_RULE_VERSION`。
   - `pathDigest`: 200 のシード × 3 つの回答の型（全問正答、全問誤答、シード付きの無作為）の、通常版の出題の道筋（600 本の id の並び）の FNV-1a です。シードは 0、1、4294967295 と、`floor(rngFor(CORRECTION_SEED, "fingerprint:" + i)() × 2³²)`（i = 0〜196）、無作為の型は `rngFor(seed, "fingerprint-answers")() < 0.5` を手順ごとに引きます。
@@ -968,7 +968,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 長いシミュレーションのテスト
 
-`npm run test:slow`（設定は `vitest.slow.config.ts`、ファイルは `*.slow.test.ts`）で実行します。`npm test` とは分け、遅い環境でも既定の実行が時間の上限に近づかないようにしています。CI は別のステップで実行します。数の多さそのものが目的の実行だけを置き、同じコードの小さな実行は `npm test` に残します。数列の課題（#13）の全体の求め直しはここに置かず、CI の `npm run sim:series -- --check` だけで行います（同じ計算を 2 度しないため）。心的回転課題（#13）の推定の全体の求め直し、シードを固定した 1 組、小さな検出力の確認も、GitHub の 4 コアのランナーでは時間の上限を超えるのでここに置かず、`npm run sim:mental-rotation:heavy` で手で実行して `heavy-record.json` に記録します（所有者の決定、2026-12-08）。
+`npm run test:slow`（設定は `vitest.slow.config.ts`、ファイルは `*.slow.test.ts`）で実行します。`npm test` とは分け、遅い環境でも既定の実行が時間の上限に近づかないようにしています。CI では実行せず、生成物を作り直して比べる確認とあわせて `npm run check:data` にまとめ、関係するものを変えたときに手で実行します。数の多さそのものが目的の実行だけを置き、同じコードの小さな実行は `npm test` に残します。数列の課題（#13）の全体の求め直しはここに置かず、`npm run sim:series -- --check`（`check:data` に含む）だけで行います（同じ計算を 2 度しないため）。心的回転課題（#13）の推定の全体の求め直し、シードを固定した 1 組、小さな検出力の確認も、GitHub の 4 コアのランナーでは時間の上限を超えるのでここに置かず、`npm run sim:mental-rotation:heavy` で手で実行して `heavy-record.json` に記録します（所有者の決定、2026-12-08）。
 
 | 対象 | 確認すること |
 |---|---|
