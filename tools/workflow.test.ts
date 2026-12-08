@@ -46,20 +46,13 @@ describe("workflow", () => {
     expect(grepWholeLine(decoy, guardLine(other))).toBe(false);
   });
 
-  it("regenerates the correction tables in full and fails on drift", () => {
-    expect(workflow).toMatch(/^\s*- run: npm run gen:correction -- --check\s*$/m);
-  });
-
-  it("recomputes the number-series design and checks its pre-registration lock with the whole history", () => {
-    expect(workflow).toMatch(/^\s*- run: npm run sim:series -- --check\s*$/m);
-    // `git diff` against the pre-registration commit needs it in the clone.
+  it("fetches the whole history: the pre-registration locks compare frozen files with their merge commits", () => {
     const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
     expect(verify).toMatch(/^\s*fetch-depth: 0\s*$/m);
   });
 
-  it("checks the symmetry span pre-registration lock and regenerates its data files", () => {
+  it("checks the symmetry span pre-registration lock", () => {
     expect(workflow).toMatch(/^\s*- run: node tools\/symmetry-span\/prereg-check\.ts\s*$/m);
-    expect(workflow).toMatch(/^\s*- run: npm run gen:symmetry-span -- --check\s*$/m);
   });
 
   it("checks the mental rotation pre-registration lock in verify", () => {
@@ -67,14 +60,14 @@ describe("workflow", () => {
     expect(verify).toMatch(/^\s*- run: node tools\/mental-rotation\/prereg-check\.ts\s*$/m);
   });
 
-  it("regenerates the mental rotation data files in verify, after its lock", () => {
-    const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
-    expect(verify).toMatch(/^\s*- run: npm run gen:mental-rotation -- --check\s*$/m);
-    expect(verify.indexOf("gen:mental-rotation -- --check")).toBeGreaterThan(verify.indexOf("tools/mental-rotation/prereg-check.ts"));
-  });
-
-  it("runs the long simulations as a step of their own", () => {
-    expect(workflow).toMatch(/^\s*- run: npm run test:slow\s*$/m);
+  it("leaves the long simulations and the regeneration checks of rarely changing data to a hand run (npm run check:data)", () => {
+    for (const step of ["test:slow", "gen:correction -- --check", "sim:series -- --check", "gen:symmetry-span -- --check", "gen:mental-rotation -- --check"]) {
+      expect(workflow, step).not.toContain(step);
+    }
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
+    expect(pkg.scripts["check:data"]).toBe(
+      "npm run test:slow && npm run gen:correction -- --check && npm run sim:series -- --check && npm run gen:symmetry-span -- --check && npm run gen:mental-rotation -- --check",
+    );
   });
 
   it("least privilege", () => {
