@@ -1,5 +1,5 @@
-# The pre-registration locks of the symmetry span and mental rotation tasks
-# (#13), everything that can switch them off, and the workflow that runs them. With required code-owner
+# The pre-registration locks of the symmetry span, mental rotation and symbol
+# coding tasks (#13), everything that can switch them off, and the workflow that runs them. With required code-owner
 # review on main, a change to these needs the owner's approval; without it,
 # the lock is tamper-evident only.
 /.github/CODEOWNERS @istb16
@@ -18,3 +18,16 @@
 /src/core/mental-rotation/schemas.ts @istb16
 /src/core/mental-rotation/schemas.test.ts @istb16
 /docs/reference/datasets/ds-010/ @istb16
+/tools/symbol-coding/ @istb16
+/src/core/symbol-coding/acceptance.ts @istb16
+# The frozen glyph family, its canonical form and difference (which glyphs
+# pass and which exclusions match), and the Φ and Φ⁻¹ behind the ends, the
+# end bounds and the norm tables.
+/src/core/symbol-coding/glyphs.ts @istb16
+/src/core/symbol-coding/normal.ts @istb16
+# Decide whether the status file is accepted and whether the timing and flag
+# constants lie inside their frozen bounds, so they can switch the verdict or
+# the flags off. Owned from the pre-registration on, before the files exist.
+/src/core/symbol-coding/schemas.ts @istb16
+/src/core/symbol-coding/schemas.test.ts @istb16
+/docs/reference/datasets/ds-011/ @istb16

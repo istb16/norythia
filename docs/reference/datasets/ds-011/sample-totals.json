@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "dataset": "ds-011",
+  "v2": {
+    "n": 311175,
+    "women": 173713,
+    "men": 119931,
+    "genderMissing": 17531,
+    "countries": {
+      "US": 247946,
+      "CA": 31600,
+      "AU": 28917,
+      "NZ": 2712
+    },
+    "educationMissing": 20521,
+    "ageMin": 18,
+    "ageMax": 90,
+    "ageMedian": 49,
+    "pooled": {
+      "floor": 10,
+      "ceiling": 89
+    },
+    "bands": [
+      {
+        "id": 1,
+        "ageMin": 18,
+        "ageMax": 29,
+        "n": 63588,
+        "floor": 17,
+        "ceiling": 97
+      },
+      {
+        "id": 2,
+        "ageMin": 30,
+        "ageMax": 39,
+        "n": 45847,
+        "floor": 18,
+        "ceiling": 93
+      },
+      {
+        "id": 3,
+        "ageMin": 40,
+        "ageMax": 49,
+        "n": 48085,
+        "floor": 16,
+        "ceiling": 84
+      },
+      {
+        "id": 4,
+        "ageMin": 50,
+        "ageMax": 59,
+        "n": 68366,
+        "floor": 12,
+        "ceiling": 72
+      },
+      {
+        "id": 5,
+        "ageMin": 60,
+        "ageMax": 69,
+        "n": 59710,
+        "floor": 9,
+        "ceiling": 63
+      },
+      {
+        "id": 6,
+        "ageMin": 70,
+        "ageMax": 90,
+        "n": 25579,
+        "floor": 3,
+        "ceiling": 54
+      }
+    ],
+    "scoreByGender": {
+      "f": {
+        "n": 173713,
+        "mean": 43.5303,
+        "sd": 10.0327
+      },
+      "m": {
+        "n": 119931,
+        "mean": 44.4585,
+        "sd": 11.3241
+      },
+      "missing": {
+        "n": 17531,
+        "mean": 42.4699,
+        "sd": 10.6062
+      }
+    },
+    "scoreByCountry": {
+      "US": {
+        "n": 247946,
+        "mean": 43.7568,
+        "sd": 10.7101
+      },
+      "CA": {
+        "n": 31600,
+        "mean": 44.0492,
+        "sd": 10.3673
+      },
+      "AU": {
+        "n": 28917,
+        "mean": 44.0958,
+        "sd": 9.8558
+      },
+      "NZ": {
+        "n": 2712,
+        "mean": 44.9377,
+        "sd": 10.117
+      }
+    }
+  },
+  "v1": {
+    "n": 228022,
+    "women": 114531,
+    "men": 88087,
+    "genderMissing": 25404,
+    "countries": {
+      "US": 182923,
+      "CA": 24432,
+      "AU": 18837,
+      "NZ": 1830
+    },
+    "educationMissing": 28473,
+    "ageMin": 18,
+    "ageMax": 90,
+    "ageMedian": 49
+  }
+}
