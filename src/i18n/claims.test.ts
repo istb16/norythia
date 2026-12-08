@@ -6,10 +6,12 @@ import {
   FORMULA_PHRASES,
   GENERAL_ESTIMATE_KEYS,
   NAMING_STATEMENT,
+  NORM_FAMILIES,
   REFERENCE_NAMES,
   SPAN_JUXTAPOSITION_KEYS,
   SPAN_NORM_FULL,
   SPAN_NORM_NAMES,
+  familyOfKey,
   findCatalogViolations,
   isSpanKey,
   juxtaposesNorms,
@@ -458,11 +460,90 @@ describe("symmetry span norm label", () => {
     expect(adult).not.toContain(SPAN_NORM_NAMES.en);
   });
 
-  it("appears in the catalogs in sspan keys only, and draft names are absent", () => {
+  it("appears in the catalogs in sspan keys and other families' not-comparable keys only, and draft names are absent", () => {
+    const otherJuxtaposition = NORM_FAMILIES.slice(1).flatMap((f) => f.juxtapositionKeys);
     for (const [name, catalog] of Object.entries({ ja, en })) {
       for (const [key, text] of Object.entries(catalog)) {
-        if (SPAN_NORM_FULL.some((p) => text.search(p) >= 0)) expect(isSpanKey(key), `${name}: ${key}`).toBe(true);
+        if (SPAN_NORM_FULL.some((p) => text.search(p) >= 0)) {
+          expect(isSpanKey(key) || otherJuxtaposition.includes(key), `${name}: ${key}`).toBe(true);
+        }
         expect(text, `${name}: ${key}`).not.toMatch(/Polish adults|ポーランドの成人基準|Gwm IQ/);
+      }
+    }
+  });
+});
+
+describe("norm families", () => {
+  const [span, mrot] = NORM_FAMILIES as [(typeof NORM_FAMILIES)[number], (typeof NORM_FAMILIES)[number]];
+  const SPAN = `推定 IQ（参考値・${span.names.ja}基準）`;
+  const MROT = `推定 IQ（参考値・${mrot.names.ja}基準）`;
+  const EMROT = `Estimated IQ (reference only, ${mrot.names.en})`;
+
+  it("keeps the aliases equal to the first family's values", () => {
+    expect(span.id).toBe("symmetry-span");
+    expect(SPAN_NORM_NAMES).toBe(span.names);
+    expect(SPAN_NORM_FULL).toBe(span.full);
+    expect(SPAN_JUXTAPOSITION_KEYS).toBe(span.juxtapositionKeys);
+    expect(isSpanKey("sspan.result.iq")).toBe(true);
+    expect(isSpanKey("mrot.result.iq")).toBe(false);
+  });
+
+  it("holds the mental rotation family under its own prefix and names", () => {
+    expect(mrot).toMatchObject({ id: "mental-rotation", keyPrefix: "mrot.", names: { ja: "ドイツ語圏のオンライン標本", en: "German-speaking online sample" } });
+    expect(familyOfKey("mrot.share.value")).toBe(mrot);
+    expect(familyOfKey("sspan.share.value")).toBe(span);
+    expect(familyOfKey("result.share.value")).toBeNull();
+    const adult = Object.values(REFERENCE_NAMES).flatMap((names) => Object.values(names) as string[]);
+    for (const name of Object.values(mrot.names)) expect(adult).not.toContain(name);
+  });
+
+  it("accepts the mental rotation label with its interval in mrot keys and in a doc paragraph", () => {
+    const jaText = `${MROT}: 104（約 95% 区間 92〜116）。`;
+    const enText = `${EMROT}: 104 (about 95% interval 92 to 116).`;
+    expect(findCatalogViolations([["mrot.share.value", jaText], ["mrot.share.value", enText]])).toEqual([]);
+    expect(findUnqualifiedTerms(jaText)).toEqual([]);
+    expect(findUnqualifiedTerms(enText)).toEqual([]);
+    expect(findUnqualifiedTerms(`${SPAN}: 102（約 95% 区間 90〜114）。`)).toEqual([]);
+  });
+
+  it("refuses the mental rotation label without an interval, and in deviation wording", () => {
+    expect(findCatalogViolations([["mrot.share.value", `${MROT}: 104。`]]).map((v) => v.reason)).toContain("value");
+    const dev = `推定偏差値（参考値・${mrot.names.ja}基準）: 53（約 95% 区間 45〜61）。`;
+    expect(findCatalogViolations([["mrot.share.value", dev]]).length).toBeGreaterThan(0);
+  });
+
+  it("counts a family's label as a full label in its own keys only", () => {
+    const spanText = `${SPAN}: 102（約 95% 区間 90〜114）。`;
+    const mrotText = `${MROT}: 104（約 95% 区間 92〜116）。`;
+    expect(findCatalogViolations([["mrot.share.value", spanText]]).length).toBeGreaterThan(0);
+    expect(findCatalogViolations([["sspan.share.value", mrotText]]).length).toBeGreaterThan(0);
+    expect(findCatalogViolations([["result.share.value", mrotText]]).length).toBeGreaterThan(0);
+  });
+
+  it("refuses each pair of groups side by side outside the allow-lists", () => {
+    const pairs: [string, string, string][] = [
+      ["sspan.result.note", SPAN, JP],
+      ["mrot.result.note", MROT, JP],
+      ["mrot.result.note", MROT, SPAN],
+      ["sspan.result.note", SPAN, MROT],
+    ];
+    for (const [key, a, b] of pairs) {
+      const text = `${a}は、${b}とは比べられません。`;
+      expect(juxtaposesNorms(text), key).toBe(true);
+      expect(findCatalogViolations([[key, text]]).map((v) => v.reason), key).toContain("juxtaposed");
+      const family = familyOfKey(key);
+      const allowed = family?.juxtapositionKeys[0] ?? "";
+      // In a not-comparable key every family's full label counts, so the sentence is clean.
+      expect(findCatalogViolations([[allowed, text]]), allowed).toEqual([]);
+    }
+    expect(juxtaposesNorms(MROT)).toBe(false);
+    expect(juxtaposesNorms(`${MROT} ${MROT}`)).toBe(false);
+  });
+
+  it("appears in the catalogs in mrot keys only", () => {
+    for (const [name, catalog] of Object.entries({ ja, en })) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (mrot.full.some((p) => text.search(p) >= 0)) expect(key.startsWith("mrot."), `${name}: ${key}`).toBe(true);
       }
     }
   });

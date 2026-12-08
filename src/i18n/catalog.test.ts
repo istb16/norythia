@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { SOURCE_STEPS } from "../core/sources/sources.ts";
 import {
   ALLOWED_PHRASES,
+  familyOfKey,
   findCatalogViolations,
   findShortFormsWithoutNaming,
   findTerms,
   GENERAL_ESTIMATE_KEYS,
   maskAllowed,
   REFERENCE_NAMES,
-  SPAN_NORM_FULL,
 } from "./claims.ts";
 import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
@@ -280,18 +280,20 @@ describe("catalogs", () => {
     }
   });
 
-  it("takes every number of the symmetry span method from the data", () => {
-    let checked = 0;
+  it("takes every number of the symmetry span and mental rotation methods from the data", () => {
+    const checked = { "sspan.": 0, "mrot.": 0 };
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const [key, text] of Object.entries(catalog)) {
-        if (!key.startsWith("sspan.")) continue;
-        checked += 1;
+        const prefix = key.startsWith("sspan.") ? "sspan." : key.startsWith("mrot.") ? "mrot." : null;
+        if (prefix === null) continue;
+        checked[prefix] += 1;
         // The standard normal prior, the nominal 95% and the n − 1 divisor are part of the method's name, not data values.
         const rest = text.replace(/\{\w+\}/g, "").replace(/N\(0,1\)/g, "").replace(/95%|95 %/g, "").replace(/n − 1/g, "");
         expect(rest, `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
       }
     }
-    expect(checked).toBeGreaterThan(0);
+    expect(checked["sspan."]).toBeGreaterThan(0);
+    expect(checked["mrot."]).toBeGreaterThan(0);
   });
 
   it("states no literal day count, and takes the retake period from a placeholder", () => {
@@ -306,7 +308,13 @@ describe("catalogs", () => {
       expect(
         entries.filter(([, text]) => text.includes("{retakeDays}")).map(([key]) => key).sort(),
         name,
-      ).toEqual(["details.interval.retake", "method.conditions", "privacy.storage.retake", "sspan.method.conditions"]);
+      ).toEqual([
+        "details.interval.retake",
+        "method.conditions",
+        "mrot.method.conditions",
+        "privacy.storage.retake",
+        "sspan.method.conditions",
+      ]);
       for (const key of ["privacy.storage.retake", "privacy.storage.body"] as const) {
         expect(catalog[key].replace(/\{\w+\}/g, ""), `${name}: ${key}`).not.toMatch(/[0-9０-９]/);
       }
@@ -396,8 +404,8 @@ describe("catalogs", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const key of Object.keys(ja)) {
         const text = textOf(catalog, key);
-        // The symmetry span texts may also hold that task's full label.
-        const extra = key.startsWith("sspan.") ? SPAN_NORM_FULL : [];
+        // A norm family's texts may also hold that family's full label.
+        const extra = familyOfKey(key)?.full ?? [];
         const bareTerm = findTerms(maskAllowed(text, "value", extra)).some((hit) =>
           ["IQ", "知能指数", "偏差値"].includes(hit.term),
         );

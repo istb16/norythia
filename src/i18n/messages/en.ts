@@ -54,6 +54,7 @@ export const en: Record<MessageKey, string> = {
   "top.about": "About the measurement",
   "test.matrix.name": "Figural reasoning tasks",
   "test.symmetrySpan.name": "Symmetry span task",
+  "test.mentalRotation.name": "Mental rotation task",
   "top.resume.heading": "You have an unfinished session",
   "top.resume.body":
     "You can continue where you left off, or discard it and start over. Discarding removes only the unfinished test; the completion date record stays (deleting saved data removes it).",
@@ -100,6 +101,9 @@ export const en: Record<MessageKey, string> = {
   "sources.usage.symmetrySpanTask": "Referenced when designing the procedure of the symmetry span task.",
   "sources.usage.symmetrySpanParameters":
     "Referenced when estimating the item parameters and the reference population of the symmetry span task.",
+  "sources.usage.mentalRotationTask": "Referenced when designing the procedure of the mental rotation task.",
+  "sources.usage.mentalRotationParameters":
+    "Referenced when estimating the item parameters and the reference population of the mental rotation task.",
   "sources.note":
     "No images or text from these materials are reproduced. The item structures and parameters are derived from the MIT-licensed dataset published with one of them, and every figure is drawn by NORYTHIA.",
   "sources.empty": "No materials are listed yet.",
@@ -556,6 +560,175 @@ export const en: Record<MessageKey, string> = {
     "The reference is {n} people from the online sessions in Poland, chosen by rules fixed before any value was computed. The participants were self-selected people aged {ageMin} to {ageMax}, mostly women. The rules include an accuracy of at least {threshold} on the pattern judgments. It does not represent Polish young adults in general, and it is not standardized.",
   "sspan.details.notComparable":
     "The Estimated IQ (reference only, Polish young adults) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks: both the task and the reference differ.",
+
+  "sources.mrot.heading": "How the mental rotation task is scored",
+  "sources.mrot.intro":
+    "How the mental rotation task's result, \"NORYTHIA Gv θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
+  "mrot.section.task": "Task",
+  "mrot.section.scoring": "Scoring",
+  "mrot.section.timeCounts": "Time limit",
+  "mrot.section.model": "Response model",
+  "mrot.section.estimation": "Ability estimation",
+  "mrot.section.interval": "Interval and figure margin",
+  "mrot.section.conditions": "Administration conditions",
+  "mrot.section.reference": "Item parameters",
+  "mrot.section.status": "Pre-registered conditions",
+  "mrot.section.norms": "How the estimate (reference only) is derived",
+  "mrot.section.normsScale": "Scale and interval of the estimate",
+  "mrot.section.limits": "Assumptions and limits",
+  "mrot.method.task":
+    "You choose, among the alternatives, the turned copies of a model figure. The figures are made of {cubes} joined cubes; NORYTHIA's generator made the {figures} figures used, and they turn about the vertical axis. Half of the alternatives are the model figure turned; the rest are its mirror image turned. Each combination of the number of alternatives ({alternativesSmall} or {alternativesLarge}) and their arrangement (mixed, or in left-right pairs) is one block: {blocks} blocks and {count} trials in all. The block order, the figures and the angles are drawn from each sitting's seed with the frequencies recorded in the source study. Practice has {practice} trials; it is not scored or timed, and shows right and wrong.",
+  "mrot.method.scoring":
+    "A trial's score is the number of selected alternatives that are correct. A trial with {alternativesSmall} alternatives earns at most {correctSmall} point, a trial with {alternativesLarge} alternatives at most {correctLarge}; you cannot select more alternatives than are correct. A block's score is the sum over its trials, at most {blockMax} in every block. With {alternativesLarge} alternatives the source study credits a trial only when every choice is right; NORYTHIA counts the correct choices, and the reference population was rescored the same way.",
+  "mrot.method.timeCounts":
+    "Each block has a time limit of {blockSeconds} seconds, and only what is answered within it counts. Trials not reached earn nothing; a trial being answered when time runs out is scored on the alternatives selected by then. For this task only, the amount solved within the limit is scored, because the source study and its reference population were measured that way. Response times themselves are not scored.",
+  "mrot.method.model":
+    "The response model is a generalized partial credit model (GPCM) with each of the {blocks} block scores as one polytomous item. Score categories that are rare are merged with a neighbour by a rule fixed before any value was computed.",
+  "mrot.method.estimation":
+    "θ is estimated as the EAP (the posterior mean) with a standard normal prior N(0,1), on a grid of {gridPoints} equally spaced points from θ = {gridMin} to {gridMax}. The prior pulls the EAP toward the calibration sample's mean, so it is corrected with a table of the mean EAP at each point from θ = {thetaMin} to {thetaMax}, computed by enumerating every combination of scores; no simulation is used. Beyond the ends of the table the end value is shown with \"or below\" or \"or above\".",
+  "mrot.method.interval":
+    "The interval comes from the same enumeration. At each point the middle 95% of the EAP's distribution is found; the interval collects the points whose range contains the EAP from your answers, with each end moved out to the next point. Nobody has answered NORYTHIA's figures yet, so the distribution is first mixed over a figure margin estimated from how much the source study's figures differ from one another (standard deviation {sdTheta} in θ units). The margin does not cover a systematic difference between NORYTHIA's figures and the source's. The about-95% property holds when the item parameters and the model are right and the test was taken without interruption.",
+  "mrot.method.conditions":
+    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of correct alternatives among those selected below {minAccuracy}, the figure of one of the source study's outlier procedures. Second, a block during which the page was left or reloaded, the device clock and the page's clock disagreed by more than {clockTolerance} ms or the clock went back, or two answers in a block came less than {minStep} ms apart; these two figures are NORYTHIA's choice and have no data behind them. Third, a test started while this browser held a record of finishing this task within the last {retakeDays} days. Time is measured by this device's clock and is not verified. The use of notes or other aids cannot be detected.",
+  "mrot.method.reference":
+    "The item parameters were re-estimated by NORYTHIA, with a method fixed before any value was computed, from the PsychArchives dataset of the study by Jost and Jansen ({n} people). They are the values for the source study's figures and are applied to NORYTHIA's figures.",
+  "mrot.method.status.missed":
+    "Of the conditions fixed before any value was computed, these are not met: {missed}. The task is therefore shown as experimental. The method and the conditions were not changed after the results were seen.",
+  "mrot.method.status.met": "Every condition fixed before any value was computed is met. The scale is not standardized.",
+  "mrot.method.norms":
+    "The Estimated IQ (reference only, German-speaking online sample) expresses θ as a position in the distribution of the reference population. It is shown with the name of the reference population and with an interval.",
+  "mrot.method.normsScale":
+    "The conversion uses the θ distribution of the {normN} people of the reference population (mean {mean}, standard deviation {sd}) and expresses the position z as {iqMean} + {iqSd}z. The interval combines, on each side, the θ interval with the estimation error of the population's mean and standard deviation; the allowance is {allowance}. When an end of the θ interval is \"or below\" or \"or above\", so is the converted end. When z is at or below {zMin} or at or above {zMax}, that bound's value is shown with \"or below\" or \"or above\".",
+  "mrot.method.limits":
+    "The reference population is people aged {ageMin} to {ageMax} from online panels in German-speaking countries, about half women and half men, tested without supervision. It is not German-speaking adults in general, and with no allowance the interval does not cover that difference. The source study also applied outlier procedures that use values of the whole sample; NORYTHIA cannot apply them, so its users are screened less than the reference population. Speed counts, so screen size, input method and device speed change the value, and the devices of the source study were not recorded. The value is not comparable with the estimates of the figural reasoning tasks or the symmetry span task.",
+  "mrot.conditionName.A1": "fit of the correlations between blocks",
+  "mrot.conditionName.A2": "fit of the distribution of the summed score",
+  "mrot.conditionName.A3": "marginal reliability of the shown θ",
+  "mrot.conditionName.A4": "bias of θ",
+  "mrot.conditionName.separator": ", ",
+  "mrot.condition.A1": "Fit of the correlations between blocks: p-value {value} (needed: at least {threshold})",
+  "mrot.condition.A2": "Fit of the distribution of the summed score: p-value {value} (needed: at least {threshold})",
+  "mrot.condition.A3": "Marginal reliability of the shown θ: {value} (needed: at least {threshold})",
+  "mrot.condition.A4": "Largest bias of θ: {value} (needed: at most {threshold})",
+  "mrot.condition.refits": "share of failed refits {share} (needed: at most {maxShare})",
+
+  "mrot.top.what":
+    "A visuospatial task. You pick the turned copies of a figure and tell them apart from its mirror image. It runs in timed blocks, and speed counts.",
+  "mrot.top.begin": "Begin the mental rotation task",
+  "mrot.top.length":
+    "The test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice (the source study's estimate; NORYTHIA has not measured it).",
+  "mrot.top.experimental":
+    "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
+  "mrot.top.estimate":
+    "Besides θ, the result shows the Estimated IQ (reference only, German-speaking online sample) with an interval. It is not comparable with the estimates of the other tasks.",
+
+  "mrot.start.title": "Before you begin the mental rotation task",
+  "mrot.start.notice.what":
+    "A model figure made of joined cubes appears on the left. Among the alternatives on the right, choose the ones that are the model figure turned. The others are its mirror image turned, which cannot be turned to match the model.",
+  "mrot.start.notice.vision":
+    "You answer by looking at figures, so the task relies on vision. You do not need to tell colours apart. It cannot be answered with a screen reader.",
+  "mrot.start.notice.blocks":
+    "After practice, the test has {blocks} blocks and {count} trials. Each block has a time limit of {blockSeconds} seconds, and only what you answer within it counts.",
+  "mrot.start.notice.duration":
+    "It takes about {minutes} minutes including practice. This is the source study's estimate; NORYTHIA has not measured it.",
+  "mrot.start.notice.device":
+    "Speed counts, so a small screen, touch input or a slow device can lower the value. A computer with a large screen is recommended.",
+  "mrot.start.notice.clock":
+    "Once a block has started, its time keeps running if you leave or reload the page, and the block cannot be taken again. If you leave during a block, the result says so. You can rest between blocks as long as you like.",
+  "mrot.start.consent.unaided": "I will work without notes, photos, help from other people or tools such as AI",
+  "mrot.start.begin": "Go to practice",
+
+  "mrot.practice.title": "Practice",
+  "mrot.practice.intro":
+    "Before the test you practise {trials} trials. Practice is not scored or timed. After each answer you see whether the alternatives you selected were right.",
+  "mrot.practice.progress": "{current} / {total}",
+  "mrot.practice.feedback": "{correct} of the {selected} alternatives you selected were correct ({needed} are correct).",
+  "mrot.practice.next": "Next",
+  "mrot.practice.done.heading": "Practice is complete",
+  "mrot.practice.toTestNote":
+    "The test has {blocks} blocks, each with a time limit of {blockSeconds} seconds. You start each block with a button. Once a block has started, its time keeps running if you leave the page.",
+  "mrot.practice.toTest": "Go to the test",
+
+  "mrot.trial.instruction": "Select the {correct} alternatives that are the model figure turned.",
+  "mrot.trial.target": "Model figure",
+  "mrot.trial.alternatives": "Alternatives",
+  "mrot.trial.alternative": "Alternative {n}",
+  "mrot.trial.count": "{count} of {needed} selected.",
+  "mrot.trial.hint": "Move between alternatives with Tab, and select or unselect with Enter or Space.",
+  "mrot.trial.confirm": "Submit",
+  "mrot.trial.correct": "Correct",
+  "mrot.trial.wrong": "Wrong",
+  "mrot.trial.correctMissed": "Correct (not selected)",
+
+  "mrot.test.heading": "Block {current}",
+  "mrot.test.progress": "Block {current} of {max}",
+  "mrot.test.readyHeading": "Block {current}",
+  "mrot.test.ready":
+    "This block has {trials} trials with {alternatives} alternatives each, {correct} of them correct. The time limit is {blockSeconds} seconds. Once started, the time keeps running if you leave the page.",
+  "mrot.test.previousDone": "The previous block has ended. Start the next block when you are ready.",
+  "mrot.test.begin": "Start the block",
+  "mrot.test.timer": "Time left",
+  "mrot.test.timeLeft": "{seconds} s left",
+  "mrot.test.trial": "Trial {current} of {max}",
+
+  "mrot.result.scoreLabel": "NORYTHIA Gv θ (provisional)",
+  "mrot.result.note.accuracy": "The share of correct alternatives among those selected was low, so the interval is shown as indicative.",
+  "mrot.result.note.interrupted":
+    "The page was left during a block, or the clock was off or answers came too close together, so the interval is shown as indicative.",
+  "mrot.result.selections": "Correct alternatives selected: {score} of {max} ({reached} of {count} trials answered)",
+  "mrot.result.referenceNote":
+    "θ uses item parameters NORYTHIA re-estimated from records of online sessions in German-speaking countries. The figures are NORYTHIA's own and nobody has answered them yet; the interval includes a margin for differences between figures. The scale is not standardized.",
+  "mrot.result.selfTimed": "Time was measured by this device's own clock and is not verified.",
+  "mrot.result.device": "Speed counts, so a small screen, touch input or a slow device can lower the value.",
+  "mrot.result.norm.heading": "Estimated value relative to a German-speaking online sample aged {ageMin} to {ageMax} (reference only)",
+  "mrot.result.iq": "Estimated IQ (reference only, German-speaking online sample)",
+  "mrot.result.norm.limits":
+    "The reference is {n} unsupervised members of online panels in German-speaking countries, aged {ageMin} to {ageMax}, about half women. This value is not comparable with the estimates of the figural reasoning tasks or the symmetry span task.",
+  "mrot.result.norm.note": "The value shown is an estimate and is not guaranteed. It is not a value measured by an intelligence test.",
+  "mrot.result.experimental.heading": "This task is experimental",
+  "mrot.result.experimental.body":
+    "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
+  "mrot.share.include": "Include the Estimated IQ (reference only, German-speaking online sample)",
+  "mrot.share.line": "I took the NORYTHIA mental rotation task ({count} trials).",
+  "mrot.share.lineWithTheta": "I took the NORYTHIA mental rotation task ({count} trials). Gv θ (provisional): {theta}",
+  "mrot.share.lineShort": "I took the NORYTHIA mental rotation task.",
+  "mrot.share.lineShortWithTheta": "NORYTHIA mental rotation task. Gv θ (provisional): {theta}",
+  "mrot.share.value":
+    "Estimated IQ (reference only, German-speaking online sample): {iq} (about 95% interval {lo} to {hi}). Not guaranteed.",
+  "mrot.share.value.outside":
+    "Estimated IQ (reference only, German-speaking online sample): {iq} (indicative interval {lo} to {hi}). Not guaranteed.",
+  "mrot.share.limits": "Mental rotation, German-speaking online panels, {ageMin}–{ageMax}, unsupervised.",
+  "mrot.share.notComparable": "Not comparable across tasks.",
+  "mrot.share.experimental": "Experimental.",
+  "mrot.share.separator": " ",
+  "mrot.share.thetaDropped": "With the estimate included the text would be over the limit, so the θ value is left out.",
+
+  "mrot.details.theta.body":
+    "θ is the estimate on the scale of the item parameters. Each block is scored as the number of correct alternatives selected, and the estimate (EAP) from a partial credit model for each block is corrected with a table computed by enumerating every combination of scores. The parameters were estimated with the source study's figures, and θ itself is not a comparison with other people.",
+  "mrot.details.interval.body":
+    "The interval shows the uncertainty of the estimate. Nobody has answered NORYTHIA's figures yet, so the interval includes a figure margin estimated from how much the source study's figures differ from one another (standard deviation {sdTheta} in θ units). It does not cover a systematic difference between NORYTHIA's figures and the source's.",
+  "mrot.details.accuracy":
+    "Of the {total} alternatives you selected, {correct} were correct (the note appears when the share is below {threshold}). The source study removed people with a low share as outliers, so the interval of this result is shown as indicative.",
+  "mrot.details.interrupted":
+    "The page was left or reloaded during a block {hidden} times, the clock was off {clock} times, and {quickSteps} answers came less than {minStep} ms after the previous one. The table behind the interval assumes a sitting without interruptions, so the interval of this result is shown as indicative.",
+  "mrot.details.experimental.heading": "Why the task is experimental",
+  "mrot.details.experimental.body":
+    "Of the conditions fixed before any value was computed, the task does not meet the following. The method and the conditions were not changed after the results were seen.",
+  "mrot.details.conditions.body":
+    "This task is taken without supervision. Notes, photos and other aids could be used in the source study and can be used here, and neither can detect them. The source study was also collected online without supervision. Whether the confirmation of working without help or tools was kept cannot be checked.",
+  "mrot.details.selfTimed":
+    "Time was measured by this device's own clock and is not verified. Each block's start and deadline are stored once, when the block starts, and never changed. The stored data can be edited inside this browser, so impossible values are caught, but not every edit can be detected.",
+  "mrot.details.device":
+    "Only what is answered within the time counts, so screen size, input method and device speed change the value. The devices of the source study were not recorded. A computer with a large screen is recommended.",
+  "mrot.details.figures":
+    "The {figures} figures were made by NORYTHIA's own generator; the source study's figures are not used. Nobody has answered NORYTHIA's figures yet, and whether they are as difficult as the source's cannot be known without collecting data.",
+  "mrot.details.scoring":
+    "Trials with {alternativesLarge} alternatives are scored by the number of correct alternatives selected. The source study credits such a trial only when all {correctLarge} are right, so the scores it reports are not comparable with these. The reference population was rescored with NORYTHIA's scoring.",
+  "mrot.details.norm.heading": "About the reference population",
+  "mrot.details.norm.body":
+    "The reference is the source study's analysed sample of {n} people from two online panels in German-speaking countries, aged {ageMin} to {ageMax}, about half women and half men. It does not represent German-speaking adults in general, and it is not standardized.",
+  "mrot.details.notComparable":
+    "The Estimated IQ (reference only, German-speaking online sample) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks, or with the Estimated IQ (reference only, Polish young adults) of the symmetry span task: both the task and the reference differ.",
 
   "privacy.title": "Privacy and terms",
   "privacy.local.heading": "Where processing happens",

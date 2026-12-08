@@ -196,6 +196,8 @@ UI の配色はライトとダークの 2 テーマです。コントラスト�
 - 和文の「推定IQ」（空白なし）は許可する言い方ではありません。英語の "reference value" や、名前の部分を「成人」のように変えた形も同じです。
 - **対称スパン課題の基準の名前を入れた形**（#13）: 「推定 IQ（参考値・ポーランドの若年成人基準）」と「Estimated IQ (reference only, Polish young adults)」（`SPAN_NORM_FULL`。名前は `SPAN_NORM_NAMES`）。完全な呼称として扱うのは、カタログでは `sspan.*` のキーだけで、README・AGENTS・資料でも同じ形に数えます。図形の課題のキーでは許可しません。偏差値の形と短い形はありません。`sspan.*` のキーは、一般的な説明文として扱わず、いつも値を示す文として調べます。
 - 対称スパン課題の値は、図形の課題の推定値と比べられないものとして示します。`sspan.*` のキーでは、対称スパン課題の形と成人の基準の形を同じブロックに書きません（理由 `juxtaposed`）。例外は、両者が比べられないことを述べるキー（`SPAN_JUXTAPOSITION_KEYS`。今は `sspan.details.notComparable`）だけです。
+- **心的回転課題の基準の名前を入れた形**（#13）: 「推定 IQ（参考値・ドイツ語圏のオンライン標本基準）」と「Estimated IQ (reference only, German-speaking online sample)」。対称スパン課題と同じ扱いで、完全な呼称として扱うのは、カタログでは `mrot.*` のキーだけです（README・AGENTS・資料でも同じ形に数えます）。偏差値の形と短い形はありません。θ の名前は「NORYTHIA Gv θ（暫定）」（"NORYTHIA Gv θ (provisional)"）です。
+- あとから足す課題の基準は、`claims.ts` の `NORM_FAMILIES` に一組ずつ持ちます（id、キーの接頭辞、日本語と英語の名前、比べられないことを述べるキー）。ある組の形を完全な呼称として数えるのは、その組の接頭辞のキーと資料だけです。組のキーでは、二つの群（成人の基準の形をまとめて一つ、組ごとに一つ）の形を同じブロックに書きません（理由 `juxtaposed`）。例外は、その組の比べられないことを述べるキー（心的回転課題は `mrot.details.notComparable`）で、そこではどの組の形も完全な呼称として数えます。`SPAN_NORM_NAMES`・`SPAN_NORM_FULL`・`isSpanKey`・`SPAN_JUXTAPOSITION_KEYS` は最初の組（対称スパン課題）の別名として残しています。
 
 **適用の範囲**
 

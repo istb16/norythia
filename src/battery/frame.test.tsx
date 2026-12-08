@@ -753,14 +753,21 @@ describe("App with tests", () => {
     expect(screen.getByText("Short: 16 items, at most 8 minutes of answering")).toBeTruthy();
   });
 
-  it("without tests uses the shipped registry: matrix and the symmetry span task", async () => {
+  it("without tests uses the shipped registry: matrix, the symmetry span task and the mental rotation task", async () => {
     vi.stubGlobal("fetch", sspanFetch);
     try {
       const { container } = await renderApp();
       expect([...container.querySelectorAll("[data-test-card]")].map((card) => card.getAttribute("data-test-card"))).toEqual([
         "matrix",
         "symmetry-span",
+        "mental-rotation",
       ]);
+      // Each later task's card holds its own notice, norm note and start link.
+      const mrot = container.querySelector('[data-test-card="mental-rotation"]');
+      expect(mrot?.querySelector("[data-experimental]")?.textContent).toBe(en["mrot.top.experimental"]);
+      expect(mrot?.querySelector("[data-mrot-norm-note]")?.textContent).toBe(en["mrot.top.estimate"]);
+      expect(mrot?.querySelector("[data-sspan-norm-note]")).toBeNull();
+      expect(within(mrot as HTMLElement).getByRole("link", { name: en["mrot.top.begin"] }).getAttribute("href")).toBe("/mental-rotation/start");
       // The experimental notice and the norm note belong to the symmetry span card, and so does the start link.
       const card = container.querySelector('[data-test-card="symmetry-span"]');
       expect(card?.querySelector("[data-experimental]")?.textContent).toBe(en["sspan.top.experimental"]);

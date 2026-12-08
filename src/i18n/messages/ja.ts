@@ -60,6 +60,7 @@ export const ja = {
   "top.about": "測定について",
   "test.matrix.name": "図形の推理課題",
   "test.symmetrySpan.name": "対称スパン課題",
+  "test.mentalRotation.name": "心的回転課題",
   "top.resume.heading": "中断した測定があります",
   "top.resume.body":
     "前回の続きから再開するか、破棄して最初からやり直せます。破棄で消えるのは途中の測定だけで、完了日の記録は残ります（保存データの削除で消えます）。",
@@ -105,6 +106,8 @@ export const ja = {
   "sources.usage.conditions": "実施の条件の決定にあたり参考にしました。",
   "sources.usage.symmetrySpanTask": "対称スパン課題の手順の設計にあたり参考にしました。",
   "sources.usage.symmetrySpanParameters": "対称スパン課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
+  "sources.usage.mentalRotationTask": "心的回転課題の手順の設計にあたり参考にしました。",
+  "sources.usage.mentalRotationParameters": "心的回転課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
   "sources.note":
     "これらの資料に含まれる画像や文章は転載していません。問題の構造と項目パラメータは、資料の一つとともに公開された MIT ライセンスのデータから導いたもので、図形はすべて NORYTHIA が描画しています。",
   "sources.empty": "掲載している資料はまだありません。",
@@ -549,6 +552,174 @@ export const ja = {
     "基準は、ポーランドのオンラインの受検で、値を求める前に決めた規則で選んだ {n} 人です。参加者は自分で応募した {ageMin}〜{ageMax} 歳の人で、多くが女性でした。選ぶ規則には、模様の判断の正答率が {threshold} 以上であることを含みます。ポーランドの若い成人全体を表すものではなく、標準化もしていません。",
   "sspan.details.notComparable":
     "推定 IQ（参考値・ポーランドの若年成人基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）とは、課題も基準も違うため比べられません。",
+
+  "sources.mrot.heading": "心的回転課題の計算方法",
+  "sources.mrot.intro":
+    "心的回転課題の結果として表示する「NORYTHIA Gv θ（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
+  "mrot.section.task": "課題",
+  "mrot.section.scoring": "採点",
+  "mrot.section.timeCounts": "制限時間",
+  "mrot.section.model": "回答モデル",
+  "mrot.section.estimation": "能力の推定",
+  "mrot.section.interval": "区間と図の見込み幅",
+  "mrot.section.conditions": "実施の条件",
+  "mrot.section.reference": "項目パラメータ",
+  "mrot.section.status": "事前に決めた条件の判定",
+  "mrot.section.norms": "推定値（参考値）の求め方",
+  "mrot.section.normsScale": "推定値の尺度と区間",
+  "mrot.section.limits": "仮定と限界",
+  "mrot.method.task":
+    "見本の図と同じ図を回転させたものを、選択肢から選ぶ課題です。図は立方体 {cubes} 個をつないだもので、NORYTHIA の生成器で作った {figures} 個を使い、鉛直の軸のまわりに回します。選択肢の半分は見本の図を回転させたもの、残りは鏡に映した図を回転させたものです。選択肢の数（{alternativesSmall} 個か {alternativesLarge} 個）と並べ方（ばらばらか、左右の対）の組ごとに一つのブロックで、{blocks} ブロック、全 {count} 試行です。ブロックの順、図、角度は、元の研究で記録された度数に従って、測定ごとのシードから引きます。練習は {practice} 問で、採点せず、時間を区切らず、正誤を示します。",
+  "mrot.method.scoring":
+    "試行の得点は、選んだ選択肢のうち正しいものの数です。選択肢が {alternativesSmall} 個の試行は最大 {correctSmall} 点、{alternativesLarge} 個の試行は最大 {correctLarge} 点で、正しい選択肢の数より多くは選べません。ブロックの得点は試行の得点の和で、どのブロックも最大 {blockMax} 点です。選択肢が {alternativesLarge} 個の試行は、元の研究ではすべて正しいときだけ点になりますが、NORYTHIA は正しく選んだ数を得点にし、基準もこの採点で数え直しています。",
+  "mrot.method.timeCounts":
+    "各ブロックの制限時間は {blockSeconds} 秒で、制限時間までに答えた分だけが得点になります。届かなかった試行は得点にならず、制限時間の時点で答えている途中の試行は、それまでに選んだ選択肢で採点します。この課題に限り、元の研究とその基準が時間を区切って測ったものなので、時間内に解けた量を採点します。反応時間そのものは採点に使いません。",
+  "mrot.method.model":
+    "回答のモデルには、{blocks} つのブロックの得点をそれぞれ一つの多値の項目とする一般化部分得点モデル（GPCM）を使います。得点がまれなカテゴリは、値を求める前に決めた規則で隣のカテゴリとまとめます。",
+  "mrot.method.estimation":
+    "θ は EAP（事後分布の平均）で推定します。事前分布に標準正規分布 N(0,1) を置き、θ = {gridMin} から {gridMax} までを等間隔の {gridPoints} 点で区切った格子の上で求めます。EAP は事前分布の影響で較正標本の平均の側に引き寄せられるため、θ = {thetaMin} から {thetaMax} までの点のそれぞれで、すべての得点の組み合わせを数え上げて EAP の平均を求めた表で補正します。シミュレーションは使いません。表の端を越えるときは、端の値に「以下」「以上」を付けて示します。",
+  "mrot.method.interval":
+    "区間も同じ数え上げから作ります。各点で EAP の分布の中央の 95% の範囲を求めておき、回答から求めた EAP がその範囲に入る点を集めて区間とし、端は隣の点まで外側に広げます。NORYTHIA の図はまだ誰も答えたことがないため、元の研究の図どうしの違いから見積もった図の見込み幅（θ の単位で標準偏差 {sdTheta}）で分布を混ぜてから範囲を求めます。この見込み幅は、NORYTHIA の図と元の図の系統的な違いは含みません。約 95% という性質は、項目パラメータとモデルが正しく、中断せずに受けた場合のものです。",
+  "mrot.method.conditions":
+    "この課題は監督のない環境で受けるものです。次のどれかに当たった結果も値はすべて示し、区間を「目安の区間」として注記します。一つ目は、選んだ選択肢のうち正しいものの割合が {minAccuracy} より低いときで、元の研究の外れ値の手続きの一つと同じ値です。二つ目は、ブロックの途中でページを離れたか再読み込みしたとき、端末の時計とページの時計が {clockTolerance} ミリ秒を超えてずれたか時計が戻っていたとき、同じブロックで続けた二つの回答の間が {minStep} ミリ秒より短かったときです。二つの値は NORYTHIA が決めたもので、データに基づいてはいません。三つ目は、このブラウザで {retakeDays} 日以内にこの課題を終えた記録があるときに始めたときです。時間はこの端末の時計で測っていて、確かめられていません。メモなどの道具の使用は見分けられません。",
+  "mrot.method.reference":
+    "項目パラメータは、Jost と Jansen の研究の PsychArchives のデータセットから、値を求める前に決めた方法で NORYTHIA が推定し直したものです（{n} 人）。パラメータは元の研究の図での値で、NORYTHIA の図に当てはめています。",
+  "mrot.method.status.missed":
+    "値を求める前に決めた条件のうち、{missed}を満たしていないため、試験的な課題として示します。方法と条件は、結果を見てから変えていません。",
+  "mrot.method.status.met": "値を求める前に決めた条件をすべて満たしています。尺度は標準化していません。",
+  "mrot.method.norms":
+    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）は、θ を基準にした集団の分布の中の位置に換算して表した参考値で、基準の名前を添えて、区間と一緒に示します。",
+  "mrot.method.normsScale":
+    "換算には、基準集団 {normN} 人の θ の分布（平均 {mean}、標準偏差 {sd}）を使い、位置 z を {iqMean} + {iqSd}z で表します。区間は、θ の区間に基準集団の平均と標準偏差の推定の誤差を左右それぞれ合わせて求め、見込み幅は {allowance} です。θ の区間の端が「以下」「以上」のときは、換算した区間の端もそのように示します。z が {zMin} 以下または {zMax} 以上のときは、その境界の値に「以下」「以上」を付けて示します。",
+  "mrot.method.limits":
+    "基準集団は、ドイツ語圏のオンラインパネルで監督なしに受けた {ageMin}〜{ageMax} 歳で、女性と男性がほぼ半数ずつです。ドイツ語圏の成人全体ではなく、見込み幅を置いていないため、区間はこの違いを含みません。元の研究は、標本に対する値を使う外れ値の手続きも当てていて、NORYTHIA はそれを当てられないため、利用者の確かめは基準集団より少なくなります。速さも得点に入るため、画面の大きさ、入力の方法、端末の速さで値が変わり、元の研究の端末は記録されていません。図形の課題や対称スパン課題の推定値とは比べられません。",
+  "mrot.conditionName.A1": "ブロックの間の相関の適合",
+  "mrot.conditionName.A2": "得点の合計の分布の適合",
+  "mrot.conditionName.A3": "示す θ の周辺信頼性",
+  "mrot.conditionName.A4": "θ の偏り",
+  "mrot.conditionName.separator": "、",
+  "mrot.condition.A1": "ブロックの間の相関の適合: p 値 {value}（基準は {threshold} 以上）",
+  "mrot.condition.A2": "得点の合計の分布の適合: p 値 {value}（基準は {threshold} 以上）",
+  "mrot.condition.A3": "示す θ の周辺信頼性: {value}（基準は {threshold} 以上）",
+  "mrot.condition.A4": "θ の偏りの最大: {value}（基準は {threshold} 以下）",
+  "mrot.condition.refits": "推定し直しの失敗の割合 {share}（基準は {maxShare} 以下）",
+
+  "mrot.top.what":
+    "視空間の課題です。見本の図と同じ図を回転させたものを、鏡に映した図と見分けて選びます。時間を区切ったブロックで行い、速さも得点に入ります。",
+  "mrot.top.begin": "心的回転課題を始める",
+  "mrot.top.length":
+    "本番は {blocks} ブロック、全 {count} 試行で、練習を含めて約 {minutes} 分です（元の研究の見込みで、NORYTHIA は測っていません）。",
+  "mrot.top.experimental":
+    "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
+  "mrot.top.estimate":
+    "結果には、θ に加えて、推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を区間と一緒に示します。ほかの課題の推定値とは比べられません。",
+
+  "mrot.start.title": "心的回転課題を始める前に",
+  "mrot.start.notice.what":
+    "左に見本の図が出ます。立方体をつないだ図です。右の選択肢のうち、見本の図を回転させたものを選んでください。残りの選択肢は、鏡に映した図を回転させたもので、回転させても見本と重なりません。",
+  "mrot.start.notice.vision":
+    "図を見て回答するため、視覚を使います。色の違いを見分ける必要はありません。画面読み上げソフトでは回答できない形式です。",
+  "mrot.start.notice.blocks":
+    "練習のあと、本番は {blocks} ブロック、全 {count} 試行です。各ブロックの制限時間は {blockSeconds} 秒で、制限時間までに答えた分だけが得点になります。",
+  "mrot.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。元の研究の見込みで、NORYTHIA は測っていません。",
+  "mrot.start.notice.device":
+    "速さも得点に入るため、小さい画面、タッチでの操作、動きの遅い端末では値が低くなることがあります。大きい画面のパソコンで受けることをお勧めします。",
+  "mrot.start.notice.clock":
+    "ブロックを始めると、ページを離れたり再読み込みしたりしても時間は止まらず、ブロックもやり直せません。ブロックの途中で離れると、結果にその旨を添えます。ブロックの間は自分のペースで休めます。",
+  "mrot.start.consent.unaided": "メモや写真、ほかの人の手助け、AI などの道具を使わずに取り組みます",
+  "mrot.start.begin": "練習へ進む",
+
+  "mrot.practice.title": "練習",
+  "mrot.practice.intro":
+    "本番の前に {trials} 問を練習します。練習は採点せず、時間も区切りません。答えると、選んだ選択肢が正しいかどうかを示します。",
+  "mrot.practice.progress": "{current} / {total}",
+  "mrot.practice.feedback": "選んだ {selected} 個のうち {correct} 個が正しい選択肢でした（正しい選択肢は {needed} 個）。",
+  "mrot.practice.next": "次へ",
+  "mrot.practice.done.heading": "練習が終わりました",
+  "mrot.practice.toTestNote":
+    "本番は {blocks} ブロックで、各ブロックの制限時間は {blockSeconds} 秒です。ブロックはそれぞれボタンで始めます。始めたブロックは、ページを離れても時間が止まりません。",
+  "mrot.practice.toTest": "本番へ進む",
+
+  "mrot.trial.instruction": "見本の図を回転させたものを、選択肢から {correct} 個選んでください。",
+  "mrot.trial.target": "見本の図",
+  "mrot.trial.alternatives": "選択肢",
+  "mrot.trial.alternative": "選択肢 {n}",
+  "mrot.trial.count": "{needed} 個のうち {count} 個を選びました。",
+  "mrot.trial.hint": "Tab キーで選択肢を移り、Enter キーかスペースキーで選ぶか外せます。",
+  "mrot.trial.confirm": "回答する",
+  "mrot.trial.correct": "正しい",
+  "mrot.trial.wrong": "誤り",
+  "mrot.trial.correctMissed": "正しい（選んでいない）",
+
+  "mrot.test.heading": "ブロック {current}",
+  "mrot.test.progress": "{current} ブロック目（全 {max} ブロック）",
+  "mrot.test.readyHeading": "{current} ブロック目",
+  "mrot.test.ready":
+    "このブロックは {trials} 試行で、選択肢は {alternatives} 個、そのうち正しいものは {correct} 個です。制限時間は {blockSeconds} 秒です。始めると、ページを離れても時間は止まりません。",
+  "mrot.test.previousDone": "前のブロックが終わりました。準備ができたら次のブロックを始めてください。",
+  "mrot.test.begin": "ブロックを始める",
+  "mrot.test.timer": "残り時間",
+  "mrot.test.timeLeft": "残り {seconds} 秒",
+  "mrot.test.trial": "{current} 試行目（全 {max} 試行）",
+
+  "mrot.result.scoreLabel": "NORYTHIA Gv θ（暫定）",
+  "mrot.result.note.accuracy": "選んだ選択肢の正答率が低かったため、区間は目安として示しています。",
+  "mrot.result.note.interrupted":
+    "ブロックの途中でページを離れたか、時計のずれや短すぎる間隔の回答があったため、区間は目安として示しています。",
+  "mrot.result.selections": "正しく選んだ選択肢: {max} のうち {score}（全 {count} 試行のうち {reached} 試行に回答）",
+  "mrot.result.referenceNote":
+    "θ は、ドイツ語圏のオンラインの受検の記録から NORYTHIA が推定し直した項目パラメータで求めています。図は NORYTHIA が作ったもので、まだ誰も答えたことがありません。区間には図による違いの見込み幅を含めています。尺度は標準化していません。",
+  "mrot.result.selfTimed": "時間はこの端末の時計で測っていて、確かめられていません。",
+  "mrot.result.device": "速さも得点に入るため、小さい画面、タッチでの操作、動きの遅い端末では値が低くなることがあります。",
+  "mrot.result.norm.heading": "ドイツ語圏のオンライン標本（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）",
+  "mrot.result.iq": "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）",
+  "mrot.result.norm.limits":
+    "基準は、ドイツ語圏のオンラインパネルで監督なしに受けた {ageMin}〜{ageMax} 歳の {n} 人で、女性と男性がほぼ半数ずつです。この値は、図形の課題や対称スパン課題の推定値とは比べられません。",
+  "mrot.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
+  "mrot.result.experimental.heading": "試験的な課題です",
+  "mrot.result.experimental.body":
+    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
+  "mrot.share.include": "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を含める",
+  "mrot.share.line": "NORYTHIA の心的回転課題（{count} 試行）に取り組みました。",
+  "mrot.share.lineWithTheta": "NORYTHIA の心的回転課題（{count} 試行）に取り組みました。Gv θ（暫定）: {theta}",
+  "mrot.share.lineShort": "NORYTHIA の心的回転課題に取り組みました。",
+  "mrot.share.lineShortWithTheta": "NORYTHIA 心的回転課題。Gv θ（暫定）: {theta}",
+  "mrot.share.value":
+    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "mrot.share.value.outside":
+    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "mrot.share.limits": "心的回転課題の基準はドイツ語圏のオンライン標本{ageMin}〜{ageMax}歳、監督なし。",
+  "mrot.share.notComparable": "ほかの課題の推定値とは比べられません。",
+  "mrot.share.experimental": "試験的な課題。",
+  "mrot.share.separator": "",
+  "mrot.share.thetaDropped": "推定値を含めると文字数の上限を超えるため、θ の値は外しています。",
+
+  "mrot.details.theta.body":
+    "θ は、項目パラメータの尺度上での推定値です。ブロックごとに、正しく選んだ選択肢の数を得点とし、ブロックごとの部分得点のモデルで求めた推定値（EAP）を、すべての得点の組み合わせを数え上げて求めた表で補正しています。パラメータは元の研究の図で推定したもので、θ そのものは他の人との比較ではありません。",
+  "mrot.details.interval.body":
+    "区間は推定の不確かさを表します。NORYTHIA の図はまだ誰も答えたことがないため、区間には、元の研究の図どうしの違いから見積もった図の見込み幅（θ の単位で標準偏差 {sdTheta}）を含めています。NORYTHIA の図と元の図の系統的な違いは含みません。",
+  "mrot.details.accuracy":
+    "選んだ選択肢 {total} 個のうち、正しいものは {correct} 個でした（注記するのは割合が {threshold} より低いとき）。元の研究は、この割合が低い人を外れ値として除いているため、この結果の区間は目安として示しています。",
+  "mrot.details.interrupted":
+    "ブロックの途中でページを離れたか再読み込みした回数は {hidden} 回、時計のずれは {clock} 回、{minStep} ミリ秒より短い間隔で続けた回答は {quickSteps} 回でした。区間を求める表は中断のない受検を前提にしているため、この結果の区間は目安として示しています。",
+  "mrot.details.experimental.heading": "試験的な課題であること",
+  "mrot.details.experimental.body":
+    "値を求める前に決めた条件のうち、次のものを満たしていません。方法と条件は、結果を見てから変えていません。",
+  "mrot.details.conditions.body":
+    "この課題は監督のない環境で受けるものです。メモや写真などの道具は、元の研究でも NORYTHIA でも使えてしまい、見分けられません。元の研究も、監督のないオンラインの受検で集めたものです。手助けや道具を使わないという確認が守られたかどうかは確かめられません。",
+  "mrot.details.selfTimed":
+    "時間はこの端末の時計で測っていて、確かめられていません。各ブロックの始まりと締め切りの時刻は、ブロックを始めたときに一度だけ保存し、その後は変えません。保存データはこのブラウザの中で書き換えられるため、ありえない値は見つけられますが、すべての書き換えは見分けられません。",
+  "mrot.details.device":
+    "時間内に答えた分だけが得点になるため、画面の大きさ、入力の方法、端末の速さで値が変わります。元の研究の端末は記録されていません。大きい画面のパソコンで受けることをお勧めします。",
+  "mrot.details.figures":
+    "図は NORYTHIA が自前の生成器で作った {figures} 個で、元の研究の図は使っていません。NORYTHIA の図はまだ誰も答えたことがなく、元の図と同じ難しさかどうかは、データを集めないと分かりません。",
+  "mrot.details.scoring":
+    "選択肢が {alternativesLarge} 個の試行は、正しく選んだ数を得点にしています。元の研究は {correctLarge} つすべてが正しいときだけ点にしていて、採点が違うため、元の研究で報告された得点とは比べられません。基準は NORYTHIA の採点で数え直したものです。",
+  "mrot.details.norm.heading": "基準にした集団について",
+  "mrot.details.norm.body":
+    "基準は、ドイツ語圏の二つのオンラインパネルで集めた元の研究の分析の標本 {n} 人で、{ageMin}〜{ageMax} 歳、女性と男性がほぼ半数ずつです。ドイツ語圏の成人全体を表すものではなく、標準化もしていません。",
+  "mrot.details.notComparable":
+    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）、対称スパン課題の推定 IQ（参考値・ポーランドの若年成人基準）とは、課題も基準も違うため比べられません。",
 
   "privacy.title": "プライバシーと利用条件",
   "privacy.local.heading": "処理の場所",

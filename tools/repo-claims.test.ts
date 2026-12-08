@@ -296,6 +296,8 @@ describe("naming criteria", () => {
       for (const [key, text] of Object.entries(catalog)) {
         const label = `${name}: ${key}`;
         for (const phrase of phrases) expect(lower(text), label).not.toContain(lower(phrase));
+        // The mental rotation task (#13) is given in timed blocks of its own; only its keys may name them.
+        if (key.startsWith("mrot.")) continue;
         expect(text, label).not.toContain("ブロック");
         expect(text, label).not.toMatch(/block/i);
       }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.08-1",
+  "dataVersion": "2026.12.08-2",
   "method": {
     "exact": true,
     "tail": 0.025,

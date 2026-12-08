@@ -110,6 +110,33 @@ describe("sources", () => {
     for (const entry of SOURCES) expect(entry.authors).not.toMatch(pattern);
   });
 
+  it("lists the mental rotation article and dataset with the recorded details, and not the figure library", () => {
+    // Checked against Crossref and DataCite (docs/reference/research-notes.md, 文献の確認記録, 2026-12-08).
+    expect(SOURCES.find((s) => s.id === "jost2024")).toEqual({
+      id: "jost2024",
+      authors: "Jost, L., & Jansen, P.",
+      year: 2024,
+      title:
+        "The influence of the design of mental rotation trials on performance and possible differences between sexes: A theoretical review and experimental investigation",
+      venue: "Quarterly Journal of Experimental Psychology, 77(6), 1250–1271",
+      doi: "10.1177/17470218231200127",
+      usedFor: ["mentalRotationTask", "mentalRotationParameters"],
+    });
+    expect(SOURCES.find((s) => s.id === "jost2022data")).toEqual({
+      id: "jost2022data",
+      authors: "Jost, L.",
+      year: 2022,
+      title: "Dataset for: The Influence of the Design of Mental Rotation Trials on Performance Differences Between Sexes",
+      venue: "Leibniz Institute for Psychology (ZPID), PsychArchives (dataset)",
+      doi: "10.23668/psycharchives.8110",
+      usedFor: ["mentalRotationParameters"],
+    });
+    expect(sourcesForStep("mentalRotationTask").map((s) => s.id)).toEqual(["jost2024"]);
+    expect(sourcesForStep("mentalRotationParameters").map((s) => s.id)).toEqual(["jost2024", "jost2022data"]);
+    // The figure library and the models it draws on are not used and not listed.
+    for (const entry of SOURCES) expect(`${entry.authors} ${entry.title}`).not.toMatch(/Peters|Battista|MRlibrary|stimulus library/i);
+  });
+
   it("has no item-selection step or source", () => {
     expect(SOURCE_STEPS).not.toContain("selection");
     expect(SOURCES.map((s) => s.id)).not.toContain("kingsbury1989");

@@ -39,7 +39,7 @@ import { biasAt, buildTable, checkH7, correctedAll, coverageAt, marginal, midpoi
  */
 
 /** Version of this task's data files; bump it when the items, the figures, the format or the content generator change. */
-export const DATA_VERSION = "2026.12.08-1";
+export const DATA_VERSION = "2026.12.08-2";
 
 export const OUT_DIR = new URL("../../public/data/mental-rotation/", import.meta.url);
 export const RECORD_URL = new URL("./generation-record.json", import.meta.url);
@@ -56,6 +56,16 @@ export const FILE_NAMES: MrotManifest["files"] = {
 
 /** The upper end of the article's expected duration (15–20 minutes); nothing was measured by NORYTHIA. */
 export const ESTIMATED_MINUTES = 20;
+
+/**
+ * The app's timing tolerances (the owner's decision of 2026-12-08; no data
+ * behind either value, and neither is frozen): two submissions of a block
+ * closer than `MIN_STEP_MS` mark the sitting interrupted, and so does a
+ * disagreement of more than `CLOCK_TOLERANCE_MS` between the wall clock and
+ * the page's monotonic clock.
+ */
+export const MIN_STEP_MS = 300;
+export const CLOCK_TOLERANCE_MS = 2000;
 
 export const QUADRATURE = Object.freeze({ min: MODEL.GRID_MIN, max: MODEL.GRID_MAX, points: MODEL.GRID_POINTS });
 
@@ -118,6 +128,8 @@ export function buildModel(checked: Pick<Checked, "designSummary">): MrotModel {
     layout: { target: PROCEDURE.LAYOUT.TARGET as "left", rows2: PROCEDURE.LAYOUT.ROWS_2, rows8: PROCEDURE.LAYOUT.ROWS_8, pairs: PROCEDURE.LAYOUT.PAIRS as "adjacent" },
     practice: { trials: PRACTICE.TRIALS, feedback: PRACTICE.FEEDBACK as "selected-correct", timed: PRACTICE.TIMED },
     estimatedMinutes: ESTIMATED_MINUTES,
+    minStepMs: MIN_STEP_MS,
+    clockToleranceMs: CLOCK_TOLERANCE_MS,
     conditions: { attemptedAccuracy: { min: PROCEDURE.FLAG_MIN_ATTEMPTED_ACCURACY } },
   };
 }

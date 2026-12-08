@@ -76,33 +76,72 @@ export const ALLOWED_PHRASES = {
 } as const;
 
 /**
- * The norm name of the symmetry span task (#13). Kept apart from
- * `REFERENCE_NAMES`, so the deviation phrase and every check that loops over
- * the adult references never see it.
+ * The norm of a test other than the figural task (#13): its name, its catalog
+ * prefix, its full labels and the keys that may set its label beside another
+ * family's. Kept apart from `REFERENCE_NAMES`, so the deviation phrase and
+ * every check that loops over the adult references never see it.
  */
-export const SPAN_NORM_NAMES = { ja: "ポーランドの若年成人", en: "Polish young adults" } as const;
+export type NormFamily = {
+  readonly id: string;
+  /** Catalog keys with this prefix are the family's keys. */
+  readonly keyPrefix: string;
+  readonly names: { readonly ja: string; readonly en: string };
+  /**
+   * The full labels with the family's name: the IQ-style label only (no
+   * deviation wording, no short form). They count as full labels only in
+   * the family's own catalog keys and in the repository documents.
+   */
+  readonly full: readonly RegExp[];
+  /** The family's keys that may hold its label together with another group's, because they state that the two are not comparable. */
+  readonly juxtapositionKeys: readonly string[];
+};
 
-/**
- * The full labels with the span norm name: the IQ-style label only (no
- * deviation wording, no short form). They count as full labels only where
- * a caller passes them as `extraFull`: `sspan.*` catalog keys and the
- * repository documents.
- */
-export const SPAN_NORM_FULL: readonly RegExp[] = [
-  new RegExp(`推定 IQ（参考値・${SPAN_NORM_NAMES.ja}基準）`, "g"),
-  new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${SPAN_NORM_NAMES.en}\\)`, "g"),
+function normFamily(id: string, keyPrefix: string, names: NormFamily["names"], juxtapositionKeys: readonly string[]): NormFamily {
+  return {
+    id,
+    keyPrefix,
+    names,
+    full: [
+      new RegExp(`推定 IQ（参考値・${names.ja}基準）`, "g"),
+      new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${escapeName(names.en)}\\)`, "g"),
+    ],
+    juxtapositionKeys,
+  };
+}
+
+function escapeName(name: string): string {
+  return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** The norm families: the symmetry span task's first, then the mental rotation task's. */
+export const NORM_FAMILIES: readonly NormFamily[] = [
+  normFamily("symmetry-span", "sspan.", { ja: "ポーランドの若年成人", en: "Polish young adults" }, ["sspan.details.notComparable"]),
+  normFamily("mental-rotation", "mrot.", { ja: "ドイツ語圏のオンライン標本", en: "German-speaking online sample" }, ["mrot.details.notComparable"]),
 ];
+
+const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;
+
+/** The family whose prefix a catalog key has, or null. */
+export function familyOfKey(key: string): NormFamily | null {
+  return NORM_FAMILIES.find((f) => key.startsWith(f.keyPrefix)) ?? null;
+}
+
+/** The full labels of every family together (the documents' check). */
+export const FAMILY_FULL: readonly RegExp[] = NORM_FAMILIES.flatMap((f) => f.full);
+
+/** The norm name of the symmetry span task (#13); an alias of the first family's. */
+export const SPAN_NORM_NAMES = SPAN_FAMILY.names as { readonly ja: "ポーランドの若年成人"; readonly en: "Polish young adults" };
+
+/** The full labels with the span norm name; an alias of the first family's. */
+export const SPAN_NORM_FULL: readonly RegExp[] = SPAN_FAMILY.full;
 
 /** True for a catalog key of the symmetry span task, which is checked with `SPAN_NORM_FULL`. */
 export function isSpanKey(key: string): boolean {
-  return key.startsWith("sspan.");
+  return key.startsWith(SPAN_FAMILY.keyPrefix);
 }
 
-/**
- * `sspan.*` keys that may hold the span label together with an adult-norm
- * label, because they state that the two are not comparable.
- */
-export const SPAN_JUXTAPOSITION_KEYS: readonly string[] = ["sspan.details.notComparable"];
+/** `sspan.*` keys that may hold the span label together with an adult-norm label; an alias of the first family's. */
+export const SPAN_JUXTAPOSITION_KEYS: readonly string[] = SPAN_FAMILY.juxtapositionKeys;
 
 /** Phrases masked before Rule 2 in the given scope. */
 function maskedGroups(scope: Scope, extraFull: readonly RegExp[]): readonly RegExp[] {
@@ -457,9 +496,9 @@ export function findShortFormsWithoutNaming(block: string): TermHit[] {
 
 /**
  * Violations of both rules for one block: value uses, then (value scope) short
- * forms, then the terms left after masking that are not negated. The span
- * norm's full labels (`SPAN_NORM_FULL`) are always full labels here: this is
- * the check of README, AGENTS and the docs.
+ * forms, then the terms left after masking that are not negated. The full
+ * labels of every norm family (`FAMILY_FULL`) are always full labels here:
+ * this is the check of README, AGENTS and the docs.
  */
 export function findUnqualifiedTerms(
   block: string,
@@ -467,9 +506,9 @@ export function findUnqualifiedTerms(
   window: Window = "adjacent",
 ): TermHit[] {
   const all = [
-    ...findValueUses(block, window, SPAN_NORM_FULL),
+    ...findValueUses(block, window, FAMILY_FULL),
     ...(scope === "value" ? shortFormHits(block) : []),
-    ...findUnnegatedTerms(maskAllowed(block, scope, SPAN_NORM_FULL)),
+    ...findUnnegatedTerms(maskAllowed(block, scope, FAMILY_FULL)),
   ];
   const seen = new Set<string>();
   return all
@@ -495,32 +534,38 @@ export type CatalogViolation = {
   readonly reason: "outside-disclaimer" | "not-negated" | "value" | "short-form" | "juxtaposed";
 };
 
-/** True when a text holds both a span norm label and an adult-norm label. */
+/**
+ * True when a text holds labels of two different groups: the adult norms
+ * (`ALLOWED_PHRASES.full`) and each norm family are one group each.
+ */
 export function juxtaposesNorms(text: string): boolean {
   const has = (patterns: readonly RegExp[]) => patterns.some((p) => text.search(p) >= 0);
-  return has(SPAN_NORM_FULL) && has(ALLOWED_PHRASES.full);
+  const groups = [ALLOWED_PHRASES.full, ...NORM_FAMILIES.map((f) => f.full)];
+  return groups.filter(has).length >= 2;
 }
 
 /**
  * Checks catalog-like `[key, text]` entries (window `block`):
  * - value uses (`value`) in every key;
  * - short forms (`short-form`) outside `GENERAL_ESTIMATE_KEYS` (so in every
- *   `sspan.*` key, which is always read in the value scope);
+ *   key of a norm family, which is always read in the value scope);
  * - then, after masking the allowed phrases: under estimate keys
  *   (`isEstimateKey`) every remaining term must be negated; everywhere else no
  *   term may remain.
- * The span norm's full labels count as full labels only in `sspan.*` keys;
- * there a block may not also hold an adult-norm label (`juxtaposed`) unless
- * its key is in `SPAN_JUXTAPOSITION_KEYS`.
+ * A family's full labels count as full labels only in its own keys (the key
+ * prefix, `NORM_FAMILIES`); there a block may not hold labels of two groups
+ * (`juxtaposed`) unless its key is in the family's `juxtapositionKeys`, where
+ * the full labels of every family count.
  */
 export function findCatalogViolations(
   entries: Iterable<readonly [key: string, text: string]>,
 ): CatalogViolation[] {
   const violations: CatalogViolation[] = [];
   for (const [key, text] of entries) {
-    const span = isSpanKey(key);
-    const extraFull = span ? SPAN_NORM_FULL : [];
-    const scope: Scope = !span && isGeneralEstimateKey(key) ? "general" : "value";
+    const family = familyOfKey(key);
+    // A juxtaposition key states that the labels are not comparable, so it may name every family's label.
+    const extraFull = family ? (family.juxtapositionKeys.includes(key) ? FAMILY_FULL : family.full) : [];
+    const scope: Scope = family === null && isGeneralEstimateKey(key) ? "general" : "value";
     for (const hit of findValueUses(text, "block", extraFull)) {
       violations.push({ key, term: hit.term, reason: "value" });
     }
@@ -529,7 +574,7 @@ export function findCatalogViolations(
         violations.push({ key, term: hit.term, reason: "short-form" });
       }
     }
-    if (span && juxtaposesNorms(text) && !SPAN_JUXTAPOSITION_KEYS.includes(key)) {
+    if (family && juxtaposesNorms(text) && !family.juxtapositionKeys.includes(key)) {
       violations.push({ key, term: "IQ", reason: "juxtaposed" });
     }
     const masked = maskAllowed(text, scope, extraFull);
