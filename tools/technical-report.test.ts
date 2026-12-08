@@ -14,6 +14,10 @@ import { ACCEPTANCE as SSPAN_ACCEPTANCE } from "../src/core/symmetry-span/accept
 import type { CalibrationRecord as SymmetrySpanCalibration } from "./symmetry-span/calibration.ts";
 import { readEstimates as readSymmetrySpanEstimates } from "./symmetry-span/estimates.ts";
 import type { GenerationRecord as SymmetrySpanRecord } from "./symmetry-span/generate.ts";
+import { ACCEPTANCE as MROT_ACCEPTANCE } from "../src/core/mental-rotation/acceptance.ts";
+import type { CalibrationRecord as MentalRotationCalibration } from "./mental-rotation/calibration.ts";
+import { readEstimates as readMentalRotationEstimates } from "./mental-rotation/estimates.ts";
+import type { GenerationRecord as MentalRotationRecord } from "./mental-rotation/generate.ts";
 import { analyse, type Analysis } from "./validation/analysis.ts";
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
@@ -34,6 +38,9 @@ const series = readSeriesRecord() as DesignRecord;
 const sspan = readSymmetrySpanEstimates();
 const sspanRecord = json("tools/symmetry-span/generation-record.json") as SymmetrySpanRecord;
 const sspanCal = json("tools/symmetry-span/calibration-record.json") as SymmetrySpanCalibration;
+const mrot = readMentalRotationEstimates();
+const mrotRecord = json("tools/mental-rotation/generation-record.json") as MentalRotationRecord;
+const mrotCal = json("tools/mental-rotation/calibration-record.json") as MentalRotationCalibration;
 const data = { items, model };
 
 const norms = scale.norms;
@@ -177,6 +184,10 @@ describe("technical report", () => {
     const SG = "`tools/symmetry-span/generation-record.json`";
     const SA = "`ACCEPTANCE`（`src/core/symmetry-span/acceptance.ts`）";
     const SC = "`tools/symmetry-span/calibration-record.json`";
+    const ME = "`tools/mental-rotation/estimates.json`";
+    const MG = "`tools/mental-rotation/generation-record.json`";
+    const MA = "`ACCEPTANCE`（`src/core/mental-rotation/acceptance.ts`）";
+    const MC = "`tools/mental-rotation/calibration-record.json`";
 
     // The forms behind the labels A, B, C: the per-form rows of #49, in order, by item count.
     expect(a.reliability.map((r) => [r.name, r.items])).toEqual([
@@ -248,6 +259,20 @@ describe("technical report", () => {
       ["対称スパン課題の適合の検査の検出力（小さいほう）", f(Math.min(sspanCal.power.A1.matching.share, sspanCal.power.A2.matching.share), 2), SC],
       ["対称スパン課題の検出力の下限", f(sspanCal.power.A1.matching.bound, 2), SC],
       ["対称スパン課題の再検査の相関（参考）", sspan.report ? `${f(sspan.report.retest.r, 3)}（${f(sspan.report.retest.lo, 3)}〜${f(sspan.report.retest.hi, 3)}）` : "", SE],
+      ["心的回転課題の較正の標本", n(mrot.n), ME],
+      ["心的回転課題の組ごとの相関の適合の p 値", f(mrot.conditions.A1.value, 3), ME],
+      ["心的回転課題のカテゴリの和の分布の適合の p 値", f(mrot.conditions.A2.value, 3), ME],
+      ["心的回転課題の適合の p 値の下限", f(MROT_ACCEPTANCE.A1.threshold, 2), MA],
+      ["心的回転課題の θ* の周辺信頼性", f(mrotRecord.a3.reliability, 3), MG],
+      ["心的回転課題の信頼性の下限", f(MROT_ACCEPTANCE.A3.threshold, 2), MA],
+      ["心的回転課題の θ* の偏りの最大", f(mrotRecord.a4.maxAbsBias, 3), MG],
+      ["心的回転課題の偏りの上限", f(MROT_ACCEPTANCE.A4.threshold, 2), MA],
+      ["心的回転課題の図の見込み幅（θ の標準偏差）", f(mrot.margin.sigmaDelta, 3), ME],
+      ["心的回転課題の固定の θ での被覆率の最小", `${f(mrotRecord.h7.minCoverage, 3)}（θ = ${u(mrotRecord.h7.at, 2)}）`, MG],
+      ["心的回転課題の適合の検査が誤って外す割合（大きいほう）", f(Math.max(mrotCal.calibration.A1.share, mrotCal.calibration.A2.share), 3), MC],
+      ["心的回転課題の誤って外す割合の上限", f(mrotCal.calibration.A1.bound, 3), MC],
+      ["心的回転課題の適合の検査の検出力（小さいほう）", f(Math.min(mrotCal.power.A1.matching.share, mrotCal.power.A2.matching.share), 2), MC],
+      ["心的回転課題の検出力の下限", f(mrotCal.power.A1.matching.bound, 2), MC],
     ];
 
     const table = section(report, "## 主な数値");

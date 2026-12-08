@@ -1,0 +1,601 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.08-1",
+  "quadrature": {
+    "min": -6,
+    "max": 6,
+    "points": 121
+  },
+  "blockSeconds": 180,
+  "minCell": 10,
+  "orderScheme": {
+    "orders": [
+      {
+        "order": [
+          "2-mixed",
+          "2-paired",
+          "8-mixed",
+          "8-paired"
+        ],
+        "count": 41
+      },
+      {
+        "order": [
+          "2-mixed",
+          "2-paired",
+          "8-paired",
+          "8-mixed"
+        ],
+        "count": 30
+      },
+      {
+        "order": [
+          "2-mixed",
+          "8-mixed",
+          "2-paired",
+          "8-paired"
+        ],
+        "count": 25
+      },
+      {
+        "order": [
+          "2-mixed",
+          "8-mixed",
+          "8-paired",
+          "2-paired"
+        ],
+        "count": 35
+      },
+      {
+        "order": [
+          "2-mixed",
+          "8-paired",
+          "2-paired",
+          "8-mixed"
+        ],
+        "count": 40
+      },
+      {
+        "order": [
+          "2-mixed",
+          "8-paired",
+          "8-mixed",
+          "2-paired"
+        ],
+        "count": 29
+      },
+      {
+        "order": [
+          "2-paired",
+          "2-mixed",
+          "8-mixed",
+          "8-paired"
+        ],
+        "count": 47
+      },
+      {
+        "order": [
+          "2-paired",
+          "2-mixed",
+          "8-paired",
+          "8-mixed"
+        ],
+        "count": 43
+      },
+      {
+        "order": [
+          "2-paired",
+          "8-mixed",
+          "2-mixed",
+          "8-paired"
+        ],
+        "count": 40
+      },
+      {
+        "order": [
+          "2-paired",
+          "8-mixed",
+          "8-paired",
+          "2-mixed"
+        ],
+        "count": 30
+      },
+      {
+        "order": [
+          "2-paired",
+          "8-paired",
+          "2-mixed",
+          "8-mixed"
+        ],
+        "count": 45
+      },
+      {
+        "order": [
+          "2-paired",
+          "8-paired",
+          "8-mixed",
+          "2-mixed"
+        ],
+        "count": 34
+      },
+      {
+        "order": [
+          "8-mixed",
+          "2-mixed",
+          "2-paired",
+          "8-paired"
+        ],
+        "count": 34
+      },
+      {
+        "order": [
+          "8-mixed",
+          "2-mixed",
+          "8-paired",
+          "2-paired"
+        ],
+        "count": 27
+      },
+      {
+        "order": [
+          "8-mixed",
+          "2-paired",
+          "2-mixed",
+          "8-paired"
+        ],
+        "count": 31
+      },
+      {
+        "order": [
+          "8-mixed",
+          "2-paired",
+          "8-paired",
+          "2-mixed"
+        ],
+        "count": 38
+      },
+      {
+        "order": [
+          "8-mixed",
+          "8-paired",
+          "2-mixed",
+          "2-paired"
+        ],
+        "count": 32
+      },
+      {
+        "order": [
+          "8-mixed",
+          "8-paired",
+          "2-paired",
+          "2-mixed"
+        ],
+        "count": 36
+      },
+      {
+        "order": [
+          "8-paired",
+          "2-mixed",
+          "2-paired",
+          "8-mixed"
+        ],
+        "count": 30
+      },
+      {
+        "order": [
+          "8-paired",
+          "2-mixed",
+          "8-mixed",
+          "2-paired"
+        ],
+        "count": 38
+      },
+      {
+        "order": [
+          "8-paired",
+          "2-paired",
+          "2-mixed",
+          "8-mixed"
+        ],
+        "count": 27
+      },
+      {
+        "order": [
+          "8-paired",
+          "2-paired",
+          "8-mixed",
+          "2-mixed"
+        ],
+        "count": 29
+      },
+      {
+        "order": [
+          "8-paired",
+          "8-mixed",
+          "2-mixed",
+          "2-paired"
+        ],
+        "count": 43
+      },
+      {
+        "order": [
+          "8-paired",
+          "8-mixed",
+          "2-paired",
+          "2-mixed"
+        ],
+        "count": 34
+      }
+    ],
+    "pooled": null
+  },
+  "angleScheme": {
+    "2-mixed": {
+      "targetAngleSets": [
+        {
+          "key": "0,90,180,270",
+          "count": 838
+        }
+      ],
+      "alternativeAngles": [
+        {
+          "key": "mirrored:45",
+          "count": 2487
+        },
+        {
+          "key": "mirrored:90",
+          "count": 2483
+        },
+        {
+          "key": "mirrored:135",
+          "count": 2537
+        },
+        {
+          "key": "mirrored:180",
+          "count": 2524
+        },
+        {
+          "key": "mirrored:225",
+          "count": 2462
+        },
+        {
+          "key": "mirrored:270",
+          "count": 2463
+        },
+        {
+          "key": "mirrored:315",
+          "count": 2568
+        },
+        {
+          "key": "rotated:45",
+          "count": 2582
+        },
+        {
+          "key": "rotated:90",
+          "count": 2415
+        },
+        {
+          "key": "rotated:135",
+          "count": 2549
+        },
+        {
+          "key": "rotated:180",
+          "count": 2516
+        },
+        {
+          "key": "rotated:225",
+          "count": 2448
+        },
+        {
+          "key": "rotated:270",
+          "count": 2530
+        },
+        {
+          "key": "rotated:315",
+          "count": 2484
+        }
+      ],
+      "pairs": null,
+      "pairSets": null,
+      "pooled": {
+        "targetAngleSets": null,
+        "alternativeAngles": null,
+        "pairs": null,
+        "pairSets": null
+      }
+    },
+    "2-paired": {
+      "targetAngleSets": [
+        {
+          "key": "45,135,225,315",
+          "count": 838
+        }
+      ],
+      "alternativeAngles": [
+        {
+          "key": "mirrored:45",
+          "count": 4451
+        },
+        {
+          "key": "mirrored:135",
+          "count": 4546
+        },
+        {
+          "key": "mirrored:225",
+          "count": 4367
+        },
+        {
+          "key": "mirrored:315",
+          "count": 4400
+        },
+        {
+          "key": "rotated:45",
+          "count": 4412
+        },
+        {
+          "key": "rotated:135",
+          "count": 4495
+        },
+        {
+          "key": "rotated:225",
+          "count": 4406
+        },
+        {
+          "key": "rotated:315",
+          "count": 4451
+        }
+      ],
+      "pairs": [
+        {
+          "key": "0/0:01",
+          "count": 2229
+        },
+        {
+          "key": "0/0:10",
+          "count": 2180
+        },
+        {
+          "key": "90/270:01",
+          "count": 2211
+        },
+        {
+          "key": "90/270:10",
+          "count": 2189
+        },
+        {
+          "key": "180/180:01",
+          "count": 2228
+        },
+        {
+          "key": "180/180:10",
+          "count": 2181
+        },
+        {
+          "key": "270/90:01",
+          "count": 2258
+        },
+        {
+          "key": "270/90:10",
+          "count": 2288
+        }
+      ],
+      "pairSets": [
+        {
+          "key": "0",
+          "count": 4409
+        },
+        {
+          "key": "90",
+          "count": 4400
+        },
+        {
+          "key": "180",
+          "count": 4409
+        },
+        {
+          "key": "270",
+          "count": 4546
+        }
+      ],
+      "pooled": {
+        "targetAngleSets": null,
+        "alternativeAngles": null,
+        "pairs": null,
+        "pairSets": null
+      }
+    },
+    "8-mixed": {
+      "targetAngleSets": [
+        {
+          "key": "0,90,180,270",
+          "count": 838
+        }
+      ],
+      "alternativeAngles": [
+        {
+          "key": "mirrored:45",
+          "count": 2608
+        },
+        {
+          "key": "mirrored:90",
+          "count": 2506
+        },
+        {
+          "key": "mirrored:135",
+          "count": 2625
+        },
+        {
+          "key": "mirrored:180",
+          "count": 2574
+        },
+        {
+          "key": "mirrored:225",
+          "count": 2597
+        },
+        {
+          "key": "mirrored:270",
+          "count": 2527
+        },
+        {
+          "key": "mirrored:315",
+          "count": 2559
+        },
+        {
+          "key": "rotated:45",
+          "count": 2540
+        },
+        {
+          "key": "rotated:90",
+          "count": 2597
+        },
+        {
+          "key": "rotated:135",
+          "count": 2607
+        },
+        {
+          "key": "rotated:180",
+          "count": 2543
+        },
+        {
+          "key": "rotated:225",
+          "count": 2561
+        },
+        {
+          "key": "rotated:270",
+          "count": 2525
+        },
+        {
+          "key": "rotated:315",
+          "count": 2623
+        }
+      ],
+      "pairs": null,
+      "pairSets": null,
+      "pooled": {
+        "targetAngleSets": null,
+        "alternativeAngles": null,
+        "pairs": null,
+        "pairSets": null
+      }
+    },
+    "8-paired": {
+      "targetAngleSets": [
+        {
+          "key": "45,135,225,315",
+          "count": 838
+        }
+      ],
+      "alternativeAngles": [
+        {
+          "key": "mirrored:45",
+          "count": 4570
+        },
+        {
+          "key": "mirrored:135",
+          "count": 4570
+        },
+        {
+          "key": "mirrored:225",
+          "count": 4570
+        },
+        {
+          "key": "mirrored:315",
+          "count": 4570
+        },
+        {
+          "key": "rotated:45",
+          "count": 4570
+        },
+        {
+          "key": "rotated:135",
+          "count": 4570
+        },
+        {
+          "key": "rotated:225",
+          "count": 4570
+        },
+        {
+          "key": "rotated:315",
+          "count": 4570
+        }
+      ],
+      "pairs": [
+        {
+          "key": "0/0:01",
+          "count": 2313
+        },
+        {
+          "key": "0/0:10",
+          "count": 2257
+        },
+        {
+          "key": "90/270:01",
+          "count": 2291
+        },
+        {
+          "key": "90/270:10",
+          "count": 2309
+        },
+        {
+          "key": "180/180:01",
+          "count": 2287
+        },
+        {
+          "key": "180/180:10",
+          "count": 2283
+        },
+        {
+          "key": "270/90:01",
+          "count": 2261
+        },
+        {
+          "key": "270/90:10",
+          "count": 2279
+        }
+      ],
+      "pairSets": [
+        {
+          "key": "0,90,90,180",
+          "count": 1149
+        },
+        {
+          "key": "0,90,180,270",
+          "count": 2302
+        },
+        {
+          "key": "0,180,270,270",
+          "count": 1119
+        }
+      ],
+      "pooled": {
+        "targetAngleSets": null,
+        "alternativeAngles": null,
+        "pairs": null,
+        "pairSets": null
+      }
+    }
+  },
+  "figureScheme": {
+    "2": "each-twice",
+    "8": "distinct"
+  },
+  "selectRule": "confirm",
+  "rotationAxis": "vertical",
+  "layout": {
+    "target": "left",
+    "rows2": 1,
+    "rows8": 2,
+    "pairs": "adjacent"
+  },
+  "practice": {
+    "trials": 4,
+    "feedback": "selected-correct",
+    "timed": false
+  },
+  "estimatedMinutes": 20,
+  "conditions": {
+    "attemptedAccuracy": {
+      "min": 0.5
+    }
+  }
+}

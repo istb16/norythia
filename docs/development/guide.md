@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック、`battery/` と `core/battery/` は課題のレジストリ） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、`symmetry-span/` 対称スパン課題の事前に決めた方法、生データの書庫からの抜き出し、パラメータの推定、正確な補正表とデータの生成（#13）、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、`symmetry-span/` 対称スパン課題の事前に決めた方法、生データの書庫からの抜き出し、パラメータの推定、正確な補正表とデータの生成（#13）、`mental-rotation/` 心的回転課題の事前に決めた方法、元のファイルからの抜き出し、パラメータと図の見込み幅の推定、正確な補正表とデータの生成（#13）、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -77,7 +77,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 
 - 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
-- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、数列の課題の記録の求め直しによる検査（`npm run sim:series -- --check`）、対称スパン課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`）とデータのファイルの作り直しによる検査（`npm run gen:symmetry-span -- --check`）、実ブラウザテスト、ビルドを実行します。2 つの課題の事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、長いシミュレーションのテスト、補正表の作り直しによる検査（`npm run gen:correction -- --check`）、数列の課題の記録の求め直しによる検査（`npm run sim:series -- --check`）、対称スパン課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`）とデータのファイルの作り直しによる検査（`npm run gen:symmetry-span -- --check`）、心的回転課題の同じ 2 つ（`node tools/mental-rotation/prereg-check.ts`、`npm run gen:mental-rotation -- --check`）、実ブラウザテスト、ビルドを実行します。3 つの課題の事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -210,6 +210,28 @@ npm run sim:symmetry-span:calibration                # ブートストラップ�
 - **スレッド**: ブートストラップと再出発は `worker_threads` に分けます（`--workers n`、既定は使えるコアの数）。どの仕事も自分の salt の乱数だけを使うので、記録はスレッドの数によりません。
 - **CI**: `prereg-check.ts` と `gen:symmetry-span -- --check` を毎回実行します（正確な数え上げで 1 秒ほど）。推定の求め直しは `tools/symmetry-span/estimate.slow.test.ts`（`npm run test:slow`）で行います。ブートストラップそのものの確認は手で実行し、記録の定数と入力のハッシュと 2 つの限界を `calibration-record.test.ts` が確かめます。記録は確認が実行するコード（`calibration.ts` の `CALIBRATION_CODE_FILES`。改行を LF にそろえる）のハッシュ `codeHash` も持ち、同じテストが今のファイルと比べます。推定や確認のコードを変えて失敗したら、`npm run sim:symmetry-span:calibration` をやり直し、値が変わったら調査ノートと技術資料も合わせます。コマンドの引数と副コマンドの振り分けは `cli.test.ts` が確かめます。
 - **作り直す時**: `tools/symmetry-span/` か `src/core/symmetry-span/` の計算のコードを変えたら、上の順番で作り直し、調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。データのファイルの形か内容の作り方を変えたら、`tools/symmetry-span/generate.ts` の `DATA_VERSION` を上げます。凍結したファイルと条件は、結果を見て変えません。
+
+## 心的回転課題のパラメータの推定と生成（#13）
+
+心的回転課題 `mental-rotation` の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「心的回転課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。データのファイル（`public/data/mental-rotation/`）は作りましたが、課題はまだ登録していません（画面、レジストリ、文言はあとの変更で足します）。
+
+```bash
+node tools/mental-rotation/prereg-check.ts            # 事前の登録の固定を確かめる
+npm run gen:mental-rotation:estimate                  # tools/mental-rotation/estimates.json を書く（推定、SE、再出発、基準集団、図の見込み幅、A1・A2 のブートストラップ、報告だけの値）
+npm run gen:mental-rotation:estimate -- --check       # 求め直して、コミット済みの estimates.json と比べるだけ
+npm run gen:mental-rotation                           # public/data/mental-rotation/ と tools/mental-rotation/generation-record.json を書く（12 の図、見込み幅で混ぜた正確な補正表、H7、A3・A4、状態）
+npm run gen:mental-rotation -- --check                # 作り直して、コミット済みのファイルと比べるだけ
+npm run sim:mental-rotation:calibration               # ブートストラップそのものの確認を求め、tools/mental-rotation/calibration-record.json を書く
+npm run sim:mental-rotation:heavy                     # CI に重すぎる 3 つの確認（estimate --check、シードを固定した 1 組、小さな検出力）を求め、tools/mental-rotation/heavy-record.json を書く
+```
+
+- **順番**: `gen:mental-rotation:estimate` → `gen:mental-rotation` → `sim:mental-rotation:calibration` → `sim:mental-rotation:heavy`。生成は `estimates.json` を入力に取り、確認は推定と同じ当てはめから始めます。どのコマンドも、最初に事前の登録の固定（`tools/mental-rotation/prereg-check.ts`）を確かめ、外れれば何も求めません。
+- **止める条件**: H1〜H9 のどれかに当たると、条件の id を示して 0 以外で終わり、何も書きません（`status.v1.json` も書きません）。受け入れの条件 A1〜A4 を外したときは止めず、`status.v1.json` にそのまま書きます。
+- **分散のないブロック**: 実データでは H9 で止めます。ブートストラップと確認のデータでは推定し直さず、失敗した推定し直しとして数えます。検出力のデータでは「棄却しない」と数えます（事前に決めた扱い）。
+- **スレッド**: ブートストラップと再出発は `worker_threads` に分けます（`--workers n`、既定は使えるコアの数）。どの仕事も自分の salt の乱数だけを使うので、記録はスレッドの数によりません（`tasks.test.ts` が seed と salt を確かめます）。
+- **CI**: `prereg-check.ts` と `gen:mental-rotation -- --check` を毎回実行します（得点の組み合わせ 123,462 通りの正確な数え上げで、手元で 6 秒ほど）。`npm run test:slow` には、実データを当てはめる小さな確認の記録の書き出し（`calibration.slow.test.ts`、手元で 40 秒ほど）だけを置きます。ブートストラップそのものの確認は手で実行し、`calibration-record.test.ts` が記録の定数、入力のハッシュ、`codeHash` を確かめます。
+- **手で実行する重い確認**: 推定の全体の求め直し（`estimate --check`）、シードを固定した 1 組（838 人、99 回の推定し直し）、小さな検出力の確認（`CALIBRATION.SMALL_POWER_DATASETS` 組 × `SMALL_POWER_REFITS` 回）は、GitHub の 4 コアのランナーでは時間の上限を超えるので、CI では実行せず、`npm run sim:mental-rotation:heavy`（`tools/mental-rotation/heavy.ts`）で手で実行します（所有者の決定、2026-12-08）。コマンドは最初に事前の登録の固定を確かめ、3 つの確認の値、合否、秒数、スレッドの数を `heavy-record.json` に書き、どれかが外れれば記録を書いたうえで 1 で終わります。記録は実行したコード（`heavy.ts` の `HEAVY_CODE_FILES`。改行を LF にそろえる）のハッシュ `codeHash` を持ち、`heavy-record.test.ts`（`npm test`）が今のファイルとの一致、3 つとも合格したこと、`estimates.json`・`calibration-record.json` と重なる値の一致を確かめます。推定や確認のコードを変えて失敗したら、`sim:mental-rotation:heavy` をやり直します。
+- **作り直す時**: `tools/mental-rotation/` か `src/core/mental-rotation/` の計算のコードを変えたら、上の順番で作り直し、調査ノートの「結果」と技術資料の値を合わせます（`tools/mental-rotation/notes.test.ts` と `tools/technical-report.test.ts` が確かめます）。データのファイルの形、図、図の生成器を変えたら、`tools/mental-rotation/generate.ts` の `DATA_VERSION` を上げ、`generate.test.ts` の図のファイルのハッシュの行を足します。凍結したファイルと条件は、結果を見て変えません。
 
 ## 実施条件の規則の集計
 
