@@ -36,8 +36,16 @@ describe("symmetry span pre-registration lock (#13)", () => {
     const text = readRoot(notes).replace(/\r\n/g, "\n");
     const subsection = preregisteredConditions(text);
     // An unchanged copy before the real subsection, and the real one changed.
+    // The mental rotation section has a subsection of the same name; the copy goes into the first one, which must be the symmetry span's.
     const marker = "### 元の手順の確認\n";
-    expect(text.split(marker).length).toBe(2);
+    const spanStart = text.indexOf("## 対称スパン課題のパラメータ推定（#13）\n");
+    expect(spanStart).toBeGreaterThanOrEqual(0);
+    const nextSection = text.slice(spanStart + 1).search(/\n## /);
+    expect(nextSection).toBeGreaterThanOrEqual(0);
+    const spanEnd = spanStart + nextSection + 1;
+    expect(text.slice(spanStart, spanEnd).split(marker).length).toBe(2);
+    expect(text.indexOf(marker)).toBeGreaterThan(spanStart);
+    expect(text.indexOf(marker)).toBeLessThan(spanEnd);
     const doubled = text.replace(marker, `${subsection}\n${marker}`).replace("`MODEL.EM_TOL` = 1e-8", "`MODEL.EM_TOL` = 1e-6");
     expect(() => preregisteredConditions(doubled)).toThrow(/### 事前に決めた条件 appears 2 times/);
     const current = (path: string) => (path === notes ? doubled : readRoot(path));

@@ -1,0 +1,51 @@
+Raw data (one row for each trial)
+aaBlock: block of mental rotation trials
+age: age of participant in years
+angle: angle of rotation of target
+anglesArray: angles of rotation of alternatives
+answers: array of selected alternatives by participant (0 - not selected, 1 - selected)
+correctAnswers: array of correct answers
+correctStimuli: array of correct alternatives
+education: highest academic degree of participant
+experience: previous experience with mental rotation tests
+experienceAcute: previous experience with mental rotation tests in the past year
+experienceChronice: previous participation in more than three mental rotation tests
+itemNumber: number of trial within the block
+model: number of the cube model of the trial
+nStimuli: number of alternatives
+orientation: orientation of target (a or b)
+reactionTime: time until the trial was finished
+sex: male or female (diverse participants excluded for anonymity)
+sumCorrect: sum of correct answers of the trial (sum of correctAnswers array)
+
+Processed datasets (one row for each rotated alternative, no mirrored alternatives)
+ID: assigned randomized ID for participant
+block: block of mental rotation trials
+nStimuli: number of alternatives
+reactionTime: time until the trial was finished
+attemptedItems: number of answers given
+typeOfAlternatives: type of presentation of alternatives (mixed or paired)
+deg: angular disparity between target and alternative
+type: correctness of answer (hit/incorrect/miss)
+modelNumber: number of the cube model of the trial
+trialNumber: normalized number of trial within the block (0 to 1)
+education: highest academic degree of participant
+sex: male or female (diverse participants excluded for anonymity)
+experience: previous experience with mental rotation tests
+experienceAcute: previous experience with mental rotation tests in the past year
+experienceChronice: previous participation in more than three mental rotation tests
+outlier: whether participant is determined an outlier (TRUE/FALSE)
+outlier1-4: whether participant is determined an outlier by the described procedures 1-4 (TRUE/FALSE)
+sexContrasts: sum contrasts of sex
+typeContrasts: sum contrasts of typeOfAlternatives
+nStimuliContrasts: sum contrasts of nStimuli
+educationNumeric: education as numeric in ascending order (1-8)
+
+Grouped dataset (one row for each block)
+hitSum: number of correctly selected rotated alternatives in the block
+incorrectSum: number of incorrectly selected rotated alternatives in the block
+acc: proportion of correctly selected rotated alternatives in the block
+accAttempts: proportion of correctly selected rotated alternativesout of the attempted alternatives in the block
+attempts: number of attempted rotated alternatives
+fullCorrectTrials: number of trials in which all alternatives were selected correctly
+accScoringSystem: proportion of fullCorrectTrials

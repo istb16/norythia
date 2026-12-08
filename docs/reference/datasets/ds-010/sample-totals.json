@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "dataset": "ds-010",
+  "ids": 1250,
+  "nonOutliers": 861,
+  "experienceYes": 43,
+  "experienceNo": 818,
+  "excludedForExperience": 23,
+  "selected": {
+    "n": 838,
+    "women": 421,
+    "men": 417,
+    "ageMin": 18,
+    "ageMax": 75,
+    "ageMean": 42.58,
+    "ageSd": 12.54
+  }
+}

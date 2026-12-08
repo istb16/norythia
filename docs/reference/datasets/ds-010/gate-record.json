@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "dataset": "ds-010",
+  "inputs": {
+    "codebook": {
+      "name": "Codebook.txt",
+      "bytes": 2901,
+      "md5": "a8f8c875acbdfa74f6ffe8d576681b1d",
+      "sha256": "c38e93791829aa40c47f3cedb25f2d51466a54e5f6c4d9c96b583e3181752653"
+    },
+    "processed": {
+      "name": "datasetFull.csv",
+      "bytes": 14943234,
+      "md5": "7b8adeabe5055eb5823d83a77ae266bf",
+      "sha256": "475be51843f63de4260602ac0d32a73170ba1fb9a185b0b77cb917efe5a97ab3"
+    },
+    "men": {
+      "name": "men-anonymized.csv",
+      "bytes": 3487095,
+      "md5": "0994a28083431a977621082ee824efa9",
+      "sha256": "79d435a13ee096c66174730d998be8803dce310dea7ed644ee521065d1229061"
+    },
+    "women": {
+      "name": "women-anonymized.csv",
+      "bytes": 3231376,
+      "md5": "d6f74e6bd1e83fabe76e40ef05f01454",
+      "sha256": "3d317aa1c19b7452793b6578155977118f11b52b4ee8737a3818b57756c1fc81"
+    }
+  },
+  "structure": {
+    "men": {
+      "lines": 42385,
+      "blank": 71,
+      "demographic": 1206,
+      "trial": 40454,
+      "experience": 654,
+      "complete": 654,
+      "incomplete": 552
+    },
+    "women": {
+      "lines": 38607,
+      "blank": 0,
+      "demographic": 1019,
+      "trial": 36991,
+      "experience": 597,
+      "complete": 597,
+      "incomplete": 422
+    },
+    "processedRows": 120000
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "passed": true,
+      "value": {
+        "ids": 1250,
+        "completeRecords": 1251,
+        "linked": 1250,
+        "idsWithoutRecord": 0,
+        "idsWithSeveralRecords": 0,
+        "recordsWithSeveralIds": 0,
+        "blockSizeMismatches": 0,
+        "unmatchedRecords": 1,
+        "maxUnmatchedRecords": 1
+      }
+    },
+    {
+      "id": "G2",
+      "passed": true,
+      "value": {
+        "ids": 1250,
+        "nonOutliers": 861,
+        "selected": 838
+      }
+    },
+    {
+      "id": "G3",
+      "passed": true,
+      "value": {
+        "women": 421,
+        "men": 417,
+        "ageMean": 42.58,
+        "ageSd": 12.54
+      }
+    },
+    {
+      "id": "G4",
+      "passed": true,
+      "value": {
+        "mismatchedTrialKeys": 0
+      }
+    },
+    {
+      "id": "G5",
+      "passed": true,
+      "value": {
+        "ageMin": 18,
+        "minimum": 18
+      }
+    },
+    {
+      "id": "G6",
+      "passed": true,
+      "value": {
+        "unique": 826,
+        "rows": 861,
+        "persons": 1250,
+        "share": 0.9593,
+        "maxMatchableShare": 1
+      }
+    },
+    {
+      "id": "G7",
+      "passed": true,
+      "value": {
+        "smallestCell": 23,
+        "minCellSize": 10
+      }
+    },
+    {
+      "id": "G8",
+      "passed": true,
+      "value": {
+        "largestShare": 0.0704,
+        "maxBoundShare": 0.5
+      }
+    }
+  ],
+  "passed": true,
+  "outputs": {
+    "Codebook.txt": "c38e93791829aa40c47f3cedb25f2d51466a54e5f6c4d9c96b583e3181752653",
+    "mr-scores.csv": "8bd3f134684138697223a384ab37e8af2291d3f51aa5c7298f7276c2121d4d88",
+    "figure-cells.json": "b967a9366402d1587d3c23067a143eaef4b482ba1112f73c662646f05b893308",
+    "design-summary.json": "a64a906be2080c0269eabf7ba189e95c1ebeac7ec77478c333007429b968e34e",
+    "sample-totals.json": "0d288b4b2c1696a2441e4ffd2ed45c3dfa963f48458d0a07091e864defdc2c26",
+    "linkage-gate.json": "9d7a0bc73c1397d6bffc5b23ed0a7c1aaa4f6636fff8efd4d9f685835e0392a1"
+  },
+  "codeHash": "f5a00db1152e43eafe1738526e84b0b7fa9d407c6dd20a2f5a3cb8112195688f"
+}

@@ -30,6 +30,8 @@ NORYTHIA の設計の根拠を、(a) 確立した知見、(b) 仮説、(c) 開�
 | 2026-12-04 | RODBUK のデータセット（doi:10.57903/UJ/JXOPW3） | ファイルを取得したときの取得元の記録で、題名、版 1.1、公開日、ライセンス（CC0 1.0）を確かめ、DataCite（`https://api.datacite.org/dois/10.57903/UJ/JXOPW3`）で題名、作成者 6 名、公開者、年、版、ライセンスを照合した（ds-009 の `NOTICE.md`） | 一致。`sources.ts` には対称スパン課題をアプリに足すときに載せる（#13） |
 | 2026-12-07 | Wereszczyński et al. 2025 | 対称スパン課題をアプリに足すにあたり、`sources.ts` の項目を上の 2026-12-04 の 2 つの記録（Crossref と論文の本文）と照らし合わせた。新しく外部に問い合わせてはいない | 一致。`wereszczynski2025`（用途 `symmetrySpanTask`・`symmetrySpanParameters`）として掲載（#13） |
 | 2026-12-07 | RODBUK のデータセット（doi:10.57903/UJ/JXOPW3） | DataCite（`https://api.datacite.org/dois/10.57903/UJ/JXOPW3`）に問い合わせ直し、作成者 6 名を記録の順で書き残した（M. Wereszczyński、E. Smołka、E. Ilczuk、P. Chwiłka、S. Öner、K. Barzykowski）。あわせて題名、公開者（Jagiellonian University in Kraków）、年（2025）、版（1.1）、種類（Dataset）、ライセンス（CC0 1.0）を確かめた | 一致。`wereszczynski2025data`（用途 `symmetrySpanParameters`）として掲載（#13） |
+| 2026-12-07 | PsychArchives のデータの記録（doi:10.23668/psycharchives.8110） | ファイルを取得したときの取得元の記録で、題名、作成者（L. Jost、1 名）、初めの公開日（2022-08-11）、4 つのファイルの公開の区分（Sharing Level 0 (Public Use)）とライセンス（CC BY 4.0）を確かめた（ds-010 の `NOTICE.md`） | DataCite での照合はまだ。`sources.ts` には、心的回転課題をアプリに足すときに照合してから載せる（#13） |
+| 2026-12-08 | Jost & Jansen 2024 | 論文の本文（オープンアクセスの版。リポジトリには置かない）で、著者 2 名（L. Jost、P. Jansen）、題名、掲載誌・巻号・ページ（*Quarterly Journal of Experimental Psychology*, 77(6), 1250–1271）、DOI、ライセンス（CC BY 4.0。Crossref の記録のライセンスと同じ）を確かめた | 手順と標本の事実は「心的回転課題のパラメータ推定（#13）」の「元の手順の確認」。`sources.ts` には、心的回転課題をアプリに足すときに Crossref で照合してから載せる（#13） |
 
 確認済みで掲載している資料: Carpenter, Just & Shell 1990、Matzen et al. 2010、Bock & Mislevy 1982、Chierchia et al. 2019、Zorowitz et al. 2023、OECD 2024、U.S. Census Bureau 2022、ITC 2006、ITC & Association of Test Publishers 2022、Wereszczyński et al. 2025 の論文とデータセットの 11 件（上の表のとおり 2026-11-30、2026-12-02、2026-12-04、2026-12-07 に確認。Wereszczyński et al. 2025 の論文は Crossref と論文の本文、データセットは DataCite。OECD 2024 までと ITC 2006 は Crossref、U.S. Census Bureau 2022 は census.gov のページ、ITC & Association of Test Publishers 2022 は ITC のサイトにある PDF の奥付）。DOI のない資料は、発行者のサイトで確かめたときに限り URL で載せます。Kingsbury & Zara 1989 は確認済みですが、使わなくなったため掲載していません。Schneider & McGrew 2012 は要確認です。
 
@@ -2249,6 +2251,383 @@ npx vitest run tools/symmetry-span src/core/symmetry-span
 - 実装は、モデルと EAP が `src/core/symmetry-span/gpcm.ts`・`eap.ts`、ファイルの形と検証が `schemas.ts`、まれなカテゴリの規則が `tools/symmetry-span/collapse.ts`、推定が `estimate.ts`、適合の統計量が `fit.ts`、ブートストラップの 1 回が `gof.ts`、スレッドが `tasks.ts` と `worker.ts`、基準集団が `norms.ts`、報告だけの相関が `retest.ts`、全体と記録が `estimates.ts`、正確な表が `tables.ts`、データの生成が `generate.ts`、確認が `calibration.ts`、コマンドが `cli.ts`、固定の確かめが `prereg-check.ts` です。
 - 実行時間（手元の 24 コア）: 推定は 25.6 秒、生成は 1 秒ほど、確認は 668 秒（24 スレッド。`codeHash` を足したあとの作り直しで、値は前の 690 秒・22 スレッドの実行とすべて同じ）でした。
 
+## 心的回転課題のパラメータ推定（#13）
+
+視空間（Gv）の課題として、時間を区切った立方体の心的回転課題（10 個の立方体をつないだ図の、回転させた同じ図を選択肢から選ぶ課題）を、図形の課題と対称スパン課題とは別の検査として足します（#13）。手順は Jost & Jansen (2024)（doi:10.1177/17470218231200127）に従い、項目パラメータは、その研究のデータの記録 Jost (2022)（PsychArchives、doi:10.23668/psycharchives.8110、CC BY 4.0）から NORYTHIA が推定し直します。データは ds-010 の `mr-scores.csv` などで、生データと処理済みのファイルから `tools/mental-rotation/extract.ts` で抜き出したものです。
+
+この節の「方法」と「事前に決めた条件」は、データから項目パラメータ、信頼性、適合の統計量、表のどれも計算する前に書き、`tools/mental-rotation/rule.ts`・`src/core/mental-rotation/acceptance.ts` と ds-010 の 5 つのファイル（`mr-scores.csv`・`figure-cells.json`・`design-summary.json`・`sample-totals.json`・`gate-record.json`）と一緒に置きました（2026-12-08）。それまでにデータから読んだのは、下の「ファイルの形から決めたこと」と「値を求める前に見えていたこと」に書いたものだけです。`tools/mental-rotation/prereg.test.ts` がこれらのファイルと「事前に決めた条件」の節の SHA-256 を固定し、`rule.test.ts` が下の定数と `rule.ts` の値が一致することを確かめます。結果を見て、方法、条件、定数を変えません。
+
+マージの前に所有者が確かめること:
+
+- **基準集団の定義**: 基準は、論文の分析の標本と同じ 838 人（著者の外れ値の印が FALSE で、1 年以内の経験と 3 回を超える経験のどちらの印も「yes」でない人）です。「ドイツ語圏のオンライン標本」として定義し、そう書きます（Q1）。性別は尋ねず、1 つの基準にまとめます（Q2）。見込み幅は 0 です。
+- **人ごとの得点を置くこと**（Q8、2026-12-07 に決定）: 人ごとの 4 つのブロックの得点の組は、公開の生データから計算し直すと、ほとんど一意に元の行（年齢、性別、学歴）と結び付きます。所有者の決定に従って行を置き、一意に結び付けられる割合の上限を 1.00 とし、測った割合（0.9593）を ds-010 の `linkage-gate.json` と `NOTICE.md` に書きました。
+- **採点が元の研究と違うこと**（Q7）: 8 個の選択肢の試行は、正しく選んだ数の部分点にします。論文は 4 つすべてが正しいときだけ 1 点としていて、NORYTHIA の基準は NORYTHIA の採点で数え直したものです。
+- **計画から変えたこと**: 下の「ファイルの形から決めたこと」の終わりの「計画との違い」。
+
+### 元の手順の確認
+
+論文の本文（CC BY 4.0 のオープンアクセスの版。リポジトリには置かない）で確かめたことです（2026-12-08）。論文の文は写さず、NORYTHIA の言葉で書きます。事前の登録（doi:10.23668/psycharchives.5394、PsychArchives、2022-02-11）の文書の PDF はサーバーのエラーで読めず、読んだのは記録の要約だけです（表の最後の行）。手順の事実の出どころは論文です。
+
+| 事実 | 出どころ |
+| --- | --- |
+| 参加者はドイツの 2 つのオンラインパネル（Bilendi と Respondi）で集めた。STEM の分野と関わりがなく、心的回転の検査を受けたことのない成人を対象にし、STEM の分野で働くか学んだ人は事前の質問で除いた。謝礼はパネルの規定による | 論文の方法の記述 |
+| 外れ値の簡単な検出は実施の間に行い、最終の標本に入る記録が 868 になった時点で締め切った。記録は全体で 1,251 | 論文の方法の記述 |
+| 実施はオンライン（OSWeb 1.3.11 / OpenSesame 3.3.6、JATOS で配信）。15〜20 分を見込み、一人で受けるよう求めた（監督はない）。選択はマウスのクリック | 論文の方法の記述 |
+| 同意はデジタルのチェックボックスで得た。匿名での共有と学術利用への同意を含む。Ethikkommission bei der Universität Regensburg の承認（No. 20-2096_1-101） | 論文の方法の記述 |
+| 最終の標本は 838 人（女性 421、男性 417）、年齢は平均 42.58、標準偏差 12.54 | 論文の方法の記述 |
+| 経験は検査の後で尋ねた。1 年以内に心的回転の検査を受けた（acute）か、3 回を超えて受けた（chronic）人を除いた（女性 9、男性 14、合わせて 23）。どちらでもない経験の人（女性 5、男性 15）は残した | 論文の方法の記述 |
+| 外れ値の手続き (1): 試みた試行の正答率が偶然の水準（.5）より低い人を除いた（232） | 論文の統計の分析と、結果の外れ値の記述 |
+| 外れ値の手続き (2): 使った時間の相対値と、試みた試行の正答率の和が 1 より小さい人を除いた（156）。実施の間の計算は、制限時間を考えに入れていなかった | 同上 |
+| 外れ値の手続き (3): 全体の正答率が .66 未満で、いちばん左の選択肢を選んだ試行が 90% を超えるか 10% 未満の人を、外れ値の候補として調べた | 同上 |
+| 外れ値の手続き (4): 全試行の半分より少なく試み、正答率が .66 未満の人を、除くかどうか調べた（試みが少なすぎるとして 2 人を除いた） | 同上 |
+| 成績の外れ値は全体で 390（男性 216、女性 173、diverse 1） | 結果の外れ値の記述 |
+| ブロックは 4 つで、それぞれ 3 分、1 種類の試行。選択肢はブロックごとに 48（2 個 × 24 試行か、8 個 × 6 試行）。選択肢の数（2 か 8）と並べ方（paired か mixed）の組ごとに 1 ブロックで、ブロックの順は人ごとに無作為 | 論文の方法の記述 |
+| ブロックの中では、立方体のモデルと目標の角度の組を、ほかの組をすべて見せるまで同じ組が出ないように無作為に並べた。向きと選択肢の角度は、同じ図が二つ並ばず、すべての選択肢が目標と角度で違うように無作為に決めた（インラインの JavaScript の Fisher–Yates） | 論文の方法の記述 |
+| 配置: 目標が左、選択肢は左から右に並び、目標の後に 50 px の間をあける（1920 × 1080 のとき）。8 個のときは 4 個ずつ 2 行。paired では、選択肢が対ごとに左右の鏡像で正準の軸にそろい、目標が回転している。mixed では、目標が正準の軸にそろい、選択肢は無作為の順 | 論文の方法の記述 |
+| 回転: 図は z 軸（鉛直）で回してから x 軸（水平）で回した。2 つの基本の向きの角度（x, y, z）は −15°、0°、±15°、角度の差は 45°、回転の軸は z | 論文の方法の記述 |
+| 回答: 選択肢はクリックで選び、もう一度のクリックで外す。右下の続けるボタンは、ちょうど半分を選んだときだけ押せる。前の試行には戻れない | 論文の方法の記述 |
+| 表示: ブロックの間は、左上に試行の番号とブロックの試行の数、右上に残り時間。各ブロックの前に、試行の数、選択肢の数、制限時間を知らせた（並べ方は知らせない）。ブロックの間に自分のペースで休める | 論文の方法の記述 |
+| 練習: 条件ごとに 1 つの 4 試行を無作為の順に行い、時間は 15 分まで。選んだ選択肢の周りの赤か緑の枠で正誤を示した | 論文の方法の記述 |
+| 論文の採点: 参加者には、正しい選択肢をすべて選んだときだけ 1 点と知らせた（全部か無か）。試みなかった試行は誤り。制限時間に終わっていなかった試行は、選んだのが図の半分以下なら評価し、そうでなければ試みなかったものとした。NORYTHIA はこの採点から離れる（Q7） | 論文の方法の記述 |
+| 図: Jost & Jansen (2020) の刺激のライブラリーで、Peters & Battista (2008) のモデル 2〜8 と 12〜16 から作った。NORYTHIA はどちらも使わず、図は自前の生成器で作る | 論文の方法の記述 |
+| 事前の登録の記録の要約: 予定は 860 人、OpenSesame、ブロックごとに 3 分の制限、STEM と関わりがなく心的回転の経験のない人を対象 | 事前の登録の記録（PDF は読めていない） |
+
+記載なし（どれも推定や記憶で埋めていません）:
+
+- 端末の制限（パソコン、タブレット、スマートフォンのどれで受けたか、画面の大きさ）。
+- 外れ値の手続き (2) の「使った時間の相対値」を、1 回の受検から決まった定数で求める式。
+- 外れ値の手続き (3) と (4) を自動で当てる規則。論文は、候補として調べたと書いています。
+- 事前の登録の文書の中身（PDF を読めていない）。
+
+### ファイルの形から決めたこと
+
+元のファイルの形と、リンクと選び方に要る人数だけを確かめて決めました（2026-12-07〜08）。
+
+| 定数 | 決め方（計画で先に決めた規則） | ファイルか論文で分かったこと | 値 |
+| --- | --- | --- | --- |
+| `PROCEDURE.ORDER_SCHEME` | 選んだ人のブロックの条件の順の度数を、`MIN_CELL` 人以上のセルに限って割合にし、アプリはその割合で引く。一様の引き方には切り替えない | 24 通りの順がすべて現れ、どの順も 25〜47 人（`design-summary.json` の `orders`。まとめたセルはない） | `observed-frequencies` |
+| `PROCEDURE.ANGLE_SCHEME` | 条件ごとの目標の角度の組と選択肢の角度の形の度数を、同じように使う | mixed のブロックの目標はいつも 0°・90°・180°・270° の組、paired はいつも 45°・135°・225°・315° の組。mixed の選択肢は、回転した図も鏡像も、目標から 45°〜315° の 7 つの差のどれか。paired の選択肢は対ごとに (0°, 0°)、(90°, 270°)、(270°, 90°)、(180°, 180°) のどれかで、回転した図が対の左のことも右のこともある | `observed-frequencies` |
+| `PROCEDURE.FIGURE_SCHEME` | 選んだ人の、全試行のそろうブロックのすべてで、24 試行のブロックが 12 のモデルを 2 回ずつ、6 試行のブロックが 6 つの違うモデルを使っていれば `each-twice` と `distinct`。そうでなければ独立な一様の引き方 | 全試行のそろうブロック（2-mixed 399、2-paired 442、8-mixed 554、8-paired 596）のすべてで成り立つ | 2: each-twice、8: distinct |
+| `PROCEDURE.SELECT_RULE` | 論文に書かれていればそのとおり。なければ、最後でない 8 個の試行がすべてちょうど 4 つを選んでいれば `auto`、そうでなければ `confirm` | 論文: 続けるボタンはちょうど半分を選んだときだけ押せる（2 個でも 8 個でも）。ファイル: 最後でない試行は、2 個で 1 つ、8 個で 4 つを選んでいる | `confirm`（論文による） |
+| `PROCEDURE.ROTATION_AXIS` | 論文に書かれていればそのとおり。なければ鉛直の軸 | 論文: 鉛直の z 軸 | `vertical`（論文による。カメラの斜めの傾きは NORYTHIA のもの） |
+| `PROCEDURE.LAYOUT` | 論文に書かれていればそのとおり。なければ対を横に並べる | 論文: 目標が左、選択肢は左から右、8 個は 4 個ずつ 2 行、paired は対ごとに並ぶ | 論文による |
+| `PROCEDURE.FLAG_MIN_ATTEMPTED_ACCURACY` | 外れ値の手続きのうち、論文の定数で 1 回の受検から判断できるものはアプリの印にする。標本に対する値を使うものは当てず、限界に書く | (1) だけが当たる。(2) は相対値を決まった定数で求める式が書かれておらず、1 回の受検からは判断できないので当てない。(3) と (4) は調べるための手続きで、自動の規則ではないので当てない | 0.5 |
+
+(1) の「試みた試行の正答率」は、NORYTHIA では、4 つのブロックで選んだ選択肢のうち正しいものの割合と読みます。2 個の試行では試みた試行のうち正しいものの割合と同じで、8 個の試行でも偶然の水準は .5 です。論文の単位（試行か選択肢か、ブロックごとか全体か）とずれるおそれがあり、限界に書きます。
+
+ほかに、ファイルの形とリンクで確かめたことです。
+
+- **生データの 2 つのファイル**: 区切りは `;`、改行は CRLF です。見出しは 21 列で、名前の空の列が 3 つあり、女性のファイルは最後にもう 1 つ空の列があります。id の列と mixed・paired の列はありません。行は、年齢の行（年齢、学歴、性別）、試行の行（`practice` と `main1`〜`main4`）、経験の行、空の行の 4 種類です。男性のファイルは 42,385 行（空 71、年齢 1,206、試行 40,454、経験 654）、女性のファイルは 38,607 行（空 0、年齢 1,019、試行 36,991、経験 597）でした。
+- **記録の区切り**: 年齢の行から次の経験の行までを 1 つの記録とします。経験の行のある記録は 1,251（男性 654、女性 597）で、論文の記録の数と同じです。経験の行がないまま次の年齢の行かファイルの終わりになる記録は 974 で、途中でやめた人のものとして数え、使いません。
+- **性別の違うファイル**: 男性のファイルに性別が female の年齢の行が、女性のファイルに male の行があります。リンクと数え方は、ファイルではなくその行の値によります。
+- **試行の行**: 配列（選択肢の角度、選んだもの、正誤、正しい選択肢）の長さは選択肢の数と同じで、正しい選択肢は 2 個で 1 つ、8 個で 4 つです。届かなかった試行は行がなく、ブロックの最後の行は選び終わっていないことがあります（選んだ数が 0、8 個で 1〜3、または正しい選択肢の数より多い）。反応時間に負の値が 1 つあります（-5468）。リンクには値をそのまま使います。
+- **処理済みのファイル**: 120,000 行で、1,250 の id のそれぞれに 96 行（ブロックごとに 24 行。8 個のブロックは試行ごとに回転した図の 4 行）です。ブロックの条件（選択肢の数と並べ方）はブロックの中で変わらず、人ごとの値（学歴、性別、経験、外れ値の印）は人の中で変わりません。
+- **リンク**（`LINK`）: 1,250 の id のすべてが、経験の行のある記録のちょうど 1 つと一致し、2 つの id と一致する記録はありません。どの id とも一致しない記録は 1 つです。リンクしたブロックの選択肢の数もすべて一致しました。
+- **数**: 外れ値の印が FALSE の id は 861、そのうち選んだ人は 838 です（G2）。選んだ人は女性 421、男性 417、年齢の平均 42.58、標準偏差（n − 1）12.54 で、論文と一致します（G3）。生データから求めた試行の得点は、処理済みのファイルの hit の行の数とすべての試行で一致しました（G4）。選んだ人の年齢は 18〜75 歳です（G5）。生データには 3 歳、12 歳、88 歳などの年齢の行がありますが、選んだ人には入っていません。
+- **最後でない試行の選んだ数**: 選んだ人では、どの条件でもすべて正しい選択肢の数と同じでした。選んだ数が正しい選択肢の数より多い試行はブロックの最後の行にだけあり、選んだ人では、どの条件でもその人数が `MIN_CELL` に満たないので、`design-summary.json` には数を分けずに書きました（下の「計画との違い」）。
+
+**計画との違い**（どれも値を求める前に決め、得点を見て選んだものではありません）:
+
+- **セルの数え方**: 集計のセルの大きさは、そのセルに入る選んだ人の数としました。`design-summary.json` の度数の表、`figure-cells.json` の 48 のセル、`sample-totals.json` の人数を数えます。計画の G7 は前の 2 つのファイルだけでしたが、人数の合計のファイルも入れました。`MIN_CELL` に満たないセルは `other` にまとめ、`other` が `MIN_CELL` に満たなければ、人数のいちばん少ないセルを足していきます。人のいないセルは数えません。
+- **下の端と上の端の割合**（`scoreBounds`）: `mr-scores.csv` の行から求め直せる値で、新しい情報を足さないので、セルの規則には入れずにそのまま書きました。CI はこの一致を確かめます。
+- **経験の数**: `sample-totals.json` には、経験あり、経験なし、経験で除いた人の 3 つの数だけを書きました。1 年以内と 3 回を超えるの別の数は、`MIN_CELL` に満たないセルがあるので書きません。
+- **一意に結び付けられる割合の母集団**: `docs/reference/datasets/README.md` の「置かない属性があるときの抜き出し」の定義どおり、元のファイルの 1,250 人全員（外れ値の印が TRUE の人も含む）について、置いた列の組を求め直し、置いた 861 行のうち、その組を持つ人がちょうど 1 人の行の割合を求めます（分母は置いた行）。比べる値は 4 つのブロックの得点と `selected` で、`selected` は全員に同じ規則で付けます（外れ値は 0）。最初の計画では外れ値でない 861 人の中だけで数えましたが、それは定義の量の上限にすぎないので、定義どおりに直しました。値は 826 / 861 = 0.9593 で、直す前と同じでした。
+- **G1 の確かめ**: 計画のリンクの規則に加えて、リンクしたブロックの選択肢の数が処理済みのファイルの条件と同じことも確かめます。
+- **`imports.test.ts`**: 計画の「`tools/symmetry-span/prereg-check.ts` を import するのは `tools/mental-rotation/prereg-check.ts` だけ」は、対称スパン課題の自分のファイルを除き、この課題のファイルの中で、と読みました。
+
+### 値を求める前に見えていたこと
+
+- 論文の本文（標本、手順、外れ値の手続き）と、事前の登録の記録の要約。
+- 計画のために 2026-12-07 に数えたこと: 処理済みのファイルの行と id の数、外れ値の印と経験の印の人数、反応時間が NA の行の割合、生データの行の種類の数、全部か無かの採点での正解の試行の数（外れ値と途中でやめた人を含むすべての記録で、2 個の試行の 70.8%、8 個の試行の 23.0%）、1 つの id のリンク。
+- 計画の調査で見たこと: 回転角ごとの正答の行の割合と、残した 861 人の 96 のうちの hit の数の四分位（53、65、77）と、90 以上の人の割合（4.8%）。Q7 の採点では、これは凍結する合計点の統計そのものです。
+- 抜き出しのツールが書いた値: `design-summary.json` の度数（順、角度、図の使い方、選んだ数）、ブロックの下の端と上の端の人数（どのブロックも下の端は 0 人、上の端は選んだ人の 2.7%〜7.0%）、`figure-cells.json` の図ごとの単位と正解の数、一意に結び付けられる割合（0.9593）。
+- そのため、ここでいう事前の登録は「項目パラメータ、信頼性、適合の統計量を一つも計算する前に決めた」もので、「得点を見ずに決めた」ものではありません。
+- 定数の多くは、対称スパン課題の値を、この課題の定数として持ち直したものです。このデータで新しく決めたのは、ファイルの固定、リンクと選び方、得点と完了の定義、ゲート、`MIN_CELL` と `MAX_MATCHABLE_SHARE`、上の「ファイルの形から決めたこと」の定数、図の見込み幅と生成器の定数、ブートストラップの確認の合わない設計、シード（`SEEDS.SEED`）と salt、基準の id です。得点の値から決めた定数はありません。
+
+### 方法
+
+- **データ**: ds-010 の `mr-scores.csv` の、`selected` が 1 の行（H1 で 838 に固定する）。4 つの列はブロックの得点です。861 人での当てはめは報告だけにします。
+- **選び方**（`SELECTION`）: 処理済みのファイルの `outlier` が `SELECTION.NON_OUTLIER` で、`experienceAcute` と `experienceChronic` のどちらも `SELECTION.EXCLUDED_EXPERIENCE` でない人。「no」と NA は残します。著者の印だけに拠り、印を作り直しません。
+- **リンク**（`LINK`）: 生データの記録は、年齢の行から次の経験の行までです。経験の行のない記録は数えて使いません。記録と処理済みのファイルの id は、ブロックごとに、記録の試行の（モデル、反応時間）の組の集合と、その id の反応時間が NA でない行（`miss` の行を含む）の組の集合が等しく、`LINK.AGREE` の値がそろうときに一致とします。リンクは手元のメモリの上で行い、結果の id も対応も書きません。
+- **試行の得点**（Q7、`SCORE`）: 選んだ選択肢のうち正しいものの数です。2 個の試行は 0 か 1、8 個の試行は 0..4 です。正しい選択肢の数より多く選んだ試行は `SCORE.OVER_SELECTED`（アプリではそれより多く選べません）。届かなかった試行は `SCORE.UNREACHED`（Q3）です。
+- **締め切り**（`SCORE.DEADLINE`）: 選択と確定は、ブロックの締め切りより厳密に前のときだけ数えます。締め切りの瞬間とその後のものは記録しません。締め切りで開いていた試行は、それまでに記録した選択で採点します（`SCORE.OPEN_AT_DEADLINE`）。元のデータの途中の最後の行と同じ扱いです。
+- **ブロックの得点**（`SCORE.BLOCK`）: 試行の得点の和で、どのブロックも 0..`DESIGN.BLOCK_MAX`（24 試行 × 1、6 試行 × 4）です。反応時間はブロックの制限を通してだけ入ります。
+- **完了**（`COMPLETED`）: 選んだ数が正しい選択肢の数（1 か 4）と同じ試行です。途中の最後の行は採点しますが、完了には数えません。
+- **図のセル**: 選んだ人の完了した試行だけを、（条件、図）ごとに数えます。2 個の試行は 1 単位、8 個の試行は 4 単位で、正解の数は正しく選んだ数です。
+- **モデル**: ブロックごとの GPCM です。4 つのブロックの得点をそれぞれ 1 つの多値の項目とし、180 秒の制限はその項目の定義の一部です。届かなかった試行とブロックの中の位置は得点の中に入ります。選んだ標本では θ ~ N(0, 1) とします。選択肢の数と並べ方が 4 つの項目を決め、それぞれが識別力と閾値を持ちます。角度とブロックの順は、元のデータでは人ごとに無作為で、アプリでも同じ度数から引くので、モデルには入れず周辺化します。
+- **まれなカテゴリの規則**: 対称スパン課題と同じ機械的な規則（下の端、上の端、内側の順にまとめる）を、ブロックごとに `MODEL.MIN_CATEGORY_COUNT` で当てます。結果は、元の得点 0..24 からモデルのカテゴリへの対応 `categoryOf` です。カテゴリが 2 つより少なく残るブロックがあれば H3 で止めます。
+- **推定**: Bock–Aitkin の EM による周辺事後最頻値（marginal MAP）で、(ln a, b) に制約を置きません。格子は `MODEL.GRID_MIN` から `MODEL.GRID_MAX` まで `MODEL.GRID_POINTS` 点、事前分布は ln a ~ N(`MODEL.LN_A_PRIOR_MEAN`, `MODEL.LN_A_PRIOR_SD`²)、b ~ N(`MODEL.B_PRIOR_MEAN`, `MODEL.B_PRIOR_SD`²)、始めの値、許容誤差、反復の上限、Hessian の刻み、再出発の数と範囲は `MODEL` のとおりです（対称スパン課題と同じ値）。
+- **乱数**: すべて `rngFor(SEEDS.SEED, salt)`（`src/core/irt/rng.ts`）から取り、salt はこの課題のものです。再出発は `SEEDS.RESTART` + i、適合のブートストラップは `SEEDS.GOF` + b、基準集団は `SEEDS.NORM` + b、ブートストラップの確認は `SEEDS.CALIBRATION` + r と `SEEDS.POWER` + design + ":" + r、図の選び方は `SEEDS.FIGURES` です。
+- **分散のないブロック**（`ZERO_VARIANCE`）: 実データでどれかのブロックのモデルのカテゴリに分散がなければ止めます（H9）。ブートストラップと確認のデータでは推定し直さず、失敗した推定し直しとして数え、p から外し、失敗の割合に入れます。検出力のデータでは「棄却しない」と数えます。
+- **基準集団**: 項目パラメータを固定し、選んだ標本に N(μ̂, σ̂²) を `fitMarginal`（`tools/norms/latent.ts`）で当てはめます。人を単位にしたブートストラップ（`BOOTSTRAP.NORM_REPLICATIONS` 回）で `meanSe`、`sdRelSe`、`corr` を求めます。1 つのまとめた基準で（Q2）、見込み幅は `SCALE.ALLOWANCE`、基準の id は `SCALE.REFERENCE_ID` です。基準は「ドイツ語圏のオンライン標本」で、ドイツ語圏の成人全体ではありません。
+- **補正表と精度**: シミュレーションではなく、正確に求めます。ブロックごとに出現が 1 つなので、EAP は Σ_c a_c × category_c だけで決まります。得点の組は多くても 25⁴ = 390,625 通りで、真の θ の節点（`TABLE.THETA_MIN` から `TABLE.THETA_MAX` まで `TABLE.THETA_STEP` 刻み）のそれぞれで、EAP の平均と `TABLE.TAIL`・1 − `TABLE.TAIL` 点をこの数え上げから求めます。平均は小数 `TABLE.DECIMALS` 桁に丸め、下限は切り下げ、上限は切り上げます。
+- **図の見込み幅**（Q5、`MARGIN`）:
+  - `figure-cells.json` から、条件 c と図 m ごとに p̂_cm = 正解の数 / 単位の数、ℓ_cm = logit p̂_cm とします。
+  - û_m = 4 つの条件にわたる (ℓ_cm − その条件の ℓ の平均) の平均、Cov(û) は二項分布の分散から中心化を含めてデルタ法で求めます。
+  - 図の間の分散は τ̂² = max(0, (Σû_m² − tr Cov(û)) / (`MARGIN.SOURCE_FIGURES` − 1)) です。
+  - logit の尺度のずれは d = √(τ̂²(1/`MARGIN.SOURCE_FIGURES` + 1/`MARGIN.OWN_FIGURES`)) です。
+  - θ への写し: ΔE = Σ_c U_c × [logistic(logit p̄_c + d) − p̄_c]（U_c はブロックあたりの完了した単位の平均、p̄_c は条件 c のまとめた正解の割合）、D = ∫ dE[Σ_c category_c | θ]/dθ · φ(θ) dθ（推定の格子の上）、σ_Δ = ΔE / D。
+  - 真の θ での区間は、ずれ Δ ~ N(0, σ_Δ²) で混ぜた θ\* の分布の 2.5% 点と 97.5% 点で、±`MARGIN.SPAN_SD`·σ_Δ の `MARGIN.POINTS` 点の等間隔の点で求めます。σ_Δ = 0 なら見込み幅のない表と同じです。
+  - 平均の曲線は Δ = 0 のものを使います。同じ図をすべての人が受け、ずれはすべての人に共通なので、見込み幅は信頼性（A3）と偏り（A4）には入れません。
+  - 近似と限界: 1 つの σ_Δ をすべての θ に使い（標本の平均の傾きから。得点の曲線が平らな両端では小さすぎる）、ΔE は元の得点、D はモデルのカテゴリの単位（まれなカテゴリをまとめたところでだけ違う）、図の効果は完了した試行の正答を通してだけ働き、届いた試行の数は変えないものとします。図の間のばらつきだけを含み、NORYTHIA の図と元の図の系統的な違いは含みません。
+- **図の作り方**（Q4、`GENERATOR`。NORYTHIA のもの。ライブラリーのファイル、画像、GPL のデータは使わない）:
+  - 10 個の単位の立方体を、直角の曲がり 3 つでつないだ 4 本のまっすぐな腕で作ります。腕の長さは `GENERATOR.ARM_MIN`〜`GENERATOR.ARM_MAX`（角を共有し、和が `GENERATOR.ARM_SUM`）です。
+  - 長さと向きの組をすべて数え上げ、24 の回転と道の逆向きで正準の形にそろえます。
+  - 平面の図、自分に触れる図（続いていない 2 つの立方体が面を共有する）、ある回転で鏡像と同じになる図を除きます。8 つの角度のどれかで、見える面のない立方体がある図も除きます。
+  - 正準の形を並べ、`rngFor(SEEDS.SEED, SEEDS.FIGURES)` で `GENERATOR.COUNT` 個を選びます。
+  - 描画は、固定した斜めの正射影のカメラ、`PROCEDURE.ROTATION_AXIS` のまわりの回転、裏面の除去、奥から順の塗り、`--item-*` の変数の 3 つの面の明るさ（明暗のどちらでも同じ）、SVG の多角形の属性だけで行います。鏡像の選択肢は図を鏡に写したものです。
+  - ライブラリーの配置と重なっても、偶然の一致として記録します（Q4）。
+- **出題**: ブロックの順は `PROCEDURE.ORDER_SCHEME`、角度は `PROCEDURE.ANGLE_SCHEME`、図の使い方は `PROCEDURE.FIGURE_SCHEME`、回答は `PROCEDURE.SELECT_RULE`、回転の軸は `PROCEDURE.ROTATION_AXIS`、配置は `PROCEDURE.LAYOUT` によります（上の「ファイルの形から決めたこと」）。度数は `design-summary.json` から取り、`MIN_CELL` 人に満たずにまとめたものは引きません。形は元の 4 ブロックの 60 試行そのままで、短い版は作りません。
+- **練習**（`PRACTICE`）: 採点しない 4 試行（条件ごとに 1）で、選んだ選択肢の正誤を示します。NORYTHIA では時間を区切りません。
+- **印**: 1 回の受検で、選んだ選択肢のうち正しいものの割合が `PROCEDURE.FLAG_MIN_ATTEMPTED_ACCURACY` より低ければ印を立てます（外れ値の手続き (1)）。手続き (2)〜(4) は当てず、基準集団より利用者の確かめが少ないことを限界に書きます。
+- **共有するコード**: 対称スパン課題のモジュールは、それ自身と、それが import するもののどれも `tools/symmetry-span/rule.ts` を読まないときだけ使い、名前はそれを定義するモジュールから import します。使えるのは `categoryProbs`・`logNormalizer`・`makeGrid`（`src/core/symmetry-span/gpcm.ts`）、`makeTotalsEap`・`posteriorFromTotals`・`eapFromTotals`（`src/core/symmetry-span/eap.ts`）、`roundAcceptance`（`src/core/symmetry-span/acceptance.ts`）、`rngFor`、`correctEstimate`、`fitMarginal`、`markdownSection`、`gitReader`（`tools/mental-rotation/prereg-check.ts` だけ）です。`sittingTotals`・`eapFromScores`・`modelCategory` は、項目を大きさで引くため使いません（ここでは 4 つのブロックの大きさが同じ）。`tools/symmetry-span/rule.ts` に届く `collapse.ts`・`estimate.ts`・`fit.ts`・`tables.ts`・`norms.ts`・`tasks.ts` と、交換可能性の統計量を使う `gof.ts` は使わず、`tools/mental-rotation/` に同じ役目のものを書きます。`src/core/mental-rotation/` のファイルは `tools/` と Node のモジュールを import しません。`imports.test.ts` が確かめます。
+- **出力の丸め**: パラメータ、SE、基準集団の値、p 値、信頼性、偏り、見込み幅は小数 `OUTPUT.DECIMALS` 桁にします。受け入れの比べ方は丸めた値で行います。
+- **`--check` の許容差**: パラメータ `CHECK.PARAMETER_TOL`、SE `CHECK.SE_TOL`、基準集団 `CHECK.NORM_TOL`、p 値 `CHECK.P_TOL`、表と状態の値 `CHECK.TABLE_TOL`。ほかは完全に一致すること。
+
+### 事前に決めた条件
+
+値を計算する前に決め、結果を見て変えないことにした条件です。
+
+定数（`tools/mental-rotation/rule.ts` と `src/core/mental-rotation/acceptance.ts`）:
+
+- `METHOD_VERSION` = mental-rotation-gpcm-1
+- `SOURCE.DOI` = 10.23668/psycharchives.8110
+- `SOURCE.RECORD` = https://psycharchives.org/en/item/633514a3-4cb9-4de4-9fdd-f6aa273ccf52
+- `SOURCE.RETRIEVED` = 2026-12-07
+- `SOURCE.FILES.codebook.NAME` = Codebook.txt
+- `SOURCE.FILES.codebook.BITSTREAM` = 6e6df768-d4b8-487f-bc16-deeeffb54a42
+- `SOURCE.FILES.codebook.BYTES` = 2901
+- `SOURCE.FILES.codebook.MD5` = a8f8c875acbdfa74f6ffe8d576681b1d
+- `SOURCE.FILES.codebook.SHA256` = c38e93791829aa40c47f3cedb25f2d51466a54e5f6c4d9c96b583e3181752653
+- `SOURCE.FILES.processed.NAME` = datasetFull.csv
+- `SOURCE.FILES.processed.BITSTREAM` = 3356f907-813c-44cd-8bfc-bbeb50544c98
+- `SOURCE.FILES.processed.BYTES` = 14943234
+- `SOURCE.FILES.processed.MD5` = 7b8adeabe5055eb5823d83a77ae266bf
+- `SOURCE.FILES.processed.SHA256` = 475be51843f63de4260602ac0d32a73170ba1fb9a185b0b77cb917efe5a97ab3
+- `SOURCE.FILES.men.NAME` = men-anonymized.csv
+- `SOURCE.FILES.men.BITSTREAM` = db06ae4f-698c-4d9d-88af-488dd911b1b3
+- `SOURCE.FILES.men.BYTES` = 3487095
+- `SOURCE.FILES.men.MD5` = 0994a28083431a977621082ee824efa9
+- `SOURCE.FILES.men.SHA256` = 79d435a13ee096c66174730d998be8803dce310dea7ed644ee521065d1229061
+- `SOURCE.FILES.women.NAME` = women-anonymized.csv
+- `SOURCE.FILES.women.BITSTREAM` = ed13a181-413e-4596-b3d7-1dc2a0c9ed47
+- `SOURCE.FILES.women.BYTES` = 3231376
+- `SOURCE.FILES.women.MD5` = d6f74e6bd1e83fabe76e40ef05f01454
+- `SOURCE.FILES.women.SHA256` = 3d317aa1c19b7452793b6578155977118f11b52b4ee8737a3818b57756c1fc81
+- `DATASET.ID` = ds-010
+- `DATASET.SCORES` = mr-scores.csv
+- `DATASET.FIGURE_CELLS` = figure-cells.json
+- `DATASET.DESIGN_SUMMARY` = design-summary.json
+- `DATASET.SAMPLE_TOTALS` = sample-totals.json
+- `DATASET.GATE_RECORD` = gate-record.json
+- `DATASET.LINKAGE_GATE` = linkage-gate.json
+- `DATASET.CODEBOOK` = Codebook.txt
+- `DATASET.COLUMNS` = score2Mixed, score2Paired, score8Mixed, score8Paired, selected
+- `DATASET.IDS` = 1250
+- `DATASET.NON_OUTLIERS` = 861
+- `DATASET.SELECTED` = 838
+- `DESIGN.CONDITIONS` = 2-mixed, 2-paired, 8-mixed, 8-paired
+- `DESIGN.BLOCKS` = main1, main2, main3, main4
+- `DESIGN.BLOCK_SECONDS` = 180
+- `DESIGN.ALTERNATIVES` = 2, 8
+- `DESIGN.TYPES` = mixed, paired
+- `DESIGN.TRIALS.2` = 24
+- `DESIGN.TRIALS.8` = 6
+- `DESIGN.CORRECT.2` = 1
+- `DESIGN.CORRECT.8` = 4
+- `DESIGN.BLOCK_MAX` = 24
+- `DESIGN.FIGURES` = 2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16
+- `DESIGN.ANGLES` = 0, 45, 90, 135, 180, 225, 270, 315
+- `SELECTION.NON_OUTLIER` = FALSE
+- `SELECTION.EXCLUDED_EXPERIENCE` = yes
+- `LINK.KEY` = model-reaction-time-sets
+- `LINK.AGREE` = sex, education, experience
+- `LINK.MAX_UNMATCHED_RECORDS` = 1
+- `SCORE.TRIAL` = correct-selections
+- `SCORE.OVER_SELECTED` = 0
+- `SCORE.UNREACHED` = 0
+- `SCORE.DEADLINE` = strictly-before
+- `SCORE.OPEN_AT_DEADLINE` = recorded-selections
+- `SCORE.BLOCK` = sum
+- `COMPLETED.RULE` = selections-equal-correct
+- `MIN_CELL` = 10
+- `MAX_MATCHABLE_SHARE` = 1
+- `GATES.WOMEN` = 421
+- `GATES.MEN` = 417
+- `GATES.AGE_MEAN` = 42.58
+- `GATES.AGE_SD` = 12.54
+- `GATES.SAMPLE_DECIMALS` = 2
+- `GATES.AGE_MIN` = 18
+- `GATES.MAX_BOUND_SHARE` = 0.5
+- `MODEL.MIN_CATEGORY_COUNT` = 10
+- `MODEL.GRID_MIN` = -6
+- `MODEL.GRID_MAX` = 6
+- `MODEL.GRID_POINTS` = 121
+- `MODEL.LN_A_PRIOR_MEAN` = 0
+- `MODEL.LN_A_PRIOR_SD` = 1
+- `MODEL.B_PRIOR_MEAN` = 0
+- `MODEL.B_PRIOR_SD` = 3
+- `MODEL.START_A` = 1
+- `MODEL.START_B_MIN` = -1
+- `MODEL.START_B_MAX` = 1
+- `MODEL.START_B_SINGLE` = 0
+- `MODEL.EM_TOL` = 1e-8
+- `MODEL.EM_MAX_ITER` = 5000
+- `MODEL.GRADIENT_TOL` = 1e-4
+- `MODEL.HESSIAN_STEP` = 1e-3
+- `MODEL.RESTARTS` = 20
+- `MODEL.RESTART_LN_A_MIN` = -0.5
+- `MODEL.RESTART_LN_A_MAX` = 0.5
+- `MODEL.RESTART_B_MIN` = -2
+- `MODEL.RESTART_B_MAX` = 2
+- `MODEL.RESTART_TOL` = 1e-6
+- `SEEDS.SEED` = 132027
+- `SEEDS.RESTART` = mrot:restart:
+- `SEEDS.GOF` = mrot:gof:
+- `SEEDS.NORM` = mrot:norm:
+- `SEEDS.CALIBRATION` = mrot:cal:
+- `SEEDS.POWER` = mrot:power:
+- `SEEDS.FIGURES` = figures
+- `BOOTSTRAP.GOF_REPLICATIONS` = 1000
+- `BOOTSTRAP.NORM_REPLICATIONS` = 2000
+- `CALIBRATION.DATASETS` = 200
+- `CALIBRATION.REFITS` = 99
+- `CALIBRATION.ALPHA` = 0.05
+- `CALIBRATION.SE_FACTOR` = 3
+- `CALIBRATION.MAX_REJECT_SHARE` = 0.096
+- `CALIBRATION.POWER_DATASETS` = 100
+- `CALIBRATION.POWER_MIN_SHARE` = 0.5
+- `CALIBRATION.POWER_DESIGNS` = A1, A2
+- `CALIBRATION.A1_FIRST_BLOCKS` = 2-mixed, 2-paired
+- `CALIBRATION.A1_SECOND_BLOCKS` = 8-mixed, 8-paired
+- `CALIBRATION.A1_FACTOR_CORRELATION` = 0.3
+- `CALIBRATION.A2_CHI_SQUARE_DF` = 4
+- `CALIBRATION.SMALL_POWER_DATASETS` = 20
+- `CALIBRATION.SMALL_POWER_REFITS` = 39
+- `TABLE.THETA_MIN` = -4
+- `TABLE.THETA_MAX` = 4
+- `TABLE.THETA_STEP` = 0.1
+- `TABLE.TAIL` = 0.025
+- `TABLE.MIN_COVERAGE` = 0.95
+- `TABLE.BIAS_THETA` = -1, 0, 1
+- `TABLE.DECIMALS` = 4
+- `MARGIN.SOURCE_FIGURES` = 12
+- `MARGIN.OWN_FIGURES` = 12
+- `MARGIN.POINTS` = 41
+- `MARGIN.SPAN_SD` = 4
+- `OUTPUT.DECIMALS` = 4
+- `CHECK.PARAMETER_TOL` = 1e-6
+- `CHECK.SE_TOL` = 1e-4
+- `CHECK.NORM_TOL` = 1e-4
+- `CHECK.P_TOL` = 0.002
+- `CHECK.TABLE_TOL` = 1e-4
+- `SCALE.MEAN` = 100
+- `SCALE.SD` = 15
+- `SCALE.ALLOWANCE` = 0
+- `SCALE.REFERENCE_ID` = de-online-sample
+- `REPORT.A_MIN` = 0.2
+- `REPORT.A_MAX` = 5
+- `REPORT.B_MIN` = -6
+- `REPORT.B_MAX` = 6
+- `ZERO_VARIANCE.REAL` = stop
+- `ZERO_VARIANCE.BOOTSTRAP` = failed-refit
+- `ZERO_VARIANCE.POWER` = not-rejected
+- `PROCEDURE.ORDER_SCHEME` = observed-frequencies
+- `PROCEDURE.ANGLE_SCHEME` = observed-frequencies
+- `PROCEDURE.FIGURE_SCHEME.2` = each-twice
+- `PROCEDURE.FIGURE_SCHEME.8` = distinct
+- `PROCEDURE.SELECT_RULE` = confirm
+- `PROCEDURE.ROTATION_AXIS` = vertical
+- `PROCEDURE.LAYOUT.TARGET` = left
+- `PROCEDURE.LAYOUT.ROWS_2` = 1
+- `PROCEDURE.LAYOUT.ROWS_8` = 2
+- `PROCEDURE.LAYOUT.PAIRS` = adjacent
+- `PROCEDURE.FLAG_MIN_ATTEMPTED_ACCURACY` = 0.5
+- `PRACTICE.TRIALS` = 4
+- `PRACTICE.FEEDBACK` = selected-correct
+- `PRACTICE.TIMED` = false
+- `GENERATOR.CUBES` = 10
+- `GENERATOR.ARMS` = 4
+- `GENERATOR.ARM_MIN` = 2
+- `GENERATOR.ARM_MAX` = 5
+- `GENERATOR.ARM_SUM` = 13
+- `GENERATOR.COUNT` = 12
+- `ACCEPTANCE.A1.threshold` = 0.05
+- `ACCEPTANCE.A1.direction` = min
+- `ACCEPTANCE.A2.threshold` = 0.05
+- `ACCEPTANCE.A2.direction` = min
+- `ACCEPTANCE.A3.threshold` = 0.7
+- `ACCEPTANCE.A3.direction` = min
+- `ACCEPTANCE.A4.threshold` = 0.1
+- `ACCEPTANCE.A4.direction` = max
+- `MAX_FAILED_REFIT_SHARE` = 0.01
+- `ACCEPTANCE_DECIMALS` = 4
+
+**抜き出しのゲート**（`node tools/mental-rotation/extract.ts`）。ツールが求めて `gate-record.json` に書きます。どれかを外せば、ツールはゲートの記録だけを書き、この変更はマージせず、所有者に戻します。2026-12-08 の実行では、すべて満たしました（ds-010 の `NOTICE.md`）。
+
+| id | 条件 |
+| --- | --- |
+| G1 | 処理済みのファイルのすべての id が、経験の行のある記録のちょうど 1 つと一致し、2 つの id と一致する記録がなく、どの id とも一致しない記録が `LINK.MAX_UNMATCHED_RECORDS` 以下。リンクしたブロックの選択肢の数が条件と同じ |
+| G2 | id の数、外れ値の印が FALSE の数、選んだ人の数が `DATASET.IDS`・`DATASET.NON_OUTLIERS`・`DATASET.SELECTED` |
+| G3 | 選んだ人の女性と男性の数が `GATES.WOMEN`・`GATES.MEN`、年齢の平均と標準偏差（n − 1）を小数 `GATES.SAMPLE_DECIMALS` 桁に丸めた値が `GATES.AGE_MEAN`・`GATES.AGE_SD`。リンクと選び方を論文と照らし合わせる |
+| G4 | すべての記録した試行で、生データの配列から求めた試行の得点が、処理済みのファイルのその試行の hit の行の数と等しい |
+| G5 | 選んだ人の最も若い年齢が `GATES.AGE_MIN` 以上 |
+| G6 | `mr-scores.csv` の行の一意に結び付けられる割合が `MAX_MATCHABLE_SHARE` 以下 |
+| G7 | まとめた後の集計のセル（`design-summary.json` の度数、`figure-cells.json`、`sample-totals.json` の人数）のどれも、人数が `MIN_CELL` 以上 |
+| G8 | どのブロックでも、選んだ人のうち下の端か上の端の得点の人が `GATES.MAX_BOUND_SHARE` を超えない。外したら、形を凍結する前に所有者に戻す |
+
+**止める条件**（入力が正しくないか、数値の結果が使えないとき）。ツールは何も書かず、0 以外で終わり、どの条件かを示します。代わりの方法に切り替えることも、定数を変えることもしません。
+
+| id | 条件 |
+| --- | --- |
+| H1 | ファイルのハッシュと見出し。`mr-scores.csv` が `DATASET.NON_OUTLIERS` 行で、得点が 0..`DESIGN.BLOCK_MAX` の整数、`selected` が 1 の行の数が `DATASET.SELECTED`。`figure-cells.json` が 48 のセルで、どのセルも正解の数が単位の数以下。人数の合計、`design-summary.json`、`gate-record.json`、`linkage-gate.json` が `rule.ts` の定数と互いに一致する。ゲートがすべて満たされている |
+| H2 | EM が収束し、勾配の絶対値の最大が `MODEL.GRADIENT_TOL` 以下 |
+| H3 | まれなカテゴリの規則の後、どのブロックにもモデルのカテゴリが 2 つ以上残る |
+| H4 | Hessian が負定値 |
+| H5 | `MODEL.RESTARTS` 回の再出発のどれも、報告する最大を `MODEL.RESTART_TOL` より大きく上回らない |
+| H6 | `fitMarginal` が有限の μ̂ と正の σ̂ を返す |
+| H7 | 見込み幅で混ぜた区間の正確な被覆率が、81 の節点と 80 の中点のすべてで `TABLE.MIN_COVERAGE` 以上（小数 4 桁に丸めて比べる） |
+| H8 | どの p̂_cm も 0 と 1 の間（両端を含まない）、D > 0、σ_Δ が有限。τ̂² = 0 は許し、σ_Δ = 0 として報告する |
+| H9 | 実データで、どのブロックのモデルのカテゴリにも分散がある |
+
+止まったときは、使えるパラメータも表もないので、「条件を外しても試験的なものとして出す」（Q5）は当てはまりません。結果を記録し、所有者に戻します。
+
+**受け入れの条件**（中身の確認）。外したら課題を試験的なもの（experimental）と示し、外した条件を書いたうえで出します（Q5）。
+
+| id | 条件 | しきい値 |
+| --- | --- | --- |
+| A1 | 6 つのブロックの間の相関（モデルのカテゴリ）の、観測値とモデルの値の SRMSR。パラメトリック・ブートストラップ（`BOOTSTRAP.GOF_REPLICATIONS` 回の推定し直し）で判定 | p ≥ `ACCEPTANCE.A1.threshold`。p = (1 + #{T_b ≥ T_obs}) / (B + 1) |
+| A2 | カテゴリの合計の観測の累積分布とモデルの累積分布の、いちばん大きい差（尺度への換算の前提になる潜在の形の確認）。同じブートストラップ | p ≥ `ACCEPTANCE.A2.threshold` |
+| A3 | 示す θ\* の周辺信頼性（正確な値、θ ~ N(0, 1)、図の見込み幅を除く） | `ACCEPTANCE.A3.threshold` 以上 |
+| A4 | Δ = 0 での、θ ∈ `TABLE.BIAS_THETA` の \|E[θ\*] − θ\| の最大 | `ACCEPTANCE.A4.threshold` 以下 |
+
+- しきい値ちょうどの値は、満たしたものとします。比べるのは小数 `ACCEPTANCE_DECIMALS` 桁に丸めた値です。
+- **推定し直しの失敗**: H2 か H4 を満たさない推定し直しと、分散のないブロックのあるデータは、p の分母と分子の両方から外します。A1 と A2 は、p がしきい値以上で、かつ失敗の割合が `MAX_FAILED_REFIT_SHARE` 以下のときだけ満たします。
+- **判定は一つの関数**: 4 つの条件の判定は `src/core/mental-rotation/acceptance.ts` の `conditionMet` が持ち、ジェネレーターと読み込みの両方がこれを呼びます。しきい値はこの課題の表 `ACCEPTANCE` から取ります。
+- A3 の 0.7 は NORYTHIA が決めた値で、データから導いたものではありません。対称スパン課題と同じしきい値で、このデータに合わせていません。
+- A4 は作り方からして満たすはずの条件で、表の誤りを見つけるためのものです。
+
+**ブートストラップそのものの確認**（値を求める段階で手で実行します。定数はここで決めます）:
+
+- **較正**: 当てはめたモデルからデータを `CALIBRATION.DATASETS` 組作り、それぞれを `CALIBRATION.REFITS` 回の推定し直しで判定します。p < `CALIBRATION.ALPHA` の割合が、A1 と A2 のそれぞれで `CALIBRATION.MAX_REJECT_SHARE`（`CALIBRATION.ALPHA` + `CALIBRATION.SE_FACTOR`·√(`CALIBRATION.ALPHA`(1 − `CALIBRATION.ALPHA`)/`CALIBRATION.DATASETS`) を小数 3 桁に丸めた値）以下であること。
+- **検出力**: 合わないように作った 2 つの設計から、それぞれ `CALIBRATION.POWER_DATASETS` 組のデータを作り、同じ回数で判定します。
+  - A1 の設計: `CALIBRATION.A1_FIRST_BLOCKS` と `CALIBRATION.A1_SECOND_BLOCKS` が、相関 `CALIBRATION.A1_FACTOR_CORRELATION` の 2 つの能力に載ります。
+  - A2 の設計: θ = (k − χ²_k)/√(2k)、k = `CALIBRATION.A2_CHI_SQUARE_DF`。
+  - 対応する条件が、`CALIBRATION.POWER_MIN_SHARE` 以上の割合のデータで p < `CALIBRATION.ALPHA` を出すこと。
+- CI では、`npm run test:slow` で小さな検出力の確認（設計ごとに `CALIBRATION.SMALL_POWER_DATASETS` 組、`CALIBRATION.SMALL_POWER_REFITS` 回）と、シードを固定した 1 組の判定を行います。
+- ここで外れたことは A1・A2 の結果と並べて書き、限界にも書きますが、A1・A2 の判定は変えません。
+
+**報告だけ（条件には入れない）**: 861 人での当てはめ、SE つきのパラメータの表、各ブロックの下の端と上の端の人の割合、θ の区間の端が開く割合、Δ = 0 での被覆率、図の効果とその共分散。順や角度は置かないので、試行の位置、ブロックの順、角度の差ごとの報告はしません。
+
+**結果を見て変えないもの**: リンクと選び方の規則、ゲートとその限界、試行とブロックの得点（Q7）、締め切りの規則、`COMPLETED`、`MIN_CELL`、決め方の規則、モデル、まれなカテゴリの規則、事前分布、格子、許容誤差、シードと salt、回数、丸め、`--check` の許容差、共有するコードの規則、分散のないブロックの扱い、図の効果の推定と τ̂² の式、σ_Δ への写し方、`MARGIN.OWN_FIGURES`、生成器の仕様、上のすべてのしきい値と外したときの扱い、報告だけの定義、表示の上限と下限（図形の課題の `norms.display`）、180 秒の制限。
+
+**変えていないことの確かめ方**:
+
+- `tools/mental-rotation/prereg.test.ts` が、`rule.ts`、`acceptance.ts`、ds-010 の `mr-scores.csv`・`figure-cells.json`・`design-summary.json`・`sample-totals.json`・`gate-record.json`、この「事前に決めた条件」の節（`tools/markdown-section.ts` で取り出す）の SHA-256 を持ち、`npm test` で確かめます。
+- 値を求める段階の最初のコミット（値を一つも計算する前）で、この変更のマージコミットの SHA を持つ `tools/mental-rotation/prereg.json`、それと比べる `prereg-check.ts`、`.github/CODEOWNERS` の行、CI の手順を足します。`prereg-check.ts` は固定するファイルと見出しの一覧を自分で持ちます。
+- これは改ざんを見えるようにするもので、防ぐものではありません。
+- 抜き出しは CI では元のファイルと比べません（元のファイルはリポジトリにない）。CI は `dataset.test.ts` で、ファイルの形、`rule.ts` の数、ファイルどうしの一致、ゲートの記録のハッシュと `codeHash` を確かめます。元のファイルとの比べは手元の `node tools/mental-rotation/extract.ts <フォルダ> --check` で行い、2026-12-08 に一致を確かめました（ds-010 の `NOTICE.md`）。
+
 ## 呼称の基準の根拠（#10）
 
 [呼称の受け入れ基準](../design/iq-readiness.md) の数値と観点の背景です。どれも `sources.ts` には載せません。ds-007 で求め直した Raven との相関を除き、要確認です。基準の数値は所有者の決定によるもので、下の資料の記述に依るものではありません。
@@ -2323,13 +2702,14 @@ npx vitest run tools/symmetry-span src/core/symmetry-span
 
 ### 測定領域を足す候補（#13）
 
-#13 の条件（利用条件が公開のウェブアプリでの利用と正答の公開を許し、人の回答から推定した項目パラメータが公開されている）に照らして、2026-12-01 に探した結果です（複合スパンの行は 2026-12-04 に足しました）。取り込んだのは、数列（ds-008）と、複合スパンの対称スパン課題（ds-009）のデータです。
+#13 の条件（利用条件が公開のウェブアプリでの利用と正答の公開を許し、人の回答から推定した項目パラメータが公開されている）に照らして、2026-12-01 に探した結果です（複合スパンの行は 2026-12-04、時間を区切った心的回転の行は 2026-12-08 に足しました）。取り込んだのは、数列（ds-008）と、複合スパンの対称スパン課題（ds-009）と、時間を区切った心的回転課題（ds-010）のデータです。
 
 | 領域 | 候補 | 状態 |
 | --- | --- | --- |
 | Gf（ほかの行列課題） | OMIB（Koch et al. 2022、doi:10.3390/jintelligence10030041）、Hagen Matrices Test | 使える候補はない。OMIB はパラメータを置いた OSF が非公開。HMT は非商用に限られ、MIT と合わない |
 | Gf・数量（数列） | ANSIG（Loe et al. 2018、doi:10.3390/jintelligence6020020、論文は CC BY 4.0） | 取り込みを始めた（2026-12-03）。重みの表（Table 4・6）と 49 問の難しさ（Table 8）がそろっていることを確かめ、ds-008 に置いた。標本は TurkPrime で集めた 570 人で、約 85% が米国、約 69% が女性、年齢は報告されていない。生成器のコード（`numGen`、GPL-3）は使わず、論文の定義から自前で作る。方法と条件は「数列の課題（#13）」。シミュレーションでは、66 問でも精度の下限を満たさず（2026-12-03）、課題は登録しない |
 | Gv（心的回転） | Ganis & Kievit 2015（doi:10.5334/jopd.ai、刺激とデータは CC BY 4.0） | 確認が要る。刺激の記述から形を描ける見込みはあるが、較正の標本が小さく、IRT の値はない |
+| Gv（時間を区切った心的回転） | Jost & Jansen 2024（doi:10.1177/17470218231200127、CC BY 4.0）のデータの記録（Jost 2022、PsychArchives、doi:10.23668/psycharchives.8110、CC BY 4.0。2026-12-07 に追加） | 取り込んだ（ds-010。生データと処理済みのファイルから、人ごとの 4 つのブロックの得点と集計を抜き出した。選んだ 838 人）。項目パラメータは公開されていないので、NORYTHIA の方法で推定する。図は元のライブラリーを使わず自前で作る。方法と条件は値を求める前に決めた（「心的回転課題のパラメータ推定（#13）」） |
 | Gwm（記憶範囲） | 数唱、Corsi（手続きで作れる）、NCPT のノルム（Jaffe et al. 2022、データは CC BY 4.0） | 確認が要る。項目パラメータはない。NCPT のノルムは独自の実装の得点で、そのままは使えない |
 | Gwm（複合スパン） | 対称スパン課題の試行ごとの得点（Wereszczyński et al. 2025、doi:10.1016/j.dib.2025.111923。データは RODBUK、doi:10.57903/UJ/JXOPW3、CC0 1.0。2026-12-04 に追加） | 取り込んだ（ds-009。生データの書庫から本番の試行を抜き出した。オンラインの選んだ 534 人）。項目パラメータは公開されていないので、NORYTHIA の方法で推定する。方法と条件は値を求める前に決めた（「対称スパン課題のパラメータ推定（#13）」） |
 | Gs（符号置換） | NCPT の Digit Symbol のノルム | 確認が要る。Gwm と同じ理由 |
