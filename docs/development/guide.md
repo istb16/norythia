@@ -214,7 +214,7 @@ npm run sim:symmetry-span:calibration                # ブートストラップ�
 
 ## 心的回転課題のパラメータの推定と生成（#13）
 
-心的回転課題 `mental-rotation` の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「心的回転課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。データのファイル（`public/data/mental-rotation/`）は作りましたが、課題はまだ登録していません（画面、レジストリ、文言はあとの変更で足します）。
+心的回転課題 `mental-rotation` の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「心的回転課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題は `mental-rotation` として登録してあり、アプリは起動時にデータのファイル（`public/data/mental-rotation/`）を読み込みます（画面と保存の形は [実装設計](../design/implementation-design.md) の「心的回転課題のセッションと画面」、時間の規則は [監督のない受検の条件](../design/administration-conditions.md) の「心的回転課題」）。内容の作り方（`src/core/mental-rotation/content.ts`）を変えたら、受検する人が見る内容が変わるので、`DATA_VERSION` を上げます。画面の時間の許容（`minStepMs`・`clockToleranceMs`）は `tools/mental-rotation/generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS` にあり、変えたら `DATA_VERSION` を上げて `npm run gen:mental-rotation` で作り直します（凍結したファイルではありません）。
 
 ```bash
 node tools/mental-rotation/prereg-check.ts            # 事前の登録の固定を確かめる
@@ -244,7 +244,7 @@ npm run sim:mental-rotation:heavy                     # CI に重すぎる 3 つ
 
 ## 課題を足す
 
-課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）と対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）です。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
+課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）、対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）、心的回転課題（`mental-rotation`。`src/core/mental-rotation/definition.ts` と `src/battery/mental-rotation.tsx`）です。基準の名前のある推定値を示す課題は、`src/i18n/claims.ts` の `NORM_FAMILIES` に基準の組（id、キーの接頭辞、名前、比べられないことを述べるキー）も足します。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
 
 1. **純粋な部分**: `TestCore`（`src/core/battery/types.ts`）を作ります。id は `^[a-z][a-z0-9-]{0,31}$` で、予約した区切り（`reservedIds()`）は使えません。`schemaVersion` と `dataVersion` は課題ごとに持ちます。`sessionEntries(base)` では、`base` の項目をそのままの物で入れ、自分の項目を足し、配列と文字列の上限を決めます。`check`、`head`、`keepsProgress`、`elapsed`（1 問ごとの時間なら `step`、全体の時間と全体の上限なら `session`）を書きます。手本は `src/core/session/definition.ts` の `MATRIX_CORE` と、テスト用の `src/core/battery/testing.ts`。
 2. **データ**: `public/data/<id>/manifest.json` とファイルを、自分のジェネレーターで作ります（手で直さない）。読み込みは `fetchJson`（ディレクトリ `/data/<id>/`）、`parse`、`checkVersions` と、`manifestBaseEntries(schemaVersion)`・`versioned(schemaVersion)` で書きます。ほかの課題のファイルや `DATA_VERSION` は変えません。
@@ -253,7 +253,7 @@ npm run sim:mental-rotation:heavy                     # CI に重すぎる 3 つ
 
 保存のキーは `norythia.session.<id>.v1` と `norythia.history.<id>.v1` になり、起動時の削除は登録した課題の規則で確かめます。
 
-テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、`sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
+テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`、心的回転課題は `mrotSlot`）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、両方の課題のファイルを返す `sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
 
 ## 配色
 

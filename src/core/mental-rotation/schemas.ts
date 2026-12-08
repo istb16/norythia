@@ -12,8 +12,8 @@ import type { Cube } from "./projection.ts";
  * (tools/mental-rotation/generate.ts). Every object is strict and every
  * number finite. `checkMentalRotationFiles` adds the checks across files
  * (versions, hashes, the status recomputed with `conditionMet`); the
- * generator and the future loader both call it. `experimental` is derived,
- * never stored. The files are deployed but no screen reads them yet.
+ * generator and the loader (`load.ts`) both call it. `experimental` is
+ * derived, never stored.
  */
 
 export const MROT_SCHEMA_VERSION = 1;
@@ -153,6 +153,8 @@ export const MrotModelSchema = v.pipe(
     layout: v.strictObject({ target: v.literal("left"), rows2: Integer(1, 4), rows8: Integer(1, 4), pairs: v.literal("adjacent") }),
     practice: v.strictObject({ trials: PositiveInteger, feedback: v.literal("selected-correct"), timed: v.boolean() }),
     estimatedMinutes: PositiveInteger,
+    minStepMs: PositiveInteger,
+    clockToleranceMs: PositiveInteger,
     conditions: v.strictObject({ attemptedAccuracy: v.strictObject({ min: v.pipe(Finite, v.gtValue(0), v.ltValue(1)) }) }),
   }),
   v.check(

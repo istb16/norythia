@@ -35,6 +35,9 @@ import { TestsContext, type AnyTestDefinition } from "../battery/context.ts";
 import { MATRIX } from "../battery/matrix.tsx";
 import { buildRegistry, TESTS } from "../battery/registry.ts";
 import type { BaseSession } from "../core/battery/types.ts";
+import { MENTAL_ROTATION_CORE } from "../core/mental-rotation/definition.ts";
+import type { MrotData } from "../core/mental-rotation/schemas.ts";
+import { MROT_FILES, mrotShippedFiles } from "../core/mental-rotation/testing.ts";
 import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { SSPAN_FILES, sspanShippedFiles } from "../core/symmetry-span/testing.ts";
@@ -46,14 +49,21 @@ export const MATRIX_ONLY: readonly AnyTestDefinition[] = buildRegistry([MATRIX])
 /** The shipped symmetry span files, checked as the loader checks them. */
 export const sspanShippedData: () => SspanData = sspanShippedFiles;
 
+/** The shipped mental rotation files, checked as the loader checks them. */
+export const mrotShippedData: () => MrotData = mrotShippedFiles;
+
+/** The shipped files of every test after matrix, by URL path. */
+const LATER_FILES: Readonly<Record<string, unknown>> = { ...SSPAN_FILES, ...MROT_FILES };
+
 /**
- * A `fetch` that serves the shipped symmetry span files and fails everything
- * else; stub it in when the whole app loads with the shipped registry.
+ * A `fetch` that serves the shipped files of the symmetry span and mental
+ * rotation tasks and fails everything else; stub it in when the whole app
+ * loads with the shipped registry.
  */
 export function sspanFetch(input: RequestInfo | URL): Promise<Response> {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   const path = new URL(url, "http://localhost").pathname;
-  const body = Object.hasOwn(SSPAN_FILES, path) ? SSPAN_FILES[path] : undefined;
+  const body = Object.hasOwn(LATER_FILES, path) ? LATER_FILES[path] : undefined;
   if (body === undefined) return Promise.reject(new TypeError(`no fixture for ${path}`));
   return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
 }
@@ -63,9 +73,16 @@ export function sspanSlot(data: SspanData = sspanShippedData(), session: BaseSes
   return { core: SYMMETRY_SPAN_CORE, data, initialSession: session, sessionDiscarded: false };
 }
 
+/** The app state slot of the mental rotation task. */
+export function mrotSlot(data: MrotData = mrotShippedData(), session: BaseSession | null = null): SlotInit {
+  return { core: MENTAL_ROTATION_CORE, data, initialSession: session, sessionDiscarded: false };
+}
+
 /** The slots of every registered test other than matrix, each with its shipped data and no session. */
 function defaultOthers(tests: readonly AnyTestDefinition[]): SlotInit[] {
-  return tests.filter((test) => test.core.id === SYMMETRY_SPAN_CORE.id).map(() => sspanSlot());
+  return tests.flatMap((test) =>
+    test.core.id === SYMMETRY_SPAN_CORE.id ? [sspanSlot()] : test.core.id === MENTAL_ROTATION_CORE.id ? [mrotSlot()] : [],
+  );
 }
 
 /**

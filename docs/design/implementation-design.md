@@ -25,7 +25,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  └─ data/              実行時に読み込むデータ（JSON）
 ├─ src/
 │  ├─ main.tsx, App.tsx, config.ts
-│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）
+│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）、心的回転課題の定義（mental-rotation.tsx）
 │  ├─ core/              React と DOM に依存しない純粋なロジック
 │  │  ├─ battery/        課題の共通部分（キー、セッションの共通の形、保存・確認・削除）
 │  │  ├─ irt/            モデル、EAP、乱数、出題の規則（cat.ts）
@@ -35,9 +35,10 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  │  ├─ share/          共有テキストと投稿 URL
 │  │  ├─ sources/        参照資料の一覧（型付き定数）
 │  │  ├─ series/         数列の課題の出題の形と採点（登録していない。#13）
-│  │  └─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証と読み込み、内容の生成、受検の進行、印、推定値、投稿文（#13）
+│  │  ├─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証と読み込み、内容の生成、受検の進行、印、推定値、投稿文（#13）
+│  │  └─ mental-rotation/ 心的回転課題の受け入れの条件、ブロックの得点からの EAP、正確な数え上げ、図の生成器と描画、データの検証と読み込み、内容の生成、受検の進行と時計の規則、印、推定値、投稿文（#13）
 │  ├─ router/            History API による自前ルーター
-│  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/）
+│  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/、心的回転課題の画面は mental-rotation/）
 │  ├─ components/        matrix（図形描画）、ui、layout
 │  ├─ i18n/              ja / en のカタログ、文言チェック
 │  └─ styles/            デザイントークンとグローバル CSS
@@ -48,6 +49,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  ├─ precision/         出題の形を比べるシミュレーション（#42 の記録）
 │  ├─ series/            数列の課題の事前に決めた条件、書き写し、条件のシミュレーションと記録（#13）
 │  ├─ symmetry-span/     対称スパン課題の事前に決めた条件、抜き出し、パラメータの推定、正確な補正表、データの生成（#13）
+│  ├─ mental-rotation/   心的回転課題の事前に決めた条件、抜き出し、パラメータと図の見込み幅の推定、正確な補正表、データの生成（#13）
 │  └─ *.test.ts          ファイルを node:fs で読むリポジトリ単位のテスト
 └─ docs/                 資料（分け方は docs/README.md）
    ├─ design/            設計（この資料、ブランド設計）
@@ -64,7 +66,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 - **純粋なコア**（`src/core/`）: `battery/`、`irt/`、`norms/`、`session/`、`share/`、`data/`、`sources/`。React と DOM を使いません。
 - **UI**（`src/`）: `battery/`、`router/`、`screens/`、`components/`、`i18n/`、`styles/`。
-- **課題のレジストリ**: 課題ごとに、データのファイル、`schemaVersion` と `dataVersion`、セッション、保存のキー、完了日の記録、ルート、結果の画面と共有の文を持ちます。純粋な部分（`TestCore`、`src/core/battery/types.ts`）は id、`schemaVersion`、版の名前（`forms`）、読み込み、`dataVersion`、試験的かどうか、セッションの項目、データとの照合（`check`）、進み具合の頭（`head`）、前の回答を保つかどうか（`keepsProgress`）、タブ間で引き継ぐ時計（`elapsed`。`step` か `session`）です。UI の部分（`TestDefinition`、`src/battery/context.ts`）は名前、ルート、役割ごとのパス（開始、本番、完了、結果、同意が要るパス、終了が要るパス）、トップの入口と注記です。`buildRegistry`（`src/battery/registry.ts`）が定義を確かめ（役割ごとのパスは、開始のパスが一つ以上あり、どれもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）、`TESTS` に今登録しているのは図形の課題（`matrix`）だけです。`App` は `tests` を受け取れるので、テストは 2 つ目の課題（fixture）を足せます。
+- **課題のレジストリ**: 課題ごとに、データのファイル、`schemaVersion` と `dataVersion`、セッション、保存のキー、完了日の記録、ルート、結果の画面と共有の文を持ちます。純粋な部分（`TestCore`、`src/core/battery/types.ts`）は id、`schemaVersion`、版の名前（`forms`）、読み込み、`dataVersion`、試験的かどうか、セッションの項目、データとの照合（`check`）、進み具合の頭（`head`）、前の回答を保つかどうか（`keepsProgress`）、タブ間で引き継ぐ時計（`elapsed`。`step` か `session`）です。UI の部分（`TestDefinition`、`src/battery/context.ts`）は名前、ルート、役割ごとのパス（開始、本番、完了、結果、同意が要るパス、終了が要るパス）、トップの入口と注記です。`buildRegistry`（`src/battery/registry.ts`）が定義を確かめ（役割ごとのパスは、開始のパスが一つ以上あり、どれもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）、`TESTS` に今登録しているのは図形の課題（`matrix`）、対称スパン課題（`symmetry-span`）、心的回転課題（`mental-rotation`）の 3 つです。`App` は `tests` を受け取れるので、テストは 2 つ目の課題（fixture）を足せます。
 - `AppStateProvider` は課題ごとにスロットを持ち、セッション、保存済みかどうか、最後に読み書きした頭、通知（`sessionDiscarded`・`resultExpired`）をスロットごとに保ちます。`useAppState()` は図形の課題のスロット、`useTestState(core)` は任意の課題のスロットを返し、どちらも `otherInProgress`（ほかの課題が途中かどうか）を持ちます。`storage` イベントはキーからスロットを決めます。
 - データとカタログの文字列はテキストとしてだけ描画します。
 - インラインの `style` 属性と `dangerouslySetInnerHTML` は ESLint のエラーにします（CSP の `style-src 'self'` を保つため）。タイマーや進捗のような動的な大きさは、ネイティブの `<progress>` か SVG の属性で表します。
@@ -98,6 +100,12 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/symmetry-span/complete` | 対称スパン課題の完了 | 終了したセッションがある |
 | `/symmetry-span/result` | 対称スパン課題の結果 | 同上 |
 | `/symmetry-span/result/details` | 対称スパン課題の結果の詳しい説明 | 同上 |
+| `/mental-rotation/start` | 心的回転課題の開始前の確認（3 つの確認と、端末で値が変わることの説明） | 下の「課題ごとのルート」 |
+| `/mental-rotation/practice` | 心的回転課題の練習（採点せず、時間を区切らず、正誤を文字で示す） | 同意済み |
+| `/mental-rotation/test` | 心的回転課題の本番。ブロックごとにボタンで始め、残り時間を `<progress>` で示す | 同意済み |
+| `/mental-rotation/complete` | 心的回転課題の完了 | 終了したセッションがある |
+| `/mental-rotation/result` | 心的回転課題の結果 | 同上 |
+| `/mental-rotation/result/details` | 心的回転課題の結果の詳しい説明 | 同上 |
 | `*` | NotFound | なし |
 
 ### 課題ごとのルートと、途中の課題は一つだけ
@@ -226,6 +234,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `conditions` | 実施の条件の決定にあたり参考にしました。 | Referenced when deciding the administration conditions. |
 | `symmetrySpanTask` | 対称スパン課題の手順の設計にあたり参考にしました。 | Referenced when designing the procedure of the symmetry span task. |
 | `symmetrySpanParameters` | 対称スパン課題の項目パラメータと基準にした集団の推定にあたり参考にしました。 | Referenced when estimating the item parameters and the reference population of the symmetry span task. |
+| `mentalRotationTask` | 心的回転課題の手順の設計にあたり参考にしました。 | Referenced when designing the procedure of the mental rotation task. |
+| `mentalRotationParameters` | 心的回転課題の項目パラメータと基準にした集団の推定にあたり参考にしました。 | Referenced when estimating the item parameters and the reference population of the mental rotation task. |
 
 - 項目ごとの自由記述欄はありません。そのため、このページが資料の内容を説明・要約することは構造上できません。資料の内容についての議論は `docs/reference/research-notes.md` にだけ書きます。
 - 一覧の下に固定の注記（`sources.note`）を置き、これらの資料の画像や文章を転載していないこと、問題の構造と項目パラメータは資料の一つとともに公開された MIT ライセンスのデータ（ds-001）から導いたこと、図形はすべて NORYTHIA が描画していることを示します。
@@ -250,7 +260,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `method.short` | 短縮版が同じ規則の最初の `{shortCount}` 問で終わること、短縮版の表で補正すること、区間が広くなること、結果が残っている間は残りを同じ規則で選んで続け、`{standardCount}` 問の結果にできること、続けた結果は通常版の表で求めるが区間は目安であること、通しで回答した場合と条件が完全には同じでないこと |
 | `method.timing` | 1 問ごとの制限時間、警告の時点、時間切れを不正解とすること |
 | `method.reference` | 項目パラメータの出どころ（オンラインで募集した米国の成人による較正）、近似として当てはめていること、同等性を確かめていないこと、標準化していないこと、推定値は参考値として別に示すこと |
-| `method.notScored` | 反応時間と練習問題は採点しないこと |
+| `method.notScored` | 図形の課題では、反応時間と練習問題は採点しないこと（心的回転課題の時間の扱いは下の `mrot.method.timeCounts`） |
 | `method.status` | パラメータが近似値で、尺度を標準化していないこと、推定値は参考値であること |
 | `method.norms` | 基準集団ごとの推定値の求め方の全体（一般的な説明）: 値は基準の名前を添えて示すこと、区間は θ の区間と各段階の誤差と見込み幅を左右それぞれ近似的に合わせること。基準の名前、数値、プレースホルダーは入れない |
 | `method.normsScale` | 尺度の式（平均と標準偏差）、表示の範囲（`{zMin}`・`{zMax}`）、区間に含めるもの（θ の区間を左右それぞれ合わせること、θ の区間の端が開いているときの示し方）。用語は入れない。推定値があるときは常に表示 |
@@ -270,6 +280,27 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - 節は `task`、`scoring`、`model`、`estimation`、`interval`、`deadline`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` の順で、見出しは `sspan.section.*`、本文は `sspan.method.*` です。`status` は、満たさない条件があれば `sspan.method.status.missed`（条件の名前 `sspan.conditionName.*` を並べる）、すべて満たせば `sspan.method.status.met` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
 - 数値はすべて対称スパン課題のファイルから埋めます（格子、セットの大きさ、出現の数、出題の順、時間、求積の格子、補正表の節点の両端、制限時間の式と範囲、処理の印のしきい値、推定し直しの人数、基準集団の人数・平均・標準偏差・年齢・見込み幅、表示の範囲）。やり直しの上限 `{maxAttempt}` はコードの定数 `MAX_ATTEMPT`（保存の上限で、測定の値ではない）、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `N(0,1)`、`95`、`n − 1` の固定表記だけで、カタログのテストが確かめます。
 - `task` の節には `symmetrySpanTask`、`reference` と `norms` の節には `symmetrySpanParameters` の資料を添えます。`reference` の節には `items.v1.json` の `parameterSource.attribution` をそのまま示します。
+
+**心的回転課題の計算方法（#13）**: 心的回転課題が登録されているときだけ、対称スパン課題の組の後ろに 3 つ目の組を別の見出し（`sources.mrot.heading`、`data-method-group="mental-rotation"`）で置きます（`src/screens/mental-rotation/method.ts`）。ほかの課題の節は変えません。
+
+| キー | 説明する内容 |
+|---|---|
+| `mrot.method.task` | 立方体をつないだ図、NORYTHIA の生成器で作った図の数、鉛直の軸のまわりの回転、選択肢の半分が回転させた図で残りが鏡像であること、選択肢の数と並べ方の組ごとのブロック、ブロックの順・図・角度を記録された度数に従ってシードから引くこと、練習 |
+| `mrot.method.scoring` | 試行の得点（選んだ正しい選択肢の数、正しい選択肢の数より多くは選べない）、ブロックの得点、元の研究とは採点が違い、基準もこの採点で数え直したこと |
+| `mrot.method.timeCounts` | ブロックの制限時間、時間内に答えた分だけが得点になること、届かなかった試行と締め切りの時点の試行の扱い、この課題に限り時間内に解けた量を採点する理由（元の研究と基準が時間を区切って測ったこと）、反応時間そのものは採点しないこと |
+| `mrot.method.model` | ブロックの得点を多値の項目とする GPCM と、まれなカテゴリをまとめる規則 |
+| `mrot.method.estimation` | N(0,1) の事前分布の EAP と、すべての得点の組み合わせを数え上げた表による補正（シミュレーションは使わない） |
+| `mrot.method.interval` | 同じ数え上げからの区間、図の見込み幅（`{sdTheta}`）で分布を混ぜること、見込み幅が系統的な違いを含まないこと、約 95% の性質の範囲 |
+| `mrot.method.conditions` | 3 つの印（正答の割合、中断と時計のずれと短すぎる間隔、再受検）とそのしきい値。`{clockTolerance}` と `{minStep}` はデータに基づかない値であること、時間を確かめられないこと |
+| `mrot.method.reference` | 項目パラメータを ds-010 から事前に決めた方法で推定し直したこと、元の研究の図での値を NORYTHIA の図に当てはめていること |
+| `mrot.method.status.missed`・`.met` | 満たさない条件の名前（`mrot.conditionName.*`）か、すべて満たしたこと |
+| `mrot.method.norms` | 推定 IQ（参考値・ドイツ語圏のオンライン標本基準）が何か。数値とプレースホルダーは入れない |
+| `mrot.method.normsScale` | 尺度の式、区間に含めるもの、表示の範囲 |
+| `mrot.method.limits` | 基準集団の限界、標本全体の値を使う外れ値の手続きを当てられないこと、端末で値が変わること、ほかの課題の推定値と比べられないこと |
+
+- 節の順は `task`、`scoring`、`timeCounts`、`model`、`estimation`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` で、見出しは `mrot.section.*` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
+- 数値はすべて心的回転課題のファイルから埋めます（立方体と図の数は `figures.v1.json`、選択肢の数・試行の数・ブロックの数は `items.v1.json`、制限時間・練習・格子・印のしきい値・時間の許容は `model.v1.json`、節点の両端と図の見込み幅は `correction.v1.json`、基準集団の値は `scale.v1.json`）。ブロックの得点の上限 `{blockMax}` はコードの定数 `BLOCK_MAX`、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `N(0,1)` と `95` の固定表記だけで、カタログのテストが確かめます。
+- `task` と `timeCounts` の節には `mentalRotationTask`、`reference` と `norms` の節には `mentalRotationParameters` の資料を添えます。`reference` の節には `items.v1.json` の `parameterSource.attribution` をそのまま示します。
 
 ## 5. データスキーマ
 
@@ -502,14 +533,14 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 心的回転課題のファイル（`public/data/mental-rotation/`、#13）
 
-心的回転課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/mental-rotation/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:mental-rotation`（`tools/mental-rotation/generate.ts`）の生成物で、項目パラメータ、基準集団、図の見込み幅の値は `tools/mental-rotation/estimates.json`（`npm run gen:mental-rotation:estimate`）から取ります。課題はまだ登録しておらず、ファイルは配信されますが、読み込む画面はありません（画面、読み込み、保存の形はあとの変更で足します）。方法と結果は [調査ノート](../reference/research-notes.md) の「心的回転課題のパラメータ推定（#13）」にあります。
+心的回転課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/mental-rotation/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:mental-rotation`（`tools/mental-rotation/generate.ts`）の生成物で、項目パラメータ、基準集団、図の見込み幅の値は `tools/mental-rotation/estimates.json`（`npm run gen:mental-rotation:estimate`）から取ります。課題は `mental-rotation` として登録してあり、アプリは起動時に `loadMrotData`（`src/core/mental-rotation/load.ts`）でこのディレクトリの 7 つのファイルを読み込み、`checkMentalRotationFiles` で確かめます。方法と結果は [調査ノート](../reference/research-notes.md) の「心的回転課題のパラメータ推定（#13）」にあります。
 
 | ファイル | 内容 |
 |---|---|
 | `manifest.json` | `dataVersion`、各ファイル名（`items`・`figures`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
 | `items.v1.json` | 4 つのブロック（`2-mixed`・`2-paired`・`8-mixed`・`8-paired`）ごとの GPCM のパラメータ（選択肢の数、並べ方、試行の数、1 試行の満点、ブロックの得点 0..24 からモデルのカテゴリへの対応 `categoryOf`、`a`、閾値 `b`）と、出どころ（`parameterSource`。ds-010、人数、方法の版、ライセンス、引用、変更の説明） |
 | `figures.v1.json` | NORYTHIA の生成器で作った 12 の図（`f01`〜`f12`。10 個の立方体の整数の座標）と、生成器の版と salt。描画は `src/core/mental-rotation/projection.ts` がこの座標から行い、画像は持ちません |
-| `model.v1.json` | 測定と手順の定数（格子、ブロックの制限時間、集計のセルの最小の人数、ブロックの順と角度の度数（`design-summary.json` から。`minCell` 人に満たずにまとめたものは引かない）、図の使い方、回答の確定、回転の軸、配置、練習、所要時間の見込み、印のしきい値）。値は `tools/mental-rotation/rule.ts` の定数と `design-summary.json` の度数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `tools/mental-rotation/generate.ts` の `ESTIMATED_MINUTES`（論文の 15〜20 分の上の端）から取り、凍結したファイルではないので事前の登録の固定の外にあります |
+| `model.v1.json` | 測定と手順の定数（格子、ブロックの制限時間、集計のセルの最小の人数、ブロックの順と角度の度数（`design-summary.json` から。`minCell` 人に満たずにまとめたものは引かない）、図の使い方、回答の確定、回転の軸、配置、練習、所要時間の見込み、印のしきい値）。値は `tools/mental-rotation/rule.ts` の定数と `design-summary.json` の度数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `tools/mental-rotation/generate.ts` の `ESTIMATED_MINUTES`（論文の 15〜20 分の上の端）から取り、凍結したファイルではないので事前の登録の固定の外にあります。画面の時間の許容 `minStepMs`（続けて記録した二つの試行の最短の間隔、300 ミリ秒）と `clockToleranceMs`（端末の時計とページの時計のずれの許容、2,000 ミリ秒）も、`generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS` から取ります。この二つは NORYTHIA が決めた値で、データに基づいてはいません |
 | `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`de-online-sample`。ドイツ語圏のオンライン標本で選んだ人。女性と男性の数、年齢の範囲。見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
 | `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、図の見込み幅 `method.figureMargin.sdTheta` で混ぜた下側・上側 2.5% 点。60 試行の 1 つの形式） |
 | `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数、判定 `met` |
@@ -517,7 +548,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 検証は `src/core/mental-rotation/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkMentalRotationFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、表の形式の試行の数がブロックの試行の和と同じこと、補正表の `inputsHash`（項目、格子、節点、裾の割合、図の見込み幅、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、曲線が下がらないこと、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
 - `status.v1.json` の確かめは対称スパン課題と同じ形で、しきい値と向きは `src/core/mental-rotation/acceptance.ts` の `ACCEPTANCE` から取ります。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
 - 項目は、ブロックがちょうど 4 つこの順にあり、id が選択肢の数と並べ方に合い、試行の数と 1 試行の満点の積が 24 で、`categoryOf` が 0..24 を対応させ、0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。図は、ちょうど 12 で id が重ならず、どれも 10 個の違う立方体が面でつながることを確かめます。あわせて、どの図も回転で自分の鏡像に重ならないこと、12 の図とその鏡像の 24 の形が回転で互いに重ならないことを確かめます（鏡像の選択肢が目標の回転と同じになる試行を作らないため）。
-- `model.v1.json` の順は 4 つのブロックの並べ替えで重ならず、順と角度の度数はどれも `minCell` 以上です。画面の時間の許容（記録の刻みや時計のずれ）は、画面を作る変更で決めて足します。
+- `model.v1.json` の順は 4 つのブロックの並べ替えで重ならず、順と角度の度数はどれも `minCell` 以上です。`minStepMs` と `clockToleranceMs` は正の整数です（足したときに `DATA_VERSION` を `2026.12.08-2` に上げ、生成をやり直しました。補正表と生成の記録は版のほかに変わっていません）。
 
 ### 対称スパン課題のセッションと画面（#13）
 
@@ -541,6 +572,34 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - **試験的な課題**: `status.v1.json` のどれかの条件が `met: false` なら、トップ、開始前の確認、結果、結果の詳細、共有の文に試験的な課題であることを示し、結果と詳細には満たさない条件とその値を並べます。
 - **画面**: 開始前の確認（成人であること、環境、手助けや道具を使わないことの 3 つの確認）→ 練習（四角だけ、判断だけ、両方。正誤は練習でだけ示す）→ 本番（試行ごとに「試行を始める」）→ 完了 → 結果 → 結果の詳細。図形はすべて SVG の属性で描き、色は `--item-*` の変数から取ります（四角は `--item-warm`）。思い出す格子は行ごとのボタンで、一つのタブ位置（roving tabindex）、矢印キーと Home・End で移り、Enter か Space で選びます。
 - **共有**（`src/core/symmetry-span/share.ts`、`src/screens/symmetry-span/result.ts`）: 最初の行（課題と試行の数、選べば θ）、選べば基準の名前のある推定値の行（値と区間）、その行があるときは基準の限界と図形の課題とは比べられないこと、試験的なら試験的であることを、一つの行にまとめて添えます。長さが上限を超えるときは、最初の行を短い形に、次に θ を外し、最後に最初の行そのものを外します（限界の行が課題の名前を含む）。推定値の行と添え書きは外しません。届くすべての結果で上限に収まることをテストで確かめています。
+
+### 心的回転課題のセッションと画面（#13）
+
+**保存の形**（`norythia.session.mental-rotation.v1`。共通の項目に足すもの。`src/core/mental-rotation/definition.ts`、`engine.ts`）:
+
+| 項目 | 内容 |
+|---|---|
+| `form` | `"standard"` だけ |
+| `blocks` | 始めたブロックの並び（4 つまで）。各ブロックは `index`（位置）、`id`（シードの順でのブロックの種類）、`startedAt`・`deadlineAt`（始めたときに一度だけ書く。`deadlineAt` は常に `startedAt` + 制限時間）、`hidden`・`clock`（中断と時計のずれを数えた回数。上限 99）、`trials`（記録した試行ごとの選択のビット列 `selected` と、ブロックの始まりからの時間 `atMs`）、`open`（答えている途中の試行の選択。選んでいなければ `null`） |
+| `current` | 今のブロックの `block` と `phase`（`ready`・`running`）。終えたら `null` |
+
+- **内容**（`src/core/mental-rotation/content.ts`）: ブロックの順、図、角度、選択肢はすべてシードと `model.v1.json` の度数から作ります。内容の銀行はありません。引き方:
+  - ブロックの順は `orderScheme.orders` から度数に比例して引きます（`rngFor(seed, "order")`）。
+  - 位置 `i` のブロックは `rngFor(seed, "block:" + i)` から引きます。図は `figureScheme` に従い、`each-twice` なら 12 の図を 2 回ずつ並べ替え、`distinct` なら 12 の図の並べ替えの最初の試行の数だけを使います。目標の角度は `targetAngleSets` から度数に比例して組を一つ引き、試行ごとに、その図がそのブロックでまだ使っていない角度から一様に引きます（同じ図を 2 回出すときは別の角度になる）。
+  - ばらばらの並べ方では、回転させた図と鏡像を半分ずつ置き、それぞれの目標からの角度の差を `alternativeAngles` のその種類の項目から度数に比例して、試行の中で重ならないように引き、選択肢を並べ替えます。
+  - 対の並べ方では、選択肢が 2 個なら `pairs` から対を一つ度数に比例して引きます。8 個なら `pairSets` から左の角度の組を度数に比例して引き、左の角度ごとに、その左の角度を持つ `pairs` の項目から度数に比例して対を引きます。そのとき、同じ試行の前の対が示した絵（角度と鏡像かどうか）を繰り返す項目は外します。対は対のまま並べ替えます。まとめた（`pooled`）セルは引きません。
+  - 練習はブロックの 4 つの条件を 1 問ずつ、シードから並べ替えた順で出し、図は一様に引きます（`rngFor(seed, "practice:order")`、`"practice:" + i`）。
+  - 作り方を変えたら、見る内容が変わるので `DATA_VERSION` を上げます（`content.test.ts` が出力を固定）。
+- **採点**: 試行の得点は選んだ選択肢のうち正しいものの数で、正しい選択肢の数（選択肢の半分）より多くは選べません。ブロックの得点は記録した試行と、締め切りの時点で答えている途中の試行（`open`）の得点の和で、届かなかった試行は 0 です。
+- **時間**: ブロックの始まりと締め切りは書き換えません。ページは、走っているブロックを最初に見たときの端末の時計（`Date.now()`）とページの時計（`performance.now()`）と経過時間を覚え（`seeBlock`）、経過時間を「端末の時計での始まりからの時間」と「最初に見たときの経過時間 + ページの時計の進み」の大きいほうにします（`blockElapsed`）。経過時間が制限時間に届くと、ブロックを終えて次のブロックを `ready` にします（`endBlock`）。選択と確定は制限時間より前でだけ受け付けます。時計の規則、中断、短すぎる間隔の扱いは [監督のない受検の条件](./administration-conditions.md) の「心的回転課題」です。
+- **確認**（`checkMrotSession`）: 形式、ブロックの数、各ブロックの位置と種類（シードの順と同じ）、`startedAt` が整数で、前のブロックの最後の記録より前でないこと（保存の時刻とは比べない。端末の時計が戻されても、保存を破棄しないため）、`deadlineAt` = `startedAt` + 制限時間、回数の範囲、試行の数、選択のビット列の幅と選んだ数の上限、`atMs` が整数で減らず制限時間より短いこと、`open` の形、終了と `current` の対応。合わない保存は読み込みのときに破棄します。
+- **進み**（`keepsProgress`）: 始めたブロックの `id`・`startedAt`・`deadlineAt` と記録した試行は変えない、終えたブロックの `open` は変えない、`hidden`・`clock` は減らさない、（ブロック、段階）の位置は戻らない。`head` は `b<block>.<phase>.t<試行の数>` と記録した試行の数と、ブロックの並びのハッシュです。時計は持ち越しません（`elapsed` の範囲は `step`、値は常に 0。時刻はブロックの中に絶対の時刻で持つ）。
+- **結果**（`computeMrotResult`）: ブロックの得点から GPCM の EAP を求め、正確な補正表で補正します。区間は同じ表の区間（図の見込み幅で混ぜたもの）です。値は「NORYTHIA Gv θ（暫定）」と、`norms` があるときは推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を区間つきで示します（`normedIq`。`estimateNormed` と同じ計算で、テストで一致を確かめる）。表示の上限と下限は `norms.display` です。偏差値の形の表示と百分位はありません。
+- **印**（`src/core/mental-rotation/conditions.ts`）: 正答の割合（`accuracy`）、中断（`interrupted`）、再受検（`retake`）。どれかに当たれば、値はすべて示したまま区間を「目安の区間」にして注記します。採点は変えません。
+- **試験的な課題**: 今は A1・A2 を満たさないので、トップ、開始前の確認、結果、結果の詳細、共有の文に試験的な課題であることを示し、結果と詳細には満たさない条件とその値を並べます。
+- **画面**: 開始前の確認（3 つの確認と、端末で値が変わることの説明）→ 練習（4 問。採点せず、時間を区切らず、答えると選んだ選択肢の正誤と正しく選ばなかった選択肢を文字で示す）→ 本番（ブロックごとに「ブロックを始める」。残り時間とブロックの進みを `<progress>` で示す）→ 完了 → 結果 → 結果の詳細。図は `src/core/mental-rotation/projection.ts` の多角形を SVG の属性で描き（`src/screens/mental-rotation/figures.tsx`）、面の向きごとに `--item-paper`・`--item-accent`・`--item-warm`、辺を `--item-ink` で塗ります。どれも明暗で同じ値です。選択肢は行ごとのネイティブのボタン（`aria-pressed`）で、Tab で移り、Enter か Space で選ぶか外します。選んだ選択肢は太い枠と印で示し、色だけに頼りません。対の並べ方の 2 つの選択肢は同じ行に並べます。
+- **結果の画面の注記**: 時間がこの端末の時計で測ったもので確かめられていないこと（`mrot.result.selfTimed`）、端末で値が変わること（`mrot.result.device`）、図はまだ誰も答えていないことと図の見込み幅（`mrot.result.referenceNote`、`mrot.details.figures`、`mrot.details.interval.body`）、選択肢が 8 個の試行の採点が元の研究と違うこと（`mrot.details.scoring`）、試験的な課題であること、ほかの課題の推定値と比べられないこと（`mrot.result.norm.limits`、`mrot.details.notComparable`）を示します。
+- **共有**（`src/core/mental-rotation/share.ts`、`src/screens/mental-rotation/result.ts`）: 対称スパン課題と同じ組み立てと短くする順です。添え書きは、基準の限界、ほかの課題とは比べられないこと、試験的であることです。日本語と英語のどちらでも、届く結果と選び方の組み合わせで上限に収まることをテストで確かめています。
 
 ### ローダー
 
@@ -646,6 +705,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 - 1 問ごとに記録し、結果の詳細画面に中央値を採点外の参考値として示します。
 - 採点に使わない理由は、端末と入力の遅延に差があること、較正済みの反応時間モデルがないこと、速さと正確さのトレードオフが推定を乱すことです。
+- **例外（心的回転課題、#13）**: 心的回転課題は、ブロックの制限時間までに答えた分だけを得点にします。元の研究とその基準集団が時間を区切って測ったもので、項目パラメータも基準も、時間内に解けた量で推定しているためです。その場合も、反応時間そのもの（試行ごとの時間の長さ）は採点に使わず、時間は制限時間の内か外かを決めるのと、中断の印（短すぎる間隔）にだけ使います。端末と入力の遅延の差は値を変えるので、開始前の確認、結果、結果の詳細でそう示します（`mrot.start.notice.device`、`mrot.result.device`、`mrot.details.device`）。説明は `/sources` の `mrot.method.timeCounts` です。図形の課題の `method.notScored` は変えません。
 
 ### 結果の表示
 
@@ -707,10 +767,10 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs, retake, completedDay}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか、`retake` は始めたときに期間内の完了日の記録があったかどうか、`completedDay` はこのセッションが最初に終わった UTC の日の番号（終わる前は `null`） |
 | `norythia.prefs.v1` | `{locale}` |
 | `norythia.history.v1` | 完了日の記録 `{schemaVersion: 1, last: {day, mode}}`。最後に終えた検査の UTC の日の番号と版だけで、時刻、回答、結果は持ちません（[実施条件](./administration-conditions.md) の「完了日の記録」） |
-| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」） |
+| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」）と心的回転課題の `norythia.session.mental-rotation.v1`（形は「心的回転課題のセッションと画面」） |
 | `norythia.history.<id>.v1` | あとから足す課題 `<id>` の完了日の記録。形は上と同じで、`mode` はその課題の `forms` のどれか |
 
-- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 5 つ）。
+- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 7 つ）。
 - **セッションの共通の形**: フレームが `baseSessionEntries(schemaVersion)` として `schemaVersion`（その課題の値）、`dataVersion`（64 文字まで）、`seed`、`consent: true`、`status`、有限の `updatedAt`、`retake`、`completedDay`（`null` か 0 以上の整数）を持ちます。課題は自分の項目を足すだけで、共通の項目を省いたり別のスキーマに替えたりすると `buildRegistry` が例外を投げます。項目の順だけは課題が決めるので、図形の課題は今の順のままで、読み込みと保存のバイト列は変わりません。全体は厳密なオブジェクトにします。
 - **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
@@ -925,6 +985,10 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `core/mental-rotation/totals.test.ts`、`exact.test.ts` | 心的回転課題（#13）: ブロックの得点からの事後分布と EAP が元の式から組み立てた値と一致すること、ブロックを入れ替えると値が変わること、数え上げの EAP がアプリの道と一致し確率の和が 1 になること、裾の点を総当たりと比べること、見込み幅の混ぜ方（σ = 0 で 1 点） |
 | | `core/mental-rotation/figures.test.ts` | 図の生成器: 腕の長さの組（40 通り）、道の数、24 の回転と鏡像、自分に触れる図・平面の図・鏡像と同じになる図・隠れる立方体のある図を除くこと、選んだ 12 の図の固定、描画の多角形 |
 | | `core/mental-rotation/schemas.test.ts` | コミット済みのファイルが読み込めること、条件を一つずつ外すと試験的になること、状態（手で書き換えた `met`、しきい値、`maxFailedShare`、条件の欠け）、項目（ブロックの欠けと順、対応の誤り、ブロックの形、ライセンス）、図（重なる立方体、つながらない図、数、id）、モデル、尺度、補正表（曲線、形式の試行の数、2 つのハッシュと見込み幅）、表示の境界に届かない節点、版の食い違いをそれぞれ決まった文言で拒否すること |
+| | `core/mental-rotation/content.test.ts` | 心的回転課題の内容: シードからの再現、ブロックごとの試行と選択肢の数、図の使い方（2 回ずつか、重ならない）、同じ試行で同じ絵を繰り返さないこと、正しい選択肢が回転で鏡像の選択肢が鏡像であること（形の正規の鍵で）、角度の規則と対の規則、ブロックの順の度数（4,000 のシードで 4 SD の内）、練習、内容の固定（変えたら `DATA_VERSION` を上げる）、試行の採点 |
+| | `core/mental-rotation/engine.test.ts` | 通しの受検、締め切りの前後（制限時間 − 1、ちょうど、+ 1。再読み込みや隠れたあとも）、選んだ数の上限、`auto` と `confirm`、確認が拒むもの（`atMs`、選択のビット列、保存より後の始まり、始まりの順、締め切りのずれ、入れ替えたブロックの id）、締め切りの時点の試行の採点、時計の規則（端末の時計が戻ったとき、ずれの許容）、短すぎる間隔、`keepsProgress`、`head` の段階の id、`normedIq` と `estimateNormed` の一致 |
+| | `core/mental-rotation/load.test.ts` | 出荷したファイルをこの課題のディレクトリから読み込むこと、版の食い違い、`met` を書き換えた状態、時間の許容のないモデル、パターンに合わないファイル名（取りに行かない）をそれぞれ拒否すること |
+| | `screens/mental-rotation/screens.test.tsx` | 3 つの確認と端末の説明、文言の値がデータから埋まること、再受検の印（ほかの課題の記録では立たない）、練習（正誤を文字で示し、保存を変えない、正しい選択肢の数より多く選べない）、図が SVG の多角形で `style`・`fill` の属性を持たないこと、対が同じ行に並ぶこと、本番（始まりの時刻を一度だけ書く、試行の時間の記録、締め切りでブロックを終え途中の選択を残す、再読み込みで中断を一度数え時計は止まらない、離れている間に締め切りを過ぎたブロック、隠れるたびに数える、時計を戻すと一度だけ数え時間どおりに終わる、落ち着いた受検では印がない、ほかのタブが始めたブロックを取り込む、最後のブロックで完了へ）、結果（θ と推定値と区間、選んだ数、時間と端末の注記、試験的な課題と満たさない条件、印の注記と目安の区間、`norms` が `null` のとき、表示の境界）、詳細（図の見込み幅、時間、端末、図、採点、比べられないこと、印の値）、共有の文が両言語で上限に収まること、`/sources` の 3 つ目の組、レジストリと起動時の削除で 7 つのキーが残ること |
 | | `tools/mental-rotation/collapse.test.ts`、`estimate.test.ts`、`fit.test.ts`、`figure-margin.test.ts`、`tables.test.ts` | まれなカテゴリの規則と H3、シミュレーションでのパラメータの回復と勾配、H9、相関と和の分布の統計量、p の数え方、図の効果と τ̂²・σ_Δ（τ̂² = 0 で σ_Δ = 0、H8）、正確な表（節点と中点、丸め、H7 の 0.9499 と 0.95、σ_Δ = 0 で見込み幅のない表と同じこと、見込み幅で区間が狭くならず平均の曲線と A3・A4 が変わらないこと、二重に混ぜると違う表になること、恒等の表で A4 が外れること、3 つの θ でのモンテカルロとの一致） |
 | | `tools/mental-rotation/tasks.test.ts` | 1 と 2 のスレッドで同じ答え、乱数がすべてシード 132027 とこの課題の salt から取られること、スレッドの失敗で止まらずに失敗すること、分散のないブロックが失敗した推定し直しになること、検出力の 2 つの設計 |
 | | `tools/mental-rotation/estimates.test.ts`、`generate.test.ts`、`calibration-record.test.ts`、`cli.test.ts`、`core.test.ts`、`notes.test.ts` | H1〜H6・H8・H9 をそれぞれ起こしたときに何も書かずに止まること、コミット済みの記録の入力と定数と判定、`--check` の許容差、データのファイルと生成の記録の作り直しとの一致、図のファイルと `DATA_VERSION` の対応、一度だけ混ぜた表、合成の外れと失敗の割合の境界、狭すぎる表で `status.v1.json` も書かずに H7 で止まること、書き出す先がこの課題のディレクトリだけであること、確認の記録の割合の求め直しと `codeHash`、コマンドの引数、`src/core` の定数と `rule.ts` の一致、調査ノートの結果の数値。全体の推定の求め直し、シードを固定した 1 組の判定、小さな検出力の確認は CI では行わず、手で実行する `npm run sim:mental-rotation:heavy` の記録を `heavy-record.test.ts` が確かめる |
@@ -946,9 +1010,9 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `core/session/storage.test.ts` | 保存と読み込み、期限（24 時間と 1 時間の前後 1 ms）、起動時の削除（外側の形での判定と、前の版のセッションを読み込み時の通知まで残すこと）、古い `dataVersion` のセッションと結果の破棄、規則の再生による検査（規則が選ばない問題、違う `currentItemId`、同じ構造の重複、整数でないシードと 0xFFFFFFFF を超えるシード、23 問での `extended`、24 問の回答から導けない 25 問目、再生が例外を投げる場合）、大きさの上限（`invalid`、`peekSession` が `null` で道筋の鍵を計算しないこと）、`peekSession` の返す値（`currentItemId` と `pathKey` を含む）、道筋の鍵（時間切れと誤答、選択肢、順序で違い、時間と正誤は含まないこと）、版の問題数を超える回答と同じ構造の重複を規則を呼ばずに拒否すること、時間切れを含む受検・24・40・64 問の続き・`extended` が偽の 10 問の通常版・シードが 0 と 4294967295 の受検を受け入れること、ストレージが例外を出す場合。`retake` か `completedDay` のないセッションを今の版でも `invalid` として破棄すること。完了日の記録: UTC の日 D の最初と最後のミリ秒に終えた記録が D + 90 の最初と最後のミリ秒まで残り、D + 91 の最初のミリ秒に消えること、形の崩れたもの・未来の日付・余計な項目を持つものの削除、`recordCompletion` が前の日を上書きし後の日を残し、なければ作ること、書き込みの失敗で `false` を返し例外を投げないこと、`clearAll` で消えること |
 | | `screens/AppState.test.tsx`（完了日の記録） | 初めての受検で `retake` が偽で、終えると記録を 1 回だけ書き `completedDay` がその日になること、期間内の 2 回目は呼び出し側が渡した値にかかわらず `retake` が真になること、後の日に終えると記録の日と版が新しくなること、`stale` の書き込みと終わったセッションの書き直しで書かないこと、書き込みの失敗で結果とメモリのセッションが変わらないこと、破棄で残り削除で消えること、続きを受けた短縮版が後の日に終わっても記録の日が短縮版を終えた日で版が `standard` になること、記録がないときと古い記録が残ったときの続きの書き込み |
 | 共有 | `core/share/share.test.ts` | URL のエンコード、初期の文面、両方の版と θ の有無で版と問題数が入ること、重み付きの文字数（両方の版で上限に収まること）、両方の基準と両言語の推定値の行（表示の上限と下限の形を含む）が値を示す文の検査を通ること、名前のない形が拒否されること（fixture） |
-| 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと、基準の名前と検査の定数の一致、カタログ全体が規則を満たすこと、一般的な説明文が名前を添えることを書いていること、決まった文面、値の後ろの区間、新しいキー（`details.interval.sets`、`norm.details.limits.sets`）と `method.*` のプレースホルダー（`{standardCount}`、`{topK}`、`method.conditions` の値）、日数を数字で書いたキーがないこと、`{retakeDays}` が `privacy.storage.retake`・`details.interval.retake`・`method.conditions` の 3 つだけにあること、`privacy.storage.retake` と `privacy.storage.body` にプレースホルダーの外の数字がないこと、完了日の記録を 5 つのキーで同じ言い方で呼ぶこと |
+| 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと、基準の名前と検査の定数の一致、カタログ全体が規則を満たすこと、一般的な説明文が名前を添えることを書いていること、決まった文面、値の後ろの区間、新しいキー（`details.interval.sets`、`norm.details.limits.sets`）と `method.*` のプレースホルダー（`{standardCount}`、`{topK}`、`method.conditions` の値）、日数を数字で書いたキーがないこと、`{retakeDays}` が `privacy.storage.retake`・`details.interval.retake`・`method.conditions`・`sspan.method.conditions`・`mrot.method.conditions` だけにあること、`sspan.*` と `mrot.*` の数値がすべてプレースホルダーであること、`privacy.storage.retake` と `privacy.storage.body` にプレースホルダーの外の数字がないこと、完了日の記録を 5 つのキーで同じ言い方で呼ぶこと |
 | | `i18n/index.test.tsx` | 言語の判定、`format`、`<html lang>` の更新 |
-| | `i18n/claims.test.ts` | 許可する言い方の範囲ごとの合格と不合格、値の規則（否定で許されないこと、二つの範囲、文の区切り、値に数えないもの、コードスパン、名前を入れた形の後ろの値と区間、区間の端の形、形ごとの一組）、検査の限界の固定、名前を添えることを書いた文、ブロックの分け方、伏せても位置が変わらないこと、カタログのキーの範囲 |
+| | `i18n/claims.test.ts` | 許可する言い方の範囲ごとの合格と不合格、値の規則（否定で許されないこと、二つの範囲、文の区切り、値に数えないもの、コードスパン、名前を入れた形の後ろの値と区間、区間の端の形、形ごとの一組）、検査の限界の固定、名前を添えることを書いた文、ブロックの分け方、伏せても位置が変わらないこと、カタログのキーの範囲、基準の組（`NORM_FAMILIES`。別名が最初の組と同じこと、組の形を自分のキーと資料でだけ完全な呼称に数えること、二つの群の並びをどの組み合わせでも許可したキーの外で拒むこと） |
 | | `tools/repo-claims.test.ts` | `index.html` のタイトルとメタ（値を示す文、ブロック全体）、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く。ブロックごと、前後の文）が文言ルールを満たすこと、メタ情報が今の位置づけを書いていること、一般的な説明文が名前を添えることを書いていること、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在、呼称の基準の固定した行（「信頼性の条件」の行と内的一貫性の行を含む）、固定の形式の古い言い方がカタログ・README・`AGENTS.md`・この資料・`iq-readiness.md` に残っていないこと。`docs/reference/technical-report.md` も `docs/**/*.md` として同じ検査を受ける |
 | | `tools/technical-report.test.ts` | 技術資料の「主な数値」の各行が出どころ（精度の記録、`analyse()`、`reestimated-clones.json`、`scale.v1.json`、項目と形式）から作った行と行全体で一致し、ラベルが一度ずつであること、表の外に数字が残らないこと（決まった言い方を除く）、判定の 4 つの表の行が `iq-readiness.md` の表と同じ名前・同じ順で一行ずつあり、判定が決まった対応と一致すること、データで決まる判定（見込み幅、区間、縮み、再現、尺度、標準化）、段階の状態と 2 つの「今の状態」の引用、「中間版」と `dataVersion`、順位や優劣の言葉とメールアドレスの形がないこと、README の決まった要約の段落、相対リンクと索引からのリンク |
 | 配信 | `tools/hosting.test.ts` | `firebase.json` のリライトと 2 件のヘッダー、`index.html` にインラインのスクリプトと `style` 属性がないこと |
@@ -993,6 +1057,8 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `styles/theme.browser.test.ts` | 配色の切り替え | `prefers-color-scheme: dark` で画面の色が変わり、課題の図形の色（`--item-*`）は変わらない |
 | `screens/symmetry-span/figures.browser.test.tsx` | 思い出す格子のキー操作 | 格子が一つのタブ位置で、矢印キーと Home・End で移り、Enter と Space で選び、フォーカスの輪が見え、Tab で一度に抜けること。マスがファイルの列の数ごとに行に並ぶこと |
 | `screens/symmetry-span/figures.browser.test.tsx` | 模様と格子の描画 | SVG が大きさを持って描かれ、塗りが明暗どちらの配色でも同じであること |
+| `screens/mental-rotation/figures.browser.test.tsx` | 心的回転課題の試行のキー操作 | 試行を示すと最初の選択肢にフォーカスが移り、Tab で選択肢を移り、Space と Enter で選ぶか外し、フォーカスの輪が見え、最後の選択肢の次に確定のボタンへ移ること。選択肢がファイルの行の数に並ぶこと |
+| `screens/mental-rotation/figures.browser.test.tsx` | 立方体の図の描画 | 図と鏡像が大きさを持って描かれ、形が違い、面ごとの塗りと線が明暗どちらの配色でも同じであること |
 
 ## 12. リリースと較正のパイプライン
 

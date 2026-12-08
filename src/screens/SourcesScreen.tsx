@@ -1,6 +1,8 @@
 import { Page } from "../components/layout/Page.tsx";
 import type { LoadedData } from "../core/data/load.ts";
 import type { Norms } from "../core/data/schemas.ts";
+import { MROT_ID } from "../core/mental-rotation/definition.ts";
+import type { MrotData } from "../core/mental-rotation/schemas.ts";
 import { referenceById, showsDeviation } from "../core/norms/norms.ts";
 import { RETAKE_DAYS } from "../config.ts";
 import { runThreshold, shareThreshold } from "../core/session/conditions.ts";
@@ -11,6 +13,7 @@ import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
 import { useAppState, useTestStates } from "./AppState.tsx";
 import { formatDecimal } from "./format.ts";
+import { mrotBodyKey, mrotMethodVars, mrotSections, type MrotMethodSection } from "./mental-rotation/method.ts";
 import shared from "./screen.module.css";
 import styles from "./SourcesScreen.module.css";
 import { sspanBodyKey, sspanMethodVars, sspanSections, type SspanMethodSection } from "./symmetry-span/method.ts";
@@ -207,6 +210,47 @@ function SspanMethod({ data, sources }: { readonly data: SspanData; readonly sou
   );
 }
 
+/** The source step each mental rotation method section cites. */
+const MROT_SECTION_STEPS: Partial<Record<MrotMethodSection, SourceStep>> = {
+  task: "mentalRotationTask",
+  timeCounts: "mentalRotationTask",
+  reference: "mentalRotationParameters",
+  norms: "mentalRotationParameters",
+};
+
+/** How the mental rotation task's scores are computed; shown only when the task is registered. */
+function MrotMethod({ data, sources }: { readonly data: MrotData; readonly sources: readonly SourceEntry[] }) {
+  const t = useT();
+  const vars = mrotMethodVars(t, data);
+  return (
+    <section className={shared.section} aria-labelledby="sources-mrot" data-method-group={MROT_ID}>
+      <h2 id="sources-mrot" className={shared.sectionTitle}>
+        {t("sources.mrot.heading")}
+      </h2>
+      <p>{t("sources.mrot.intro")}</p>
+      {mrotSections(data).map((section) => {
+        const heading: MessageKey = `mrot.section.${section}`;
+        const step = MROT_SECTION_STEPS[section];
+        const related = step === undefined ? [] : sourcesForStep(step, sources);
+        return (
+          <section key={section} className={styles.method} aria-labelledby={`mrot-method-${section}`} data-mrot-method={section}>
+            <h3 id={`mrot-method-${section}`} className={styles.methodTitle}>
+              {t(heading)}
+            </h3>
+            <p>{t(mrotBodyKey(section, data), vars)}</p>
+            {section === "reference" && <p data-mrot-attribution>{data.items.parameterSource.attribution}</p>}
+            {related.length > 0 && (
+              <p className={shared.muted}>
+                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
 export type SourcesScreenProps = {
   /** The listed materials; the shipped list unless a test passes a fixture. */
   readonly sources?: readonly SourceEntry[];
@@ -216,7 +260,9 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const t = useT();
   const [locale] = useLocale();
   const { data } = useAppState();
-  const sspan = useTestStates().find((state) => state.id === SSPAN_ID);
+  const states = useTestStates();
+  const sspan = states.find((state) => state.id === SSPAN_ID);
+  const mrot = states.find((state) => state.id === MROT_ID);
   const vars = methodVars(data);
   const norms = data.scale.norms;
   const hasNorms = norms !== null;
@@ -272,6 +318,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
       </section>
 
       {sspan && <SspanMethod data={sspan.data as SspanData} sources={sources} />}
+      {mrot && <MrotMethod data={mrot.data as MrotData} sources={sources} />}
     </Page>
   );
 }

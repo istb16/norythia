@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.08-1",
+  "dataVersion": "2026.12.08-2",
   "quadrature": {
     "min": -6,
     "max": 6,
@@ -593,6 +593,8 @@
     "timed": false
   },
   "estimatedMinutes": 20,
+  "minStepMs": 300,
+  "clockToleranceMs": 2000,
   "conditions": {
     "attemptedAccuracy": {
       "min": 0.5

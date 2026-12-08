@@ -48,6 +48,7 @@ const sha = (text: string) => createHash("sha256").update(text).digest("hex");
  */
 const FIGURES_BY_VERSION: Record<string, string> = {
   "2026.12.08-1": "56daa844ee0d985e57218da3bd27dca9549eab044df47b076d37681039a332b2",
+  "2026.12.08-2": "56daa844ee0d985e57218da3bd27dca9549eab044df47b076d37681039a332b2",
 };
 
 // One table computation is shared, made on first use inside a test (so its time

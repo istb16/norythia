@@ -9,6 +9,8 @@ export const SOURCE_STEPS = [
   "conditions",
   "symmetrySpanTask",
   "symmetrySpanParameters",
+  "mentalRotationTask",
+  "mentalRotationParameters",
 ] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
@@ -137,6 +139,25 @@ export const SOURCES: readonly SourceEntry[] = [
     venue: "Jagiellonian University in Kraków (dataset, version 1.1)",
     doi: "10.57903/UJ/JXOPW3",
     usedFor: ["symmetrySpanParameters"],
+  },
+  {
+    id: "jost2024",
+    authors: "Jost, L., & Jansen, P.",
+    year: 2024,
+    title:
+      "The influence of the design of mental rotation trials on performance and possible differences between sexes: A theoretical review and experimental investigation",
+    venue: "Quarterly Journal of Experimental Psychology, 77(6), 1250–1271",
+    doi: "10.1177/17470218231200127",
+    usedFor: ["mentalRotationTask", "mentalRotationParameters"],
+  },
+  {
+    id: "jost2022data",
+    authors: "Jost, L.",
+    year: 2022,
+    title: "Dataset for: The Influence of the Design of Mental Rotation Trials on Performance Differences Between Sexes",
+    venue: "Leibniz Institute for Psychology (ZPID), PsychArchives (dataset)",
+    doi: "10.23668/psycharchives.8110",
+    usedFor: ["mentalRotationParameters"],
   },
 ];
 

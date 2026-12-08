@@ -1,0 +1,155 @@
+/*
+ * Stimuli use only the --item-* tokens, which are the same in light and dark
+ * mode, so the figures look identical in both themes. The layout around them
+ * (outlines, text) uses the theme's colours.
+ */
+
+.stage {
+  display: grid;
+  gap: 12px;
+}
+
+.trial {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) 3fr;
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .trial {
+    grid-template-columns: 1fr;
+  }
+
+  .target {
+    max-width: 200px;
+    justify-self: center;
+  }
+}
+
+.target {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 4px;
+  border: var(--rule-width) solid var(--color-control-border);
+}
+
+.caption {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.figure {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.paper {
+  fill: var(--item-paper);
+}
+
+.faceX {
+  fill: var(--item-accent);
+  stroke: var(--item-ink);
+}
+
+.faceY {
+  fill: var(--item-warm);
+  stroke: var(--item-ink);
+}
+
+.faceZ {
+  fill: var(--item-paper);
+  stroke: var(--item-ink);
+}
+
+/* Rows of flexible alternatives: the count per row comes from the data, not from CSS. */
+.alternatives {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.single,
+.pair {
+  display: flex;
+  flex: 1 1 0;
+  gap: 4px;
+}
+
+.pair {
+  flex: 2 1 0;
+  padding: 2px;
+  border: var(--rule-width) dashed var(--color-control-border);
+}
+
+.alternative {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--touch-target);
+  padding: 4px;
+  border: var(--rule-width) solid var(--color-control-border);
+  background: var(--item-paper);
+  color: var(--item-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.alternative:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Selected: a thick outline and a mark, never colour alone. */
+.selected {
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--color-text);
+}
+
+.mark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-weight: 700;
+}
+
+.revealed {
+  cursor: default;
+}
+
+.note {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.feedback {
+  font-weight: 600;
+}
