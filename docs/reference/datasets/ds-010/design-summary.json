@@ -1,0 +1,702 @@
+{
+  "schemaVersion": 1,
+  "dataset": "ds-010",
+  "population": "selected",
+  "minCell": 10,
+  "orders": {
+    "cells": [
+      {
+        "key": "2-mixed,2-paired,8-mixed,8-paired",
+        "count": 41,
+        "persons": 41
+      },
+      {
+        "key": "2-mixed,2-paired,8-paired,8-mixed",
+        "count": 30,
+        "persons": 30
+      },
+      {
+        "key": "2-mixed,8-mixed,2-paired,8-paired",
+        "count": 25,
+        "persons": 25
+      },
+      {
+        "key": "2-mixed,8-mixed,8-paired,2-paired",
+        "count": 35,
+        "persons": 35
+      },
+      {
+        "key": "2-mixed,8-paired,2-paired,8-mixed",
+        "count": 40,
+        "persons": 40
+      },
+      {
+        "key": "2-mixed,8-paired,8-mixed,2-paired",
+        "count": 29,
+        "persons": 29
+      },
+      {
+        "key": "2-paired,2-mixed,8-mixed,8-paired",
+        "count": 47,
+        "persons": 47
+      },
+      {
+        "key": "2-paired,2-mixed,8-paired,8-mixed",
+        "count": 43,
+        "persons": 43
+      },
+      {
+        "key": "2-paired,8-mixed,2-mixed,8-paired",
+        "count": 40,
+        "persons": 40
+      },
+      {
+        "key": "2-paired,8-mixed,8-paired,2-mixed",
+        "count": 30,
+        "persons": 30
+      },
+      {
+        "key": "2-paired,8-paired,2-mixed,8-mixed",
+        "count": 45,
+        "persons": 45
+      },
+      {
+        "key": "2-paired,8-paired,8-mixed,2-mixed",
+        "count": 34,
+        "persons": 34
+      },
+      {
+        "key": "8-mixed,2-mixed,2-paired,8-paired",
+        "count": 34,
+        "persons": 34
+      },
+      {
+        "key": "8-mixed,2-mixed,8-paired,2-paired",
+        "count": 27,
+        "persons": 27
+      },
+      {
+        "key": "8-mixed,2-paired,2-mixed,8-paired",
+        "count": 31,
+        "persons": 31
+      },
+      {
+        "key": "8-mixed,2-paired,8-paired,2-mixed",
+        "count": 38,
+        "persons": 38
+      },
+      {
+        "key": "8-mixed,8-paired,2-mixed,2-paired",
+        "count": 32,
+        "persons": 32
+      },
+      {
+        "key": "8-mixed,8-paired,2-paired,2-mixed",
+        "count": 36,
+        "persons": 36
+      },
+      {
+        "key": "8-paired,2-mixed,2-paired,8-mixed",
+        "count": 30,
+        "persons": 30
+      },
+      {
+        "key": "8-paired,2-mixed,8-mixed,2-paired",
+        "count": 38,
+        "persons": 38
+      },
+      {
+        "key": "8-paired,2-paired,2-mixed,8-mixed",
+        "count": 27,
+        "persons": 27
+      },
+      {
+        "key": "8-paired,2-paired,8-mixed,2-mixed",
+        "count": 29,
+        "persons": 29
+      },
+      {
+        "key": "8-paired,8-mixed,2-mixed,2-paired",
+        "count": 43,
+        "persons": 43
+      },
+      {
+        "key": "8-paired,8-mixed,2-paired,2-mixed",
+        "count": 34,
+        "persons": 34
+      }
+    ],
+    "other": null
+  },
+  "conditions": {
+    "2-mixed": {
+      "targetAngleSets": {
+        "cells": [
+          {
+            "key": "0,90,180,270",
+            "count": 838,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "alternativeAngles": {
+        "cells": [
+          {
+            "key": "mirrored:45",
+            "count": 2487,
+            "persons": 788
+          },
+          {
+            "key": "mirrored:90",
+            "count": 2483,
+            "persons": 792
+          },
+          {
+            "key": "mirrored:135",
+            "count": 2537,
+            "persons": 789
+          },
+          {
+            "key": "mirrored:180",
+            "count": 2524,
+            "persons": 785
+          },
+          {
+            "key": "mirrored:225",
+            "count": 2462,
+            "persons": 782
+          },
+          {
+            "key": "mirrored:270",
+            "count": 2463,
+            "persons": 793
+          },
+          {
+            "key": "mirrored:315",
+            "count": 2568,
+            "persons": 795
+          },
+          {
+            "key": "rotated:45",
+            "count": 2582,
+            "persons": 788
+          },
+          {
+            "key": "rotated:90",
+            "count": 2415,
+            "persons": 791
+          },
+          {
+            "key": "rotated:135",
+            "count": 2549,
+            "persons": 791
+          },
+          {
+            "key": "rotated:180",
+            "count": 2516,
+            "persons": 791
+          },
+          {
+            "key": "rotated:225",
+            "count": 2448,
+            "persons": 794
+          },
+          {
+            "key": "rotated:270",
+            "count": 2530,
+            "persons": 804
+          },
+          {
+            "key": "rotated:315",
+            "count": 2484,
+            "persons": 793
+          }
+        ],
+        "other": null
+      },
+      "pairs": null,
+      "pairSets": null,
+      "figureUse": {
+        "cells": [
+          {
+            "key": "each-twice",
+            "count": 399,
+            "persons": 399
+          }
+        ],
+        "other": null
+      },
+      "nonFinalSelections": {
+        "cells": [
+          {
+            "key": "1",
+            "count": 16686,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "overSelected": {
+        "cells": [],
+        "other": {
+          "cells": 2,
+          "count": 17524,
+          "persons": 838
+        }
+      }
+    },
+    "2-paired": {
+      "targetAngleSets": {
+        "cells": [
+          {
+            "key": "45,135,225,315",
+            "count": 838,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "alternativeAngles": {
+        "cells": [
+          {
+            "key": "mirrored:45",
+            "count": 4451,
+            "persons": 833
+          },
+          {
+            "key": "mirrored:135",
+            "count": 4546,
+            "persons": 835
+          },
+          {
+            "key": "mirrored:225",
+            "count": 4367,
+            "persons": 833
+          },
+          {
+            "key": "mirrored:315",
+            "count": 4400,
+            "persons": 832
+          },
+          {
+            "key": "rotated:45",
+            "count": 4412,
+            "persons": 837
+          },
+          {
+            "key": "rotated:135",
+            "count": 4495,
+            "persons": 836
+          },
+          {
+            "key": "rotated:225",
+            "count": 4406,
+            "persons": 832
+          },
+          {
+            "key": "rotated:315",
+            "count": 4451,
+            "persons": 835
+          }
+        ],
+        "other": null
+      },
+      "pairs": {
+        "cells": [
+          {
+            "key": "0/0:01",
+            "count": 2229,
+            "persons": 781
+          },
+          {
+            "key": "0/0:10",
+            "count": 2180,
+            "persons": 775
+          },
+          {
+            "key": "90/270:01",
+            "count": 2211,
+            "persons": 778
+          },
+          {
+            "key": "90/270:10",
+            "count": 2189,
+            "persons": 778
+          },
+          {
+            "key": "180/180:01",
+            "count": 2228,
+            "persons": 773
+          },
+          {
+            "key": "180/180:10",
+            "count": 2181,
+            "persons": 778
+          },
+          {
+            "key": "270/90:01",
+            "count": 2258,
+            "persons": 776
+          },
+          {
+            "key": "270/90:10",
+            "count": 2288,
+            "persons": 788
+          }
+        ],
+        "other": null
+      },
+      "pairSets": {
+        "cells": [
+          {
+            "key": "0",
+            "count": 4409,
+            "persons": 833
+          },
+          {
+            "key": "90",
+            "count": 4400,
+            "persons": 834
+          },
+          {
+            "key": "180",
+            "count": 4409,
+            "persons": 832
+          },
+          {
+            "key": "270",
+            "count": 4546,
+            "persons": 834
+          }
+        ],
+        "other": null
+      },
+      "figureUse": {
+        "cells": [
+          {
+            "key": "each-twice",
+            "count": 442,
+            "persons": 442
+          }
+        ],
+        "other": null
+      },
+      "nonFinalSelections": {
+        "cells": [
+          {
+            "key": "1",
+            "count": 16926,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "overSelected": {
+        "cells": [],
+        "other": {
+          "cells": 2,
+          "count": 17764,
+          "persons": 838
+        }
+      }
+    },
+    "8-mixed": {
+      "targetAngleSets": {
+        "cells": [
+          {
+            "key": "0,90,180,270",
+            "count": 838,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "alternativeAngles": {
+        "cells": [
+          {
+            "key": "mirrored:45",
+            "count": 2608,
+            "persons": 816
+          },
+          {
+            "key": "mirrored:90",
+            "count": 2506,
+            "persons": 815
+          },
+          {
+            "key": "mirrored:135",
+            "count": 2625,
+            "persons": 823
+          },
+          {
+            "key": "mirrored:180",
+            "count": 2574,
+            "persons": 824
+          },
+          {
+            "key": "mirrored:225",
+            "count": 2597,
+            "persons": 824
+          },
+          {
+            "key": "mirrored:270",
+            "count": 2527,
+            "persons": 818
+          },
+          {
+            "key": "mirrored:315",
+            "count": 2559,
+            "persons": 827
+          },
+          {
+            "key": "rotated:45",
+            "count": 2540,
+            "persons": 829
+          },
+          {
+            "key": "rotated:90",
+            "count": 2597,
+            "persons": 823
+          },
+          {
+            "key": "rotated:135",
+            "count": 2607,
+            "persons": 822
+          },
+          {
+            "key": "rotated:180",
+            "count": 2543,
+            "persons": 825
+          },
+          {
+            "key": "rotated:225",
+            "count": 2561,
+            "persons": 819
+          },
+          {
+            "key": "rotated:270",
+            "count": 2525,
+            "persons": 821
+          },
+          {
+            "key": "rotated:315",
+            "count": 2623,
+            "persons": 818
+          }
+        ],
+        "other": null
+      },
+      "pairs": null,
+      "pairSets": null,
+      "figureUse": {
+        "cells": [
+          {
+            "key": "distinct",
+            "count": 554,
+            "persons": 554
+          }
+        ],
+        "other": null
+      },
+      "nonFinalSelections": {
+        "cells": [
+          {
+            "key": "4",
+            "count": 3661,
+            "persons": 836
+          }
+        ],
+        "other": null
+      },
+      "overSelected": {
+        "cells": [],
+        "other": {
+          "cells": 2,
+          "count": 4499,
+          "persons": 838
+        }
+      }
+    },
+    "8-paired": {
+      "targetAngleSets": {
+        "cells": [
+          {
+            "key": "45,135,225,315",
+            "count": 838,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "alternativeAngles": {
+        "cells": [
+          {
+            "key": "mirrored:45",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "mirrored:135",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "mirrored:225",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "mirrored:315",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "rotated:45",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "rotated:135",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "rotated:225",
+            "count": 4570,
+            "persons": 838
+          },
+          {
+            "key": "rotated:315",
+            "count": 4570,
+            "persons": 838
+          }
+        ],
+        "other": null
+      },
+      "pairs": {
+        "cells": [
+          {
+            "key": "0/0:01",
+            "count": 2313,
+            "persons": 820
+          },
+          {
+            "key": "0/0:10",
+            "count": 2257,
+            "persons": 816
+          },
+          {
+            "key": "90/270:01",
+            "count": 2291,
+            "persons": 814
+          },
+          {
+            "key": "90/270:10",
+            "count": 2309,
+            "persons": 819
+          },
+          {
+            "key": "180/180:01",
+            "count": 2287,
+            "persons": 815
+          },
+          {
+            "key": "180/180:10",
+            "count": 2283,
+            "persons": 803
+          },
+          {
+            "key": "270/90:01",
+            "count": 2261,
+            "persons": 809
+          },
+          {
+            "key": "270/90:10",
+            "count": 2279,
+            "persons": 808
+          }
+        ],
+        "other": null
+      },
+      "pairSets": {
+        "cells": [
+          {
+            "key": "0,90,90,180",
+            "count": 1149,
+            "persons": 658
+          },
+          {
+            "key": "0,90,180,270",
+            "count": 2302,
+            "persons": 813
+          },
+          {
+            "key": "0,180,270,270",
+            "count": 1119,
+            "persons": 654
+          }
+        ],
+        "other": null
+      },
+      "figureUse": {
+        "cells": [
+          {
+            "key": "distinct",
+            "count": 596,
+            "persons": 596
+          }
+        ],
+        "other": null
+      },
+      "nonFinalSelections": {
+        "cells": [
+          {
+            "key": "4",
+            "count": 3732,
+            "persons": 837
+          }
+        ],
+        "other": null
+      },
+      "overSelected": {
+        "cells": [],
+        "other": {
+          "cells": 2,
+          "count": 4570,
+          "persons": 838
+        }
+      }
+    }
+  },
+  "scoreBounds": {
+    "2-mixed": {
+      "n": 838,
+      "atMin": 0,
+      "atMax": 45,
+      "shareAtMin": 0,
+      "shareAtMax": 0.0537
+    },
+    "2-paired": {
+      "n": 838,
+      "atMin": 0,
+      "atMax": 59,
+      "shareAtMin": 0,
+      "shareAtMax": 0.0704
+    },
+    "8-mixed": {
+      "n": 838,
+      "atMin": 0,
+      "atMax": 23,
+      "shareAtMin": 0,
+      "shareAtMax": 0.0274
+    },
+    "8-paired": {
+      "n": 838,
+      "atMin": 0,
+      "atMax": 45,
+      "shareAtMin": 0,
+      "shareAtMax": 0.0537
+    }
+  }
+}

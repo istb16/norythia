@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 1,
+  "dataset": "ds-010",
+  "population": "selected",
+  "cells": [
+    {
+      "condition": "2-mixed",
+      "figure": 2,
+      "units": 1426,
+      "successes": 1204,
+      "persons": 829
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 3,
+      "units": 1424,
+      "successes": 1266,
+      "persons": 828
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 4,
+      "units": 1423,
+      "successes": 1245,
+      "persons": 826
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 5,
+      "units": 1436,
+      "successes": 1091,
+      "persons": 829
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 6,
+      "units": 1424,
+      "successes": 1096,
+      "persons": 829
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 7,
+      "units": 1419,
+      "successes": 1147,
+      "persons": 825
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 8,
+      "units": 1422,
+      "successes": 1205,
+      "persons": 830
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 12,
+      "units": 1428,
+      "successes": 1083,
+      "persons": 833
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 13,
+      "units": 1415,
+      "successes": 1253,
+      "persons": 827
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 14,
+      "units": 1460,
+      "successes": 1275,
+      "persons": 827
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 15,
+      "units": 1434,
+      "successes": 1098,
+      "persons": 830
+    },
+    {
+      "condition": "2-mixed",
+      "figure": 16,
+      "units": 1423,
+      "successes": 1079,
+      "persons": 828
+    },
+    {
+      "condition": "2-paired",
+      "figure": 2,
+      "units": 1446,
+      "successes": 1251,
+      "persons": 828
+    },
+    {
+      "condition": "2-paired",
+      "figure": 3,
+      "units": 1453,
+      "successes": 1281,
+      "persons": 824
+    },
+    {
+      "condition": "2-paired",
+      "figure": 4,
+      "units": 1471,
+      "successes": 1298,
+      "persons": 834
+    },
+    {
+      "condition": "2-paired",
+      "figure": 5,
+      "units": 1444,
+      "successes": 1168,
+      "persons": 829
+    },
+    {
+      "condition": "2-paired",
+      "figure": 6,
+      "units": 1442,
+      "successes": 1131,
+      "persons": 828
+    },
+    {
+      "condition": "2-paired",
+      "figure": 7,
+      "units": 1456,
+      "successes": 1203,
+      "persons": 830
+    },
+    {
+      "condition": "2-paired",
+      "figure": 8,
+      "units": 1445,
+      "successes": 1247,
+      "persons": 828
+    },
+    {
+      "condition": "2-paired",
+      "figure": 12,
+      "units": 1459,
+      "successes": 1129,
+      "persons": 829
+    },
+    {
+      "condition": "2-paired",
+      "figure": 13,
+      "units": 1448,
+      "successes": 1267,
+      "persons": 827
+    },
+    {
+      "condition": "2-paired",
+      "figure": 14,
+      "units": 1436,
+      "successes": 1282,
+      "persons": 829
+    },
+    {
+      "condition": "2-paired",
+      "figure": 15,
+      "units": 1450,
+      "successes": 1125,
+      "persons": 832
+    },
+    {
+      "condition": "2-paired",
+      "figure": 16,
+      "units": 1467,
+      "successes": 1160,
+      "persons": 833
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 2,
+      "units": 1416,
+      "successes": 1067,
+      "persons": 354
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 3,
+      "units": 1364,
+      "successes": 1023,
+      "persons": 341
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 4,
+      "units": 1424,
+      "successes": 1119,
+      "persons": 356
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 5,
+      "units": 1248,
+      "successes": 876,
+      "persons": 312
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 6,
+      "units": 1360,
+      "successes": 950,
+      "persons": 340
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 7,
+      "units": 1392,
+      "successes": 984,
+      "persons": 348
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 8,
+      "units": 1444,
+      "successes": 1036,
+      "persons": 361
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 12,
+      "units": 1364,
+      "successes": 899,
+      "persons": 341
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 13,
+      "units": 1372,
+      "successes": 1117,
+      "persons": 343
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 14,
+      "units": 1484,
+      "successes": 1148,
+      "persons": 371
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 15,
+      "units": 1332,
+      "successes": 880,
+      "persons": 333
+    },
+    {
+      "condition": "8-mixed",
+      "figure": 16,
+      "units": 1316,
+      "successes": 876,
+      "persons": 329
+    },
+    {
+      "condition": "8-paired",
+      "figure": 2,
+      "units": 1432,
+      "successes": 1126,
+      "persons": 358
+    },
+    {
+      "condition": "8-paired",
+      "figure": 3,
+      "units": 1400,
+      "successes": 1116,
+      "persons": 350
+    },
+    {
+      "condition": "8-paired",
+      "figure": 4,
+      "units": 1424,
+      "successes": 1165,
+      "persons": 356
+    },
+    {
+      "condition": "8-paired",
+      "figure": 5,
+      "units": 1312,
+      "successes": 949,
+      "persons": 328
+    },
+    {
+      "condition": "8-paired",
+      "figure": 6,
+      "units": 1364,
+      "successes": 982,
+      "persons": 341
+    },
+    {
+      "condition": "8-paired",
+      "figure": 7,
+      "units": 1360,
+      "successes": 977,
+      "persons": 340
+    },
+    {
+      "condition": "8-paired",
+      "figure": 8,
+      "units": 1484,
+      "successes": 1134,
+      "persons": 371
+    },
+    {
+      "condition": "8-paired",
+      "figure": 12,
+      "units": 1436,
+      "successes": 990,
+      "persons": 359
+    },
+    {
+      "condition": "8-paired",
+      "figure": 13,
+      "units": 1404,
+      "successes": 1142,
+      "persons": 351
+    },
+    {
+      "condition": "8-paired",
+      "figure": 14,
+      "units": 1492,
+      "successes": 1211,
+      "persons": 373
+    },
+    {
+      "condition": "8-paired",
+      "figure": 15,
+      "units": 1360,
+      "successes": 942,
+      "persons": 340
+    },
+    {
+      "condition": "8-paired",
+      "figure": 16,
+      "units": 1452,
+      "successes": 1023,
+      "persons": 363
+    }
+  ]
+}
