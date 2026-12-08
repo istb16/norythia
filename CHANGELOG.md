@@ -9,6 +9,7 @@
 ### Added
 
 - 外部データ: Jost & Jansen 2024 の時間を区切った立方体の心的回転課題のデータ（ds-010、CC BY 4.0）から抜き出した、外れ値でない 861 人の 4 つのブロックの得点と、選んだ 838 人の図ごとの数、出題の形の度数、人数の合計、抜き出しのゲートの記録。PsychArchives の元のファイル（コミットしない）から抜き出すツール（`tools/mental-rotation/extract.ts`）を足し、一意に結び付けられる割合を測って記録した。項目パラメータを推定する方法と受け入れの条件を、値を求める前に調査ノートに決め、凍結したファイルのハッシュとあわせて足した（#13）。課題はまだ画面に出さない。
+- 心的回転課題の項目パラメータ、基準集団（ドイツ語圏のオンライン標本）、元の図の間のばらつきから求めた見込み幅を、事前に決めた方法のまま ds-010 から推定し、NORYTHIA の生成器で作った 12 の立方体の図と、見込み幅で混ぜた正確な補正表とあわせて `public/data/mental-rotation/` に生成した（`npm run gen:mental-rotation:estimate`、`npm run gen:mental-rotation`、CI の `-- --check`、手で実行する確認 `npm run sim:mental-rotation:calibration` と、CI に重すぎる確認をまとめた `npm run sim:mental-rotation:heavy`）。事前の登録の固定を確かめる `node tools/mental-rotation/prereg-check.ts` を CI に足した。推定の前に決めた条件のうち 2 つ（ブロックの間の相関の適合と、カテゴリの和の分布の適合）を満たさないため、試験的な課題になる（#13）。課題はまだ画面に出さない。
 
 ## [0.1.0] - 2026-12-07
 

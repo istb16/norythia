@@ -62,6 +62,17 @@ describe("workflow", () => {
     expect(workflow).toMatch(/^\s*- run: npm run gen:symmetry-span -- --check\s*$/m);
   });
 
+  it("checks the mental rotation pre-registration lock in verify", () => {
+    const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
+    expect(verify).toMatch(/^\s*- run: node tools\/mental-rotation\/prereg-check\.ts\s*$/m);
+  });
+
+  it("regenerates the mental rotation data files in verify, after its lock", () => {
+    const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
+    expect(verify).toMatch(/^\s*- run: npm run gen:mental-rotation -- --check\s*$/m);
+    expect(verify.indexOf("gen:mental-rotation -- --check")).toBeGreaterThan(verify.indexOf("tools/mental-rotation/prereg-check.ts"));
+  });
+
   it("runs the long simulations as a step of their own", () => {
     expect(workflow).toMatch(/^\s*- run: npm run test:slow\s*$/m);
   });

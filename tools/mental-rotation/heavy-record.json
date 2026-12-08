@@ -1,0 +1,175 @@
+{
+  "prereg": {
+    "commit": "f19344f6414e709167adbf0106aff967bb573dee"
+  },
+  "estimatesInputsHash": "0351f2b0876cf28055bcae4d063c3b17d77cc474e7397eec78b74e8cf2436c5d",
+  "codeHash": "cd24f6f9d2af785ad14928bb5796b319cfc97b8184eb1982629413b104ae5610",
+  "seed": 132027,
+  "checks": {
+    "estimate": {
+      "pass": true,
+      "stopped": null,
+      "committedSha256": "c44c4eea5a27c17fe7f6c4afef5edbc7c2247eac0990a974ed5d55816455ad85",
+      "differences": 0,
+      "drift": [],
+      "values": {
+        "fitValue": -8902.19871759,
+        "A1": 0.002,
+        "A2": 0.021,
+        "normMean": 0.002,
+        "normSd": 0.9841
+      },
+      "seconds": 167.9
+    },
+    "fixedSeed": {
+      "pass": true,
+      "refits": 99,
+      "A1": {
+        "salt": "mrot:power:A1:0",
+        "failure": null,
+        "p": 0.01,
+        "other": 0.85,
+        "refits": {
+          "total": 99,
+          "failed": 0
+        },
+        "pass": true
+      },
+      "A2": {
+        "salt": "mrot:power:A2:0",
+        "failure": null,
+        "p": 0.01,
+        "other": 0.23,
+        "refits": {
+          "total": 99,
+          "failed": 0
+        },
+        "pass": true
+      },
+      "seconds": 344.2
+    },
+    "smallPower": {
+      "pass": true,
+      "datasets": 20,
+      "refits": 39,
+      "A1": {
+        "failedFits": 0,
+        "zeroVariance": 0,
+        "matching": {
+          "datasets": 20,
+          "rejects": 20,
+          "share": 1,
+          "bound": 0.5,
+          "pass": true
+        },
+        "p": {
+          "A1": [
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025
+          ],
+          "A2": [
+            0.9,
+            0.45,
+            0.775,
+            0.25,
+            0.9,
+            0.875,
+            0.25,
+            0.925,
+            0.425,
+            0.825,
+            0.05,
+            0.925,
+            0.025,
+            0.85,
+            0.2,
+            0.625,
+            0.6,
+            0.55,
+            0.3,
+            0.25
+          ]
+        }
+      },
+      "A2": {
+        "failedFits": 0,
+        "zeroVariance": 0,
+        "matching": {
+          "datasets": 20,
+          "rejects": 20,
+          "share": 1,
+          "bound": 0.5,
+          "pass": true
+        },
+        "p": {
+          "A1": [
+            0.275,
+            0.225,
+            0.125,
+            0.825,
+            0.575,
+            0.45,
+            0.9,
+            0.95,
+            0.75,
+            0.175,
+            0.2,
+            0.275,
+            0.85,
+            0.6,
+            0.025,
+            0.2,
+            0.125,
+            0.15,
+            0.35,
+            0.9
+          ],
+          "A2": [
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025,
+            0.025
+          ]
+        }
+      },
+      "seconds": 322.6
+    }
+  },
+  "pass": true,
+  "workers": 24,
+  "seconds": 513.2
+}

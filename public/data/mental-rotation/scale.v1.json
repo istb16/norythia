@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.08-1",
+  "type": "theta",
+  "normed": false,
+  "norms": {
+    "status": "estimated",
+    "scores": {
+      "iq": {
+        "mean": 100,
+        "sd": 15
+      }
+    },
+    "display": {
+      "zMin": -3,
+      "zMax": 3
+    },
+    "reference": {
+      "id": "de-online-sample",
+      "n": 838,
+      "women": 421,
+      "men": 417,
+      "ageMin": 18,
+      "ageMax": 75,
+      "dataset": "ds-010",
+      "allowance": 0,
+      "overall": {
+        "mean": 0.002,
+        "sd": 0.9841,
+        "meanSe": 0.0376,
+        "sdRelSe": 0.0309,
+        "corr": 0.2705
+      }
+    }
+  }
+}

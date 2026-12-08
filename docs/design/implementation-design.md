@@ -500,6 +500,25 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - `status.v1.json` は、A1〜A4 がちょうど一度ずつこの順にあり、しきい値、向き、`maxFailedShare` が `src/core/symmetry-span/acceptance.ts` の定数と同じで、`met` が `conditionMet` で求め直した値と同じときだけ通ります。しきい値を書き換えたファイルは、`met` がそれに合っていても拒否します。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
 - 項目は、セットの大きさがちょうど 2、3、4、5 で、`categoryOf` が 0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。
 
+### 心的回転課題のファイル（`public/data/mental-rotation/`、#13）
+
+心的回転課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/mental-rotation/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:mental-rotation`（`tools/mental-rotation/generate.ts`）の生成物で、項目パラメータ、基準集団、図の見込み幅の値は `tools/mental-rotation/estimates.json`（`npm run gen:mental-rotation:estimate`）から取ります。課題はまだ登録しておらず、ファイルは配信されますが、読み込む画面はありません（画面、読み込み、保存の形はあとの変更で足します）。方法と結果は [調査ノート](../reference/research-notes.md) の「心的回転課題のパラメータ推定（#13）」にあります。
+
+| ファイル | 内容 |
+|---|---|
+| `manifest.json` | `dataVersion`、各ファイル名（`items`・`figures`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
+| `items.v1.json` | 4 つのブロック（`2-mixed`・`2-paired`・`8-mixed`・`8-paired`）ごとの GPCM のパラメータ（選択肢の数、並べ方、試行の数、1 試行の満点、ブロックの得点 0..24 からモデルのカテゴリへの対応 `categoryOf`、`a`、閾値 `b`）と、出どころ（`parameterSource`。ds-010、人数、方法の版、ライセンス、引用、変更の説明） |
+| `figures.v1.json` | NORYTHIA の生成器で作った 12 の図（`f01`〜`f12`。10 個の立方体の整数の座標）と、生成器の版と salt。描画は `src/core/mental-rotation/projection.ts` がこの座標から行い、画像は持ちません |
+| `model.v1.json` | 測定と手順の定数（格子、ブロックの制限時間、集計のセルの最小の人数、ブロックの順と角度の度数（`design-summary.json` から。`minCell` 人に満たずにまとめたものは引かない）、図の使い方、回答の確定、回転の軸、配置、練習、所要時間の見込み、印のしきい値）。値は `tools/mental-rotation/rule.ts` の定数と `design-summary.json` の度数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `tools/mental-rotation/generate.ts` の `ESTIMATED_MINUTES`（論文の 15〜20 分の上の端）から取り、凍結したファイルではないので事前の登録の固定の外にあります |
+| `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`de-online-sample`。ドイツ語圏のオンライン標本で選んだ人。女性と男性の数、年齢の範囲。見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
+| `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、図の見込み幅 `method.figureMargin.sdTheta` で混ぜた下側・上側 2.5% 点。60 試行の 1 つの形式） |
+| `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数、判定 `met` |
+
+- 検証は `src/core/mental-rotation/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkMentalRotationFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、表の形式の試行の数がブロックの試行の和と同じこと、補正表の `inputsHash`（項目、格子、節点、裾の割合、図の見込み幅、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、曲線が下がらないこと、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
+- `status.v1.json` の確かめは対称スパン課題と同じ形で、しきい値と向きは `src/core/mental-rotation/acceptance.ts` の `ACCEPTANCE` から取ります。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
+- 項目は、ブロックがちょうど 4 つこの順にあり、id が選択肢の数と並べ方に合い、試行の数と 1 試行の満点の積が 24 で、`categoryOf` が 0..24 を対応させ、0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。図は、ちょうど 12 で id が重ならず、どれも 10 個の違う立方体が面でつながることを確かめます。あわせて、どの図も回転で自分の鏡像に重ならないこと、12 の図とその鏡像の 24 の形が回転で互いに重ならないことを確かめます（鏡像の選択肢が目標の回転と同じになる試行を作らないため）。
+- `model.v1.json` の順は 4 つのブロックの並べ替えで重ならず、順と角度の度数はどれも `minCell` 以上です。画面の時間の許容（記録の刻みや時計のずれ）は、画面を作る変更で決めて足します。
+
 ### 対称スパン課題のセッションと画面（#13）
 
 **保存の形**（`norythia.session.symmetry-span.v1`。共通の項目に足すもの。`src/core/symmetry-span/definition.ts`、`engine.ts`）:
@@ -903,6 +922,15 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `tools/symmetry-span/estimates.test.ts` | H1〜H6 をそれぞれ起こしたとき（H3 は推定の入り口から）と分散のない試行で止まったときに、0 以外で終わり、条件の id か試行とデータを示し、記録も `public/data` のファイルも書かないこと、コミット済みの `estimates.json` の入力のハッシュ・定数・人数・カテゴリの対応・判定、`--check` の許容差（定数はすべて正確に、勾配と再出発の差は許容の値のどちら側か、EM の回数は比べず、目的関数は 1e-4） |
 | | `tools/symmetry-span/generate.test.ts` | コミット済みのデータのファイルと生成の記録の作り直しとの一致、モデルのファイルが `rule.ts` の定数を持つこと、A1〜A4 を一つずつ外したときにその条件だけが外れて読み込めること、失敗の割合が 1% を超えるときと境界の値、恒等の表での A4、狭すぎる表で H7 が何も書かずに止まること、`--check`（書き換えた値とハッシュの場所を示すこと、コミット済みのファイルがないこと）、`compareGenerated` の許容差のちょうどの値とその外、形・文字列・真偽値の正確な比べ方 |
 | | `tools/symmetry-span/prereg-check.test.ts`、`calibration-record.test.ts` | 事前の登録の固定（このブランチで通り、`rule.ts` の 1 バイトの変更や「事前に決めた条件」の変更で失敗し、調査ノートのほかの場所の変更では失敗しないこと）、ブートストラップの確認の記録の定数・入力のハッシュ・確認が実行するコードのハッシュ（改行を LF にそろえ、どのファイルの変更でも変わる）・2 つの限界 |
+| | `core/mental-rotation/totals.test.ts`、`exact.test.ts` | 心的回転課題（#13）: ブロックの得点からの事後分布と EAP が元の式から組み立てた値と一致すること、ブロックを入れ替えると値が変わること、数え上げの EAP がアプリの道と一致し確率の和が 1 になること、裾の点を総当たりと比べること、見込み幅の混ぜ方（σ = 0 で 1 点） |
+| | `core/mental-rotation/figures.test.ts` | 図の生成器: 腕の長さの組（40 通り）、道の数、24 の回転と鏡像、自分に触れる図・平面の図・鏡像と同じになる図・隠れる立方体のある図を除くこと、選んだ 12 の図の固定、描画の多角形 |
+| | `core/mental-rotation/schemas.test.ts` | コミット済みのファイルが読み込めること、条件を一つずつ外すと試験的になること、状態（手で書き換えた `met`、しきい値、`maxFailedShare`、条件の欠け）、項目（ブロックの欠けと順、対応の誤り、ブロックの形、ライセンス）、図（重なる立方体、つながらない図、数、id）、モデル、尺度、補正表（曲線、形式の試行の数、2 つのハッシュと見込み幅）、表示の境界に届かない節点、版の食い違いをそれぞれ決まった文言で拒否すること |
+| | `tools/mental-rotation/collapse.test.ts`、`estimate.test.ts`、`fit.test.ts`、`figure-margin.test.ts`、`tables.test.ts` | まれなカテゴリの規則と H3、シミュレーションでのパラメータの回復と勾配、H9、相関と和の分布の統計量、p の数え方、図の効果と τ̂²・σ_Δ（τ̂² = 0 で σ_Δ = 0、H8）、正確な表（節点と中点、丸め、H7 の 0.9499 と 0.95、σ_Δ = 0 で見込み幅のない表と同じこと、見込み幅で区間が狭くならず平均の曲線と A3・A4 が変わらないこと、二重に混ぜると違う表になること、恒等の表で A4 が外れること、3 つの θ でのモンテカルロとの一致） |
+| | `tools/mental-rotation/tasks.test.ts` | 1 と 2 のスレッドで同じ答え、乱数がすべてシード 132027 とこの課題の salt から取られること、スレッドの失敗で止まらずに失敗すること、分散のないブロックが失敗した推定し直しになること、検出力の 2 つの設計 |
+| | `tools/mental-rotation/estimates.test.ts`、`generate.test.ts`、`calibration-record.test.ts`、`cli.test.ts`、`core.test.ts`、`notes.test.ts` | H1〜H6・H8・H9 をそれぞれ起こしたときに何も書かずに止まること、コミット済みの記録の入力と定数と判定、`--check` の許容差、データのファイルと生成の記録の作り直しとの一致、図のファイルと `DATA_VERSION` の対応、一度だけ混ぜた表、合成の外れと失敗の割合の境界、狭すぎる表で `status.v1.json` も書かずに H7 で止まること、書き出す先がこの課題のディレクトリだけであること、確認の記録の割合の求め直しと `codeHash`、コマンドの引数、`src/core` の定数と `rule.ts` の一致、調査ノートの結果の数値。全体の推定の求め直し、シードを固定した 1 組の判定、小さな検出力の確認は CI では行わず、手で実行する `npm run sim:mental-rotation:heavy` の記録を `heavy-record.test.ts` が確かめる |
+| | `tools/mental-rotation/heavy-record.test.ts` | 手で実行する重い確認の記録（`heavy-record.json`）の `codeHash` が今のファイルと一致すること、3 つの確認がすべて合格したこと、`estimates.json` と `calibration-record.json` と重なる値の一致、ハッシュするコードが読み込むファイルの範囲、確認を差し替えた実行での書き出しと終了コード |
+| | `tools/mental-rotation/lock-order.test.ts` | 事前の登録の固定が外れたとき、推定、生成、確認、重い確認のどのコマンドも、何かを求めたり書いたりする前に止まること |
+| | `tools/mental-rotation/prereg-check.test.ts` | 事前の登録の固定（凍結したファイルの 1 バイトの変更や「事前に決めた条件」の変更で失敗し、節の外の変更では失敗しないこと、見出しの重複、`CODEOWNERS` の範囲）、CI が実行するコマンドの終了コード（この枝で 0、コミットが読めないとき 1） |
 | | `tools/correction/generate.test.ts` | 分位点の取り方（0〜39 で 1 と 38、0〜40 で 1 と 39、数値としての並べ替え、切れ目の同点）、外向きの丸め、節点、速い EAP が `estimateEap` と一致すること、シミュレーションの EAP が規則で選んだ問題での `estimateEap` と一致すること（前の節点の使い回しを含む）、単調化（作った曲線、記録、3 SE を超えたときの失敗）、コミット済みの表の構造・ハッシュ・定数とローダー、10 点ごとの節点の作り直し（直した節点では直す前の値と比べる）、生成の記録の一致と `--check` の比べ方（壊れた形の記録を、直した節点がない曲線でも報告すること）、スレッドの数（1 と 2。501 回で、500 回の塊と 1 回の塊を 2 つのスレッドが受け持つ。1 と 3 は `generate.slow.test.ts`）で出力が変わらないこと、スレッドが失敗したときに止まらずに失敗すること、構造の数を超える長さでの `advanceWalk` の例外、`--workers` の不正な値での終了コード 2 |
 | | `tools/correction/parity.test.ts` | 50 本の受検（無作為な回答と時間切れ）を、エンジン、検証の `drawSession`、ジェネレーターの再生（最初から、と節点の使い回し）の 3 通りで行い、64 問の id と最後の EAP が一致すること |
 | | `tools/correction/validate.test.ts` | 検証の乱数の流れが表と分かれていること、事前に決めた基準（被覆率の下限は R = 40,000 のまま）、小さな実行（200 回）の行の形と割合が 0〜1 にあること、`precisionFailures` の厳しい基準と下限（3 つ目の引数で別の比べる元を渡したときを含む。既定は `PRECISION_BASELINE`）、時間切れの扱い。基準を満たすかどうかは `validate.slow.test.ts` |
@@ -940,7 +968,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 長いシミュレーションのテスト
 
-`npm run test:slow`（設定は `vitest.slow.config.ts`、ファイルは `*.slow.test.ts`）で実行します。`npm test` とは分け、遅い環境でも既定の実行が時間の上限に近づかないようにしています。CI は別のステップで実行します。数の多さそのものが目的の実行だけを置き、同じコードの小さな実行は `npm test` に残します。数列の課題（#13）の全体の求め直しはここに置かず、CI の `npm run sim:series -- --check` だけで行います（同じ計算を 2 度しないため）。
+`npm run test:slow`（設定は `vitest.slow.config.ts`、ファイルは `*.slow.test.ts`）で実行します。`npm test` とは分け、遅い環境でも既定の実行が時間の上限に近づかないようにしています。CI は別のステップで実行します。数の多さそのものが目的の実行だけを置き、同じコードの小さな実行は `npm test` に残します。数列の課題（#13）の全体の求め直しはここに置かず、CI の `npm run sim:series -- --check` だけで行います（同じ計算を 2 度しないため）。心的回転課題（#13）の推定の全体の求め直し、シードを固定した 1 組、小さな検出力の確認も、GitHub の 4 コアのランナーでは時間の上限を超えるのでここに置かず、`npm run sim:mental-rotation:heavy` で手で実行して `heavy-record.json` に記録します（所有者の決定、2026-12-08）。
 
 | 対象 | 確認すること |
 |---|---|
@@ -949,6 +977,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `tools/correction/validate.slow.test.ts` | 回帰の実行（各版・各 θ で 4,000 回）が事前に決めた基準を満たすこと、短縮版の θ = −2 で補正した区間が下限以上を覆い、元の区間より多く覆うこと、精度の回帰の下限（θ ~ N(0,1) で各版 20,000 回、#38 の固定の形式の信頼性と RMSE を上回ること） |
 | `tools/reestimate/baseline.slow.test.ts` | コミット済みの `fixed-form-baseline.json` が作り直した値と一致すること、同じ関数を ds-001 の clone の平均のバンクで実行すると 4 つの値が `PRECISION_BASELINE` と `BASELINE.ANCHOR_TOL` 以内であること（#51） |
 | `tools/symmetry-span/estimate.slow.test.ts` | コミット済みの `estimates.json` が、すべての当てはめ、再出発、ブートストラップを求め直した値と、事前に決めた `--check` の許容差の内で一致すること（#13） |
+| `tools/mental-rotation/calibration.slow.test.ts` | 実データの当てはめから小さな大きさで確認の記録を書き出し（形、`codeHash`）、各 p が自分の salt と設計のデータで 1 つずつ求めた値と一致すること（#13。手元で 40 秒ほど） |
 
 ### 実ブラウザテスト
 
