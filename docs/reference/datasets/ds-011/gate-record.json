@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "dataset": "ds-011",
+  "inputs": {
+    "df50": {
+      "name": "battery50_df.csv",
+      "bytes": 139250061,
+      "md5": "a151851a3268881932b04951d4cb9b12",
+      "sha256": "d04cd60f99e31da910b26f0fc8bfa0394a00b775b2f07d314d6049da2c01ea52"
+    },
+    "df39": {
+      "name": "battery39_df.csv",
+      "bytes": 104965922,
+      "md5": "e997292509f86c856cdfb71d6618091e",
+      "sha256": "0023c337bf131e6676a60c1c210cdb68dae5e52bdf7f8e13cddbf1e41ce50e9f"
+    },
+    "norms50": {
+      "name": "battery50_norms.csv",
+      "bytes": 29310,
+      "md5": "6f45a2890f3025d1e63061bcdcdace3d",
+      "sha256": "95b81996f054cb064b9b333ee6dc5fd3670ff77044fdd74e774bc5e270535b8e"
+    },
+    "norms39": {
+      "name": "battery39_norms.csv",
+      "bytes": 29137,
+      "md5": "3447f4fcfb8286896bf8f2d73615c28d",
+      "sha256": "c9feac52598cdaead2ea7148f16490eced7d5979794e5ec0ea57e5e55a554821"
+    }
+  },
+  "structure": {
+    "df50": {
+      "rows": 2302948,
+      "perSubtest": {
+        "29": 318300,
+        "30": 273241,
+        "31": 271393,
+        "39": 276557,
+        "40": 274834,
+        "43": 297004,
+        "44": 280444,
+        "45": 311175
+      }
+    },
+    "df39": {
+      "rows": 1736195,
+      "perSubtest": {
+        "28": 222059,
+        "29": 231954,
+        "30": 209573,
+        "31": 208365,
+        "33": 214124,
+        "38": 228022,
+        "39": 211592,
+        "40": 210506
+      }
+    },
+    "norms50": {
+      "rows": 324
+    },
+    "norms39": {
+      "rows": 324
+    }
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "passed": true,
+      "value": {
+        "files": [
+          "battery50_df.csv",
+          "battery39_df.csv",
+          "battery50_norms.csv",
+          "battery39_norms.csv"
+        ],
+        "headers": "pinned"
+      }
+    },
+    {
+      "id": "G2",
+      "passed": true,
+      "value": {
+        "v2": {
+          "rows": 311175,
+          "users": 311175,
+          "expected": 311175
+        },
+        "v1": {
+          "rows": 228022,
+          "users": 228022,
+          "expected": 228022
+        }
+      }
+    },
+    {
+      "id": "G3",
+      "passed": true,
+      "value": {
+        "v2": {
+          "badScores": 0,
+          "badAges": 0
+        },
+        "v1": {
+          "badScores": 0,
+          "badAges": 0
+        }
+      }
+    },
+    {
+      "id": "G4",
+      "passed": true,
+      "value": {
+        "v2": {
+          "bins": 36,
+          "matched": 36,
+          "mismatches": [],
+          "matchedWithSampleSd": 32,
+          "percentilesMatched": 179,
+          "percentilesCompared": 180,
+          "passed": true
+        },
+        "v1": {
+          "bins": 36,
+          "matched": 36,
+          "mismatches": [],
+          "matchedWithSampleSd": 33,
+          "percentilesMatched": 177,
+          "percentilesCompared": 180,
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "G5",
+      "passed": true,
+      "value": {
+        "smallestCell": 10,
+        "minCellSize": 10,
+        "perKind": {
+          "rowPairs": 10,
+          "v2Counts": 61,
+          "v1Counts": 15,
+          "v1BandCells": 658,
+          "totals": 1830,
+          "norms": 328
+        }
+      }
+    },
+    {
+      "id": "G6",
+      "passed": true,
+      "value": {
+        "emptyBands": [],
+        "low": null,
+        "lowCount": 0,
+        "lowShare": 0,
+        "high": null,
+        "highCount": 0,
+        "highShare": 0,
+        "maxShare": 0.00135
+      }
+    },
+    {
+      "id": "G7",
+      "passed": true,
+      "value": {
+        "unique": 0,
+        "rows": 311175,
+        "persons": 311175,
+        "share": 0,
+        "maxMatchableShare": 0
+      }
+    },
+    {
+      "id": "G8",
+      "passed": true,
+      "value": {
+        "pooled": {
+          "floor": 10,
+          "ceiling": 89,
+          "zLow": -2.9921,
+          "zHigh": 2.983,
+          "lowQuantileCell": 34,
+          "highQuantileCell": 54,
+          "passed": true
+        },
+        "band1": {
+          "floor": 17,
+          "ceiling": 97,
+          "zLow": -2.9689,
+          "zHigh": 3,
+          "lowQuantileCell": 42,
+          "highQuantileCell": 61,
+          "passed": true
+        },
+        "band2": {
+          "floor": 18,
+          "ceiling": 93,
+          "zLow": -2.8538,
+          "zHigh": 2.9803,
+          "lowQuantileCell": 41,
+          "highQuantileCell": 59,
+          "passed": true
+        },
+        "band3": {
+          "floor": 16,
+          "ceiling": 84,
+          "zLow": -2.9243,
+          "zHigh": 3,
+          "lowQuantileCell": 38,
+          "highQuantileCell": 53,
+          "passed": true
+        },
+        "band4": {
+          "floor": 12,
+          "ceiling": 72,
+          "zLow": -3,
+          "zHigh": 2.9847,
+          "lowQuantileCell": 35,
+          "highQuantileCell": 48,
+          "passed": true
+        },
+        "band5": {
+          "floor": 9,
+          "ceiling": 63,
+          "zLow": -2.9802,
+          "zHigh": 3,
+          "lowQuantileCell": 31,
+          "highQuantileCell": 43,
+          "passed": true
+        },
+        "band6": {
+          "floor": 3,
+          "ceiling": 54,
+          "zLow": -2.9788,
+          "zHigh": 2.9115,
+          "lowQuantileCell": 26,
+          "highQuantileCell": 38,
+          "passed": true
+        }
+      }
+    },
+    {
+      "id": "G9",
+      "passed": true,
+      "value": {
+        "smallestNonZero": 1,
+        "singles": 2,
+        "v2": {
+          "smallestNonZero": 1,
+          "singles": 2,
+          "smallScores": 23,
+          "smallPeople": 112
+        },
+        "v1": {
+          "smallestNonZero": 940,
+          "singles": 0,
+          "smallScores": 0,
+          "smallPeople": 0
+        },
+        "maxResidualSingles": 2
+      }
+    }
+  ],
+  "passed": true,
+  "outputs": {
+    "sc-scores.csv": "649d0b786b16f8c2211a232046c48d0a7a31e0d23ddd1e35240fded9aebfd885",
+    "score-counts.json": "4bab27717d310b0e5fd37bdb4f2cb4e737165eb313d608283c2c9f193bacc5f1",
+    "sample-totals.json": "f805101a2017dd4425b9d45b4a3a55bac1c82d4304100ebd377a710a53acc408",
+    "linkage-gate.json": "3994c1e0e54552e4ecdc126d0d5ba84f8f743f98463d891786d95425af902469",
+    "battery50_norms.csv": "95b81996f054cb064b9b333ee6dc5fd3670ff77044fdd74e774bc5e270535b8e",
+    "battery39_norms.csv": "c9feac52598cdaead2ea7148f16490eced7d5979794e5ec0ea57e5e55a554821"
+  },
+  "codeHash": "40fa40953b36145e028ee0e0f6af489512deab04763763522c7542929d25c336"
+}
