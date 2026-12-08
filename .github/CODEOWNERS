@@ -1,5 +1,5 @@
-# The pre-registration lock of the symmetry span task (#13), everything that
-# can switch it off, and the workflow that runs it. With required code-owner
+# The pre-registration locks of the symmetry span and mental rotation tasks
+# (#13), everything that can switch them off, and the workflow that runs them. With required code-owner
 # review on main, a change to these needs the owner's approval; without it,
 # the lock is tamper-evident only.
 /.github/CODEOWNERS @istb16
@@ -11,3 +11,10 @@
 /tools/symmetry-span/ @istb16
 /src/core/symmetry-span/acceptance.ts @istb16
 /docs/reference/datasets/ds-009/ @istb16
+/tools/mental-rotation/ @istb16
+/src/core/mental-rotation/acceptance.ts @istb16
+# Decides whether the status file is accepted (each met equals conditionMet)
+# and whether the task is experimental, so it can switch the verdict off.
+/src/core/mental-rotation/schemas.ts @istb16
+/src/core/mental-rotation/schemas.test.ts @istb16
+/docs/reference/datasets/ds-010/ @istb16
