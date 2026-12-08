@@ -22,6 +22,82 @@ function readJson(name: string): unknown {
 
 const indexHtml = readRootFile("index.html");
 
+const GATE_LINES = [
+  ["matchableShare", "一意に結び付けられる割合"],
+  ["maxMatchableShare", "一意に結び付けられる割合の上限"],
+  ["minCellSize", "集計のセルの人数の下限"],
+  ["smallestCell", "いちばん小さいセルの人数"],
+] as const;
+
+/** Body of a `##` section, up to the next `##` heading. */
+function noticeSection(notice: string, heading: string): string[] | undefined {
+  const all = notice.split("\n");
+  const start = all.indexOf(heading);
+  if (start < 0) return undefined;
+  const after = all.slice(start + 1);
+  const end = after.findIndex((l) => /^## /.test(l));
+  return after.slice(0, end < 0 ? undefined : end);
+}
+
+/** Body of the `###` subsection whose heading contains `label`. */
+function noticeSubsection(body: string[], label: string): string[] | undefined {
+  const at = body.findIndex((l) => /^###+ /.test(l) && l.includes(label));
+  if (at < 0) return undefined;
+  const rest = body.slice(at + 1);
+  const end = rest.findIndex((l) => /^###+ /.test(l));
+  return rest.slice(0, end < 0 ? undefined : end);
+}
+
+/**
+ * Problems with a dataset's `linkage-gate.json` and the lines its NOTICE quotes
+ * (docs/reference/datasets/README.md, 置かない属性があるときの抜き出し).
+ */
+function linkageGateProblems(notice: string, gate: unknown): string[] {
+  const problems: string[] = [];
+  if (typeof gate !== "object" || gate === null || Array.isArray(gate)) return ["gate is not an object"];
+  const record = gate as Record<string, unknown>;
+  const keys: readonly string[] = GATE_LINES.map(([key]) => key);
+  for (const key of Object.keys(record)) {
+    if (!keys.includes(key)) problems.push(`unknown key ${key}`);
+  }
+  const share = record.matchableShare;
+  const max = record.maxMatchableShare;
+  for (const [key, value] of [["matchableShare", share], ["maxMatchableShare", max]] as const) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
+      problems.push(`${key} is not a share`);
+    }
+  }
+  if (typeof share === "number" && typeof max === "number" && share > max) problems.push("share over maximum");
+  const minCell = record.minCellSize;
+  const smallest = record.smallestCell;
+  if (minCell === null || smallest === null) {
+    if (minCell !== smallest) problems.push("cell sizes must both be null");
+  } else if (
+    typeof minCell !== "number" ||
+    typeof smallest !== "number" ||
+    !Number.isInteger(minCell) ||
+    !Number.isInteger(smallest) ||
+    minCell < 1
+  ) {
+    problems.push("cell sizes are not positive integers");
+  } else if (smallest < minCell) {
+    problems.push("smallest cell under minimum");
+  }
+  const body = noticeSection(notice, "## 個人の情報の確認");
+  const result = body && noticeSubsection(body, "確認の結果");
+  if (!result) return [...problems, "no 確認の結果"];
+  for (const [key, label] of GATE_LINES) {
+    if (!(key in record)) {
+      problems.push(`missing ${key}`);
+      continue;
+    }
+    const lines = result.filter((l) => l.startsWith(`- ${label}: `));
+    const expected = `- ${label}: ${String(record[key])}`;
+    if (lines.length !== 1 || lines[0]?.trimEnd() !== expected) problems.push(`NOTICE line for ${key}`);
+  }
+  return problems;
+}
+
 function decodeEntities(text: string): string {
   return text
     .replace(/&quot;/g, '"')
@@ -378,19 +454,80 @@ describe("naming criteria", () => {
     }
     for (const name of dirs.filter((d) => !exempt.includes(d))) {
       const notice = readRootFile(`docs/reference/datasets/${name}/NOTICE.md`);
-      const all = notice.split("\n");
-      const start = all.indexOf("## 個人の情報の確認");
-      expect(start, `${name} section`).toBeGreaterThanOrEqual(0);
-      const afterStart = all.slice(start + 1);
-      const sectionEnd = afterStart.findIndex((l) => /^## /.test(l));
-      const body = afterStart.slice(0, sectionEnd < 0 ? undefined : sectionEnd);
+      const body = noticeSection(notice, "## 個人の情報の確認");
+      expect(body, `${name} section`).toBeDefined();
       for (const label of ["列の一覧", "確認の結果", "同意または倫理審査の根拠"]) {
-        const at = body.findIndex((l) => /^###+ /.test(l) && l.includes(label));
-        expect(at, `${name} heading ${label}`).toBeGreaterThanOrEqual(0);
-        const rest = body.slice(at + 1);
-        const end = rest.findIndex((l) => /^###+ /.test(l));
-        expect(rest.slice(0, end < 0 ? undefined : end).join("").trim(), `${name} ${label} text`).not.toBe("");
+        const sub = noticeSubsection(body ?? [], label);
+        expect(sub, `${name} heading ${label}`).toBeDefined();
+        expect((sub ?? []).join("").trim(), `${name} ${label} text`).not.toBe("");
       }
     }
+  });
+
+  it("linkage gate records match their notices", () => {
+    const dirs = readdirSync(new URL("../docs/reference/datasets/", import.meta.url), { withFileTypes: true })
+      .filter((d) => d.isDirectory() && /^ds-\d+$/.test(d.name))
+      .map((d) => d.name);
+    for (const name of dirs) {
+      const gatePath = `docs/reference/datasets/${name}/linkage-gate.json`;
+      if (!existsSync(new URL(`../${gatePath}`, import.meta.url))) continue;
+      const notice = readRootFile(`docs/reference/datasets/${name}/NOTICE.md`);
+      expect(linkageGateProblems(notice, readJson(gatePath)), name).toEqual([]);
+    }
+  });
+
+  it("the linkage gate rule and its check agree", () => {
+    const readme = readRootFile("docs/reference/datasets/README.md");
+    for (const [key, label] of GATE_LINES) {
+      expect(readme, key).toContain(`- ${label}: <${key}>`);
+      expect(readme, key).toContain(`"${key}"`);
+    }
+    expect(readme).toContain("`linkage-gate.json`");
+  });
+
+  it("the linkage gate check finds mismatches", () => {
+    const notice = (lines: string[]) =>
+      [
+        "# x",
+        "",
+        "## 個人の情報の確認",
+        "",
+        "### 確認の結果",
+        "",
+        ...lines,
+        "",
+        "## 次の節",
+        "- 一意に結び付けられる割合: 0.9",
+      ].join("\n");
+    const good = [
+      "- 一意に結び付けられる割合: 0.25",
+      "- 一意に結び付けられる割合の上限: 0.5",
+      "- 集計のセルの人数の下限: 10",
+      "- いちばん小さいセルの人数: 12",
+    ];
+    const gate = { matchableShare: 0.25, maxMatchableShare: 0.5, minCellSize: 10, smallestCell: 12 };
+    expect(linkageGateProblems(notice(good), gate)).toEqual([]);
+    const noCells = { ...gate, minCellSize: null, smallestCell: null };
+    const noCellLines = [...good.slice(0, 2), "- 集計のセルの人数の下限: null", "- いちばん小さいセルの人数: null"];
+    expect(linkageGateProblems(notice(noCellLines), noCells)).toEqual([]);
+
+    expect(linkageGateProblems(notice(good), { ...gate, matchableShare: 0.3 })).toEqual([
+      "NOTICE line for matchableShare",
+    ]);
+    expect(linkageGateProblems(notice(good.slice(1)), gate)).toEqual(["NOTICE line for matchableShare"]);
+    expect(linkageGateProblems(notice([...good, ...good.slice(0, 1)]), gate)).toEqual([
+      "NOTICE line for matchableShare",
+    ]);
+    const over = { ...gate, matchableShare: 0.6 };
+    const overLines = ["- 一意に結び付けられる割合: 0.6", ...good.slice(1)];
+    expect(linkageGateProblems(notice(overLines), over)).toEqual(["share over maximum"]);
+    const small = { ...gate, smallestCell: 9 };
+    const smallLines = [...good.slice(0, 3), "- いちばん小さいセルの人数: 9"];
+    expect(linkageGateProblems(notice(smallLines), small)).toEqual(["smallest cell under minimum"]);
+    expect(linkageGateProblems(notice(good), { ...gate, extra: 1 })).toEqual(["unknown key extra"]);
+    expect(linkageGateProblems(notice(good), { ...gate, smallestCell: null })).toContain(
+      "cell sizes must both be null",
+    );
+    expect(linkageGateProblems("# x", gate)).toEqual(["no 確認の結果"]);
   });
 });
