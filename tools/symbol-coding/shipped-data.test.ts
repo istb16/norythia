@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { withinBound } from "../../src/core/symbol-coding/acceptance.ts";
 import { checkSymbolCodingFiles, experimental, missedConditions } from "../../src/core/symbol-coding/schemas.ts";
 import { read } from "../../src/core/symbol-coding/table.ts";
 import { sha256 } from "./dataset.ts";
@@ -52,9 +53,24 @@ describe("the shipped symbol coding data", () => {
     expect(record.review).toEqual(review);
   });
 
-  it("holds the procedure constants only in the model file", () => {
+  it("holds the procedure constants and the owner's three timing and flag constants in the model file", () => {
     expect(data.model).toMatchObject({ blockSeconds: PROCEDURE.BLOCK_SECONDS, practiceTrials: PROCEDURE.PRACTICE_TRIALS, maxResponses: PROCEDURE.MAX_RESPONSES });
-    expect(Object.keys(data.model).sort()).toEqual(["blockSeconds", "dataVersion", "estimatedMinutes", "maxResponses", "practiceTrials", "schemaVersion"]);
+    expect(Object.keys(data.model).sort()).toEqual([
+      "blockSeconds",
+      "clockToleranceMs",
+      "conditions",
+      "dataVersion",
+      "estimatedMinutes",
+      "maxResponses",
+      "minStepMs",
+      "practiceTrials",
+      "schemaVersion",
+    ]);
+    // The owner's values of 2026-12-10, inside the frozen bounds.
+    expect(data.model).toMatchObject({ minStepMs: 300, clockToleranceMs: 2000, conditions: { accuracy: { min: 0.8 } } });
+    expect(withinBound("minStepMs", data.model.minStepMs)).toBe(true);
+    expect(withinBound("clockToleranceMs", data.model.clockToleranceMs)).toBe(true);
+    expect(withinBound("accuracyMin", data.model.conditions.accuracy.min)).toBe(true);
   });
 
   it("states the verdict: A1 met, A2 and A3 missed, so the task is experimental", () => {

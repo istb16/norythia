@@ -61,6 +61,7 @@ export const ja = {
   "test.matrix.name": "図形の推理課題",
   "test.symmetrySpan.name": "対称スパン課題",
   "test.mentalRotation.name": "心的回転課題",
+  "test.symbolCoding.name": "符号置換課題",
   "top.resume.heading": "中断した測定があります",
   "top.resume.body":
     "前回の続きから再開するか、破棄して最初からやり直せます。破棄で消えるのは途中の測定だけで、完了日の記録は残ります（保存データの削除で消えます）。",
@@ -108,6 +109,8 @@ export const ja = {
   "sources.usage.symmetrySpanParameters": "対称スパン課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
   "sources.usage.mentalRotationTask": "心的回転課題の手順の設計にあたり参考にしました。",
   "sources.usage.mentalRotationParameters": "心的回転課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
+  "sources.usage.symbolCodingTask": "符号置換課題の手順と誤差の見積もりにあたり参考にしました。",
+  "sources.usage.symbolCodingNorm": "符号置換課題の基準にした集団の表を作るにあたり参考にしました。",
   "sources.note":
     "これらの資料に含まれる画像や文章は転載していません。問題の構造と項目パラメータは、資料の一つとともに公開された MIT ライセンスのデータから導いたもので、図形はすべて NORYTHIA が描画しています。",
   "sources.empty": "掲載している資料はまだありません。",
@@ -720,6 +723,198 @@ export const ja = {
     "基準は、ドイツ語圏の二つのオンラインパネルで集めた元の研究の分析の標本 {n} 人で、{ageMin}〜{ageMax} 歳、女性と男性がほぼ半数ずつです。ドイツ語圏の成人全体を表すものではなく、標準化もしていません。",
   "mrot.details.notComparable":
     "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）、対称スパン課題の推定 IQ（参考値・ポーランドの若年成人基準）とは、課題も基準も違うため比べられません。",
+
+  "sources.scode.heading": "符号置換課題の計算方法",
+  "sources.scode.intro":
+    "符号置換課題の結果として表示する「NORYTHIA Gs z（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
+  "scode.section.task": "課題",
+  "scode.section.scoring": "採点",
+  "scode.section.timeCounts": "制限時間",
+  "scode.section.interval": "区間",
+  "scode.section.conditions": "実施の条件",
+  "scode.section.reference": "誤差の出どころ",
+  "scode.section.status": "事前に決めた条件の判定",
+  "scode.section.norms": "推定値（参考値）の求め方",
+  "scode.section.normsScale": "推定値の尺度と区間",
+  "scode.section.ageBands": "年齢層ごとの値",
+  "scode.section.limits": "仮定と限界",
+  "scode.method.task":
+    "数字と記号の対応表を見ながら、出た記号に対応する数字をできるだけ速く入れる課題です。対応表は本番のあいだずっと示します。記号は NORYTHIA の生成器で作った {digits} 個で、数字と記号の組み合わせは測定ごとのシードから決めます。出る記号の順も同じシードから引き、同じ記号は続けて出しません。練習は {practice} 問で、本番と同じ組み合わせを使い、採点せず、時間を区切らず、正誤を示します。",
+  "scode.method.scoring":
+    "どの回答でも次の記号に進み、本番では正誤を示しません。得点は、制限時間までに正しく答えた数です。誤った回答は得点を引きません。回答はキーボードの数字か画面の数字のボタンで入れます。保存する回答は最大 {maxResponses} 件で、これは保存の上限で、得点の上限ではありません。",
+  "scode.method.timeCounts":
+    "本番の制限時間は {limitSeconds} 秒で、締め切りより前に記録した回答だけを数えます。元の研究とその基準が時間を区切って測ったものなので、この課題では時間内に正しく答えた数を採点し、速さが得点そのものになります。",
+  "scode.method.interval":
+    "区間は、正しく答えた数の両側に同じ点数 {halfWidth} をとり、下の端を切り下げ、上の端を切り上げて整数にした範囲の両端を、値と同じ表で読んだものです。点数の幅は、粗点の誤差 {semRaw} の {zCrit} 倍に、数を丸める分の {rounding} を足したものです。誤差の大きさはどの得点でもどの年齢でも同じと仮定していて、データでは確かめられません。区間は、正しく答えた数そのものに中心を置き、集団の平均の側には寄せていません。約 95% という性質は、この誤差のモデルが正しく、中断せずに受けた場合のものです。",
+  "scode.method.conditions":
+    "この課題は監督のない環境で受けるものです。次のどれかに当たった結果も値はすべて示し、区間を「目安の区間」として注記します。一つ目は、正しい回答の割合が {minAccuracy} より低いとき、または回答がなかったときです。どの回答でも次に進むため、でたらめにキーを押すと数が増えるので、その印です。二つ目は、本番の途中でページを離れたか再読み込みしたとき、端末の時計とページの時計が {clockTolerance} ミリ秒を超えてずれたか時計が戻っていたとき、続けた二つの回答の間が {minStep} ミリ秒より短かったときです。三つ目は、保存する回答が上限の {maxResponses} 件に達したときです。四つ目は、画面の数字のボタンで一度でも答えたときです。五つ目は、このブラウザで {retakeDays} 日以内にこの課題を終えた記録があるときに始めたときです。割合とミリ秒の値は NORYTHIA が決めたもので、データに基づいてはいません。時間はこの端末の時計で測っていて、確かめられていません。メモなどの道具の使用は見分けられません。",
+  "scode.method.reference":
+    "元の研究のデータは各人の得点を一つだけ持つため、項目の単位のモデルは使いません。誤差は、古い版の同じ課題の再検査の相関 {published}（年齢の層の中で並べ替えて尺度にした得点の相関）を、元のデータの古い版の年齢層の中の得点の広がり {sdRef} に当てはめて、粗点の単位で {semRaw} と求めています。再検査の相関は、別の得点の定義（正答の数から誤答の数を引いた値）と、二回の受検のあいだの訓練のもとでの値です。",
+  "scode.method.status.missed":
+    "値を求める前に決めた条件のうち、{missed}を満たしていないため、試験的な課題として示します。方法と条件は、結果を見てから変えていません。誤差の大きさの確かめは、移した誤差と基準の得点の広がりの比で、この課題の信頼性を測ったものではありません。",
+  "scode.method.status.met":
+    "値を求める前に決めた条件をすべて満たしています。誤差の大きさの確かめは、この課題の信頼性を測ったものではありません。尺度は標準化していません。",
+  "scode.method.norms":
+    "推定 IQ（参考値・英語圏のオンライン標本基準）は、正しく答えた数を、基準にした集団の得点の分布の中の位置に換算して表した参考値で、基準の名前を添えて、区間と一緒に示します。",
+  "scode.method.normsScale":
+    "換算には、基準集団 {normN} 人の得点ごとの人数の累積の割合から作った表を使います。ある数の位置 z は、その数より下の人数とその数の人数の半分の和を全体の人数で割った割合を、標準正規分布の分位点に直したものです。推定値は {iqMean} + {iqSd}z で表し、区間の両端も同じ表で読みます。表の端より外の数は端の値に「以下」「以上」を付けて示し、z は {zMin} から {zMax} の外には出しません。見込み幅は {allowance} です。",
+  "scode.method.ageBands":
+    "結果の詳しい説明では、{bands} つの年齢層から一つを選ぶと、その年齢層の表で読んだ推定値も示します。区間の点数の幅は同じで、年齢層の表で読みます。一つの年齢層の中では人どうしの違いが小さく表が急になるため、区間はふつう広くなりますが、広さは数と年齢層の表の端の位置によって変わります。誤差が年齢層の得点の広がり以上になる年齢層は選べません。選んだ年齢層はこの画面の中だけで使い、保存せず、共有する文にも入れません。",
+  "scode.method.limits":
+    "基準集団は、米国、カナダ、オーストラリア、ニュージーランドでオンラインの訓練サービスを使う {ageMin}〜{ageMax} 歳の人が、監督なしに初めて受けた記録で、女性が約 {women}、年齢の中央値は {ageMedian} 歳です。この標本では年齢とともに得点が大きく下がるため、全体を基準にした値には年齢の違いが混ざります。英語圏の成人全体ではなく、見込み幅を置いていないため、区間はこの違いを含みません。元の研究の記号、入力の方法、誤りの扱いは記録されておらず、NORYTHIA の記号、対応表、入力、誤りの扱いではまだ誰も受けていないため、その影響は分からず、区間にも含みません。速さが得点になるため、入力の方法、画面、端末で値が変わります。図形の課題、対称スパン課題、心的回転課題の推定値とは比べられません。",
+  "scode.conditionName.A1": "誤差の大きさの確かめ（全体の粗点の信頼性）",
+  "scode.conditionName.A2": "古い版と今の版の表の差",
+  "scode.conditionName.A3": "年齢層の中の粗点の信頼性",
+  "scode.conditionName.separator": "、",
+  "scode.condition.A1":
+    "誤差の大きさの確かめ（全体の粗点の信頼性）: {value}（基準は {threshold} 以上）。移した誤差と基準の得点の広がりの比で、この課題の信頼性を測ったものではありません",
+  "scode.condition.A2": "古い版と今の版の表の差の最大: {value}（基準は {threshold} 以下）",
+  "scode.condition.A3": "年齢層の中の粗点の信頼性の最小: {value}（基準は {threshold} 以上）",
+
+  "scode.top.what":
+    "処理の速さの課題です。数字と記号の対応表を見ながら、出た記号に対応する数字をできるだけ速く入れます。時間を区切って行い、時間内に正しく答えた数が得点になります。",
+  "scode.top.begin": "符号置換課題を始める",
+  "scode.top.length": "本番は {limitSeconds} 秒で、練習を含めて約 {minutes} 分です（NORYTHIA の見込みで、測ってはいません）。",
+  "scode.top.experimental":
+    "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
+  "scode.top.estimate":
+    "結果には、Gs z に加えて、推定 IQ（参考値・英語圏のオンライン標本基準）を区間と一緒に示します。ほかの課題の推定値とは比べられません。",
+
+  "scode.start.title": "符号置換課題を始める前に",
+  "scode.start.notice.what":
+    "画面の上に、数字と記号の対応表が出ます。その下に記号が一つずつ出るので、対応表でその記号の上にある数字を入れてください。どの回答でも次の記号に進み、本番では正誤を示しません。",
+  "scode.start.notice.time":
+    "練習のあと、本番は {limitSeconds} 秒です。ボタンで始め、時間内に正しく答えた数が得点になります。誤った回答は得点を引きませんが、正しい回答の割合が低いと、結果にその旨を添えます。",
+  "scode.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。NORYTHIA の見込みで、測ってはいません。",
+  "scode.start.notice.device":
+    "速さが得点になるため、入力の方法、画面、端末で値が変わります。キーボードのある端末で、数字キーで答えることをお勧めします。画面の数字のボタンでも答えられますが、使うと結果にその旨を添え、区間を目安として示します。",
+  "scode.start.notice.halfWidth":
+    "数字は半角で入れてください。うまく入らないときは、日本語入力を切って半角入力にしてください。練習で確かめられます。",
+  "scode.start.notice.vision":
+    "記号を見て答えるため、視覚を使います。色の違いを見分ける必要はありません。画面読み上げソフトでは回答できない形式です。",
+  "scode.start.notice.clock":
+    "本番を始めると、ページを離れたり再読み込みしたりしても時間は止まらず、やり直せません。途中で離れると、結果にその旨を添えます。",
+  "scode.start.consent.unaided": "メモや写真、ほかの人の手助け、AI などの道具を使わずに取り組みます",
+  "scode.start.begin": "練習へ進む",
+
+  "scode.practice.title": "練習",
+  "scode.practice.intro":
+    "本番の前に {trials} 問を練習します。本番と同じ対応表を使います。練習は採点せず、時間も区切りません。答えると正誤を示し、数字として受け付けられたときだけ次へ進みます。",
+  "scode.practice.progress": "{current} / {total}",
+  "scode.practice.correct": "正しい数字でした。",
+  "scode.practice.wrong": "違います。前の記号の数字は {digit} でした。",
+  "scode.practice.unrecognized":
+    "数字として受け付けられませんでした。半角の数字で入れてください。日本語入力がオンのときは、半角入力に切り替えてください。",
+  "scode.practice.done.heading": "練習が終わりました",
+  "scode.practice.toTestNote": "本番は {limitSeconds} 秒で、ボタンで始めます。始めると、ページを離れても時間は止まりません。",
+  "scode.practice.toTest": "本番へ進む",
+
+  "scode.trial.legend": "数字と記号の対応表",
+  "scode.trial.legendItem": "数字 {digit} の記号",
+  "scode.trial.symbol": "答える記号",
+  "scode.trial.prompt": "この記号の数字を入れてください。",
+  "scode.trial.keypad": "数字のボタン",
+  "scode.trial.hint": "キーボードの数字キーか、下の数字のボタンで答えます。",
+
+  "scode.test.heading": "本番",
+  "scode.test.ready": "本番は {limitSeconds} 秒です。始めると、ページを離れても時間は止まりません。準備ができたら始めてください。",
+  "scode.test.begin": "本番を始める",
+  "scode.test.timer": "残り時間",
+  "scode.test.timeLeft": "残り {seconds} 秒",
+  "scode.test.capped": "保存できる回答の上限に達しました。時間が終わるまでお待ちください。",
+
+  "scode.result.scoreLabel": "NORYTHIA Gs z（暫定）",
+  "scode.result.count": "{limitSeconds} 秒で正しく答えた数: {count}（回答の数 {responses}）",
+  "scode.result.note.accuracy": "正しい回答の割合が低かったか、回答がなかったため、区間は目安として示しています。",
+  "scode.result.note.interrupted":
+    "本番の途中でページを離れたか、時計のずれや短すぎる間隔の回答があったため、区間は目安として示しています。",
+  "scode.result.note.capped": "保存できる回答の上限に達したため、数はふつうの得点としては扱わず、区間は目安として示しています。",
+  "scode.result.note.pointer": "画面の数字のボタンで答えた回答があるため、区間は目安として示しています。",
+  "scode.result.referenceNote":
+    "z は、英語圏のオンライン標本の得点ごとの人数の累積の割合から作った表で、正しく答えた数を読んだ値です。区間は、数の両側に同じ点数をとり、同じ表で読んだものです。尺度は標準化していません。",
+  "scode.result.selfTimed":
+    "時間はこの端末の時計で測っていて、確かめられていません。数はこのブラウザに保存した回答から求めていて、書き換えを防いではいません。",
+  "scode.result.device": "速さが得点になるため、入力の方法、画面、端末で値が変わります。",
+  "scode.result.age":
+    "この標本では年齢とともに得点が大きく下がるため、全体を基準にした値には年齢の違いが混ざります。結果の詳しい説明では、年齢層ごとの値も見られます。",
+  "scode.result.norm.heading": "英語圏のオンライン標本（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）",
+  "scode.result.iq": "推定 IQ（参考値・英語圏のオンライン標本基準）",
+  "scode.result.norm.limits":
+    "基準は、米国、カナダ、オーストラリア、ニュージーランドでオンラインの訓練サービスを使う {ageMin}〜{ageMax} 歳の {n} 人が監督なしに受けた記録で、女性が約 {women}、年齢の中央値は {ageMedian} 歳です。この値は、図形の課題、対称スパン課題、心的回転課題の推定値とは比べられません。",
+  "scode.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
+  "scode.result.experimental.heading": "試験的な課題です",
+  "scode.result.experimental.body":
+    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
+  "scode.share.include": "推定 IQ（参考値・英語圏のオンライン標本基準）を含める",
+  "scode.share.includeZ": "Gs z の値を含める",
+  "scode.share.line": "NORYTHIA の符号置換課題（{limitSeconds} 秒）に取り組みました。",
+  "scode.share.lineWithZ": "NORYTHIA の符号置換課題（{limitSeconds} 秒）に取り組みました。Gs z（暫定）: {z}",
+  "scode.share.lineShort": "NORYTHIA の符号置換課題に取り組みました。",
+  "scode.share.lineShortWithZ": "NORYTHIA 符号置換課題。Gs z（暫定）: {z}",
+  "scode.share.value":
+    "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "scode.share.value.outside":
+    "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "scode.share.atOrAbove": "≥{value}",
+  "scode.share.atOrBelow": "≤{value}",
+  "scode.share.limits": "符号置換の基準: 英語圏オンライン{ageMin}〜{ageMax}歳。",
+  "scode.share.notComparable": "他課題と比較不可。",
+  "scode.share.experimental": "試験的（未達: {ids}）。",
+  "scode.share.idSeparator": "・",
+  "scode.share.notes": "目安: {notes}。",
+  "scode.share.note.accuracy": "正答率",
+  "scode.share.note.interrupted": "中断",
+  "scode.share.note.capped": "上限",
+  "scode.share.note.pointer": "ボタン",
+  "scode.share.note.retake": "再受検",
+  "scode.share.noteSeparator": "・",
+  "scode.share.separator": "",
+  "scode.share.zDropped": "推定値を含めると文字数の上限を超えるため、Gs z の値は外しています。",
+
+  "scode.details.z.heading": "Gs z について",
+  "scode.details.z.body":
+    "Gs z は、正しく答えた数を、基準にした集団の得点ごとの人数の累積の割合から作った表で読んだ位置です。項目の単位のモデルは使っていません。暫定の値で、標準化した尺度ではありません。",
+  "scode.details.z.values": "Gs z: {z}（約 95% 区間 {lo}〜{hi}）。正しく答えた数: {count}。",
+  "scode.details.z.values.outside": "Gs z: {z}（目安の区間 {lo}〜{hi}）。正しく答えた数: {count}。",
+  "scode.details.interval.body":
+    "区間は、正しく答えた数の両側に {halfWidth} 点をとって整数にした範囲の両端を、値と同じ表で読んだものです。点数の幅は、別の研究の再検査の相関から移した粗点の誤差から求めていて、どの得点でも同じと仮定しています。",
+  "scode.details.accuracy":
+    "回答 {total} 件のうち、正しいものは {correct} 件でした（注記するのは割合が {threshold} より低いときか、回答がないとき）。でたらめにキーを押すと数が増えるため、この結果の区間は目安として示しています。",
+  "scode.details.interrupted":
+    "本番の途中でページを離れたか再読み込みした回数は {hidden} 回、時計のずれは {clock} 回、{minStep} ミリ秒より短い間隔で続けた回答は {quickSteps} 回でした。区間は中断のない受検を前提にしているため、この結果の区間は目安として示しています。",
+  "scode.details.capped":
+    "保存できる回答の上限 {maxResponses} 件に達しました。これは保存の上限で、元のデータのどの得点よりはるかに多いため、数はふつうの得点としては扱わず、区間は目安として示しています。",
+  "scode.details.pointer":
+    "画面の数字のボタンで答えた回答が {pointer} 件ありました。元の研究の入力の方法は記録されておらず、ボタンではキーボードより遅くなることがあるため、この結果の区間は目安として示しています。",
+  "scode.details.experimental.heading": "試験的な課題であること",
+  "scode.details.experimental.body":
+    "値を求める前に決めた条件のうち、次のものを満たしていません。方法と条件は、結果を見てから変えていません。",
+  "scode.details.conditions.body":
+    "この課題は監督のない環境で受けるものです。メモなどの道具は、元の研究でも NORYTHIA でも使えてしまい、見分けられません。元の研究も、監督のないオンラインの受検で集めたものです。手助けや道具を使わないという確認が守られたかどうかは確かめられません。",
+  "scode.details.selfTimed":
+    "時間はこの端末の時計で測っていて、確かめられていません。本番の始まりと締め切りの時刻は、始めたときに一度だけ保存し、その後は変えません。数はこのブラウザに保存した回答から求め直していて、保存データは書き換えられるため、ありえない値は見つけられますが、もっともらしい書き換えは見分けられません。",
+  "scode.details.device":
+    "速さが得点になるため、入力の方法、画面、端末で値が変わります。元の研究の端末と入力の方法は記録されていません。キーボードのある端末をお勧めします。",
+  "scode.details.transfer":
+    "元の研究の記号、入力の方法、誤りの扱いは記録されていません。NORYTHIA の {digits} 個の記号は自前の生成器で作ったもので、元の記号は使っていません。NORYTHIA の記号、対応表、入力、誤りの扱いではまだ誰も受けておらず、得点への影響は分からないため、区間にも含めていません。",
+  "scode.details.norm.heading": "基準にした集団について",
+  "scode.details.norm.body":
+    "基準は、元の研究のデータで、オンラインの訓練サービスの利用者が監督なしに初めて受けた記録の {n} 人分です。{ageMin}〜{ageMax} 歳で、年齢の中央値は {ageMedian} 歳、女性が約 {women} です。英語圏の成人全体を表すものではなく、標準化もしていません。",
+  "scode.details.notComparable":
+    "推定 IQ（参考値・英語圏のオンライン標本基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）、対称スパン課題の推定 IQ（参考値・ポーランドの若年成人基準）、心的回転課題の推定 IQ（参考値・ドイツ語圏のオンライン標本基準）とは、課題も基準も違うため比べられません。",
+  "scode.details.band.heading": "年齢層ごとの値",
+  "scode.details.band.body":
+    "この標本では年齢とともに得点が大きく下がります。年齢層を選ぶと、その年齢層の表で読んだ推定値も示します。区間の点数の幅は同じで、年齢層の表で読みます。一つの年齢層の中では人どうしの違いが小さいため、区間はふつう広くなりますが、広さは数と年齢層の表の端の位置によって変わります。選んだ年齢層はこの画面の中だけで使い、保存せず、共有する文にも入れません。",
+  "scode.details.band.label": "年齢層（任意）",
+  "scode.details.band.none": "指定しない",
+  "scode.details.band.option": "{ageMin}〜{ageMax} 歳",
+  "scode.details.band.notOffered": "誤差が得点の広がり以上になるため、選べない年齢層があります: {bands}。",
+  "scode.details.band.rowHeading": "{ageMin}〜{ageMax} 歳の英語圏のオンライン標本を基準にした推定値（参考値）",
+  "scode.details.band.iq": "推定 IQ（参考値・英語圏のオンライン標本基準）",
+  "scode.details.band.n": "{ageMin}〜{ageMax} 歳、{n} 人。Gs z は全体を基準にした値だけを示します。",
+  "scode.details.band.lowPrecision": "この年齢層の粗点の信頼性は {value} で、条件の {threshold} より低いため、値の精度は低くなります。",
+  "scode.details.band.bothOpen":
+    "推定 IQ（参考値・英語圏のオンライン標本基準）は、この年齢層の表では一つの値に定まらず、表の端の値 {bound}（区間 {bound}〜{bound}）としてしか示せません。正しく答えた数がこの年齢層の表の端の外にあり、区間の両端がともに同じ端を越えるためです。",
 
   "privacy.title": "プライバシーと利用条件",
   "privacy.local.heading": "処理の場所",

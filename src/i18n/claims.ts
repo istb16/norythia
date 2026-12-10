@@ -113,10 +113,11 @@ function escapeName(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The norm families: the symmetry span task's first, then the mental rotation task's. */
+/** The norm families: the symmetry span task's first, then the mental rotation task's, then the symbol coding task's. */
 export const NORM_FAMILIES: readonly NormFamily[] = [
   normFamily("symmetry-span", "sspan.", { ja: "ポーランドの若年成人", en: "Polish young adults" }, ["sspan.details.notComparable"]),
   normFamily("mental-rotation", "mrot.", { ja: "ドイツ語圏のオンライン標本", en: "German-speaking online sample" }, ["mrot.details.notComparable"]),
+  normFamily("symbol-coding", "scode.", { ja: "英語圏のオンライン標本", en: "English-speaking online sample" }, ["scode.details.notComparable"]),
 ];
 
 const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;

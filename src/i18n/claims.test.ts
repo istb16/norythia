@@ -540,10 +540,57 @@ describe("norm families", () => {
     expect(juxtaposesNorms(`${MROT} ${MROT}`)).toBe(false);
   });
 
-  it("appears in the catalogs in mrot keys only", () => {
+  it("appears in the catalogs in its own keys, or in another family's not-comparable key", () => {
+    const otherNotComparable = NORM_FAMILIES.filter((f) => f !== mrot).flatMap((f) => f.juxtapositionKeys);
     for (const [name, catalog] of Object.entries({ ja, en })) {
       for (const [key, text] of Object.entries(catalog)) {
-        if (mrot.full.some((p) => text.search(p) >= 0)) expect(key.startsWith("mrot."), `${name}: ${key}`).toBe(true);
+        if (!mrot.full.some((p) => text.search(p) >= 0)) continue;
+        expect(key.startsWith("mrot.") || otherNotComparable.includes(key), `${name}: ${key}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("the symbol coding norm family", () => {
+  const scode = NORM_FAMILIES[2] as (typeof NORM_FAMILIES)[number];
+  const SCODE = `推定 IQ（参考値・${scode.names.ja}基準）`;
+  const ESCODE = `Estimated IQ (reference only, ${scode.names.en})`;
+  const MROT = `推定 IQ（参考値・${(NORM_FAMILIES[1] as (typeof NORM_FAMILIES)[number]).names.ja}基準）`;
+
+  it("holds its own prefix, names and not-comparable key", () => {
+    expect(scode).toMatchObject({
+      id: "symbol-coding",
+      keyPrefix: "scode.",
+      names: { ja: "英語圏のオンライン標本", en: "English-speaking online sample" },
+      juxtapositionKeys: ["scode.details.notComparable"],
+    });
+    expect(familyOfKey("scode.share.value")).toBe(scode);
+    const others = [...Object.values(REFERENCE_NAMES).flatMap((names) => Object.values(names) as string[]),
+      ...NORM_FAMILIES.filter((f) => f !== scode).flatMap((f) => Object.values(f.names) as string[])];
+    for (const name of Object.values(scode.names)) expect(others).not.toContain(name);
+  });
+
+  it("accepts its label with an interval in its own keys, and refuses it without one or elsewhere", () => {
+    const jaText = `${SCODE}: 104（約 95% 区間 92〜116）。`;
+    const enText = `${ESCODE}: 104 (about 95% interval 92 to 116).`;
+    expect(findCatalogViolations([["scode.share.value", jaText], ["scode.share.value", enText]])).toEqual([]);
+    expect(findUnqualifiedTerms(jaText)).toEqual([]);
+    expect(findCatalogViolations([["scode.share.value", `${SCODE}: 104。`]]).map((v) => v.reason)).toContain("value");
+    expect(findCatalogViolations([["mrot.share.value", jaText]]).length).toBeGreaterThan(0);
+    expect(findCatalogViolations([["result.share.value", jaText]]).length).toBeGreaterThan(0);
+  });
+
+  it("refuses another family's label beside it outside its not-comparable key", () => {
+    const text = `${SCODE}は、${MROT}とは比べられません。`;
+    expect(juxtaposesNorms(text)).toBe(true);
+    expect(findCatalogViolations([["scode.result.note", text]]).map((v) => v.reason)).toContain("juxtaposed");
+    expect(findCatalogViolations([["scode.details.notComparable", text]])).toEqual([]);
+  });
+
+  it("appears in the catalogs in scode keys only", () => {
+    for (const [name, catalog] of Object.entries({ ja, en })) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (scode.full.some((p) => text.search(p) >= 0)) expect(key.startsWith("scode."), `${name}: ${key}`).toBe(true);
       }
     }
   });

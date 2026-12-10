@@ -11,6 +11,8 @@ export const SOURCE_STEPS = [
   "symmetrySpanParameters",
   "mentalRotationTask",
   "mentalRotationParameters",
+  "symbolCodingTask",
+  "symbolCodingNorm",
 ] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
@@ -158,6 +160,33 @@ export const SOURCES: readonly SourceEntry[] = [
     venue: "Leibniz Institute for Psychology (ZPID), PsychArchives (dataset)",
     doi: "10.23668/psycharchives.8110",
     usedFor: ["mentalRotationParameters"],
+  },
+  {
+    id: "jaffe2022",
+    authors: "Jaffe, P. I., Kaluszka, A., Ng, N. F., & Schafer, R. J.",
+    year: 2022,
+    title: "A massive dataset of the NeuroCognitive Performance Test, a web-based cognitive assessment",
+    venue: "Scientific Data, 9(1), 758",
+    doi: "10.1038/s41597-022-01872-8",
+    usedFor: ["symbolCodingTask", "symbolCodingNorm"],
+  },
+  {
+    id: "jaffe2022data",
+    authors: "Jaffe, P. I., Kaluszka, A., Ng, N. F., & Schafer, R. J.",
+    year: 2022,
+    title: "A massive dataset of the NeuroCognitive Performance Test (NCPT)",
+    venue: "Zenodo (dataset, version 1.1.0)",
+    doi: "10.5281/zenodo.7249732",
+    usedFor: ["symbolCodingNorm"],
+  },
+  {
+    id: "morrison2015",
+    authors: "Morrison, G. E., Simone, C. M., Ng, N. F., & Hardy, J. L.",
+    year: 2015,
+    title: "Reliability and validity of the NeuroCognitive Performance Test, a web-based neuropsychological assessment",
+    venue: "Frontiers in Psychology, 6",
+    doi: "10.3389/fpsyg.2015.01652",
+    usedFor: ["symbolCodingTask"],
   },
 ];
 

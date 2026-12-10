@@ -3,6 +3,7 @@ import { historySchemaOf, sessionSchemaOf } from "../core/battery/schema.ts";
 import type { AnyTestDefinition } from "./context.ts";
 import { MATRIX } from "./matrix.tsx";
 import { MENTAL_ROTATION } from "./mental-rotation.tsx";
+import { SYMBOL_CODING } from "./symbol-coding.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 
 /** Paths the frame owns; never guarded. */
@@ -92,4 +93,4 @@ function checkRoles(test: AnyTestDefinition): void {
 }
 
 /** The registered tests. */
-export const TESTS: readonly AnyTestDefinition[] = buildRegistry([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION]);
+export const TESTS: readonly AnyTestDefinition[] = buildRegistry([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]);

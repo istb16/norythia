@@ -7,13 +7,14 @@ import { fixtureEntries, makeFixtureCore } from "../core/battery/testing.ts";
 import { MATRIX } from "./matrix.tsx";
 import { MENTAL_ROTATION } from "./mental-rotation.tsx";
 import { TESTS, buildRegistry, reservedIds } from "./registry.ts";
+import { SYMBOL_CODING } from "./symbol-coding.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { FIXTURE, makeFixture } from "./testing.tsx";
 
 describe("registry", () => {
-  it("ships matrix, the symmetry span task and the mental rotation task, and accepts the fixture beside matrix", () => {
-    expect(TESTS).toEqual([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION]);
-    for (const test of [SYMMETRY_SPAN, MENTAL_ROTATION]) {
+  it("ships matrix, the symmetry span, mental rotation and symbol coding tasks, and accepts the fixture beside matrix", () => {
+    expect(TESTS).toEqual([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]);
+    for (const test of [SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]) {
       expect(TEST_ID_PATTERN.test(test.core.id)).toBe(true);
       expect(reservedIds().has(test.core.id)).toBe(false);
       expect(Object.keys(test.routes).every((path) => path.startsWith(`/${test.core.id}/`))).toBe(true);
@@ -21,6 +22,10 @@ describe("registry", () => {
     expect(MENTAL_ROTATION.core.id).toBe("mental-rotation");
     expect(Object.keys(MENTAL_ROTATION.routes).sort()).toEqual(
       ["/mental-rotation/complete", "/mental-rotation/practice", "/mental-rotation/result", "/mental-rotation/result/details", "/mental-rotation/start", "/mental-rotation/test"].sort(),
+    );
+    expect(SYMBOL_CODING.core.id).toBe("symbol-coding");
+    expect(Object.keys(SYMBOL_CODING.routes).sort()).toEqual(
+      ["/symbol-coding/complete", "/symbol-coding/practice", "/symbol-coding/result", "/symbol-coding/result/details", "/symbol-coding/start", "/symbol-coding/test"].sort(),
     );
     expect(buildRegistry([MATRIX, FIXTURE])).toEqual([MATRIX, FIXTURE]);
   });

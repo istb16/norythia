@@ -753,7 +753,7 @@ describe("App with tests", () => {
     expect(screen.getByText("Short: 16 items, at most 8 minutes of answering")).toBeTruthy();
   });
 
-  it("without tests uses the shipped registry: matrix, the symmetry span task and the mental rotation task", async () => {
+  it("without tests uses the shipped registry: matrix, the symmetry span, mental rotation and symbol coding tasks", async () => {
     vi.stubGlobal("fetch", sspanFetch);
     try {
       const { container } = await renderApp();
@@ -761,7 +761,13 @@ describe("App with tests", () => {
         "matrix",
         "symmetry-span",
         "mental-rotation",
+        "symbol-coding",
       ]);
+      const scode = container.querySelector('[data-test-card="symbol-coding"]');
+      expect(scode?.querySelector("[data-experimental]")?.textContent).toBe(en["scode.top.experimental"]);
+      expect(scode?.querySelector("[data-scode-norm-note]")?.textContent).toBe(en["scode.top.estimate"]);
+      expect(scode?.querySelector("[data-mrot-norm-note]")).toBeNull();
+      expect(within(scode as HTMLElement).getByRole("link", { name: en["scode.top.begin"] }).getAttribute("href")).toBe("/symbol-coding/start");
       // Each later task's card holds its own notice, norm note and start link.
       const mrot = container.querySelector('[data-test-card="mental-rotation"]');
       expect(mrot?.querySelector("[data-experimental]")?.textContent).toBe(en["mrot.top.experimental"]);

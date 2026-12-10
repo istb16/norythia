@@ -29,9 +29,29 @@ function filesUnder(dir: string, withTests: boolean): string[] {
     .sort();
 }
 
-const OWN = ["tools/symbol-coding/", "src/core/symbol-coding/"];
-/** The shared files this task may import, each by path; `gitReader` is the only name allowed from another test's tools. */
-const ALLOWED = new Set(["src/core/irt/rng.ts", "tools/markdown-section.ts", "tools/symmetry-span/prereg-check.ts"]);
+/** The task's own folders; `testing.ts` reads the shipped data files of its own directory. */
+const OWN = ["tools/symbol-coding/", "src/core/symbol-coding/", "public/data/symbol-coding/"];
+/**
+ * The shared files this task may import, each by path; `gitReader` is the
+ * only name allowed from another test's tools. The app step adds the frame's
+ * shared files (the battery's session types, the data loader, the share
+ * length, the site settings, the score point type); none of them is another
+ * test's core.
+ */
+const ALLOWED = new Set([
+  "src/core/irt/rng.ts",
+  "tools/markdown-section.ts",
+  "tools/symmetry-span/prereg-check.ts",
+  "src/core/battery/schema.ts",
+  "src/core/battery/types.ts",
+  "src/core/data/load.ts",
+  "src/core/data/schemas.ts",
+  "src/core/share/share.ts",
+  "src/core/norms/norms.ts",
+  "src/config.ts",
+]);
+/** The core folders of the other tests, which nothing of this task's non-test code may import. */
+const OTHER_CORES = ["src/core/mental-rotation/", "src/core/symmetry-span/", "src/core/series/", "src/core/session/"];
 
 const TOOLS = filesUnder("tools/symbol-coding/", false);
 const CORE = filesUnder("src/core/symbol-coding/", false);
@@ -67,6 +87,15 @@ describe("the reuse rule", () => {
         expect(ok, `${file} imports ${target}`).toBe(true);
       }
     }
+  });
+
+  it("imports nothing from another test's core folder, and no shared file listed is one", () => {
+    for (const file of [...TOOLS, ...CORE]) {
+      for (const target of repoImports(file)) {
+        expect(OTHER_CORES.some((d) => target.startsWith(d)), `${file} imports ${target}`).toBe(false);
+      }
+    }
+    for (const shared of ALLOWED) expect(OTHER_CORES.some((d) => shared.startsWith(d)), shared).toBe(false);
   });
 
   it("takes only gitReader from another test's tools", () => {

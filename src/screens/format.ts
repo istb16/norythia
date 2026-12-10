@@ -15,6 +15,11 @@ export function formatDecimal(value: number, digits = 2): string {
   return Number(fixed) === 0 ? (0).toFixed(digits) : fixed;
 }
 
+/** A whole number with thousands separators ("311,175"); ja and en group alike. */
+export function formatInteger(value: number): string {
+  return value.toLocaleString("en-US", { maximumFractionDigits: 0 });
+}
+
 /** An estimated score as an integer ("115", "-3"; never "-0"). */
 export function formatScore(value: number): string {
   const rounded = Math.round(value);

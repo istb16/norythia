@@ -41,7 +41,7 @@ function files(): Mutable & ScFiles {
   return {
     manifest: { schemaVersion: 1, dataVersion: dv, provisional: true, files: { glyphs: "glyphs.v1.json", model: "model.v1.json", scale: "scale.v1.json", status: "status.v1.json" } },
     glyphs: { schemaVersion: 1, dataVersion: dv, generator: { version: "v", salt: "glyphs" }, glyphs: nineGlyphs().map((m, i) => ({ id: `g${i + 1}`, segments: segmentsOf(m).map((s) => [...s]) })) },
-    model: { schemaVersion: 1, dataVersion: dv, blockSeconds: 90, practiceTrials: 9, maxResponses: 900, estimatedMinutes: 5 },
+    model: { schemaVersion: 1, dataVersion: dv, blockSeconds: 90, practiceTrials: 9, maxResponses: 900, estimatedMinutes: 5, minStepMs: 300, clockToleranceMs: 2000, conditions: { accuracy: { min: 0.8 } } },
     scale: {
       schemaVersion: 1,
       dataVersion: dv,
@@ -144,7 +144,26 @@ describe("the symbol coding data files", () => {
 
   it("reject a model with maxResponses other than 900, or an extra field", () => {
     rejects((f) => { (f.model as { maxResponses: number }).maxResponses = 901; }, /maxResponses/);
-    rejects((f) => { (f.model as Record<string, unknown>).minStepMs = 100; }, /Invalid key/);
+    rejects((f) => { (f.model as Record<string, unknown>).extra = 100; }, /Invalid key/);
+    rejects((f) => { (f.model.conditions.accuracy as Record<string, unknown>).max = 1; }, /Invalid key/);
+  });
+
+  it("reject a model whose timing or flag constant lies outside its frozen bound, and accept both ends", () => {
+    const cases: [string, (f: Mutable, x: number) => void, number[], number[]][] = [
+      ["minStepMs", (f, x) => { f.model.minStepMs = x; }, [100, 400], [99, 401, 300.5]],
+      ["clockToleranceMs", (f, x) => { f.model.clockToleranceMs = x; }, [500, 5000], [499, 5001, 2000.5]],
+      ["conditions.accuracy.min", (f, x) => { f.model.conditions.accuracy.min = x; }, [0.5, 0.95], [0.49, 0.951]],
+    ];
+    for (const [name, set, inside, outside] of cases) {
+      for (const x of inside) {
+        const f = files();
+        set(f, x);
+        expect(() => checkSymbolCodingFiles(f), `${name} ${x}`).not.toThrow();
+      }
+      for (const x of outside) rejects((f) => set(f, x), new RegExp(`${name.replace(/\./g, "\\.")} must lie inside its frozen bound`));
+    }
+    rejects((f) => { delete f.model.minStepMs; }, /minStepMs/);
+    rejects((f) => { delete f.model.conditions; }, /conditions/);
   });
 
   it("reject glyphs that are not nine distinct members of the family", () => {
