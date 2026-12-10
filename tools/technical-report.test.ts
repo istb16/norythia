@@ -18,6 +18,8 @@ import { ACCEPTANCE as MROT_ACCEPTANCE } from "../src/core/mental-rotation/accep
 import type { CalibrationRecord as MentalRotationCalibration } from "./mental-rotation/calibration.ts";
 import { readEstimates as readMentalRotationEstimates } from "./mental-rotation/estimates.ts";
 import type { GenerationRecord as MentalRotationRecord } from "./mental-rotation/generate.ts";
+import { ACCEPTANCE as SC_ACCEPTANCE } from "../src/core/symbol-coding/acceptance.ts";
+import type { buildRecord as buildSymbolCodingRecord } from "./symbol-coding/generate.ts";
 import { analyse, type Analysis } from "./validation/analysis.ts";
 
 const read = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
@@ -41,6 +43,7 @@ const sspanCal = json("tools/symmetry-span/calibration-record.json") as Symmetry
 const mrot = readMentalRotationEstimates();
 const mrotRecord = json("tools/mental-rotation/generation-record.json") as MentalRotationRecord;
 const mrotCal = json("tools/mental-rotation/calibration-record.json") as MentalRotationCalibration;
+const scRecord = json("tools/symbol-coding/generation-record.json") as ReturnType<typeof buildSymbolCodingRecord>;
 const data = { items, model };
 
 const norms = scale.norms;
@@ -188,6 +191,13 @@ describe("technical report", () => {
     const MG = "`tools/mental-rotation/generation-record.json`";
     const MA = "`ACCEPTANCE`（`src/core/mental-rotation/acceptance.ts`）";
     const MC = "`tools/mental-rotation/calibration-record.json`";
+    const CG = "`tools/symbol-coding/generation-record.json`";
+    const CA = "`ACCEPTANCE`（`src/core/symbol-coding/acceptance.ts`）";
+    const scCondition = (id: "A1" | "A2" | "A3") => {
+      const c = scRecord.conditions.find((x) => x.id === id);
+      if (!c) throw new Error(`no condition ${id}`);
+      return c.unrounded;
+    };
 
     // The forms behind the labels A, B, C: the per-form rows of #49, in order, by item count.
     expect(a.reliability.map((r) => [r.name, r.items])).toEqual([
@@ -273,6 +283,16 @@ describe("technical report", () => {
       ["心的回転課題の誤って外す割合の上限", f(mrotCal.calibration.A1.bound, 3), MC],
       ["心的回転課題の適合の検査の検出力（小さいほう）", f(Math.min(mrotCal.power.A1.matching.share, mrotCal.power.A2.matching.share), 2), MC],
       ["心的回転課題の検出力の下限", f(mrotCal.power.A1.matching.bound, 2), MC],
+      ["符号置換課題の基準集団の人数", n(scRecord.pooled.n), CG],
+      ["符号置換課題の移した再検査の相関", f(scRecord.error.published, 3), CG],
+      ["符号置換課題の粗点の誤差の SD（数）", f(scRecord.error.semRaw.value, 3), CG],
+      ["符号置換課題の区間の半幅（数）", f(scRecord.error.halfWidth.value, 3), CG],
+      ["符号置換課題の全体の信頼性（広がりの比）", f(scCondition("A1"), 3), CG],
+      ["符号置換課題の信頼性の下限", f(SC_ACCEPTANCE.A1.threshold, 2), CA],
+      ["符号置換課題の二つの版の z の差の最大", `${f(scCondition("A2"), 3)}（x = ${scRecord.a2.at}）`, CG],
+      ["符号置換課題の z の差の上限", f(SC_ACCEPTANCE.A2.threshold, 2), CA],
+      ["符号置換課題の年齢層の信頼性の最小", f(scCondition("A3"), 3), CG],
+      ["符号置換課題の区間の被覆率の最小", f(scRecord.h4.minCoverage.value, 3), CG],
     ];
 
     const table = section(report, "## 主な数値");

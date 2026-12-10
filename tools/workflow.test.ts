@@ -60,13 +60,21 @@ describe("workflow", () => {
     expect(verify).toMatch(/^\s*- run: node tools\/mental-rotation\/prereg-check\.ts\s*$/m);
   });
 
+  it("checks the symbol coding pre-registration lock in verify, after the other two", () => {
+    const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
+    expect(verify).toMatch(/^\s*- run: node tools\/symbol-coding\/prereg-check\.ts\s*$/m);
+    const at = (name: string) => verify.indexOf(`- run: node tools/${name}/prereg-check.ts`);
+    expect(at("symmetry-span")).toBeLessThan(at("mental-rotation"));
+    expect(at("mental-rotation")).toBeLessThan(at("symbol-coding"));
+  });
+
   it("leaves the long simulations and the regeneration checks of rarely changing data to a hand run (npm run check:data)", () => {
-    for (const step of ["test:slow", "gen:correction -- --check", "sim:series -- --check", "gen:symmetry-span -- --check", "gen:mental-rotation -- --check"]) {
+    for (const step of ["test:slow", "gen:correction -- --check", "sim:series -- --check", "gen:symmetry-span -- --check", "gen:mental-rotation -- --check", "gen:symbol-coding -- --check"]) {
       expect(workflow, step).not.toContain(step);
     }
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
     expect(pkg.scripts["check:data"]).toBe(
-      "npm run test:slow && npm run gen:correction -- --check && npm run sim:series -- --check && npm run gen:symmetry-span -- --check && npm run gen:mental-rotation -- --check",
+      "npm run test:slow && npm run gen:correction -- --check && npm run sim:series -- --check && npm run gen:symmetry-span -- --check && npm run gen:mental-rotation -- --check && npm run gen:symbol-coding -- --check",
     );
   });
 

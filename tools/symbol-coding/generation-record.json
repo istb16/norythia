@@ -1,0 +1,555 @@
+{
+  "dataVersion": "2026.12.09-1",
+  "methodVersion": "symbol-coding-rank-1",
+  "prereg": {
+    "commit": "89e8933885d23f5bf650f5f95848fe725eb39afe"
+  },
+  "codeHash": "a74ed1770ec2a6f7e6aa8f37a82106b30e42b0b7bb7fdda45751118137c30146",
+  "inputs": {
+    "ds-011/sc-scores.csv": "649d0b786b16f8c2211a232046c48d0a7a31e0d23ddd1e35240fded9aebfd885",
+    "ds-011/score-counts.json": "4bab27717d310b0e5fd37bdb4f2cb4e737165eb313d608283c2c9f193bacc5f1",
+    "ds-011/sample-totals.json": "f805101a2017dd4425b9d45b4a3a55bac1c82d4304100ebd377a710a53acc408",
+    "ds-011/gate-record.json": "2433d296bb4bba04946997b469d75ba065329acfb958ab6afb104d0ee3d79afd",
+    "ds-011/linkage-gate.json": "3994c1e0e54552e4ecdc126d0d5ba84f8f743f98463d891786d95425af902469",
+    "ds-011/battery50_norms.csv": "95b81996f054cb064b9b333ee6dc5fd3670ff77044fdd74e774bc5e270535b8e",
+    "ds-011/battery39_norms.csv": "c9feac52598cdaead2ea7148f16490eced7d5979794e5ec0ea57e5e55a554821",
+    "tools/symbol-coding/glyph-review.json": "1a139c0f7619eaf861bbd37e5039415a8a6f1617a106ab84e5409151856bb7d8"
+  },
+  "outputs": {
+    "manifest.json": "057ab74a0c378e58f80c56c34d9811b1110c41f414aabeda7d82b42979254d01",
+    "glyphs.v1.json": "2124101f88b3b63168cc86bd3ae7fe621d77cf348518f938e755eea042b97358",
+    "model.v1.json": "21cd8be3682691ad91e5508aa0862c196bb2583c866a9c41a9f2dc6d7210f040",
+    "scale.v1.json": "56b74ad440d1b52caae0362c33139c1f85b9085290272b133588b6cd995beda5",
+    "status.v1.json": "4a46453fae43fc483a9b61412efa4884d3d8b4e8849a6786ab4b054e4e1074b4"
+  },
+  "golden": {
+    "glyphs": "70ee8aa002324c89d61540150899b20a9b882c139ae6311bdc46f828ab6a9ecc",
+    "norms": "8d3585d04a358b8682399cb5a7660d2286a624111462cd1a6247b07b7f976afa"
+  },
+  "error": {
+    "published": 0.738,
+    "sdRefSource": "v1-within-band-robust-sd",
+    "sdRef": {
+      "value": 7.358473123292283,
+      "rounded": 7.3585
+    },
+    "semRaw": {
+      "value": 3.7665033116975084,
+      "rounded": 3.7665
+    },
+    "halfWidth": {
+      "value": 7.882346490927116,
+      "rounded": 7.8823
+    }
+  },
+  "a1KnownBeforehand": {
+    "sdRefUpper": {
+      "value": 7.730343300357209,
+      "rounded": 7.7303
+    },
+    "sGLower": {
+      "value": 9.5,
+      "rounded": 9.5
+    },
+    "rhoGLower": {
+      "value": 0.8265191094089648,
+      "rounded": 0.8265
+    },
+    "known": true,
+    "note": "From the quantile cells' positions alone, visible before any value was computed: SD_ref ≤ sdRefUpper ≤ sGLower ≤ S_G, so ρ_G ≥ published and A1 is met; it is not met by construction of the definition, and it measures no reliability of this task."
+  },
+  "pooled": {
+    "n": 311175,
+    "floor": 10,
+    "ceiling": 89,
+    "zLow": -2.9921,
+    "zHigh": 2.983,
+    "lowShare": {
+      "value": 0.0013850727082831205,
+      "rounded": 0.0014
+    },
+    "highShare": {
+      "value": 0.0014268498433357435,
+      "rounded": 0.0014
+    },
+    "robustSd": {
+      "value": 9.741062703693576,
+      "rounded": 9.7411
+    },
+    "reliability": {
+      "value": 0.8504921385596219,
+      "rounded": 0.8505
+    }
+  },
+  "bands": [
+    {
+      "id": 1,
+      "ageMin": 18,
+      "ageMax": 29,
+      "n": 63588,
+      "floor": 17,
+      "ceiling": 97,
+      "zLow": -2.9689,
+      "zHigh": 3,
+      "lowShare": {
+        "value": 0.001493992577215827,
+        "rounded": 0.0015
+      },
+      "highShare": {
+        "value": 0.0012423727747373717,
+        "rounded": 0.0012
+      },
+      "robustSd": {
+        "value": 9.261402309365227,
+        "rounded": 9.2614
+      },
+      "reliability": {
+        "value": 0.8346046836511448,
+        "rounded": 0.8346
+      },
+      "offered": true
+    },
+    {
+      "id": 2,
+      "ageMin": 30,
+      "ageMax": 39,
+      "n": 45847,
+      "floor": 18,
+      "ceiling": 93,
+      "zLow": -2.8538,
+      "zHigh": 2.9803,
+      "lowShare": {
+        "value": 0.002159356119266255,
+        "rounded": 0.0022
+      },
+      "highShare": {
+        "value": 0.0014395707461775035,
+        "rounded": 0.0014
+      },
+      "robustSd": {
+        "value": 8.638947034197603,
+        "rounded": 8.6389
+      },
+      "reliability": {
+        "value": 0.8099118322425405,
+        "rounded": 0.8099
+      },
+      "offered": true
+    },
+    {
+      "id": 3,
+      "ageMin": 40,
+      "ageMax": 49,
+      "n": 48085,
+      "floor": 16,
+      "ceiling": 84,
+      "zLow": -2.9243,
+      "zHigh": 3,
+      "lowShare": {
+        "value": 0.001726110013517729,
+        "rounded": 0.0017
+      },
+      "highShare": {
+        "value": 0.0011854008526567537,
+        "rounded": 0.0012
+      },
+      "robustSd": {
+        "value": 7.565489511575347,
+        "rounded": 7.5655
+      },
+      "reliability": {
+        "value": 0.752142171666833,
+        "rounded": 0.7521
+      },
+      "offered": true
+    },
+    {
+      "id": 4,
+      "ageMin": 50,
+      "ageMax": 59,
+      "n": 68366,
+      "floor": 12,
+      "ceiling": 72,
+      "zLow": -3,
+      "zHigh": 2.9847,
+      "lowShare": {
+        "value": 0.0012725623848111635,
+        "rounded": 0.0013
+      },
+      "highShare": {
+        "value": 0.0014188339232952053,
+        "rounded": 0.0014
+      },
+      "robustSd": {
+        "value": 6.6115034213911805,
+        "rounded": 6.6115
+      },
+      "reliability": {
+        "value": 0.6754540057143977,
+        "rounded": 0.6755
+      },
+      "offered": true
+    },
+    {
+      "id": 5,
+      "ageMin": 60,
+      "ageMax": 69,
+      "n": 59710,
+      "floor": 9,
+      "ceiling": 63,
+      "zLow": -2.9802,
+      "zHigh": 3,
+      "lowShare": {
+        "value": 0.0014402947579969854,
+        "rounded": 0.0014
+      },
+      "highShare": {
+        "value": 0.001339809077206498,
+        "rounded": 0.0013
+      },
+      "robustSd": {
+        "value": 6.135831837645441,
+        "rounded": 6.1358
+      },
+      "reliability": {
+        "value": 0.6231835878593248,
+        "rounded": 0.6232
+      },
+      "offered": true
+    },
+    {
+      "id": 6,
+      "ageMin": 70,
+      "ageMax": 90,
+      "n": 25579,
+      "floor": 3,
+      "ceiling": 54,
+      "zLow": -2.9788,
+      "zHigh": 2.9115,
+      "lowShare": {
+        "value": 0.0014464990812776105,
+        "rounded": 0.0014
+      },
+      "highShare": {
+        "value": 0.0017983502091559482,
+        "rounded": 0.0018
+      },
+      "robustSd": {
+        "value": 6.322964503046025,
+        "rounded": 6.323
+      },
+      "reliability": {
+        "value": 0.6451578354127568,
+        "rounded": 0.6452
+      },
+      "offered": true
+    }
+  ],
+  "h4": {
+    "minCoverage": {
+      "value": 0.9659372204264621,
+      "rounded": 0.9659
+    },
+    "at": 8.75,
+    "threshold": 0.95,
+    "max": 150,
+    "step": 0.25
+  },
+  "conditions": [
+    {
+      "id": "A1",
+      "value": 0.8505,
+      "threshold": 0.7,
+      "direction": "min",
+      "met": true,
+      "unrounded": 0.8504921385596219
+    },
+    {
+      "id": "A2",
+      "value": 0.2788,
+      "threshold": 0.1,
+      "direction": "max",
+      "met": false,
+      "unrounded": 0.27879999999999994
+    },
+    {
+      "id": "A3",
+      "value": 0.6232,
+      "threshold": 0.7,
+      "direction": "min",
+      "met": false,
+      "unrounded": 0.6231835878593248
+    }
+  ],
+  "a2": {
+    "at": 68,
+    "scores": 44
+  },
+  "glyphs": {
+    "salt": "glyphs",
+    "version": "symbol-coding-glyphs-1",
+    "eligible": 80,
+    "excluded": 19,
+    "chosen": [
+      "0,0,1,0 0,2,1,1 1,0,1,1 1,0,2,1",
+      "0,1,1,1 0,2,1,1 1,0,1,1 1,1,2,0",
+      "0,1,1,0 0,1,1,1 0,2,1,1 1,0,2,0",
+      "0,1,1,1 0,1,1,2 1,0,1,1 1,0,2,0",
+      "0,0,0,1 0,1,1,0 0,1,1,2 1,0,2,0",
+      "0,1,1,0 0,1,1,2 0,2,1,2 1,0,2,1",
+      "0,0,1,0 0,0,1,1 1,0,2,0 1,1,1,2",
+      "0,0,1,1 0,2,1,1 0,2,1,2 1,1,2,0",
+      "0,2,1,1 1,0,1,1 1,0,2,0 1,1,1,2"
+    ],
+    "minPairDifference": 4
+  },
+  "review": {
+    "rejected": [],
+    "accepted": "glyphs"
+  },
+  "experimental": true,
+  "missed": [
+    "A2",
+    "A3"
+  ],
+  "report": {
+    "bands": [
+      {
+        "id": 1,
+        "codedMean": 51.6998,
+        "robustSd": 9.2614,
+        "reliability": 0.8346
+      },
+      {
+        "id": 2,
+        "codedMean": 49.889,
+        "robustSd": 8.6389,
+        "reliability": 0.8099
+      },
+      {
+        "id": 3,
+        "codedMean": 45.6645,
+        "robustSd": 7.5655,
+        "reliability": 0.7521
+      },
+      {
+        "id": 4,
+        "codedMean": 41.347,
+        "robustSd": 6.6115,
+        "reliability": 0.6755
+      },
+      {
+        "id": 5,
+        "codedMean": 37.174,
+        "robustSd": 6.1358,
+        "reliability": 0.6232
+      },
+      {
+        "id": 6,
+        "codedMean": 32.1183,
+        "robustSd": 6.323,
+        "reliability": 0.6452
+      }
+    ],
+    "widths": {
+      "pooled": {
+        "median": 1.6428,
+        "p05": 1.0193,
+        "p95": 1.785
+      },
+      "bands": [
+        {
+          "id": 1,
+          "median": 1.692,
+          "p05": 0.9768,
+          "p95": 1.8521
+        },
+        {
+          "id": 2,
+          "median": 1.8088,
+          "p05": 0.9763,
+          "p95": 1.9656
+        },
+        {
+          "id": 3,
+          "median": 2.0335,
+          "p05": 1.2342,
+          "p95": 2.1647
+        },
+        {
+          "id": 4,
+          "median": 2.2945,
+          "p05": 1.5563,
+          "p95": 2.4028
+        },
+        {
+          "id": 5,
+          "median": 2.4721,
+          "p05": 1.8285,
+          "p95": 2.5664
+        },
+        {
+          "id": 6,
+          "median": 2.4481,
+          "p05": 1.697,
+          "p95": 2.5372
+        }
+      ]
+    },
+    "bandVersusPooled": [
+      {
+        "id": 1,
+        "narrowerShare": 0.1089,
+        "bothOpenShare": 0
+      },
+      {
+        "id": 2,
+        "narrowerShare": 0.0735,
+        "bothOpenShare": 0
+      },
+      {
+        "id": 3,
+        "narrowerShare": 0.049,
+        "bothOpenShare": 0
+      },
+      {
+        "id": 4,
+        "narrowerShare": 0.0133,
+        "bothOpenShare": 0
+      },
+      {
+        "id": 5,
+        "narrowerShare": 0.0053,
+        "bothOpenShare": 0
+      },
+      {
+        "id": 6,
+        "narrowerShare": 0.0054,
+        "bothOpenShare": 0
+      }
+    ],
+    "h4": {
+      "minCoverage": 0.9659,
+      "at": 8.75
+    },
+    "meanDifferenceInSg": {
+      "pooledMean": 43.8283,
+      "gender": {
+        "f": -0.0306,
+        "m": 0.0647,
+        "missing": -0.1395
+      },
+      "country": {
+        "US": -0.0073,
+        "CA": 0.0227,
+        "AU": 0.0275,
+        "NZ": 0.1139
+      }
+    },
+    "zStep": [
+      {
+        "group": "pooled",
+        "min": 0.0429,
+        "median": 0.0745,
+        "max": 0.1149
+      },
+      {
+        "group": "band 1",
+        "min": 0.0416,
+        "median": 0.0691,
+        "max": 0.123
+      },
+      {
+        "group": "band 2",
+        "min": 0.039,
+        "median": 0.0705,
+        "max": 0.1337
+      },
+      {
+        "group": "band 3",
+        "min": 0.0398,
+        "median": 0.081,
+        "max": 0.1427
+      },
+      {
+        "group": "band 4",
+        "min": 0.0374,
+        "median": 0.0954,
+        "max": 0.1577
+      },
+      {
+        "group": "band 5",
+        "min": 0.0449,
+        "median": 0.1081,
+        "max": 0.1683
+      },
+      {
+        "group": "band 6",
+        "min": 0.0584,
+        "median": 0.1238,
+        "max": 0.1709
+      }
+    ],
+    "openEnds": [
+      {
+        "group": "pooled",
+        "lowShare": 0.0014,
+        "highShare": 0.0014,
+        "zLow": -2.9921,
+        "zHigh": 2.983
+      },
+      {
+        "group": "band 1",
+        "lowShare": 0.0015,
+        "highShare": 0.0012,
+        "zLow": -2.9689,
+        "zHigh": 3
+      },
+      {
+        "group": "band 2",
+        "lowShare": 0.0022,
+        "highShare": 0.0014,
+        "zLow": -2.8538,
+        "zHigh": 2.9803
+      },
+      {
+        "group": "band 3",
+        "lowShare": 0.0017,
+        "highShare": 0.0012,
+        "zLow": -2.9243,
+        "zHigh": 3
+      },
+      {
+        "group": "band 4",
+        "lowShare": 0.0013,
+        "highShare": 0.0014,
+        "zLow": -3,
+        "zHigh": 2.9847
+      },
+      {
+        "group": "band 5",
+        "lowShare": 0.0014,
+        "highShare": 0.0013,
+        "zLow": -2.9802,
+        "zHigh": 3
+      },
+      {
+        "group": "band 6",
+        "lowShare": 0.0014,
+        "highShare": 0.0018,
+        "zLow": -2.9788,
+        "zHigh": 2.9115
+      }
+    ],
+    "g4Percentiles": {
+      "v2": {
+        "matched": 179,
+        "compared": 180
+      },
+      "v1": {
+        "matched": 177,
+        "compared": 180
+      }
+    }
+  }
+}

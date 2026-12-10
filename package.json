@@ -28,6 +28,7 @@
     "sim:symmetry-span:calibration": "node tools/symmetry-span/cli.ts calibration",
     "gen:mental-rotation:estimate": "node tools/mental-rotation/cli.ts estimate",
     "gen:mental-rotation": "node tools/mental-rotation/cli.ts generate",
+    "gen:symbol-coding": "node tools/symbol-coding/cli.ts",
     "sim:mental-rotation:calibration": "node tools/mental-rotation/cli.ts calibration",
     "sim:mental-rotation:heavy": "node tools/mental-rotation/cli.ts heavy",
     "test:watch": "vitest",
@@ -36,7 +37,7 @@
     "test:browser:watch": "vitest --config vitest.browser.config.ts",
     "test:slow": "vitest run --config vitest.slow.config.ts",
     "test:all": "npm test && npm run test:slow && npm run test:browser",
-    "check:data": "npm run test:slow && npm run gen:correction -- --check && npm run sim:series -- --check && npm run gen:symmetry-span -- --check && npm run gen:mental-rotation -- --check"
+    "check:data": "npm run test:slow && npm run gen:correction -- --check && npm run sim:series -- --check && npm run gen:symmetry-span -- --check && npm run gen:mental-rotation -- --check && npm run gen:symbol-coding -- --check"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
