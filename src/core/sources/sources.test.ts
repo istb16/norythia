@@ -137,6 +137,40 @@ describe("sources", () => {
     for (const entry of SOURCES) expect(`${entry.authors} ${entry.title}`).not.toMatch(/Peters|Battista|MRlibrary|stimulus library/i);
   });
 
+  it("lists the symbol coding articles and dataset with the recorded details", () => {
+    // Authors, year, venue and DOI as recorded from Crossref and DataCite (docs/reference/research-notes.md, 文献の確認記録, 2026-12-08).
+    expect(SOURCES.find((s) => s.id === "jaffe2022")).toEqual({
+      id: "jaffe2022",
+      authors: "Jaffe, P. I., Kaluszka, A., Ng, N. F., & Schafer, R. J.",
+      year: 2022,
+      title: "A massive dataset of the NeuroCognitive Performance Test, a web-based cognitive assessment",
+      venue: "Scientific Data, 9(1), 758",
+      doi: "10.1038/s41597-022-01872-8",
+      usedFor: ["symbolCodingTask", "symbolCodingNorm"],
+    });
+    expect(SOURCES.find((s) => s.id === "jaffe2022data")).toEqual({
+      id: "jaffe2022data",
+      authors: "Jaffe, P. I., Kaluszka, A., Ng, N. F., & Schafer, R. J.",
+      year: 2022,
+      title: "A massive dataset of the NeuroCognitive Performance Test (NCPT)",
+      venue: "Zenodo (dataset, version 1.1.0)",
+      doi: "10.5281/zenodo.7249732",
+      usedFor: ["symbolCodingNorm"],
+    });
+    // Crossref records no article number for this article, so the venue stops at the volume.
+    expect(SOURCES.find((s) => s.id === "morrison2015")).toEqual({
+      id: "morrison2015",
+      authors: "Morrison, G. E., Simone, C. M., Ng, N. F., & Hardy, J. L.",
+      year: 2015,
+      title: "Reliability and validity of the NeuroCognitive Performance Test, a web-based neuropsychological assessment",
+      venue: "Frontiers in Psychology, 6",
+      doi: "10.3389/fpsyg.2015.01652",
+      usedFor: ["symbolCodingTask"],
+    });
+    expect(sourcesForStep("symbolCodingTask").map((s) => s.id)).toEqual(["jaffe2022", "morrison2015"]);
+    expect(sourcesForStep("symbolCodingNorm").map((s) => s.id)).toEqual(["jaffe2022", "jaffe2022data"]);
+  });
+
   it("has no item-selection step or source", () => {
     expect(SOURCE_STEPS).not.toContain("selection");
     expect(SOURCES.map((s) => s.id)).not.toContain("kingsbury1989");

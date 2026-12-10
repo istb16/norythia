@@ -25,7 +25,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  └─ data/              実行時に読み込むデータ（JSON）
 ├─ src/
 │  ├─ main.tsx, App.tsx, config.ts
-│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）、心的回転課題の定義（mental-rotation.tsx）
+│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）、心的回転課題の定義（mental-rotation.tsx）、符号置換課題の定義（symbol-coding.tsx）
 │  ├─ core/              React と DOM に依存しない純粋なロジック
 │  │  ├─ battery/        課題の共通部分（キー、セッションの共通の形、保存・確認・削除）
 │  │  ├─ irt/            モデル、EAP、乱数、出題の規則（cat.ts）
@@ -37,9 +37,9 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  │  ├─ series/         数列の課題の出題の形と採点（登録していない。#13）
 │  │  ├─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証と読み込み、内容の生成、受検の進行、印、推定値、投稿文（#13）
 │  │  ├─ mental-rotation/ 心的回転課題の受け入れの条件、ブロックの得点からの EAP、正確な数え上げ、図の生成器と描画、データの検証と読み込み、内容の生成、受検の進行と時計の規則、印、推定値、投稿文（#13）
-│  │  └─ symbol-coding/ 符号置換課題の受け入れの条件、定数の範囲、記号の族、正規分布の関数、基準の表の引き方と区間、データの検証（登録していない。#13）
+│  │  └─ symbol-coding/ 符号置換課題の受け入れの条件、定数の範囲、記号の族、正規分布の関数、基準の表の引き方と区間、データの検証と読み込み、内容の生成と入力の読み取り、受検の進行と時計の規則、印、推定値、投稿文（#13）
 │  ├─ router/            History API による自前ルーター
-│  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/、心的回転課題の画面は mental-rotation/）
+│  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/、心的回転課題の画面は mental-rotation/、符号置換課題の画面は symbol-coding/）
 │  ├─ components/        matrix（図形描画）、ui、layout
 │  ├─ i18n/              ja / en のカタログ、文言チェック
 │  └─ styles/            デザイントークンとグローバル CSS
@@ -108,6 +108,12 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/mental-rotation/complete` | 心的回転課題の完了 | 終了したセッションがある |
 | `/mental-rotation/result` | 心的回転課題の結果 | 同上 |
 | `/mental-rotation/result/details` | 心的回転課題の結果の詳しい説明 | 同上 |
+| `/symbol-coding/start` | 符号置換課題の開始前の確認（3 つの確認と、半角の数字、端末で値が変わることの説明） | 下の「課題ごとのルート」 |
+| `/symbol-coding/practice` | 符号置換課題の練習（採点せず、時間を区切らず、正誤を示し、数字として受け付けたときだけ進む） | 同意済み |
+| `/symbol-coding/test` | 符号置換課題の本番。ボタンで始め、残り時間を `<progress>` で示す。練習の途中なら練習へ | 同意済み |
+| `/symbol-coding/complete` | 符号置換課題の完了 | 終了したセッションがある |
+| `/symbol-coding/result` | 符号置換課題の結果 | 同上 |
+| `/symbol-coding/result/details` | 符号置換課題の結果の詳しい説明（年齢層を選ぶ欄を含む） | 同上 |
 | `*` | NotFound | なし |
 
 ### 課題ごとのルートと、途中の課題は一つだけ
@@ -238,6 +244,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `symmetrySpanParameters` | 対称スパン課題の項目パラメータと基準にした集団の推定にあたり参考にしました。 | Referenced when estimating the item parameters and the reference population of the symmetry span task. |
 | `mentalRotationTask` | 心的回転課題の手順の設計にあたり参考にしました。 | Referenced when designing the procedure of the mental rotation task. |
 | `mentalRotationParameters` | 心的回転課題の項目パラメータと基準にした集団の推定にあたり参考にしました。 | Referenced when estimating the item parameters and the reference population of the mental rotation task. |
+| `symbolCodingTask` | 符号置換課題の手順と誤差の見積もりにあたり参考にしました。 | Referenced for the procedure and the error estimate of the symbol coding task. |
+| `symbolCodingNorm` | 符号置換課題の基準にした集団の表を作るにあたり参考にしました。 | Referenced when building the reference population table of the symbol coding task. |
 
 - 項目ごとの自由記述欄はありません。そのため、このページが資料の内容を説明・要約することは構造上できません。資料の内容についての議論は `docs/reference/research-notes.md` にだけ書きます。
 - 一覧の下に固定の注記（`sources.note`）を置き、これらの資料の画像や文章を転載していないこと、問題の構造と項目パラメータは資料の一つとともに公開された MIT ライセンスのデータ（ds-001）から導いたこと、図形はすべて NORYTHIA が描画していることを示します。
@@ -303,6 +311,26 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - 節の順は `task`、`scoring`、`timeCounts`、`model`、`estimation`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` で、見出しは `mrot.section.*` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
 - 数値はすべて心的回転課題のファイルから埋めます（立方体と図の数は `figures.v1.json`、選択肢の数・試行の数・ブロックの数は `items.v1.json`、制限時間・練習・格子・印のしきい値・時間の許容は `model.v1.json`、節点の両端と図の見込み幅は `correction.v1.json`、基準集団の値は `scale.v1.json`）。ブロックの得点の上限 `{blockMax}` はコードの定数 `BLOCK_MAX`、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `N(0,1)` と `95` の固定表記だけで、カタログのテストが確かめます。
 - `task` と `timeCounts` の節には `mentalRotationTask`、`reference` と `norms` の節には `mentalRotationParameters` の資料を添えます。`reference` の節には `items.v1.json` の `parameterSource.attribution` をそのまま示します。
+
+**符号置換課題の計算方法（#13）**: 符号置換課題が登録されているときだけ、心的回転課題の組の後ろに 4 つ目の組を別の見出し（`sources.scode.heading`、`data-method-group="symbol-coding"`）で置きます（`src/screens/symbol-coding/method.ts`）。ほかの課題の節は変えません。
+
+| キー | 説明する内容 |
+|---|---|
+| `scode.method.task` | 数字と記号の対応表、NORYTHIA の生成器で作った記号の数、組み合わせと順をシードから引くこと、同じ記号を続けないこと、練習 |
+| `scode.method.scoring` | どの回答でも進み本番では正誤を示さないこと、得点は時間内に正しく答えた数で誤りは引かないこと、入力の方法、保存の上限が得点の上限ではないこと |
+| `scode.method.timeCounts` | 本番の制限時間、締め切りより前の回答だけを数えること、時間内の数を採点する理由（元の研究と基準が時間を区切って測ったこと） |
+| `scode.method.interval` | 数の両側に同じ点数をとって整数にし、両端を同じ表で読むこと、点数の幅の式（`{zCrit}`、`{semRaw}`、`{rounding}`）、誤差がどの得点でも同じという仮定、平均の側に寄せないこと、約 95% の性質の範囲 |
+| `scode.method.conditions` | 5 つの印（正答の割合、中断と時計のずれと短すぎる間隔、上限、画面のボタン、再受検）とそのしきい値。割合とミリ秒の値はデータに基づかないこと、時間を確かめられないこと |
+| `scode.method.reference` | 項目の単位のモデルを使わないこと、誤差を古い版の再検査の相関（`{published}`）と年齢層の中の得点の広がり（`{sdRef}`）から求めたこと、その相関の得点の定義と訓練の違い |
+| `scode.method.status.missed`・`.met` | 満たさない条件の名前（`scode.conditionName.*`）か、すべて満たしたこと。誤差の大きさの確かめはこの課題の信頼性を測ったものではないこと |
+| `scode.method.norms` | 推定 IQ（参考値・英語圏のオンライン標本基準）が何か。数値とプレースホルダーは入れない |
+| `scode.method.normsScale` | 得点ごとの人数の累積の割合から表を作る方法、尺度の式、区間の両端を同じ表で読むこと、表の端の示し方、表示の範囲、見込み幅 |
+| `scode.method.ageBands` | 年齢層の表で読んだ値を結果の詳細で示すこと、区間が年齢層でどう変わるか、選べない年齢層、選んだ年齢層を保存も共有もしないこと |
+| `scode.method.limits` | 基準集団の限界、年齢による得点の差、記号・入力・誤りの扱いが元の研究と違うこと、端末で値が変わること、ほかの課題の推定値と比べられないこと |
+
+- 節の順は `task`、`scoring`、`timeCounts`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`ageBands`、`limits` で、見出しは `scode.section.*` です。`norms` が `null` のときは、表を読む `interval`・`reference`・`norms`・`normsScale`・`ageBands`・`limits` を出しません。
+- 人数（基準集団、年齢層）は 1,000 以上のとき 3 桁ごとにコンマで区切って埋めます（`formatInteger`。日本語と英語で同じ）。数値はすべて符号置換課題のファイルから埋めます（制限時間・練習・保存の上限・印のしきい値・時間の許容は `model.v1.json`、誤差・人数・年齢・表示の範囲・年齢層の数・見込み幅は `scale.v1.json`）。記号の数 `{digits}` は `DIGITS`、`{zCrit}`・`{rounding}` は `table.ts` の `INTERVAL`、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `95` の固定表記だけで、カタログのテストが確かめます。
+- `task`・`timeCounts`・`reference` の節には `symbolCodingTask`、`norms`・`normsScale` の節には `symbolCodingNorm` の資料を添えます。
 
 ## 5. データスキーマ
 
@@ -554,13 +582,13 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 符号置換課題のファイル（`public/data/symbol-coding/`、#13）
 
-符号置換課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/symbol-coding/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:symbol-coding`（`tools/symbol-coding/generate.ts`）の生成物で、ds-011 と、記号の見直しのファイル `tools/symbol-coding/glyph-review.json` から作ります。課題はまだ登録しておらず、アプリはこのディレクトリを読み込みません。検証の `checkSymbolCodingFiles`（`src/core/symbol-coding/schemas.ts`）は、登録する変更で読み込みに使います。方法と結果は [調査ノート](../reference/research-notes.md) の「符号置換課題の基準の推定（#13）」にあります。
+符号置換課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/symbol-coding/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:symbol-coding`（`tools/symbol-coding/generate.ts`）の生成物で、ds-011 と、記号の見直しのファイル `tools/symbol-coding/glyph-review.json` から作ります。アプリは定義の `load`（`src/core/symbol-coding/load.ts` の `loadScodeData`）でこのディレクトリを読み込み、検証の `checkSymbolCodingFiles`（`src/core/symbol-coding/schemas.ts`）に通します。方法と結果は [調査ノート](../reference/research-notes.md) の「符号置換課題の基準の推定（#13）」にあります。
 
 | ファイル | 内容 |
 |---|---|
 | `manifest.json` | `dataVersion`、各ファイル名（`glyphs`・`model`・`scale`・`status`）、`provisional: true` |
-| `glyphs.v1.json` | 生成器の版と salt（`generator`）と、9 つの記号（`g1`〜`g9`。3 × 3 の点の格子の上の線分の端の組）。どの 2 つも、すべての対称で 4 本以上違います。描画は画面を作る変更で足し、画像は持ちません |
-| `model.v1.json` | 手順の定数（ブロックの秒数、練習の試行の数、受け付ける回答の上限、所要時間の見込み）。上限は所有者の範囲（`withinBound`）の内で、値は `tools/symbol-coding/rule.ts` の定数から書きます。所要時間の見込み（`estimatedMinutes`）は `generate.ts` の `ESTIMATED_MINUTES` から取り、凍結したファイルではありません。画面の時間の許容は、画面を作る変更で足します |
+| `glyphs.v1.json` | 生成器の版と salt（`generator`）と、9 つの記号（`g1`〜`g9`。3 × 3 の点の格子の上の線分の端の組）。どの 2 つも、すべての対称で 4 本以上違います。描画は `src/screens/symbol-coding/Glyph.tsx` がこの線分から SVG の `line` の属性で行い、画像は持ちません |
+| `model.v1.json` | 手順の定数（ブロックの秒数、練習の試行の数、受け付ける回答の上限、所要時間の見込み）と、所有者が決めた 3 つの値（2026-12-10）: 短すぎる間隔 `minStepMs`（300）、時計のずれの許容 `clockToleranceMs`（2,000）、正答の割合の下限 `conditions.accuracy.min`（0.80）。どれも所有者の範囲（`withinBound`）の内で、検証もこの範囲で確かめます。上限は `tools/symbol-coding/rule.ts` の定数から、3 つの値と所要時間の見込み（`estimatedMinutes`）は `generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS`・`ACCURACY_MIN`・`ESTIMATED_MINUTES` から書きます（凍結したファイルではありません）。3 つの値を足したときに `DATA_VERSION` を `2026.12.10-1` に上げました |
 | `scale.v1.json` | 方法の版（`method`）、尺度の種類（`rank-z`、標準化していない）と、基準（`norms`）。`norms` は、推定値の尺度（`scores`。平均と標準偏差）、表示の上限と下限（z の ±3）、全体の表（`table`）、誤差（`error`）、全体の信頼性（`reliability`）、基準集団（`reference`。`en-online-sample`。人数、性別と国の人数、年齢の範囲と中央値、見込み幅 0）と、6 つの年齢層（`ageBands`）を持ちます |
 | `status.v1.json` | 受け入れの条件 A1〜A3 の値、しきい値、向き、判定 `met` |
 
@@ -621,6 +649,30 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - **画面**: 開始前の確認（3 つの確認と、端末で値が変わることの説明）→ 練習（4 問。採点せず、時間を区切らず、答えると選んだ選択肢の正誤と正しく選ばなかった選択肢を文字で示す）→ 本番（ブロックごとに「ブロックを始める」。残り時間とブロックの進みを `<progress>` で示す）→ 完了 → 結果 → 結果の詳細。図は `src/core/mental-rotation/projection.ts` の多角形を SVG の属性で描き（`src/screens/mental-rotation/figures.tsx`）、面の向きごとに `--item-paper`・`--item-accent`・`--item-warm`、辺を `--item-ink` で塗ります。どれも明暗で同じ値です。選択肢は行ごとのネイティブのボタン（`aria-pressed`）で、Tab で移り、Enter か Space で選ぶか外します。選んだ選択肢は太い枠と印で示し、色だけに頼りません。対の並べ方の 2 つの選択肢は同じ行に並べます。
 - **結果の画面の注記**: 時間がこの端末の時計で測ったもので確かめられていないこと（`mrot.result.selfTimed`）、端末で値が変わること（`mrot.result.device`）、図はまだ誰も答えていないことと図の見込み幅（`mrot.result.referenceNote`、`mrot.details.figures`、`mrot.details.interval.body`）、選択肢が 8 個の試行の採点が元の研究と違うこと（`mrot.details.scoring`）、試験的な課題であること、ほかの課題の推定値と比べられないこと（`mrot.result.norm.limits`、`mrot.details.notComparable`）を示します。
 - **共有**（`src/core/mental-rotation/share.ts`、`src/screens/mental-rotation/result.ts`）: 対称スパン課題と同じ組み立てと短くする順です。添え書きは、基準の限界、ほかの課題とは比べられないこと、試験的であることです。日本語と英語のどちらでも、届く結果と選び方の組み合わせで上限に収まることをテストで確かめています。
+
+### 符号置換課題のセッションと画面（#13）
+
+**保存の形**（`norythia.session.symbol-coding.v1`。共通の項目に足すもの。`src/core/symbol-coding/definition.ts`、`engine.ts`）:
+
+| 項目 | 内容 |
+|---|---|
+| `form` | `"standard"` だけ |
+| `phase` | `practice`・`ready`・`running`・`finished` の順に進む。`finished` のときだけ `status` も `finished` |
+| `block` | 本番を始めるまでは `null`。始めたあとは `startedAt`・`deadlineAt`（始めたときに一度だけ書く。`deadlineAt` は常に `startedAt` + 制限時間）、`hidden`・`clock`（中断と時計のずれを数えた回数。上限 99）、`responses`（回答ごとの数字 `digit`、始まりからの時間 `atMs`、入力 `via`。`k` はキーボード、`p` は画面の数字のボタン） |
+
+- 年齢と年齢層の項目はありません。厳密なオブジェクトなので、年齢を持つ保存は読み込みのときに拒否します。
+- **内容**（`src/core/symbol-coding/content.ts`）: 数字と記号の組み合わせ（`mapping`。`rngFor(seed, "mapping")` の並べ替えで、数字 d の記号は `glyphs[mapping[d − 1]]`）、出る数字の並び（`sequence`。`rngFor(seed, "sequence")` から一様に引き、同じ数字は続けない）、練習の並び（`practiceDigits`。`rngFor(seed, "practice")` の並べ替え）はすべてシードから作ります。作り方を変えたら、見る内容が変わるので `DATA_VERSION` を上げます（`content.test.ts` が出力を固定）。
+- **入力**（`digitOfKey`）: `1`〜`9` と全角の数字は `key` で、日本語入力の変換中（`key` が `Process` か `isComposing`）は `code`（`Digit1`〜`Digit9`、`Numpad1`〜`Numpad9`）で読みます。Ctrl・Alt・Meta を押したままのキーとキーの繰り返しは読みません。本番の画面は `keydown` を聞き、読んだ数字のときだけ既定の動作を止めます。画面の数字のボタンは 3 × 3 に並べ、どれもタッチの大きさ（`--touch-target`）以上です。
+- **採点**: どの回答でも次の記号に進みます。得点は、出た数字と同じ数字で答えた回答の数で、保存した回答から求め直します（`correctCount`）。
+- **時間**: 時計の規則は心的回転課題と同じで、`src/core/symbol-coding/clock.ts` にこの課題の写し（`PageClock`、`blockElapsed`）と、保存した回答の最後の時間を下限にする `seeBlock` を持ちます。写しは心的回転課題の関数と同じ結果になることを `clock.test.ts` で確かめます（ほかの課題の `src/core/` は読み込みません）。回答は丸める前の経過時間が制限時間より短いときだけ記録し（`respond`）、経過時間が制限時間に届くと本番を終えます（`endBlock`）。画面は `pagehide` のあとに届く「隠れた」を数えないので、1 回の再読み込みは 1 と数えます。
+- **確認**（`checkScodeSession`）: 形式、整数のシード、段階と状態の対応、本番を始める前は `block` がなく始めたあとはあること、`deadlineAt` = `startedAt` + 制限時間、回数の範囲、回答の数が `maxResponses` 以下、数字が 1〜9、入力が `k` か `p`、`atMs` が整数で減らず制限時間より短いこと（`blockOk`）。短すぎる間隔は拒否せず、印にします。
+- **進み**（`keepsProgress`）: 段階は戻らない、`startedAt`・`deadlineAt` と記録した回答は変えない、`hidden`・`clock` は減らさない。`head` は `<phase>.r<回答の数>`（終えたら `null`）と回答の数と、本番のハッシュです。時計は持ち越しません（`elapsed` の範囲は `step`、値は常に 0）。
+- **結果**（`computeScodeResult`）: 数を全体の表で読み（`pooledReading`）、区間の両端も同じ表で読みます。値は「NORYTHIA Gs z（暫定）」と、`norms` があるときは推定 IQ（参考値・英語圏のオンライン標本基準）を区間つきで示します。表示の上限と下限は表の端の境界です。偏差値の形の表示と百分位はありません。
+- **年齢層**: 結果の詳細の `<select>` で、選べる（`offered`）年齢層から一つを選ぶと、その年齢層の表で読んだ推定値の行を `aria-live="polite"` の中に示します（`bandResult`）。選べない年齢層は選択肢に出さず、名前を注記します。信頼性が条件 A3 のしきい値より低い年齢層では、精度が低いことを添えます。区間の両端が年齢層の表の同じ端を越えるとき（`bothOpen`）は、値が定まらないことを、基準の名前を添えた同じ文の中で、表の端の値と区間（両端とも同じ端の値）とあわせて示します。選んだ年齢層は React の状態の中だけにあり、セッション、localStorage、URL、`history.state`、共有の文には入れません。
+- **印**（`src/core/symbol-coding/conditions.ts`）: 正答の割合（`accuracy`）、中断（`interrupted`）、上限（`capped`）、画面のボタン（`pointer`）、再受検（`retake`）。どれかに当たれば、値はすべて示したまま区間を「目安の区間」にして注記します。採点は変えません。
+- **試験的な課題**: 今は A2・A3 を満たさないので、トップ、開始前の確認、結果、結果の詳細、共有の文に試験的な課題であることを示し、結果と詳細には満たさない条件とその値を並べます。
+- **画面**: 開始前の確認（3 つの確認と、半角の数字、端末で値が変わることの説明）→ 練習（採点せず、時間を区切らず、正誤を示し、数字として受け付けたときだけ進む。受け付けないキーが続くと半角入力の案内を示す。終えたときに `phase` を `ready` にする）→ 本番（「本番を始める」。残り時間を `<progress>` で示す）→ 完了 → 結果 → 結果の詳細。対応表は 9 つの組を一つの行に並べ（320 px の幅でも一行）、記号は SVG の `line` を `--item-ink`、紙面を `--item-paper` で塗ります。どちらも明暗で同じ値です。
+- **共有**（`src/core/symbol-coding/share.ts`、`src/screens/symbol-coding/result.ts`）: 心的回転課題と同じ組み立てと短くする順です。推定値の行は全体の表の値だけで、年齢層の値は入れません。添え書きは、基準の限界、ほかの課題とは比べられないこと、当たった印の短い語、試験的であること（満たさない条件を id で示す）です。最長の場合（5 つの印、A1〜A3 のすべてを満たさない、最も大きい数と最も広い値）でも上限に収まるよう、推定値の行の表の端は「≥145」「≤55」の短い形で書きます。日本語と英語で上限に収まることをテストで確かめています。
 
 ### ローダー
 
@@ -727,6 +779,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 1 問ごとに記録し、結果の詳細画面に中央値を採点外の参考値として示します。
 - 採点に使わない理由は、端末と入力の遅延に差があること、較正済みの反応時間モデルがないこと、速さと正確さのトレードオフが推定を乱すことです。
 - **例外（心的回転課題、#13）**: 心的回転課題は、ブロックの制限時間までに答えた分だけを得点にします。元の研究とその基準集団が時間を区切って測ったもので、項目パラメータも基準も、時間内に解けた量で推定しているためです。その場合も、反応時間そのもの（試行ごとの時間の長さ）は採点に使わず、時間は制限時間の内か外かを決めるのと、中断の印（短すぎる間隔）にだけ使います。端末と入力の遅延の差は値を変えるので、開始前の確認、結果、結果の詳細でそう示します（`mrot.start.notice.device`、`mrot.result.device`、`mrot.details.device`）。説明は `/sources` の `mrot.method.timeCounts` です。図形の課題の `method.notScored` は変えません。
+- **例外（符号置換課題、#13）**: 符号置換課題は、制限時間までに正しく答えた数を得点にします。元の研究とその基準が 90 秒で正しく答えた数で測ったもので、速さが得点そのものになります。回答ごとの時間は、制限時間の内か外かを決めるのと、中断の印（短すぎる間隔）にだけ使います。端末と入力の差が値を変えることは、開始前の確認、結果、結果の詳細で示します（`scode.start.notice.device`、`scode.result.device`、`scode.details.device`）。説明は `/sources` の `scode.method.timeCounts` です。
 
 ### 結果の表示
 
@@ -788,10 +841,10 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs, retake, completedDay}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか、`retake` は始めたときに期間内の完了日の記録があったかどうか、`completedDay` はこのセッションが最初に終わった UTC の日の番号（終わる前は `null`） |
 | `norythia.prefs.v1` | `{locale}` |
 | `norythia.history.v1` | 完了日の記録 `{schemaVersion: 1, last: {day, mode}}`。最後に終えた検査の UTC の日の番号と版だけで、時刻、回答、結果は持ちません（[実施条件](./administration-conditions.md) の「完了日の記録」） |
-| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」）と心的回転課題の `norythia.session.mental-rotation.v1`（形は「心的回転課題のセッションと画面」） |
+| `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」）、心的回転課題の `norythia.session.mental-rotation.v1`（形は「心的回転課題のセッションと画面」）、符号置換課題の `norythia.session.symbol-coding.v1`（形は「符号置換課題のセッションと画面」） |
 | `norythia.history.<id>.v1` | あとから足す課題 `<id>` の完了日の記録。形は上と同じで、`mode` はその課題の `forms` のどれか |
 
-- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 7 つ）。
+- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定と、登録した課題ごとに 2 つです（今は 9 つ）。
 - **セッションの共通の形**: フレームが `baseSessionEntries(schemaVersion)` として `schemaVersion`（その課題の値）、`dataVersion`（64 文字まで）、`seed`、`consent: true`、`status`、有限の `updatedAt`、`retake`、`completedDay`（`null` か 0 以上の整数）を持ちます。課題は自分の項目を足すだけで、共通の項目を省いたり別のスキーマに替えたりすると `buildRegistry` が例外を投げます。項目の順だけは課題が決めるので、図形の課題は今の順のままで、読み込みと保存のバイト列は変わりません。全体は厳密なオブジェクトにします。
 - **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
@@ -1009,7 +1062,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `core/mental-rotation/content.test.ts` | 心的回転課題の内容: シードからの再現、ブロックごとの試行と選択肢の数、図の使い方（2 回ずつか、重ならない）、同じ試行で同じ絵を繰り返さないこと、正しい選択肢が回転で鏡像の選択肢が鏡像であること（形の正規の鍵で）、角度の規則と対の規則、ブロックの順の度数（4,000 のシードで 4 SD の内）、練習、内容の固定（変えたら `DATA_VERSION` を上げる）、試行の採点 |
 | | `core/mental-rotation/engine.test.ts` | 通しの受検、締め切りの前後（制限時間 − 1、ちょうど、+ 1。再読み込みや隠れたあとも）、選んだ数の上限、`auto` と `confirm`、確認が拒むもの（`atMs`、選択のビット列、保存より後の始まり、始まりの順、締め切りのずれ、入れ替えたブロックの id）、締め切りの時点の試行の採点、時計の規則（端末の時計が戻ったとき、ずれの許容）、短すぎる間隔、`keepsProgress`、`head` の段階の id、`normedIq` と `estimateNormed` の一致 |
 | | `core/mental-rotation/load.test.ts` | 出荷したファイルをこの課題のディレクトリから読み込むこと、版の食い違い、`met` を書き換えた状態、時間の許容のないモデル、パターンに合わないファイル名（取りに行かない）をそれぞれ拒否すること |
-| | `screens/mental-rotation/screens.test.tsx` | 3 つの確認と端末の説明、文言の値がデータから埋まること、再受検の印（ほかの課題の記録では立たない）、練習（正誤を文字で示し、保存を変えない、正しい選択肢の数より多く選べない）、図が SVG の多角形で `style`・`fill` の属性を持たないこと、対が同じ行に並ぶこと、本番（始まりの時刻を一度だけ書く、試行の時間の記録、締め切りでブロックを終え途中の選択を残す、再読み込みで中断を一度数え時計は止まらない、離れている間に締め切りを過ぎたブロック、隠れるたびに数える、時計を戻すと一度だけ数え時間どおりに終わる、落ち着いた受検では印がない、ほかのタブが始めたブロックを取り込む、最後のブロックで完了へ）、結果（θ と推定値と区間、選んだ数、時間と端末の注記、試験的な課題と満たさない条件、印の注記と目安の区間、`norms` が `null` のとき、表示の境界）、詳細（図の見込み幅、時間、端末、図、採点、比べられないこと、印の値）、共有の文が両言語で上限に収まること、`/sources` の 3 つ目の組、レジストリと起動時の削除で 7 つのキーが残ること |
+| | `screens/mental-rotation/screens.test.tsx` | 3 つの確認と端末の説明、文言の値がデータから埋まること、再受検の印（ほかの課題の記録では立たない）、練習（正誤を文字で示し、保存を変えない、正しい選択肢の数より多く選べない）、図が SVG の多角形で `style`・`fill` の属性を持たないこと、対が同じ行に並ぶこと、本番（始まりの時刻を一度だけ書く、試行の時間の記録、締め切りでブロックを終え途中の選択を残す、再読み込みで中断を一度数え時計は止まらない、離れている間に締め切りを過ぎたブロック、隠れるたびに数える、時計を戻すと一度だけ数え時間どおりに終わる、落ち着いた受検では印がない、ほかのタブが始めたブロックを取り込む、最後のブロックで完了へ）、結果（θ と推定値と区間、選んだ数、時間と端末の注記、試験的な課題と満たさない条件、印の注記と目安の区間、`norms` が `null` のとき、表示の境界）、詳細（図の見込み幅、時間、端末、図、採点、比べられないこと、印の値）、共有の文が両言語で上限に収まること、`/sources` の 3 つ目の組、レジストリと起動時の削除で 9 つのキーが残ること |
 | | `tools/mental-rotation/collapse.test.ts`、`estimate.test.ts`、`fit.test.ts`、`figure-margin.test.ts`、`tables.test.ts` | まれなカテゴリの規則と H3、シミュレーションでのパラメータの回復と勾配、H9、相関と和の分布の統計量、p の数え方、図の効果と τ̂²・σ_Δ（τ̂² = 0 で σ_Δ = 0、H8）、正確な表（節点と中点、丸め、H7 の 0.9499 と 0.95、σ_Δ = 0 で見込み幅のない表と同じこと、見込み幅で区間が狭くならず平均の曲線と A3・A4 が変わらないこと、二重に混ぜると違う表になること、恒等の表で A4 が外れること、3 つの θ でのモンテカルロとの一致） |
 | | `tools/mental-rotation/tasks.test.ts` | 1 と 2 のスレッドで同じ答え、乱数がすべてシード 132027 とこの課題の salt から取られること、スレッドの失敗で止まらずに失敗すること、分散のないブロックが失敗した推定し直しになること、検出力の 2 つの設計 |
 | | `tools/mental-rotation/estimates.test.ts`、`generate.test.ts`、`calibration-record.test.ts`、`cli.test.ts`、`core.test.ts`、`notes.test.ts` | H1〜H6・H8・H9 をそれぞれ起こしたときに何も書かずに止まること、コミット済みの記録の入力と定数と判定、`--check` の許容差、データのファイルと生成の記録の作り直しとの一致、図のファイルと `DATA_VERSION` の対応、一度だけ混ぜた表、合成の外れと失敗の割合の境界、狭すぎる表で `status.v1.json` も書かずに H7 で止まること、書き出す先がこの課題のディレクトリだけであること、確認の記録の割合の求め直しと `codeHash`、コマンドの引数、`src/core` の定数と `rule.ts` の一致、調査ノートの結果の数値。全体の推定の求め直し、シードを固定した 1 組の判定、小さな検出力の確認は CI では行わず、手で実行する `npm run sim:mental-rotation:heavy` の記録を `heavy-record.test.ts` が確かめる |
@@ -1019,6 +1072,8 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `core/symbol-coding/table.test.ts`、`schemas.test.ts` | 符号置換課題（#13）: 表の引き方（開いた端、両端が同じ開いた端に入る区間、0 での下の端）、誤差と信頼性の式、表の形の確かめ、ファイルごとの検証（記号の族と違いの数、上限の範囲、年齢層の順とつながりと人数、求め直した誤差と信頼性との一致、`offered`、条件の `met`、版の食い違い）をそれぞれ決まった文言で拒否すること |
 | | `tools/symbol-coding/norm.test.ts`、`reliability.test.ts`、`interval.test.ts`、`glyph-draw.test.ts`、`generate.test.ts` | 表の作り方（中央の順位、丸め、減らないそろえ）と H2、誤差のモデルと H3、正確な被覆率と H4、記号の引き方と見直しのファイルと H5、H1〜H5 をそれぞれ起こしたときに何も書かずに止まること、合成の外れ、信頼性が 0 以下の年齢層を選ばないこと、退けた引きのあとの受け入れ、`--check` と `--preview` |
 | | `tools/symbol-coding/golden.test.ts`、`shipped-data.test.ts`、`lock-order.test.ts`、`prereg-check.test.ts` | 2 つの固定したハッシュ、書いたファイルが読み込めて記録のハッシュと一致し判定が A2・A3 を外した試験的なものであること、事前の登録の固定が外れたとき生成が何かを求めたり書いたりする前に止まること、固定の確かめ（凍結した 11 のファイルと「事前に決めた条件」） |
+| | `core/symbol-coding/clock.test.ts`、`content.test.ts`、`engine.test.ts`、`load.test.ts`、`norms.test.ts` | 時計の写しが心的回転課題の関数と同じ結果になること、内容のシードからの再現と固定（同じ数字が続かないこと、練習の並べ替え）、キーの読み取り（上の段とテンキー、全角、変換中、修飾キー、繰り返し）、通しの受検、締め切りの前後（制限時間 − 1、ちょうど、+ 1）、上限で受け付けないこと、確認が拒むもの（年齢の項目、`atMs` の順、締め切りのずれ、数の上限、入力の種類）、5 つの印とその境界、`keepsProgress`、出荷したファイルの読み込みと版の食い違い、全体と年齢層の読み（開いた端、両端が開いた区間、選べない年齢層） |
+| | `screens/symbol-coding/screens.test.tsx` | 3 つの確認と注記、文言の値がデータから埋まること、練習（キー、変換中、全角、画面のボタン、半角入力の案内）、記号が SVG の `line` で `style` の属性を持たないこと、本番（始まりの時刻を一度だけ書く、再読み込みで中断を一度数え時計は止まらない、隠れたとき、時計を戻したとき、上限、保存の失敗）、結果（z と推定値と区間、試験的な課題、印の注記と目安の区間）、詳細（年齢層の選択と行、選べない年齢層、目安の区間、画面を開き直すと選択が消えること、両端が開いた行と精度の低い年齢層、年齢層が保存・URL・`history.state` に入らないこと）、共有の文（最長の場合、印を一つずつ、推定値なし）、`/sources` の 4 つ目の組、レジストリ |
 | | `tools/correction/generate.test.ts` | 分位点の取り方（0〜39 で 1 と 38、0〜40 で 1 と 39、数値としての並べ替え、切れ目の同点）、外向きの丸め、節点、速い EAP が `estimateEap` と一致すること、シミュレーションの EAP が規則で選んだ問題での `estimateEap` と一致すること（前の節点の使い回しを含む）、単調化（作った曲線、記録、3 SE を超えたときの失敗）、コミット済みの表の構造・ハッシュ・定数とローダー、10 点ごとの節点の作り直し（直した節点では直す前の値と比べる）、生成の記録の一致と `--check` の比べ方（壊れた形の記録を、直した節点がない曲線でも報告すること）、スレッドの数（1 と 2。501 回で、500 回の塊と 1 回の塊を 2 つのスレッドが受け持つ。1 と 3 は `generate.slow.test.ts`）で出力が変わらないこと、スレッドが失敗したときに止まらずに失敗すること、構造の数を超える長さでの `advanceWalk` の例外、`--workers` の不正な値での終了コード 2 |
 | | `tools/correction/parity.test.ts` | 50 本の受検（無作為な回答と時間切れ）を、エンジン、検証の `drawSession`、ジェネレーターの再生（最初から、と節点の使い回し）の 3 通りで行い、64 問の id と最後の EAP が一致すること |
 | | `tools/correction/validate.test.ts` | 検証の乱数の流れが表と分かれていること、事前に決めた基準（被覆率の下限は R = 40,000 のまま）、小さな実行（200 回）の行の形と割合が 0〜1 にあること、`precisionFailures` の厳しい基準と下限（3 つ目の引数で別の比べる元を渡したときを含む。既定は `PRECISION_BASELINE`）、時間切れの扱い。基準を満たすかどうかは `validate.slow.test.ts` |
@@ -1083,6 +1138,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `screens/symmetry-span/figures.browser.test.tsx` | 模様と格子の描画 | SVG が大きさを持って描かれ、塗りが明暗どちらの配色でも同じであること |
 | `screens/mental-rotation/figures.browser.test.tsx` | 心的回転課題の試行のキー操作 | 試行を示すと最初の選択肢にフォーカスが移り、Tab で選択肢を移り、Space と Enter で選ぶか外し、フォーカスの輪が見え、最後の選択肢の次に確定のボタンへ移ること。選択肢がファイルの行の数に並ぶこと |
 | `screens/mental-rotation/figures.browser.test.tsx` | 立方体の図の描画 | 図と鏡像が大きさを持って描かれ、形が違い、面ごとの塗りと線が明暗どちらの配色でも同じであること |
+| `screens/symbol-coding/symbol-coding.browser.test.tsx` | 符号置換課題の入力と描画 | 実際の数字キーと画面のボタンで回答が記録されること、320 px の幅で対応表が一つの行に収まり数字のボタンがタッチの大きさ以上であること、記号の塗りと線が明暗どちらの配色でも同じであること、結果の詳細で矢印キーで年齢層を選ぶと行が加わること |
 
 ## 12. リリースと較正のパイプライン
 
@@ -1124,6 +1180,6 @@ MVP は Gf だけを測ります。次の能力は、同じ「独自の課題、
 | 2 | Gv（視覚処理） | 心的回転、図形の構成 |
 | 3 | Gwm（作業記憶） | 位置や系列の保持と操作 |
 | 4 | Gc（結晶性知能） | 語彙や一般知識。言語ごとに別の項目と較正が必要 |
-| 5 | Gs（処理速度） | 時間内の単純な判断。端末の遅延の扱いを先に設計する |
+| 5 | Gs（処理速度） | 時間内の単純な判断。端末の遅延の扱いを先に設計する。90 秒の符号置換課題を試験的な課題として足した（#13。時計の規則は心的回転課題と同じで、入力の方法と端末の差は区間に含めず注記する） |
 
 - どの段階でも、較正と標準化が済むまでは暫定の θ を中心に示します。母集団を基準にした値は、Gf と同じく公開データからの推定であることを名前と区間で示せる場合に限ります。

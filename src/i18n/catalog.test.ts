@@ -280,11 +280,11 @@ describe("catalogs", () => {
     }
   });
 
-  it("takes every number of the symmetry span and mental rotation methods from the data", () => {
-    const checked = { "sspan.": 0, "mrot.": 0 };
+  it("takes every number of the symmetry span, mental rotation and symbol coding texts from the data", () => {
+    const checked = { "sspan.": 0, "mrot.": 0, "scode.": 0 };
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const [key, text] of Object.entries(catalog)) {
-        const prefix = key.startsWith("sspan.") ? "sspan." : key.startsWith("mrot.") ? "mrot." : null;
+        const prefix = (["sspan.", "mrot.", "scode."] as const).find((p) => key.startsWith(p)) ?? null;
         if (prefix === null) continue;
         checked[prefix] += 1;
         // The standard normal prior, the nominal 95% and the n − 1 divisor are part of the method's name, not data values.
@@ -294,6 +294,7 @@ describe("catalogs", () => {
     }
     expect(checked["sspan."]).toBeGreaterThan(0);
     expect(checked["mrot."]).toBeGreaterThan(0);
+    expect(checked["scode."]).toBeGreaterThan(0);
   });
 
   it("states no literal day count, and takes the retake period from a placeholder", () => {
@@ -313,6 +314,7 @@ describe("catalogs", () => {
         "method.conditions",
         "mrot.method.conditions",
         "privacy.storage.retake",
+        "scode.method.conditions",
         "sspan.method.conditions",
       ]);
       for (const key of ["privacy.storage.retake", "privacy.storage.body"] as const) {
@@ -641,6 +643,15 @@ describe("catalogs", () => {
       "Referenced when deriving the estimates for each reference population.",
     );
     expect(en["sources.empty"]).toBe("No materials are listed yet.");
+  });
+
+  it("keeps words of rank out of the symbol coding messages", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (!key.startsWith("scode.")) continue;
+        expect(text, `${name}: ${key}`).not.toMatch(/順位|rank/i);
+      }
+    }
   });
 
   it("has no exclamation marks", () => {

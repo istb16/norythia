@@ -1,0 +1,135 @@
+/*
+ * Stimuli use only the --item-* tokens, which are the same in light and dark
+ * mode, so the symbols look identical in both themes. The layout around them
+ * (outlines, text) uses the theme's colours.
+ */
+
+.stage {
+  display: grid;
+  gap: 16px;
+}
+
+/* The key: all nine pairs in one row, down to a 320 px wide screen. */
+.legend {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendItem {
+  display: grid;
+  justify-items: stretch;
+  border: var(--rule-width) solid var(--color-control-border);
+}
+
+.legendDigit {
+  margin: 0;
+  padding: 2px 0;
+  border-bottom: var(--rule-width) solid var(--color-control-border);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.glyph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.paper {
+  fill: var(--item-paper);
+}
+
+.stroke {
+  stroke: var(--item-ink);
+}
+
+.prompt {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.target {
+  width: min(40vw, 128px);
+  border: var(--rule-width) solid var(--color-control-border);
+}
+
+/* On a narrow screen the asked symbol is smaller, so it and the keypad fit one screen of 640 px. */
+@media (max-width: 480px) {
+  .target {
+    width: min(24vw, 80px);
+  }
+}
+
+.caption {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+/* The on-screen digits: three rows of three, each at least the touch target. */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--touch-target), 1fr));
+  gap: 8px;
+  max-width: 20rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.key {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  border: var(--rule-width) solid var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.key:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.feedback {
+  font-weight: 600;
+}
+
+.bandField {
+  display: grid;
+  gap: 4px;
+  max-width: 20rem;
+}
+
+.select {
+  min-height: var(--touch-target);
+  border: var(--rule-width) solid var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.select:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.bandHeading {
+  margin: 0;
+  font-size: 1rem;
+}

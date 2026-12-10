@@ -94,6 +94,13 @@ export const ScModelSchema = v.strictObject({
   practiceTrials: PositiveInteger,
   maxResponses: v.pipe(v.number(), v.check((n) => withinBound("maxResponses", n), "maxResponses must lie inside its frozen bound")),
   estimatedMinutes: PositiveInteger,
+  minStepMs: v.pipe(v.number(), v.check((n) => withinBound("minStepMs", n), "minStepMs must lie inside its frozen bound")),
+  clockToleranceMs: v.pipe(v.number(), v.check((n) => withinBound("clockToleranceMs", n), "clockToleranceMs must lie inside its frozen bound")),
+  conditions: v.strictObject({
+    accuracy: v.strictObject({
+      min: v.pipe(v.number(), v.check((n) => withinBound("accuracyMin", n), "conditions.accuracy.min must lie inside its frozen bound")),
+    }),
+  }),
 });
 export type ScModel = v.InferOutput<typeof ScModelSchema>;
 

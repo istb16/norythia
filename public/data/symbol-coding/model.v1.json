@@ -1,8 +1,15 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.09-1",
+  "dataVersion": "2026.12.10-1",
   "blockSeconds": 90,
   "practiceTrials": 9,
   "maxResponses": 900,
-  "estimatedMinutes": 5
+  "estimatedMinutes": 5,
+  "minStepMs": 300,
+  "clockToleranceMs": 2000,
+  "conditions": {
+    "accuracy": {
+      "min": 0.8
+    }
+  }
 }

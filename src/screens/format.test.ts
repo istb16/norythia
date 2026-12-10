@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { format, type Translate } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
-import { formatDecimal, formatScore, formatScoreBound, formatThetaBound } from "./format.ts";
+import { formatDecimal, formatInteger, formatScore, formatScoreBound, formatThetaBound } from "./format.ts";
 
 const t: Translate = (key, vars) => format(en[key], vars);
 
@@ -50,5 +50,15 @@ describe("formatThetaBound", () => {
     expect(formatThetaBound({ value: -4, bound: "atOrBelow" }, t)).toBe("-4.00 or below");
     expect(formatThetaBound({ value: 0.254, bound: null }, t)).toBe("+0.25");
     expect(formatThetaBound({ value: -0.001, bound: null }, t)).toBe("0.00");
+  });
+});
+
+describe("formatInteger", () => {
+  it("groups thousands and leaves small numbers alone", () => {
+    expect(formatInteger(311175)).toBe("311,175");
+    expect(formatInteger(25579)).toBe("25,579");
+    expect(formatInteger(1000)).toBe("1,000");
+    expect(formatInteger(999)).toBe("999");
+    expect(formatInteger(0)).toBe("0");
   });
 });
