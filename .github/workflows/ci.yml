@@ -14,9 +14,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The whole history: the number-series, symmetry span and mental
-          # rotation locks (#13) compare the frozen files with their
-          # pre-registration commits.
+          # The whole history: the number-series, symmetry span, mental
+          # rotation and symbol coding locks (#13) compare the frozen files
+          # with their pre-registration commits.
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -28,6 +28,7 @@ jobs:
       - run: npm test
       - run: node tools/symmetry-span/prereg-check.ts
       - run: node tools/mental-rotation/prereg-check.ts
+      - run: node tools/symbol-coding/prereg-check.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run build

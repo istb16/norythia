@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
  * The owner's review of the symbol coding pre-registration (#13): from the
  * pre-registration on, `.github/CODEOWNERS` gives the owner the task's tools,
  * its acceptance conditions, the schema files that decide whether a status
- * file and the constants are accepted (added in the computation step), and
- * ds-011. With required code-owner review on main, a change to any of them
+ * file and the constants are accepted (added in the computation step), the
+ * table reading with its interval rule and error and reliability formulas
+ * (`table.ts`, which H4 and the shown interval use) with its test, and ds-011. With required code-owner review on main, a change to any of them
  * needs the owner's approval; without it, the lock is tamper-evident only.
  */
 
@@ -20,6 +21,8 @@ const LINES = [
   "/src/core/symbol-coding/normal.ts",
   "/src/core/symbol-coding/schemas.ts",
   "/src/core/symbol-coding/schemas.test.ts",
+  "/src/core/symbol-coding/table.ts",
+  "/src/core/symbol-coding/table.test.ts",
   "/docs/reference/datasets/ds-011/",
 ] as const;
 
@@ -46,7 +49,7 @@ function owned(path: string, list: readonly string[][]): boolean {
 }
 
 describe("CODEOWNERS for the symbol coding task", () => {
-  it("holds the seven lines, each for the owner", () => {
+  it("holds the nine lines, each for the owner", () => {
     const list = rules();
     for (const line of LINES) {
       expect(list.some(([pattern, ...owners]) => pattern === line && owners.includes(OWNER)), line).toBe(true);
@@ -62,6 +65,8 @@ describe("CODEOWNERS for the symbol coding task", () => {
       "src/core/symbol-coding/normal.ts",
       "src/core/symbol-coding/schemas.ts",
       "src/core/symbol-coding/schemas.test.ts",
+      "src/core/symbol-coding/table.ts",
+      "src/core/symbol-coding/table.test.ts",
       ...readdirSync(new URL("docs/reference/datasets/ds-011/", ROOT)).map((name) => `docs/reference/datasets/ds-011/${name}`),
       ...readdirSync(new URL("./", import.meta.url)).map((name) => `tools/symbol-coding/${name}`),
       ".github/CODEOWNERS",
@@ -81,7 +86,7 @@ describe("CODEOWNERS for the symbol coding task", () => {
   it("finds a missing line", () => {
     const without = rules().filter(([pattern]) => pattern !== "/src/core/symbol-coding/schemas.ts");
     expect(owned("src/core/symbol-coding/schemas.ts", without)).toBe(false);
-    for (const file of ["glyphs.ts", "normal.ts"]) {
+    for (const file of ["glyphs.ts", "normal.ts", "table.ts"]) {
       const lacking = rules().filter(([pattern]) => pattern !== `/src/core/symbol-coding/${file}`);
       expect(owned(`src/core/symbol-coding/${file}`, lacking), file).toBe(false);
     }

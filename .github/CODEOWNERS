@@ -30,4 +30,9 @@
 # the flags off. Owned from the pre-registration on, before the files exist.
 /src/core/symbol-coding/schemas.ts @istb16
 /src/core/symbol-coding/schemas.test.ts @istb16
+# The frozen interval rule (⌊x − h⌋, ⌈x + h⌉), the error and reliability
+# formulas and the table reading: H4's coverage and the interval the app shows
+# both use them.
+/src/core/symbol-coding/table.ts @istb16
+/src/core/symbol-coding/table.test.ts @istb16
 /docs/reference/datasets/ds-011/ @istb16

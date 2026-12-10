@@ -78,7 +78,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 - 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
 - CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、対称スパン課題と心的回転課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`、`node tools/mental-rotation/prereg-check.ts`）、実ブラウザテスト、ビルドを実行します。事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
-- めったに変わらないデータを作り直して比べる確認は、CI では毎回実行しません。長いシミュレーションのテスト（`npm run test:slow`）と、補正表（`npm run gen:correction -- --check`）、数列の課題の記録（`npm run sim:series -- --check`）、対称スパン課題と心的回転課題のデータのファイル（`npm run gen:symmetry-span -- --check`、`npm run gen:mental-rotation -- --check`）の作り直しによる検査は、`npm run check:data` にまとめてあります。出題の規則、補正表、検証、課題のデータの生成、そのジェネレーターやシミュレーションのコードを変えたときに、手で実行します（手元の 24 コアで数分）。
+- めったに変わらないデータを作り直して比べる確認は、CI では毎回実行しません。長いシミュレーションのテスト（`npm run test:slow`）と、補正表（`npm run gen:correction -- --check`）、数列の課題の記録（`npm run sim:series -- --check`）、対称スパン課題と心的回転課題と符号置換課題のデータのファイル（`npm run gen:symmetry-span -- --check`、`npm run gen:mental-rotation -- --check`、`npm run gen:symbol-coding -- --check`）の作り直しによる検査は、`npm run check:data` にまとめてあります。出題の規則、補正表、検証、課題のデータの生成、そのジェネレーターやシミュレーションのコードを変えたときに、手で実行します（手元の 24 コアで数分）。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -233,6 +233,28 @@ npm run sim:mental-rotation:heavy                     # CI に重すぎる 3 つ
 - **CI**: `prereg-check.ts` を毎回実行します。データのファイルの作り直しによる検査（`gen:mental-rotation -- --check`、得点の組み合わせ 123,462 通りの正確な数え上げで、手元で 6 秒ほど）は `npm run check:data` に含み、手で実行します。`npm run test:slow`（同じく `check:data` に含む）には、実データを当てはめる小さな確認の記録の書き出し（`calibration.slow.test.ts`、手元で 40 秒ほど）だけを置きます。ブートストラップそのものの確認は手で実行し、`calibration-record.test.ts` が記録の定数、入力のハッシュ、`codeHash` を確かめます。
 - **手で実行する重い確認**: 推定の全体の求め直し（`estimate --check`）、シードを固定した 1 組（838 人、99 回の推定し直し）、小さな検出力の確認（`CALIBRATION.SMALL_POWER_DATASETS` 組 × `SMALL_POWER_REFITS` 回）は、GitHub の 4 コアのランナーでは時間の上限を超えるので、CI では実行せず、`npm run sim:mental-rotation:heavy`（`tools/mental-rotation/heavy.ts`）で手で実行します（所有者の決定、2026-12-08）。コマンドは最初に事前の登録の固定を確かめ、3 つの確認の値、合否、秒数、スレッドの数を `heavy-record.json` に書き、どれかが外れれば記録を書いたうえで 1 で終わります。記録は実行したコード（`heavy.ts` の `HEAVY_CODE_FILES`。改行を LF にそろえる）のハッシュ `codeHash` を持ち、`heavy-record.test.ts`（`npm test`）が今のファイルとの一致、3 つとも合格したこと、`estimates.json`・`calibration-record.json` と重なる値の一致を確かめます。推定や確認のコードを変えて失敗したら、`sim:mental-rotation:heavy` をやり直します。
 - **作り直す時**: `tools/mental-rotation/` か `src/core/mental-rotation/` の計算のコードを変えたら、上の順番で作り直し、調査ノートの「結果」と技術資料の値を合わせます（`tools/mental-rotation/notes.test.ts` と `tools/technical-report.test.ts` が確かめます）。データのファイルの形、図、図の生成器を変えたら、`tools/mental-rotation/generate.ts` の `DATA_VERSION` を上げ、`generate.test.ts` の図のファイルのハッシュの行を足します。凍結したファイルと条件は、結果を見て変えません。
+
+## 符号置換課題の基準の生成（#13）
+
+符号置換課題の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「符号置換課題の基準の推定（#13）」に決めました。生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題はまだ登録しておらず、アプリはデータのファイル（`public/data/symbol-coding/`。形は [実装設計](../design/implementation-design.md) の「符号置換課題のファイル」）を読み込みません。
+
+```bash
+node tools/symbol-coding/prereg-check.ts                    # 事前の登録の固定を確かめる（CI）
+npm run gen:symbol-coding -- --preview <リポジトリの外のファイル>  # 記号の見直しの表（HTML）を書き、値を出力する。ほかは何も書かない
+npm run gen:symbol-coding                                   # public/data/symbol-coding/ と tools/symbol-coding/generation-record.json を書く
+npm run gen:symbol-coding -- --check                        # 作り直して、コミット済みのファイルと比べるだけ（npm run check:data に含む）
+```
+
+- **固定**: どのコマンドも、最初に事前の登録の固定（`tools/symbol-coding/prereg.json` のコミットと、凍結した 11 のファイルと「事前に決めた条件」の節）を確かめ、外れれば何も求めません。`tools/symbol-coding/lock-order.test.ts` がその順を確かめます。
+- **止める条件**: H1〜H5 のどれかに当たると、条件の id を示して 0 以外で終わり、何も書きません。受け入れの条件 A1〜A3 を外したときは止めず、`status.v1.json` にそのまま書きます。
+- **記号の見直し**: 記号は、除外の一覧の外の正準形から salt で引きます（最初の salt は `glyphs`、退けるたびに `glyphs:1`、`glyphs:2`、…）。見直しの記録は `tools/symbol-coding/glyph-review.json`（`rejected` に退けた引き、`accepted` に受け入れた salt）にあり、生成はその記録の次の salt が受け入れられているときだけ書きます（H5）。手順:
+  1. `npm run gen:symbol-coding -- --preview <ファイル>` で、次の salt の 9 つの記号を描いた表をリポジトリの外に書きます。
+  2. 所有者が表を見て、使わない記号があれば、その引きを `rejected` に足し（`salt` と、表にある 9 つの記号の並び）、1 に戻ります。退けた引きの記号が、その salt の引きと違えば H5 で止まります。10 回退けると止まります。
+  3. 使うと決めたら、その salt を `accepted` に書き、`npm run gen:symbol-coding` を実行します。
+  - 今の記録は、最初の引き（salt `glyphs`）を所有者が 2026-12-09 に受け入れたもので、退けた引きはありません。
+- **固定したハッシュ**: `tools/symbol-coding/golden.test.ts` は、9 つの記号と、`dataVersion` を除いた `scale.v1.json` の基準の内容の 2 つのハッシュを固定しています。画面を作る変更で手順の定数を足すときは、`DATA_VERSION` を上げて作り直し、この 2 つが変わらないことを確かめます。
+- **CI**: `prereg-check.ts` を毎回実行します。データのファイルの作り直しによる検査（`gen:symbol-coding -- --check`、手元で数秒）は `npm run check:data` に含み、手で実行します。`npm test` の `shipped-data.test.ts` は、書いたファイルが読み込めて記録のハッシュと一致することを確かめます。
+- **作り直す時**: `tools/symbol-coding/` か `src/core/symbol-coding/` の計算のコードを変えたら、`npm run gen:symbol-coding` で作り直し（記録の `codeHash` が変わります）、値が変わったら調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。凍結したファイルと条件は、結果を見て変えません。
 
 ## 実施条件の規則の集計
 

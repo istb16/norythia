@@ -70,7 +70,8 @@ describe("the reuse rule", () => {
   });
 
   it("takes only gitReader from another test's tools", () => {
-    // Nothing imports prereg-check.ts yet (it is added with the pre-registration check); once something does, only `{ gitReader }` may come.
+    // prereg-check.ts takes `{ gitReader }` and nothing else.
+    expect(TOOLS.filter((f) => repoImports(f).includes("tools/symmetry-span/prereg-check.ts"))).toEqual(["tools/symbol-coding/prereg-check.ts"]);
     for (const file of TOOLS) expect(preregImportProblems(file, read(file)), file).toEqual([]);
   });
 

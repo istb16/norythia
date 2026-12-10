@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.09-1",
+  "conditions": [
+    {
+      "id": "A1",
+      "value": 0.8505,
+      "threshold": 0.7,
+      "direction": "min",
+      "met": true
+    },
+    {
+      "id": "A2",
+      "value": 0.2788,
+      "threshold": 0.1,
+      "direction": "max",
+      "met": false
+    },
+    {
+      "id": "A3",
+      "value": 0.6232,
+      "threshold": 0.7,
+      "direction": "min",
+      "met": false
+    }
+  ]
+}

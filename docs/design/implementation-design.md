@@ -36,7 +36,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  │  ├─ sources/        参照資料の一覧（型付き定数）
 │  │  ├─ series/         数列の課題の出題の形と採点（登録していない。#13）
 │  │  ├─ symmetry-span/  対称スパン課題の受け入れの条件、GPCM、EAP、データの検証と読み込み、内容の生成、受検の進行、印、推定値、投稿文（#13）
-│  │  └─ mental-rotation/ 心的回転課題の受け入れの条件、ブロックの得点からの EAP、正確な数え上げ、図の生成器と描画、データの検証と読み込み、内容の生成、受検の進行と時計の規則、印、推定値、投稿文（#13）
+│  │  ├─ mental-rotation/ 心的回転課題の受け入れの条件、ブロックの得点からの EAP、正確な数え上げ、図の生成器と描画、データの検証と読み込み、内容の生成、受検の進行と時計の規則、印、推定値、投稿文（#13）
+│  │  └─ symbol-coding/ 符号置換課題の受け入れの条件、定数の範囲、記号の族、正規分布の関数、基準の表の引き方と区間、データの検証（登録していない。#13）
 │  ├─ router/            History API による自前ルーター
 │  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/、心的回転課題の画面は mental-rotation/）
 │  ├─ components/        matrix（図形描画）、ui、layout
@@ -50,6 +51,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  ├─ series/            数列の課題の事前に決めた条件、書き写し、条件のシミュレーションと記録（#13）
 │  ├─ symmetry-span/     対称スパン課題の事前に決めた条件、抜き出し、パラメータの推定、正確な補正表、データの生成（#13）
 │  ├─ mental-rotation/   心的回転課題の事前に決めた条件、抜き出し、パラメータと図の見込み幅の推定、正確な補正表、データの生成（#13）
+│  ├─ symbol-coding/     符号置換課題の事前に決めた条件、抜き出し、基準の表と誤差、記号の引き方と見直し、データの生成（#13）
 │  └─ *.test.ts          ファイルを node:fs で読むリポジトリ単位のテスト
 └─ docs/                 資料（分け方は docs/README.md）
    ├─ design/            設計（この資料、ブランド設計）
@@ -550,6 +552,25 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 項目は、ブロックがちょうど 4 つこの順にあり、id が選択肢の数と並べ方に合い、試行の数と 1 試行の満点の積が 24 で、`categoryOf` が 0..24 を対応させ、0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。図は、ちょうど 12 で id が重ならず、どれも 10 個の違う立方体が面でつながることを確かめます。あわせて、どの図も回転で自分の鏡像に重ならないこと、12 の図とその鏡像の 24 の形が回転で互いに重ならないことを確かめます（鏡像の選択肢が目標の回転と同じになる試行を作らないため）。
 - `model.v1.json` の順は 4 つのブロックの並べ替えで重ならず、順と角度の度数はどれも `minCell` 以上です。`minStepMs` と `clockToleranceMs` は正の整数です（足したときに `DATA_VERSION` を `2026.12.08-2` に上げ、生成をやり直しました。補正表と生成の記録は版のほかに変わっていません）。
 
+### 符号置換課題のファイル（`public/data/symbol-coding/`、#13）
+
+符号置換課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/symbol-coding/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:symbol-coding`（`tools/symbol-coding/generate.ts`）の生成物で、ds-011 と、記号の見直しのファイル `tools/symbol-coding/glyph-review.json` から作ります。課題はまだ登録しておらず、アプリはこのディレクトリを読み込みません。検証の `checkSymbolCodingFiles`（`src/core/symbol-coding/schemas.ts`）は、登録する変更で読み込みに使います。方法と結果は [調査ノート](../reference/research-notes.md) の「符号置換課題の基準の推定（#13）」にあります。
+
+| ファイル | 内容 |
+|---|---|
+| `manifest.json` | `dataVersion`、各ファイル名（`glyphs`・`model`・`scale`・`status`）、`provisional: true` |
+| `glyphs.v1.json` | 生成器の版と salt（`generator`）と、9 つの記号（`g1`〜`g9`。3 × 3 の点の格子の上の線分の端の組）。どの 2 つも、すべての対称で 4 本以上違います。描画は画面を作る変更で足し、画像は持ちません |
+| `model.v1.json` | 手順の定数（ブロックの秒数、練習の試行の数、受け付ける回答の上限、所要時間の見込み）。上限は所有者の範囲（`withinBound`）の内で、値は `tools/symbol-coding/rule.ts` の定数から書きます。所要時間の見込み（`estimatedMinutes`）は `generate.ts` の `ESTIMATED_MINUTES` から取り、凍結したファイルではありません。画面の時間の許容は、画面を作る変更で足します |
+| `scale.v1.json` | 方法の版（`method`）、尺度の種類（`rank-z`、標準化していない）と、基準（`norms`）。`norms` は、推定値の尺度（`scores`。平均と標準偏差）、表示の上限と下限（z の ±3）、全体の表（`table`）、誤差（`error`）、全体の信頼性（`reliability`）、基準集団（`reference`。`en-online-sample`。人数、性別と国の人数、年齢の範囲と中央値、見込み幅 0）と、6 つの年齢層（`ageBands`）を持ちます |
+| `status.v1.json` | 受け入れの条件 A1〜A3 の値、しきい値、向き、判定 `met` |
+
+- **表**（`table`。年齢層の `table` も同じ形）: 下の端 `floor` と上の端 `ceiling`、端の z の境界 `zLow`・`zHigh`、`floor < x < ceiling` の各数 x の z の並び `z`。x ≤ `floor` は「`zLow` 以下」、x ≥ `ceiling` は「`zHigh` 以上」の開いた端です。z は小数 4 桁で、減らず、どれも `zLow` と `zHigh` の間にあり、端の境界は表示の上限と下限の内にあります。
+- **誤差**（`error`）: 移した再検査の相関 `published`、SD_ref（`sdRef`）とその出どころ `sdRefSource`、粗点の誤差 `semRaw`、区間の半幅 `halfWidth`。区間は、数 x から [max(0, ⌊x − h⌋), ⌈x + h⌉] を求め、両端を同じ表に通したものです（`src/core/symbol-coding/table.ts` の `read`）。
+- **信頼性**: 全体と各年齢層に、頑健な標準偏差 `robustSd` と信頼性 `value`（1 − (semRaw / robustSd)²）を持ちます。年齢層は、年齢の範囲、人数、表、信頼性と、選べるかどうか `offered`（信頼性が 0 より大きいとき）を持ちます。
+- 値は丸めずに書き、検証は同じ式で `semRaw`・`halfWidth`・信頼性を求め直して一致を確かめます。あわせて、年齢層が 6 つで、id が順に並び、年齢の範囲が隙間なくつながり、人数の和が基準集団の人数と同じことを確かめます。
+- `status.v1.json` は、A1〜A3 がちょうど一度ずつこの順にあり、しきい値と向きが `src/core/symbol-coding/acceptance.ts` の `ACCEPTANCE` と同じで、`met` が `conditionMet` で求め直した値と同じときだけ通ります。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
+- 記号を変える、基準の内容を変えるときは、2 つのハッシュ（9 つの記号と、`dataVersion` を除いた `scale.v1.json`）を `tools/symbol-coding/golden.test.ts` が固定しているので、テストが失敗します。手順の定数だけを変えるときは、`DATA_VERSION` を上げ、2 つのハッシュは変わりません。
+
 ### 対称スパン課題のセッションと画面（#13）
 
 **保存の形**（`norythia.session.symmetry-span.v1`。共通の項目に足すもの。`src/core/symmetry-span/definition.ts`、`engine.ts`）:
@@ -995,6 +1016,9 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `tools/mental-rotation/heavy-record.test.ts` | 手で実行する重い確認の記録（`heavy-record.json`）の `codeHash` が今のファイルと一致すること、3 つの確認がすべて合格したこと、`estimates.json` と `calibration-record.json` と重なる値の一致、ハッシュするコードが読み込むファイルの範囲、確認を差し替えた実行での書き出しと終了コード |
 | | `tools/mental-rotation/lock-order.test.ts` | 事前の登録の固定が外れたとき、推定、生成、確認、重い確認のどのコマンドも、何かを求めたり書いたりする前に止まること |
 | | `tools/mental-rotation/prereg-check.test.ts` | 事前の登録の固定（凍結したファイルの 1 バイトの変更や「事前に決めた条件」の変更で失敗し、節の外の変更では失敗しないこと、見出しの重複、`CODEOWNERS` の範囲）、CI が実行するコマンドの終了コード（この枝で 0、コミットが読めないとき 1） |
+| | `core/symbol-coding/table.test.ts`、`schemas.test.ts` | 符号置換課題（#13）: 表の引き方（開いた端、両端が同じ開いた端に入る区間、0 での下の端）、誤差と信頼性の式、表の形の確かめ、ファイルごとの検証（記号の族と違いの数、上限の範囲、年齢層の順とつながりと人数、求め直した誤差と信頼性との一致、`offered`、条件の `met`、版の食い違い）をそれぞれ決まった文言で拒否すること |
+| | `tools/symbol-coding/norm.test.ts`、`reliability.test.ts`、`interval.test.ts`、`glyph-draw.test.ts`、`generate.test.ts` | 表の作り方（中央の順位、丸め、減らないそろえ）と H2、誤差のモデルと H3、正確な被覆率と H4、記号の引き方と見直しのファイルと H5、H1〜H5 をそれぞれ起こしたときに何も書かずに止まること、合成の外れ、信頼性が 0 以下の年齢層を選ばないこと、退けた引きのあとの受け入れ、`--check` と `--preview` |
+| | `tools/symbol-coding/golden.test.ts`、`shipped-data.test.ts`、`lock-order.test.ts`、`prereg-check.test.ts` | 2 つの固定したハッシュ、書いたファイルが読み込めて記録のハッシュと一致し判定が A2・A3 を外した試験的なものであること、事前の登録の固定が外れたとき生成が何かを求めたり書いたりする前に止まること、固定の確かめ（凍結した 11 のファイルと「事前に決めた条件」） |
 | | `tools/correction/generate.test.ts` | 分位点の取り方（0〜39 で 1 と 38、0〜40 で 1 と 39、数値としての並べ替え、切れ目の同点）、外向きの丸め、節点、速い EAP が `estimateEap` と一致すること、シミュレーションの EAP が規則で選んだ問題での `estimateEap` と一致すること（前の節点の使い回しを含む）、単調化（作った曲線、記録、3 SE を超えたときの失敗）、コミット済みの表の構造・ハッシュ・定数とローダー、10 点ごとの節点の作り直し（直した節点では直す前の値と比べる）、生成の記録の一致と `--check` の比べ方（壊れた形の記録を、直した節点がない曲線でも報告すること）、スレッドの数（1 と 2。501 回で、500 回の塊と 1 回の塊を 2 つのスレッドが受け持つ。1 と 3 は `generate.slow.test.ts`）で出力が変わらないこと、スレッドが失敗したときに止まらずに失敗すること、構造の数を超える長さでの `advanceWalk` の例外、`--workers` の不正な値での終了コード 2 |
 | | `tools/correction/parity.test.ts` | 50 本の受検（無作為な回答と時間切れ）を、エンジン、検証の `drawSession`、ジェネレーターの再生（最初から、と節点の使い回し）の 3 通りで行い、64 問の id と最後の EAP が一致すること |
 | | `tools/correction/validate.test.ts` | 検証の乱数の流れが表と分かれていること、事前に決めた基準（被覆率の下限は R = 40,000 のまま）、小さな実行（200 回）の行の形と割合が 0〜1 にあること、`precisionFailures` の厳しい基準と下限（3 つ目の引数で別の比べる元を渡したときを含む。既定は `PRECISION_BASELINE`）、時間切れの扱い。基準を満たすかどうかは `validate.slow.test.ts` |
