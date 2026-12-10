@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../../App.tsx";
 import { SYMBOL_CODING } from "../../battery/symbol-coding.tsx";
 import { RETAKE_DAYS } from "../../config.ts";
@@ -26,16 +26,18 @@ import { CORRECT, playScode, WRONG, type ResponsePlay } from "../../core/symbol-
 import { format, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
-import { formatDecimal, formatInteger, formatScoreBound } from "../format.ts";
+import { formatDecimal, formatInteger, formatPercent, formatScoreBound } from "../format.ts";
 import { SourcesScreen } from "../SourcesScreen.tsx";
-import { formatPercent } from "../symmetry-span/result.ts";
-import { renderScreen, scodeShippedData, scodeSlot } from "../testing.tsx";
+import { renderScreen, scodeShippedData, scodeSlot, preloadScreens } from "../testing.tsx";
 import { scodeMethodVars } from "./method.ts";
 import { scodePaths } from "./paths.ts";
 import { formatShareBound, formatZ, shareFor } from "./result.ts";
 import { ScodeDetailsScreen } from "./ScodeDetailsScreen.tsx";
 import { ScodePracticeScreen } from "./ScodePracticeScreen.tsx";
 import { ScodeResultScreen } from "./ScodeResultScreen.tsx";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 const NOW = Date.UTC(2026, 11, 10, 12);
 const SEED = 4242;

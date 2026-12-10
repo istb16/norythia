@@ -1,5 +1,5 @@
 import { cleanup, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import "../../styles/tokens.css";
 import "../../styles/global.css";
@@ -13,8 +13,11 @@ import { playScode } from "../../core/symbol-coding/testing.ts";
 import { sessionKey } from "../../core/battery/keys.ts";
 import { format } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
-import { renderScreen, scodeShippedData, scodeSlot } from "../testing.tsx";
+import { renderScreen, scodeShippedData, scodeSlot, preloadScreens } from "../testing.tsx";
 import { scodePaths } from "./paths.ts";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 declare module "vitest/browser" {
   interface BrowserCommands {

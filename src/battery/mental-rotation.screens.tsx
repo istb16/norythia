@@ -1,0 +1,21 @@
+/**
+ * The mental rotation task's screens by path: its own chunk (#74), loaded
+ * through `MENTAL_ROTATION.loadScreens`. Only that loader may import this file.
+ */
+import type { ComponentType } from "react";
+import { MrotCompleteScreen } from "../screens/mental-rotation/MrotCompleteScreen.tsx";
+import { MrotDetailsScreen } from "../screens/mental-rotation/MrotDetailsScreen.tsx";
+import { MrotPracticeScreen } from "../screens/mental-rotation/MrotPracticeScreen.tsx";
+import { MrotResultScreen } from "../screens/mental-rotation/MrotResultScreen.tsx";
+import { MrotStartScreen } from "../screens/mental-rotation/MrotStartScreen.tsx";
+import { MrotTestScreen } from "../screens/mental-rotation/MrotTestScreen.tsx";
+import { mrotPaths } from "../screens/mental-rotation/paths.ts";
+
+export const screens: Readonly<Record<(typeof mrotPaths)[keyof typeof mrotPaths], ComponentType>> = {
+  [mrotPaths.start]: MrotStartScreen,
+  [mrotPaths.practice]: MrotPracticeScreen,
+  [mrotPaths.test]: MrotTestScreen,
+  [mrotPaths.complete]: MrotCompleteScreen,
+  [mrotPaths.result]: MrotResultScreen,
+  [mrotPaths.details]: MrotDetailsScreen,
+};

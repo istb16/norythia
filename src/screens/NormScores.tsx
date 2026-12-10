@@ -1,14 +1,8 @@
 import type { NormReference } from "../core/data/schemas.ts";
 import type { NormedEstimate, NormedScore } from "../core/norms/norms.ts";
-import { useT, type MessageKey, type Translate } from "../i18n/index.ts";
-import { formatScoreBound } from "./format.ts";
+import { useT } from "../i18n/index.ts";
+import { formatScoreBound, referenceName } from "./format.ts";
 import styles from "./NormScores.module.css";
-
-/** The catalog name of a reference ("Japanese adults", 「米国の成人」). */
-export function referenceName(t: Translate, reference: Pick<NormReference, "id">): string {
-  const key: MessageKey = `norm.ref.${reference.id}.name`;
-  return t(key);
-}
 
 /** One labelled score with its interval, labelled as indicative when `outside`. */
 export function NormScore({

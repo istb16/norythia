@@ -46,6 +46,7 @@ npm ci          # install dependencies
 npm run dev     # start the development server
 npm test        # unit tests
 npm run build   # production build (dist/)
+npm run check:build  # check the built chunks: sizes and what loads on demand
 ```
 
 The tech stack, all commands, tests, item data generation and other development details are in [`docs/development/guide.md`](./docs/development/guide.md).

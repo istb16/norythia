@@ -17,8 +17,8 @@ import { computeResult, isOutsideClaim, type SessionMode, type SessionResult } f
 import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { formatDecimal, formatScoreBound, formatSeconds, formatTheta, formatThetaBound } from "./format.ts";
-import { NormScores, referenceName } from "./NormScores.tsx";
+import { formatDecimal, formatScoreBound, formatSeconds, formatTheta, formatThetaBound, referenceName } from "./format.ts";
+import { NormScores } from "./NormScores.tsx";
 import styles from "./ResultDetailsScreen.module.css";
 import shared from "./screen.module.css";
 

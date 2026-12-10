@@ -23,6 +23,7 @@ export const en: Record<MessageKey, string> = {
   "header.locale.label": "Language",
   "header.locale.ja": "日本語",
   "header.locale.en": "English",
+  "header.locale.failed": "The language could not be changed. Please check your connection and reload the page.",
 
   "footer.label": "Site information",
   "footer.about": "About the measurement",
@@ -953,4 +954,9 @@ export const en: Record<MessageKey, string> = {
   "loadError.title": "The data could not be loaded",
   "loadError.body": "The item data could not be loaded. Please check your connection and reload the page.",
   "loadError.retry": "Reload",
+
+  "screenError.title": "This screen could not be loaded",
+  "screenError.body":
+    "The screen for this task could not be loaded. Please check your connection and reload the page. This can also happen just after the site is updated. Your saved progress and results are not deleted.",
+  "screenError.top": "Back to the top page",
 };

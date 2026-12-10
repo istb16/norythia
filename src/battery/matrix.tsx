@@ -1,19 +1,9 @@
 import type { LoadedData } from "../core/data/load.ts";
 import { MATRIX_CORE } from "../core/session/definition.ts";
 import type { Session } from "../core/session/engine.ts";
-import { MATRIX_ROLES } from "../router/guards.ts";
-import { CompleteScreen } from "../screens/CompleteScreen.tsx";
-import { PracticeScreen } from "../screens/PracticeScreen.tsx";
-import { ResultDetailsScreen } from "../screens/ResultDetailsScreen.tsx";
-import { ResultScreen } from "../screens/ResultScreen.tsx";
-import { StartScreen } from "../screens/StartScreen.tsx";
-import { TestScreen } from "../screens/TestScreen.tsx";
+import { MATRIX_PATHS, MATRIX_ROLES } from "../router/guards.ts";
 import { MatrixTopEntry, MatrixTopNote } from "../screens/TopScreen.tsx";
 import type { TestDefinition } from "./context.ts";
-
-function ShortStartScreen() {
-  return <StartScreen mode="short" />;
-}
 
 /**
  * The figural matrix test. As the one documented exception it keeps its
@@ -22,15 +12,8 @@ function ShortStartScreen() {
 export const MATRIX: TestDefinition<Session, LoadedData> = {
   core: MATRIX_CORE,
   name: (t) => t("test.matrix.name"),
-  routes: {
-    "/start": StartScreen,
-    "/start/short": ShortStartScreen,
-    "/practice": PracticeScreen,
-    "/test": TestScreen,
-    "/complete": CompleteScreen,
-    "/result": ResultScreen,
-    "/result/details": ResultDetailsScreen,
-  },
+  paths: Object.values(MATRIX_PATHS),
+  loadScreens: () => import("./matrix.screens.tsx").then((module) => module.screens),
   roles: MATRIX_ROLES,
   TopEntry: MatrixTopEntry,
   TopNote: MatrixTopNote,

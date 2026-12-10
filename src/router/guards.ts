@@ -2,14 +2,25 @@ import type { TestRoles } from "../battery/context.ts";
 import type { BaseSession } from "../core/battery/types.ts";
 import type { Session } from "../core/session/engine.ts";
 
-/** The matrix test's paths by role: its legacy addresses. */
+/** The matrix test's legacy addresses (no `/matrix/` prefix). */
+export const MATRIX_PATHS = {
+  start: "/start",
+  startShort: "/start/short",
+  practice: "/practice",
+  test: "/test",
+  complete: "/complete",
+  result: "/result",
+  details: "/result/details",
+} as const;
+
+/** The matrix test's paths by role. */
 export const MATRIX_ROLES: TestRoles<Session> = {
-  startPaths: ["/start", "/start/short"],
-  testPath: "/test",
-  completePath: "/complete",
-  resultPath: "/result",
-  consentPaths: ["/practice", "/test"],
-  finishedPaths: ["/complete", "/result", "/result/details"],
+  startPaths: [MATRIX_PATHS.start, MATRIX_PATHS.startShort],
+  testPath: MATRIX_PATHS.test,
+  completePath: MATRIX_PATHS.complete,
+  resultPath: MATRIX_PATHS.result,
+  consentPaths: [MATRIX_PATHS.practice, MATRIX_PATHS.test],
+  finishedPaths: [MATRIX_PATHS.complete, MATRIX_PATHS.result, MATRIX_PATHS.details],
   // A short form continued (in this tab or another) goes on in the test.
   continuing: (session) => session.extended,
 };

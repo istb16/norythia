@@ -1,10 +1,11 @@
-import { LOCALES, useLocale, useT } from "../../i18n/index.ts";
+import { LOCALES, useLocale, useLocaleSwitch, useT } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import styles from "./layout.module.css";
 
 export function Header() {
   const t = useT();
   const [locale, setLocale] = useLocale();
+  const { pendingLocale, switchFailed } = useLocaleSwitch();
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -18,6 +19,7 @@ export function Header() {
               type="button"
               className={styles.localeButton}
               aria-pressed={locale === option}
+              aria-busy={pendingLocale === option ? true : undefined}
               lang={option}
               onClick={() => setLocale(option)}
             >
@@ -26,6 +28,12 @@ export function Header() {
           ))}
         </div>
       </div>
+      {/* Mounted empty when a switch starts loading, so the failure text that may follow is announced. */}
+      {(pendingLocale !== null || switchFailed) && (
+        <p role="status" className={styles.localeStatus}>
+          {switchFailed ? t("header.locale.failed") : ""}
+        </p>
+      )}
     </header>
   );
 }

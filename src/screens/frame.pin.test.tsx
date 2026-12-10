@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App.tsx";
 import { RESULT_TTL_MS } from "../config.ts";
 import { PREFS_KEY, SESSION_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
@@ -8,7 +8,10 @@ import type { Locale } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { PINS } from "./frame.pins.ts";
-import { MATRIX_ONLY, MIXED, finishedSession, savedSession, shippedData } from "./testing.tsx";
+import { MATRIX_ONLY, MIXED, finishedSession, savedSession, shippedData, preloadScreens } from "./testing.tsx";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 /**
  * The DOM of the top page and the result screen as the app rendered it before

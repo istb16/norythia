@@ -46,6 +46,7 @@ npm ci          # 依存関係のインストール
 npm run dev     # 開発サーバー
 npm test        # 単体テスト
 npm run build   # 本番ビルド（dist/）
+npm run check:build  # ビルドしたチャンクの確認（大きさと、必要になったときに読み込むもの）
 ```
 
 技術スタック、コマンドの一覧、テスト、項目データの再生成など、開発の詳細は [`docs/development/guide.md`](./docs/development/guide.md) にあります。

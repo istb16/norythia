@@ -6,13 +6,7 @@ import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
 import shared from "../screens/screen.module.css";
-import { SspanCompleteScreen } from "../screens/symmetry-span/SspanCompleteScreen.tsx";
-import { SspanDetailsScreen } from "../screens/symmetry-span/SspanDetailsScreen.tsx";
 import { sspanPaths, taskVars } from "../screens/symmetry-span/paths.ts";
-import { SspanPracticeScreen } from "../screens/symmetry-span/SspanPracticeScreen.tsx";
-import { SspanResultScreen } from "../screens/symmetry-span/SspanResultScreen.tsx";
-import { SspanStartScreen } from "../screens/symmetry-span/SspanStartScreen.tsx";
-import { SspanTestScreen } from "../screens/symmetry-span/SspanTestScreen.tsx";
 import type { TestDefinition } from "./context.ts";
 
 /** The start entry: what the task is, its length, and the start link. */
@@ -55,14 +49,8 @@ function SspanTopNote() {
 export const SYMMETRY_SPAN: TestDefinition<SspanSession, SspanData> = {
   core: SYMMETRY_SPAN_CORE,
   name: (t) => t("test.symmetrySpan.name"),
-  routes: {
-    [sspanPaths.start]: SspanStartScreen,
-    [sspanPaths.practice]: SspanPracticeScreen,
-    [sspanPaths.test]: SspanTestScreen,
-    [sspanPaths.complete]: SspanCompleteScreen,
-    [sspanPaths.result]: SspanResultScreen,
-    [sspanPaths.details]: SspanDetailsScreen,
-  },
+  paths: Object.values(sspanPaths),
+  loadScreens: () => import("./symmetry-span.screens.tsx").then((module) => module.screens),
   roles: {
     startPaths: [sspanPaths.start],
     testPath: sspanPaths.test,

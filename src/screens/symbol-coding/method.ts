@@ -3,8 +3,7 @@ import { DIGITS } from "../../core/symbol-coding/content.ts";
 import { missedConditions, type ScData } from "../../core/symbol-coding/schemas.ts";
 import { INTERVAL } from "../../core/symbol-coding/table.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal, formatInteger } from "../format.ts";
-import { formatPercent } from "../symmetry-span/result.ts";
+import { formatDecimal, formatInteger, formatPercent } from "../format.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the symbol coding task in display order; the last four need norms. */

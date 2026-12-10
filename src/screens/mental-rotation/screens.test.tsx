@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../../App.tsx";
 import { MENTAL_ROTATION } from "../../battery/mental-rotation.tsx";
 import { TESTS } from "../../battery/registry.ts";
@@ -22,15 +22,17 @@ import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { format, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
-import { formatDecimal, formatScoreBound } from "../format.ts";
+import { formatDecimal, formatPercent, formatScoreBound } from "../format.ts";
 import { SourcesScreen } from "../SourcesScreen.tsx";
-import { formatPercent } from "../symmetry-span/result.ts";
-import { mrotShippedData, mrotSlot, renderScreen, scodeShippedData, sspanSlot } from "../testing.tsx";
+import { mrotShippedData, mrotSlot, renderScreen, scodeShippedData, sspanSlot, preloadScreens } from "../testing.tsx";
 import { mrotPaths } from "./paths.ts";
 import { MrotDetailsScreen } from "./MrotDetailsScreen.tsx";
 import { MrotPracticeScreen } from "./MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "./MrotResultScreen.tsx";
 import { iqOf, shareFor } from "./result.ts";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 const NOW = Date.UTC(2026, 11, 8, 12);
 const SEED = 777;

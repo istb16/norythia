@@ -24,8 +24,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  ├─ favicon.svg, logo-mark.svg, logo.svg, og-image.svg
 │  └─ data/              実行時に読み込むデータ（JSON）
 ├─ src/
-│  ├─ main.tsx, App.tsx, config.ts
-│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）、心的回転課題の定義（mental-rotation.tsx）、符号置換課題の定義（symbol-coding.tsx）
+│  ├─ main.tsx, boot.tsx, App.tsx, config.ts
+│  ├─ battery/           課題のレジストリ（registry.ts）、図形の課題の定義（matrix.tsx）、対称スパン課題の定義（symmetry-span.tsx）、心的回転課題の定義（mental-rotation.tsx）、符号置換課題の定義（symbol-coding.tsx）、課題ごとの画面の一覧（<id>.screens.tsx。必要になったときに読み込む）、画面の読み込みとその失敗の扱い（screens.tsx）
 │  ├─ core/              React と DOM に依存しない純粋なロジック
 │  │  ├─ battery/        課題の共通部分（キー、セッションの共通の形、保存・確認・削除）
 │  │  ├─ irt/            モデル、EAP、乱数、出題の規則（cat.ts）
@@ -41,9 +41,10 @@ Vite のプロジェクトルートはリポジトリのルートです。
 │  ├─ router/            History API による自前ルーター
 │  ├─ screens/           各画面（対称スパン課題の画面は symmetry-span/、心的回転課題の画面は mental-rotation/、符号置換課題の画面は symbol-coding/）
 │  ├─ components/        matrix（図形描画）、ui、layout
-│  ├─ i18n/              ja / en のカタログ、文言チェック
+│  ├─ i18n/              ja / en のカタログ（messages/。必要になったときに読み込む）、カタログの読み込み（catalogs.ts）、起動の失敗の文言（boot.ts）、文言チェック
 │  └─ styles/            デザイントークンとグローバル CSS
 ├─ tools/                開発用の Node コード（バンドルしない）
+│  ├─ build/             ビルドの確認（check:build。チャンクの大きさと、必要になったときに読み込むものの境界、#74）
 │  ├─ items/             項目ジェネレーター
 │  ├─ correction/        correction.v1.json のジェネレーター（EAP の縮みの補正表）と生成の記録
 │  ├─ norms/             scale.v1.json のジェネレーターと PIAAC の集計
@@ -68,11 +69,11 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 - **純粋なコア**（`src/core/`）: `battery/`、`irt/`、`norms/`、`session/`、`share/`、`data/`、`sources/`。React と DOM を使いません。
 - **UI**（`src/`）: `battery/`、`router/`、`screens/`、`components/`、`i18n/`、`styles/`。
-- **課題のレジストリ**: 課題ごとに、データのファイル、`schemaVersion` と `dataVersion`、セッション、保存のキー、完了日の記録、ルート、結果の画面と共有の文を持ちます。純粋な部分（`TestCore`、`src/core/battery/types.ts`）は id、`schemaVersion`、版の名前（`forms`）、読み込み、`dataVersion`、試験的かどうか、セッションの項目、データとの照合（`check`）、進み具合の頭（`head`）、前の回答を保つかどうか（`keepsProgress`）、タブ間で引き継ぐ時計（`elapsed`。`step` か `session`）です。UI の部分（`TestDefinition`、`src/battery/context.ts`）は名前、ルート、役割ごとのパス（開始、本番、完了、結果、同意が要るパス、終了が要るパス）、トップの入口と注記です。`buildRegistry`（`src/battery/registry.ts`）が定義を確かめ（役割ごとのパスは、開始のパスが一つ以上あり、どれもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）、`TESTS` に今登録しているのは図形の課題（`matrix`）、対称スパン課題（`symmetry-span`）、心的回転課題（`mental-rotation`）の 3 つです。`App` は `tests` を受け取れるので、テストは 2 つ目の課題（fixture）を足せます。
+- **課題のレジストリ**: 課題ごとに、データのファイル、`schemaVersion` と `dataVersion`、セッション、保存のキー、完了日の記録、ルート、結果の画面と共有の文を持ちます。純粋な部分（`TestCore`、`src/core/battery/types.ts`）は id、`schemaVersion`、版の名前（`forms`）、読み込み、`dataVersion`、試験的かどうか、セッションの項目、データとの照合（`check`）、進み具合の頭（`head`）、前の回答を保つかどうか（`keepsProgress`）、タブ間で引き継ぐ時計（`elapsed`。`step` か `session`）です。UI の部分（`TestDefinition`、`src/battery/context.ts`）は名前、パスの一覧（`paths`）、画面を読み込む関数（`loadScreens`）、役割ごとのパス（開始、本番、完了、結果、同意が要るパス、終了が要るパス）、トップの入口と注記です。画面そのものは `src/battery/<id>.screens.tsx`（パスから画面への表）にあり、`loadScreens` が動的な import で読み込みます。定義、レジストリ、トップの入口、ガード、`/sources` の測定方法（`method.ts`）は起動時に読み込み、課題の画面と、画面だけが使うコード（結果の文、投稿文、図形の描画など）は読み込みません（「読み込み」）。`buildRegistry`（`src/battery/registry.ts`）は `paths` と役割だけで定義を確かめ（役割ごとのパスは、開始のパスが一つ以上あり、どれもその課題のパスであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのパスもいずれかの役割に入っていること。同じパスを二度書かないこと）、`loadScreens` は呼びません。`TESTS` に今登録しているのは図形の課題（`matrix`）、対称スパン課題（`symmetry-span`）、心的回転課題（`mental-rotation`）、符号置換課題（`symbol-coding`）の 4 つです。`App` は `tests` を受け取れるので、テストは 2 つ目の課題（fixture）を足せます。
 - `AppStateProvider` は課題ごとにスロットを持ち、セッション、保存済みかどうか、最後に読み書きした頭、通知（`sessionDiscarded`・`resultExpired`）をスロットごとに保ちます。`useAppState()` は図形の課題のスロット、`useTestState(core)` は任意の課題のスロットを返し、どちらも `otherInProgress`（ほかの課題が途中かどうか）を持ちます。`storage` イベントはキーからスロットを決めます。
 - データとカタログの文字列はテキストとしてだけ描画します。
 - インラインの `style` 属性と `dangerouslySetInnerHTML` は ESLint のエラーにします（CSP の `style-src 'self'` を保つため）。タイマーや進捗のような動的な大きさは、ネイティブの `<progress>` か SVG の属性で表します。
-- ルーターは約 80 行の自前実装です（12 の静的ルートとガード）。ディープリンクは Firebase Hosting のリライトで `index.html` に届きます。
+- ルーターは約 140 行の自前実装です（フレームの 4 つと、課題の 25 の静的なパスとガード）。ディープリンクは Firebase Hosting のリライトで `index.html` に届きます（`/assets/` の下を除く。「HTTP ヘッダー」）。
 - スタイルは CSS カスタムプロパティと CSS Modules です。UI キットは使いません。
 
 ### 言語
@@ -80,6 +81,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - 保存済みの設定があればそれを使います。
 - なければ `navigator.languages` の先頭を見て、`ja` で始まれば日本語、それ以外は英語にします。
 - ヘッダーの切り替えで変更でき、`<html lang>` も更新します。URL に言語は含めません。
+- カタログ（`src/i18n/messages/ja.ts`・`en.ts`）は、表示する言語の分だけを読み込みます（#74）。起動時に `initialLocale()` で決めた言語のカタログを読み込み、届いてから描画します。`MessageKey` の型の元は `ja.ts` のままで、ほかのコードは型としてだけ import します。
+- 切り替えでは、もう一方のカタログを先に読み込み、届くまでは今の言語のまま表示し、押したボタンに `aria-busy` を付けます。届いてから表示を変え、設定を保存します（`norythia.prefs.v1` の形は変えません）。続けて別の言語を選んだときは、前の読み込みが後から届いても使いません。読み込めなかったときは言語も設定も変えず、ヘッダーの `role="status"` の行に `header.locale.failed` を示し、次に切り替えたときに消します。
 
 ## 3. ルートと UX フロー
 
@@ -142,6 +145,23 @@ Vite のプロジェクトルートはリポジトリのルートです。
 - 登録が二つ以上で、途中の課題がない: 課題ごとのカード（名前、注記、その課題の通知、開始の入口、終了した結果があれば「結果を見る」）を並べます。結果が残っている横で新しく始めることもできます。
 - 登録が二つ以上で、途中の課題がある: 途中の課題ごとの再開の節（続ける、破棄）だけを、課題の名前を見出しにして出します。カードと開始の入口はどの課題にも出しません。途中でない課題の通知は、その課題の名前を見出しにした小さな節に入れ、再開の節より前に置きます。
 - 登録が二つ以上のとき、id には課題の id を入れ（`top-<id>-resume`、`top-<id>-result`、`top-<id>-form-<form>`）、続ける・破棄・結果を見るの操作は、自分のラベルと課題の名前の要素から名前を取ります（`aria-labelledby`）。課題の名前は `test.matrix.name` で、この表示のときだけ使います。
+
+### 読み込み（#74）
+
+起動時に読み込むのはフレーム（トップ、`/about`、`/sources`、`/privacy`、ヘッダーとフッター）、課題の定義とレジストリ、ガード、データの読み込みと確認、表示する言語のカタログだけです。React と React DOM は別のチャンクにします。課題の画面は課題ごとに一つのチャンク、カタログは言語ごとに一つのチャンクです。
+
+起動の順（`src/boot.tsx`。`main.tsx` はこれを呼ぶだけ）:
+
+1. 期限切れや形の違う保存データを削除します（`purgeExpired`。何かを読み込む前）。
+2. 言語を決め（`initialLocale()`）、`<html lang>` を設定します。
+3. カタログとデータの読み込みを同時に始めます。データの読み込みはすぐに、失敗しない結果（`{ ok: true, loaded }` か `{ ok: false }`）に包みます。最初のパスが課題のパスなら（直接開いたときと再読み込み）、その課題の画面の読み込みもここで始めます。時間を区切ったブロックの途中で再読み込みしても、画面を待つ時間がガードのあとに足されないようにするためです。そのあとガードが別のパスに移したときは、読み込んだ画面は使いません。
+4. カタログが届いたら描画します。データの読み込みが失敗していれば、いつ失敗したかによらず、今の読み込みエラーの画面を示します。カタログを読み込めなかったときは、起動の失敗の画面を示します。
+
+課題の画面を読み込むのは、`AppRoutes` がガードを通したパスを描画するときだけです（上の 3 を除く）。ガードが移すとき、フレームのパスでは、途中のセッションがあっても課題のコードを読み込みません。トップから再開したときは、「続ける」を押したときに読み込みます。読み込み中は、`<main>` の中に、すぐには空で、約 300 ms（`LOADING_TEXT_DELAY_MS`）後に `app.loading` の文を入れる `role="status"` の行を出します（すぐに届いたときは何も見えません）。行を入れる箱は高さを決めてあり、文が入ってもフッターは動きません。フォーカスは今の規則のとおりで、移動のあとは見出しへ移し、直接開いたときは動かしません。
+
+**課題の画面を読み込めなかったとき**（通信の失敗や、サイトの更新で古いチャンクがなくなったとき）: その課題のパスに「画面を読み込めませんでした」の画面（`ScreenLoadErrorScreen`。題、本文、再読み込みのボタン、トップへのリンク）を示します。保存データには触れず、進行状況と結果は消えません。課題ごとに区切るので、ほかの課題とフレームは使えます。一度その課題を離れて、また開いたときに、もう一度だけ読み込みます。画面が投げたほかのエラーは、この画面にせず、そのまま外に伝えます。
+
+**カタログを読み込めなかったとき**: カタログの外にある 3 つの文（`src/i18n/boot.ts` の題、本文、再読み込みのボタン。決めた言語で）だけで、起動の失敗の画面（`BootErrorScreen`）を示します。保存データには触れません。この文はカタログと同じ文言の検査を通します。
 
 ### 基本の流れ
 
@@ -928,7 +948,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### HTTP ヘッダー（`firebase.json`）
 
-- `public: "dist"`、`**` を `/index.html` にリライトします。
+- `public: "dist"`、`!/assets/**`（`/assets/` の下を除くすべてのパス）を `/index.html` にリライトします（#74）。リライトはファイルがないときにだけ当たるので、なくなったチャンクは `index.html` ではなく 404 になり、画面の読み込みの失敗として扱えます。`/data/` の下はリライトのままで、ローダーが JSON でない応答を拒否します。`/assets`（末尾の `/` なし）、`/assetsfoo`、`/.well-known/x` のような点で始まる区切りはリライトされます（`tools/hosting.test.ts` が minimatch で評価して確かめます。Firebase 自身の読み方はデプロイ後の確認が正です）。
 - `headers` は次の 2 件だけで、この順に並べます。
   1. `source: "**"`: CSP、ほかの 4 つのセキュリティヘッダー、`Cache-Control: no-cache`。すべてのパスに当たるので、`/result` などのディープリンクと `/data/` 配下もすべて対象になります。
   2. `source: "/assets/**"`: `Cache-Control: public, max-age=31536000, immutable` だけ。
@@ -939,6 +959,8 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
   - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
   - `Strict-Transport-Security: max-age=31536000`
 - 後のエントリが `/assets/` の `Cache-Control` を上書きするかは未確認です。上書きされない場合、ハッシュ付きのアセットも `no-cache` で配信されます。遅くはなりますが、古い内容が出ることはありません。デプロイ後に [`deployment.md`](../development/deployment.md) の手順で確認します。
+- **既知の制限**: `/assets/**` のヘッダーの規則は、ないファイルにも当たります。そのため、なくなったチャンクの 404 にも `immutable` の長いキャッシュが付くことがあります。問題になるのは、同じハッシュの名前がまた現れるとき（ロールバックのあとなど）だけです。リライトしていたときの `index.html` の応答も同じ条件でした。デプロイ後に確かめ、付いていたら制限として受け入れます（所有者の決定、2026-12-10）。
+- 課題の画面とカタログのチャンクは同じオリジンの `import()` で読み込み、`script-src 'self'` で許されます。前もって読み込むための `<link rel="modulepreload">` と `<link rel="stylesheet">` は Vite の補助関数が DOM で足すもので、インラインのスクリプトとスタイルはありません。ビルドした `index.html` にインラインのスクリプトとスタイルがないことは `npm run check:build` が確かめます。
 
 ## 8. 共有と OGP
 
@@ -954,6 +976,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
   - この行は、結果の画面の既定の基準を使い、年齢層を選んでいても常にその基準の全体（`groupFor(reference, null)`）の値を使います。年齢の範囲は入れません。年齢層を持つ基準では、そのことをチェックボックスの横に `norm.share.scope` で示します。
   - 外に出る唯一の文なので、基準の名前を入れた形、その値、区間、保証がないことの四つを必ず含めます。表示の上限と下限に当たる端は「55 以下〜145 以上」のような上限と下限の形で書き、文言の検査もこの形を区間の端として受け付けます。
   - θ と推定値の両方を含め、値が最も長いときでも、両方の版の名前と問題数で文字数の上限に収まることをテストします。
+- 投稿の文は、表示している言語のカタログで作ります。
 - 文面はテキストエリアで編集できます。文字数は重み付きで数え（CJK は 2、URL は 23）、280 を超えると投稿ボタンを無効にします。
 - `buildIntentUrl` は `https://x.com/intent/tweet?text=` に `encodeURIComponent(text)` をつなげて返します。文面は `text` パラメータ 1 つにまとめるので、編集した内容がそのまま投稿されます。
 - リンクは `<a target="_blank" rel="noopener noreferrer">` です。
@@ -977,6 +1000,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - **色だけに依存しない（WCAG 1.4.1）**: 色の違いは必ず塗りの違いを伴います（`tone` は `fill` から一意に決まる）。図形はテーマに関係なく固定の紙色と固定の配色で描くので、ダークモードでも刺激は同じです。テストで、すべての図形で `tone` が塗りから決まること、同じ色のまま 3 種の塗りの描画が互いに違うことを確認します。
 - **時間制限（WCAG 2.2.1）**: 1 問ごとの制限は測定に不可欠な時間制限（例外）として扱います。終わる 5 秒前に文字の警告と 1 回の読み上げで知らせます。ただしタブを閉じたときや `/test` 以外の画面に移ったときに時計が止まるという制限があり、この主張は弱まります。
 - `prefers-reduced-motion` を尊重し、動きはフォーカスと進捗の表示に限ります。
+- **読み込み中と読み込みの失敗（#74）**: 課題の画面を読み込む間は `role="status"` の行をすぐに空で置き、約 300 ms 後に「読み込んでいます。」を入れるので、読み上げられるのは待つときだけです。行の箱は高さを決めてあり、文が入ってもレイアウトは動きません。言語の切り替えでは、読み込み中のボタンに `aria-busy` を付け、読み込みが始まったときにヘッダーへ空の `role="status"` の行を置き、失敗したらそこに文を入れます。何もしていないときのヘッダーの DOM は変わりません。画面の読み込みの失敗と起動の失敗の画面は、どちらも見出しから始まる普通の画面で、ボタンとリンクで操作できます。
 
 ## 10. 外部サービスとライブラリ
 
@@ -1004,6 +1028,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `typescript`, `@types/react`, `@types/react-dom`, `@types/node` | 型検査 |
 | `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` | テスト |
 | `eslint`, `@eslint/js`, `globals`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` | Lint（アクセシビリティの検査を含む） |
+| `minimatch` | `firebase.json` の glob をテストで評価する（Hosting のオープンソースのサーバーが使う照合。#74） |
 
 - Prettier は入れません。
 - バージョンは導入時点の最新安定版を使い、`package-lock.json` で固定します。
@@ -1090,24 +1115,28 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `screens/AppState.test.tsx`（完了日の記録） | 初めての受検で `retake` が偽で、終えると記録を 1 回だけ書き `completedDay` がその日になること、期間内の 2 回目は呼び出し側が渡した値にかかわらず `retake` が真になること、後の日に終えると記録の日と版が新しくなること、`stale` の書き込みと終わったセッションの書き直しで書かないこと、書き込みの失敗で結果とメモリのセッションが変わらないこと、破棄で残り削除で消えること、続きを受けた短縮版が後の日に終わっても記録の日が短縮版を終えた日で版が `standard` になること、記録がないときと古い記録が残ったときの続きの書き込み |
 | 共有 | `core/share/share.test.ts` | URL のエンコード、初期の文面、両方の版と θ の有無で版と問題数が入ること、重み付きの文字数（両方の版で上限に収まること）、両方の基準と両言語の推定値の行（表示の上限と下限の形を含む）が値を示す文の検査を通ること、名前のない形が拒否されること（fixture） |
 | 文言 | `i18n/catalog.test.ts` | ja と en のキーとプレースホルダーの一致、`method.*` に数値を直書きしていないこと、基準の名前と検査の定数の一致、カタログ全体が規則を満たすこと、一般的な説明文が名前を添えることを書いていること、決まった文面、値の後ろの区間、新しいキー（`details.interval.sets`、`norm.details.limits.sets`）と `method.*` のプレースホルダー（`{standardCount}`、`{topK}`、`method.conditions` の値）、日数を数字で書いたキーがないこと、`{retakeDays}` が `privacy.storage.retake`・`details.interval.retake`・`method.conditions`・`sspan.method.conditions`・`mrot.method.conditions` だけにあること、`sspan.*` と `mrot.*` の数値がすべてプレースホルダーであること、`privacy.storage.retake` と `privacy.storage.body` にプレースホルダーの外の数字がないこと、完了日の記録を 5 つのキーで同じ言い方で呼ぶこと |
-| | `i18n/index.test.tsx` | 言語の判定、`format`、`<html lang>` の更新 |
+| | `i18n/index.test.tsx` | 言語の判定、`format`、`<html lang>` の更新、カタログの読み込み（求めた言語だけを一度だけ読み込むこと、失敗した読み込みを忘れて次に読み込み直すこと、カタログがないとプロバイダーが例外を投げること、プロバイダーの既定が `initialLocale()` であること（形の崩れた設定を含む））、切り替え（届くまで言語を変えず設定も保存しないこと、`aria-busy` が読み込みの間だけ付くこと、失敗で言語と設定を変えずに文を示し次の切り替えで消すこと、新しい切り替えのあとに届いた古い読み込みを使わないこと）、画面の読み込み中の切り替えで読み込み中の文と画面が新しい言語になること、練習の解説が切り替えのあとも残ること |
+| | `i18n/catalog.test.ts`（起動の失敗の文） | `i18n/boot.ts` の 3 つの文が両言語にあり、カタログと同じ文言の検査を通り、再読み込みのボタンの文がカタログと同じであること |
 | | `i18n/claims.test.ts` | 許可する言い方の範囲ごとの合格と不合格、値の規則（否定で許されないこと、二つの範囲、文の区切り、値に数えないもの、コードスパン、名前を入れた形の後ろの値と区間、区間の端の形、形ごとの一組）、検査の限界の固定、名前を添えることを書いた文、ブロックの分け方、伏せても位置が変わらないこと、カタログのキーの範囲、基準の組（`NORM_FAMILIES`。別名が最初の組と同じこと、組の形を自分のキーと資料でだけ完全な呼称に数えること、二つの群の並びをどの組み合わせでも許可したキーの外で拒むこと） |
 | | `tools/repo-claims.test.ts` | `index.html` のタイトルとメタ（値を示す文、ブロック全体）、`AGENTS.md`、`README.md`・`README.ja.md`、`docs/**/*.md`（`docs/reference/datasets/` を除く。ブロックごと、前後の文）が文言ルールを満たすこと、メタ情報が今の位置づけを書いていること、一般的な説明文が名前を添えることを書いていること、`og:url` と `SITE_URL` の一致、`og:image` がないこと、練習問題の解説キーの存在、呼称の基準の固定した行（「信頼性の条件」の行と内的一貫性の行を含む）、固定の形式の古い言い方がカタログ・README・`AGENTS.md`・この資料・`iq-readiness.md` に残っていないこと。`docs/reference/technical-report.md` も `docs/**/*.md` として同じ検査を受ける |
 | | `tools/technical-report.test.ts` | 技術資料の「主な数値」の各行が出どころ（精度の記録、`analyse()`、`reestimated-clones.json`、`scale.v1.json`、項目と形式）から作った行と行全体で一致し、ラベルが一度ずつであること、表の外に数字が残らないこと（決まった言い方を除く）、判定の 4 つの表の行が `iq-readiness.md` の表と同じ名前・同じ順で一行ずつあり、判定が決まった対応と一致すること、データで決まる判定（見込み幅、区間、縮み、再現、尺度、標準化）、段階の状態と 2 つの「今の状態」の引用、「中間版」と `dataVersion`、順位や優劣の言葉とメールアドレスの形がないこと、README の決まった要約の段落、相対リンクと索引からのリンク |
-| 配信 | `tools/hosting.test.ts` | `firebase.json` のリライトと 2 件のヘッダー、`index.html` にインラインのスクリプトと `style` 属性がないこと |
+| 配信 | `tools/hosting.test.ts` | `firebase.json` のリライト（`!/assets/**` の 1 件だけ）と 2 件のヘッダー、リライトと `/assets/**` のヘッダーの glob を minimatch で評価した結果（`/`・`/about`・課題のパス・`/data/missing.json`・`/assetsfoo`・`/assets`・`/.well-known/x` はリライトされ、`/assets/` の下はリライトされずヘッダーが当たる。ないアセットにも当たるのは既知の制限）、`index.html` にインラインのスクリプトと `style` 属性がないこと |
+| | `tools/build/boundary.test.ts` | `src/main.tsx` と `SourcesScreen.tsx` から静的な値の import でたどれるファイルに、課題の画面（`*.screens.tsx` とそれが読み込む `*Screen.tsx`）、カタログ（`i18n/messages/*`）、`NormScores.tsx`、課題の `result.ts`、投稿文（`core/share/*`、`core/<id>/share.ts`）、`components/matrix/*` がないこと（#74） |
 | 配色 | `styles/tokens.test.ts` | 両テーマのコントラスト比と、項目の配色の紙色に対するコントラスト比 |
 | 描画 | `components/matrix/MatrixFigure.test.tsx` | 8 マスと空欄、ラベルに図形の言葉がないこと、同じデータから同じ SVG、`xs` と格子上の位置の描画 |
 | | `components/matrix/shapes.test.tsx` | 同じ色のまま 3 種の塗りの描画が違うこと、同梱の全図形がマスに収まり互いに重ならないこと |
 | 画面 | `screens/*.test.tsx` | `/sources` の一覧・空の場合・設定値からの数値・固定の文、練習が採点されず時間制限もないこと、課題画面のキー操作（1〜4）・タイマー（25 秒の警告と 1 回の読み上げ、30 秒の時間切れ）・2 秒ごとの保存と `pagehide`・再開時の経過時間・別のタブが先に進んだときの経過時間・保存失敗、経過時間が戻らないこと（`AppState`）、年齢層がメモリの中だけにありセッションとともに消えること（`AppState`）、同意のゲート、結果の基準の 1 行と詳細の節、言語ごとの既定の基準ともう一方の基準への案内、詳細の基準の切り替え（名前つきの `group` とラジオ、値の領域、保存しないこと、引き継いだ年齢層、基準ごとの感度）、基準が片方だけのときと `norms` が `null` のとき、埋まらないプレースホルダーがないこと、トップの文、`/about` の限界の文、`/sources` の基準ごとの節、`/privacy` での削除（保存とメモリの両方）、読み込みエラーの画面での削除、設定値からの保存期間、フッター・完了・結果に削除ボタンがないこと、同意のチェックが 3 つ、受け直しの案内が正しい完了日の記録があるときだけ出ること、画面の大きさと繰り返しの注意、トップの破棄で完了日の記録が残ること、`/privacy` の完了日の記録の段落が `RETAKE_DAYS` の値を示し削除で記録が消えること、回答のパターンと再受検の印が一つだけ立った結果（`testing.tsx` の `rapidSession`・`unansweredSession`・`samePositionSession`・`retakeSession`、両言語）で θ の区間・推定値の行（年齢層の行を含む）・詳細の θ の行と感度・共有の文が目安の形になり、その印の注記だけが出て、詳細の段落が `patterns` の値を示すこと、重なった印の注記の順と詳細の段落の数（続きは `data-interval-extended` が 1 つ、時間切れは `data-interval-timeout` が 1 つ、回答の欠けは `data-interval-timeout` がなく `data-interval-note="unanswered"` が 1 つ）、`testing.test.tsx` で固定データが範囲の内であることと、印の固定データがそれぞれ自分の印だけを立てること、トップと受検前の画面の表明が 1 回ずつ、共有リンク・θ のオプトイン・文字数の上限。版について: トップの 2 つの入口と注記、開始前の確認・練習・本番の問題数と時間、結果と詳細の版の行（3 種類のセッションと両言語）、詳細の問題の組についての段落（`data-interval-sets`・`data-norm-limits-sets` はどの版にもあり、`data-interval-short`・`data-norm-limits-short` は短縮版だけ、`data-interval-extended` は続きを受けた結果だけ）、短縮版の詳細で `norms` が `null` のとき、続きのボタン（短縮版だけ、期限の前後、書き込みの失敗、別のタブが先に続けたとき）、`notice.resultExpired`、`AppState` のタブ間の規則（続きのあとの古い書き込み、通常版から短縮版への書き戻し、二つのタブでの続き、`storage` イベントでの取り込み、版をまたいだ経過時間の引き継ぎがないこと、期限切れの結果、書き込みの失敗、書き込みの失敗のあとに期限を過ぎた結果、回答数が同じ別の道筋: 書き込みに失敗したタブが取り込んだ別のタブの道筋をタイマーの保存で書き戻さないこと、時間切れと誤答の道筋の区別、`currentItemId` だけを変えた保存が `stale` で破棄され経過時間を引き継がないこと、別の問題の経過時間を引き継がないこと、今の回答で始まらない書き込みの拒否）、回答や時間切れが `stale` で拒否されて同じ問題の別の道筋（または同じ道筋）を取り込んだあとも、その問題に答えられ、タイマーが動いて時間切れになること。尺度はすべて fixture |
 | 課題のレジストリ | `core/battery/store.test.ts` | 図形の課題の保存・記録・`peekSession` が固定したバイト列と一致し、今の版のセッションが読み込めて同じ問題から再開し同じバイト列に書き戻ること（登録が 1 つと 2 つ）、`matrix` が今のキーだけに対応すること、共通の形（`consent: false`、有限でない `updatedAt`）、長さの上限（読み込み・`peek`・起動時の削除、記録、図形の課題の最大のセッションが上限の内）、fixture のセッションと記録の起動時の削除、登録していない課題のキーを残す条件と消すもの、`matrix` の形のキーとそのほかの知らないキーの削除、課題ごとの完了日の記録（版の名前が同じでも混ざらないこと、ほかの課題の版の名前の記録の削除）、fixture の `dataVersion` の変化で fixture のセッションだけを破棄すること |
 | | `core/battery/load.test.ts` | `schemaVersion` が 2 の fixture が図形の課題と並んで読み込めること、版の違うファイルの拒否、一つの失敗で全体が失敗すること |
-| | `battery/registry.test.ts` | 予約した id、重複、形の合わない id（33 文字を含む）、共通の項目を替えたり省いたりした項目（項目ごとに 1 件）、自分のパスの外のルートを拒否すること |
+| | `battery/registry.test.ts` | 予約した id、重複、形の合わない id（33 文字を含む）、共通の項目を替えたり省いたりした項目（項目ごとに 1 件）、自分のパスの外のパスと二度書いたパスを拒否すること、レジストリを作るときに画面を読み込まないこと、登録したどの課題でも読み込んだ画面のキーが `paths` と一致すること |
+| | `battery/screens.test.tsx` | 課題の画面の読み込み（#74）: 読み込み中の行がすぐは空で、遅れて文が入り、早く届けば文が出ないこと、届いたあと移動なら見出しにフォーカスが移り、直接開いたときは動かないこと、失敗で読み込みの失敗の画面を示し、再読み込みは押したときだけで、保存データのバイト列が変わらないこと、離れてまた開くともう一度読み込むこと、ある課題の失敗がほかの課題に及ばないこと、画面が投げたほかのエラーは外に伝わること、ガードがトップへ移すときとフレームのパス（途中のセッションがあってもなくても）では読み込まないこと、起動したアプリでトップの「続ける」を押したときに一度だけ読み込むこと、`/sources` を読み込まずに表示すること |
+| 起動 | `boot.test.tsx` | 何かを読み込む前に保存データを削除すること、カタログとデータの読み込みを最初の描画の前に始めること、保存した言語のカタログだけを読み込み、切り替えたあとの起動では保存した言語を読み込むこと、カタログの失敗で決めた言語の起動の失敗の画面を示し保存データを変えないこと、カタログを待つ間のデータの失敗がカタログのあとに読み込みエラーの画面になること、両方の失敗で起動の失敗の画面になること、課題のパスを直接開いたときにその課題の画面の読み込みを起動時に始め、フレームと知らないパスでは始めないこと |
 | | `battery/frame.test.tsx` | fixture のスロット（開始、保存、読み直し、`storage` イベント、古い書き込み、回答数が同じ別の道筋、別のタブでの版の変化、`session` の時計の引き継ぎと上限、全削除のあとのアンマウントの保存）で図形の課題のキーのバイト列とスロットが動かないこと、ルートの表のすべてのセル、二つの途中のセッションでの再開と破棄、二つの課題のトップ（各状態のリンクとボタンの名前、id の重複がないこと、DOM のスナップショット、通知の位置）、`test.matrix.name` の表示、短縮版の続きを出さないこと、`App` の `tests` と `loadData`、全削除 |
 | | `screens/frame.pin.test.tsx` | 登録が 1 つのときのトップ（何もない、途中、終了、完了日の記録あり、2 つの通知）と結果（通常版、続きのある短縮版）の `container.innerHTML` が、リファクタの前に取った文字列（`screens/frame.pins.ts`）と一致すること（両言語） |
 | ルーター | `router/router.test.tsx` | ガードによるリダイレクト（続きの途中のセッションは結果の画面から `/test` へ）、`/start/short`、`/sources` がセッションなしで表示されること |
 | 全体 | `app.flow.test.tsx` | トップから 64 問を経て結果を見て、`/privacy` で削除するまでの一連の流れ、`/privacy` 以外のルートに削除ボタンがないこと、読み込み中に削除ボタンがないこと、読み込みエラーの画面の再読み込みと削除、短縮版から続きを受けて 64 問の結果になる流れ、前の版のセッションが通知つきで破棄されること、`/sources` への 3 つのリンク |
 
-- ビルド後の `dist/index.html` はテストの対象外です（テストはビルドの前に走るため）。統合の段階で `vite preview` に CSP を適用して 1 回確認します。
+- ビルド後のファイルは `npm run check:build`（`tools/build/check.ts`。CI ではビルドの後）で確かめます。メモリの中でもう一度ビルドし、出力した JS がすべて同じ名前と大きさで `dist/assets` にあること、500 kB を超えるファイルがないこと、最初に読み込む量（入口、その静的な import、大きいほうのカタログ）が予算（`FIRST_LOAD_BUDGET`）の内であること、4 つの `*.screens.tsx` と 2 つのカタログが動的な入口で、入口から静的にたどれないこと、React DOM が入口の外の自分のチャンクにあること、ビルドした `index.html` にインラインのスクリプトとスタイルがないことを確かめ、チャンクごとの大きさ（gzip を含む）を出力します（`-- --modules` でモジュールごと）。CSP を適用した本番での確認は、デプロイ後に手で行います（[`deployment.md`](../development/deployment.md)）。
 
 ### 長いシミュレーションのテスト
 
@@ -1138,6 +1167,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `screens/symmetry-span/figures.browser.test.tsx` | 模様と格子の描画 | SVG が大きさを持って描かれ、塗りが明暗どちらの配色でも同じであること |
 | `screens/mental-rotation/figures.browser.test.tsx` | 心的回転課題の試行のキー操作 | 試行を示すと最初の選択肢にフォーカスが移り、Tab で選択肢を移り、Space と Enter で選ぶか外し、フォーカスの輪が見え、最後の選択肢の次に確定のボタンへ移ること。選択肢がファイルの行の数に並ぶこと |
 | `screens/mental-rotation/figures.browser.test.tsx` | 立方体の図の描画 | 図と鏡像が大きさを持って描かれ、形が違い、面ごとの塗りと線が明暗どちらの配色でも同じであること |
+| `app.lazy.browser.test.tsx` | 必要になったときの読み込み（#74） | `boot` で起動し、4 つの課題それぞれについて、開始のパスを直接開いたときと、トップの開始のリンクから移ったときに開始の画面が出て、読み込んだカタログが表示する言語の 1 つだけであること、保存したセッションで `/symmetry-span/test` を直接開けること、言語の切り替えでもう一方のカタログを一度だけ読み込むこと、読み込み中の行に遅れて文が入ってもフッターが動かないこと。開発サーバーで動くので、本番のチャンクと CSP は確かめない |
 | `screens/symbol-coding/symbol-coding.browser.test.tsx` | 符号置換課題の入力と描画 | 実際の数字キーと画面のボタンで回答が記録されること、320 px の幅で対応表が一つの行に収まり数字のボタンがタッチの大きさ以上であること、記号の塗りと線が明暗どちらの配色でも同じであること、結果の詳細で矢印キーで年齢層を選ぶと行が加わること |
 
 ## 12. リリースと較正のパイプライン
@@ -1147,7 +1177,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - ワークフローは `.github/workflows/ci.yml` の 1 本で、`pull_request` と `push` で動きます。Node 24 を使い、コマンドはリポジトリのルートで実行します。
 - すべてのアクションをコミット SHA で固定し、バージョンのコメントを付けます。Dependabot（npm とアクション、週 1 回）が更新します。
 - 最上位の権限は `contents: read` です。
-- ジョブ `verify`: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → `npm run test:slow` → `npm run gen:correction -- --check` → Chromium の導入 → `npm run test:browser` → `npm run build` → `dist` をアーティファクトとしてアップロード。
+- ジョブ `verify`: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → 3 つの事前の登録の固定（`prereg-check.ts`）→ Chromium の導入 → `npm run test:browser` → `npm run build` → `npm run check:build` → `dist` をアーティファクトとしてアップロード。長いシミュレーションと生成物の作り直しは CI では実行せず、`npm run check:data` で手で実行します。
 - ジョブ `deploy`:
   - `verify` の成功後、`main` への push で、かつフォークでない場合だけ動きます。
   - `environment: production`、権限は `contents: read` と `checks: write`。
