@@ -19,6 +19,7 @@ NORYTHIA は、成人の流動性推理（Gf）を図形行列課題で測る We
 | 概要（英語。日本語版は `README.ja.md`） | [README.md](README.md) |
 | セットアップ、コマンド、テスト、項目データの再生成 | [docs/development/guide.md](docs/development/guide.md) |
 | デプロイの設定、サイトの URL、アクションの固定 | [docs/development/deployment.md](docs/development/deployment.md) |
+| 実機での確認（心的回転課題のブロックの時間） | [docs/development/device-checks.md](docs/development/device-checks.md) |
 | 変更履歴 | [CHANGELOG.md](CHANGELOG.md) |
 
 ## コマンド
