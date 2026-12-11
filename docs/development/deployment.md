@@ -55,7 +55,7 @@ NORYTHIA のデプロイの設定、サイトの URL、ワークフローのア�
 | アクション | タグ | コミット SHA |
 |---|---|---|
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
-| `actions/setup-node` | `v7.1.0` | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+| `actions/setup-node` | `v7.2.0` | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | `FirebaseExtended/action-hosting-deploy` | `v0.11.0` | `500ac625ca2dd40cbd15f7659af953801858032a` |
