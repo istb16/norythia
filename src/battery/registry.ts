@@ -22,7 +22,7 @@ function firstSegment(path: string): string {
  */
 export function reservedIds(): ReadonlySet<string> {
   return new Set(
-    [...FRAME_PATHS, ...Object.keys(MATRIX.routes)].map(firstSegment).filter((s) => s !== "").concat(STATIC_DIRECTORIES),
+    [...FRAME_PATHS, ...MATRIX.paths].map(firstSegment).filter((s) => s !== "").concat(STATIC_DIRECTORIES),
   );
 }
 
@@ -31,7 +31,8 @@ export function reservedIds(): ReadonlySet<string> {
  * reserved or duplicate id, on session entries that omit or replace a base
  * field, on a route outside the test's own path (matrix excepted), on a
  * route two tests claim, and on roles that name no start path or a path
- * that is not a route of the test.
+ * that is not a route of the test. It reads `paths` only and never calls
+ * `loadScreens`, so no test's screens load at startup.
  */
 export function buildRegistry(tests: readonly AnyTestDefinition[]): readonly AnyTestDefinition[] {
   const reserved = reservedIds();
@@ -45,7 +46,8 @@ export function buildRegistry(tests: readonly AnyTestDefinition[]): readonly Any
     ids.add(id);
     sessionSchemaOf(test.core);
     historySchemaOf(test.core);
-    for (const path of Object.keys(test.routes)) {
+    if (new Set(test.paths).size !== test.paths.length) throw new Error(`test "${id}": a path is listed twice`);
+    for (const path of test.paths) {
       if (test !== MATRIX && path !== `/${id}` && !path.startsWith(`/${id}/`)) {
         throw new Error(`test "${id}": route ${path} is outside /${id}`);
       }
@@ -76,7 +78,7 @@ function checkRoles(test: AnyTestDefinition): void {
   ];
   for (const [role, rolePaths] of named) {
     for (const path of rolePaths) {
-      if (!Object.hasOwn(test.routes, path)) throw new Error(`test "${id}": ${role} names ${path}, which is not its route`);
+      if (!test.paths.includes(path)) throw new Error(`test "${id}": ${role} names ${path}, which is not its route`);
     }
   }
   // The roles must fit together: the test screen needs consent, the complete and result screens a
@@ -85,7 +87,7 @@ function checkRoles(test: AnyTestDefinition): void {
   for (const [role, path] of [["completePath", roles.completePath], ["resultPath", roles.resultPath]] as const) {
     if (!roles.finishedPaths.includes(path)) throw new Error(`test "${id}": finishedPaths omit ${role}`);
   }
-  for (const path of Object.keys(test.routes)) {
+  for (const path of test.paths) {
     if (!roles.startPaths.includes(path) && !roles.consentPaths.includes(path) && !roles.finishedPaths.includes(path)) {
       throw new Error(`test "${id}": route ${path} has no role`);
     }

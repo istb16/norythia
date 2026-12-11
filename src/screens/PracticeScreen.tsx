@@ -4,10 +4,9 @@ import { MatrixFigure } from "../components/matrix/MatrixFigure.tsx";
 import { OptionGrid } from "../components/matrix/OptionGrid.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { formLength } from "../core/session/engine.ts";
-import { useT } from "../i18n/index.ts";
+import { useIsMessageKey, useT } from "../i18n/index.ts";
 import { navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { isMessageKey } from "./format.ts";
 import styles from "./PracticeScreen.module.css";
 import shared from "./screen.module.css";
 
@@ -17,6 +16,7 @@ import shared from "./screen.module.css";
  */
 export function PracticeScreen() {
   const t = useT();
+  const isMessageKey = useIsMessageKey();
   // The guard lets this screen show only with a session.
   const { data, session } = useAppState();
   const items = data.practice.items;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import * as v from "valibot";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TEST_ID_PATTERN } from "../core/battery/keys.ts";
 import { BASE_SESSION_KEYS } from "../core/battery/schema.ts";
 import { fixtureEntries, makeFixtureCore } from "../core/battery/testing.ts";
@@ -17,14 +17,14 @@ describe("registry", () => {
     for (const test of [SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]) {
       expect(TEST_ID_PATTERN.test(test.core.id)).toBe(true);
       expect(reservedIds().has(test.core.id)).toBe(false);
-      expect(Object.keys(test.routes).every((path) => path.startsWith(`/${test.core.id}/`))).toBe(true);
+      expect(test.paths.every((path) => path.startsWith(`/${test.core.id}/`))).toBe(true);
     }
     expect(MENTAL_ROTATION.core.id).toBe("mental-rotation");
-    expect(Object.keys(MENTAL_ROTATION.routes).sort()).toEqual(
+    expect([...MENTAL_ROTATION.paths].sort()).toEqual(
       ["/mental-rotation/complete", "/mental-rotation/practice", "/mental-rotation/result", "/mental-rotation/result/details", "/mental-rotation/start", "/mental-rotation/test"].sort(),
     );
     expect(SYMBOL_CODING.core.id).toBe("symbol-coding");
-    expect(Object.keys(SYMBOL_CODING.routes).sort()).toEqual(
+    expect([...SYMBOL_CODING.paths].sort()).toEqual(
       ["/symbol-coding/complete", "/symbol-coding/practice", "/symbol-coding/result", "/symbol-coding/result/details", "/symbol-coding/start", "/symbol-coding/test"].sort(),
     );
     expect(buildRegistry([MATRIX, FIXTURE])).toEqual([MATRIX, FIXTURE]);
@@ -102,13 +102,38 @@ describe("registry", () => {
   it("rejects a route that no role names", () => {
     const fixture = makeFixture(makeFixtureCore());
     expect(() =>
-      buildRegistry([MATRIX, { ...fixture, routes: { ...fixture.routes, "/fixture/extra": () => null } }]),
+      buildRegistry([MATRIX, { ...fixture, paths: [...fixture.paths, "/fixture/extra"] }]),
     ).toThrow(/route \/fixture\/extra has no role/);
+  });
+
+  it("rejects a path listed twice", () => {
+    const fixture = makeFixture(makeFixtureCore());
+    expect(() => buildRegistry([MATRIX, { ...fixture, paths: [...fixture.paths, "/fixture/test"] }])).toThrow(/listed twice/);
+  });
+
+  it("calls no screens loader while building the registry", () => {
+    const fixture = makeFixture(makeFixtureCore());
+    const loadScreens = vi.fn(fixture.loadScreens);
+    const matrixLoader = vi.spyOn(MATRIX, "loadScreens");
+    try {
+      buildRegistry([MATRIX, { ...fixture, loadScreens }]);
+      reservedIds();
+      expect(loadScreens).not.toHaveBeenCalled();
+      expect(matrixLoader).not.toHaveBeenCalled();
+    } finally {
+      matrixLoader.mockRestore();
+    }
+  });
+
+  it.each(TESTS.map((test) => [test.core.id, test] as const))("loads screens for exactly the paths of %s", async (_id, test) => {
+    const screens = await test.loadScreens();
+    expect(Object.keys(screens).sort()).toEqual([...test.paths].sort());
+    for (const screen of Object.values(screens)) expect(typeof screen).toBe("function");
   });
 
   it("rejects a route outside the test's own path", () => {
     const fixture = makeFixture(makeFixtureCore());
-    expect(() => buildRegistry([MATRIX, { ...fixture, routes: { ...fixture.routes, "/other": () => null } }])).toThrow(
+    expect(() => buildRegistry([MATRIX, { ...fixture, paths: [...fixture.paths, "/other"] }])).toThrow(
       /outside/,
     );
   });

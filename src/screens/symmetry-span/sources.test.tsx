@@ -9,7 +9,7 @@ import { ja } from "../../i18n/messages/ja.ts";
 import { SourcesScreen } from "../SourcesScreen.tsx";
 import { MATRIX_ONLY, renderScreen, sspanShippedData, sspanSlot } from "../testing.tsx";
 import { SSPAN_METHOD_SECTIONS, sspanMethodVars } from "./method.ts";
-import { formatPercent } from "./result.ts";
+import { formatPercent } from "../format.ts";
 
 afterEach(cleanup);
 

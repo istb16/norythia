@@ -28,6 +28,8 @@ export default defineConfig({
   plugins: viteConfig.plugins,
   test: {
     include: ["src/**/*.browser.test.{ts,tsx}"],
+    // Puts both catalogs in the cache, as if loaded (src/i18n/testing.ts).
+    setupFiles: ["src/i18n/testing.ts"],
     browser: {
       enabled: true,
       headless: true,

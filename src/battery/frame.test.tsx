@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
 import { historyKey, sessionKey } from "../core/battery/keys.ts";
 import { loadStoredSession, recordCompletionOf, saveStoredSession, utcDay } from "../core/battery/store.ts";
@@ -24,13 +24,16 @@ import { ja } from "../i18n/messages/ja.ts";
 import { MATRIX_ROLES, testRedirect } from "../router/guards.ts";
 import { useAppState, useTestState, type CommitResult } from "../screens/AppState.tsx";
 import { ResultScreen } from "../screens/ResultScreen.tsx";
-import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, sspanShippedData, sspanSlot } from "../screens/testing.tsx";
+import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, sspanShippedData, sspanSlot, preloadScreens } from "../screens/testing.tsx";
 import { SspanCompleteScreen } from "../screens/symmetry-span/SspanCompleteScreen.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { TopScreen } from "../screens/TopScreen.tsx";
 import { MATRIX } from "./matrix.tsx";
 import { buildRegistry } from "./registry.ts";
 import { FIXTURE, FIXTURE_NAME, TWO_TESTS, makeFixture } from "./testing.tsx";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => Promise.all([preloadScreens(), preloadScreens(TWO_TESTS)]));
 
 const FIXTURE_KEY = sessionKey(FIXTURE_CORE.id);
 const FIXTURE_HISTORY = historyKey(FIXTURE_CORE.id);

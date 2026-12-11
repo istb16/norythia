@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
 import { referenceById } from "./core/norms/norms.ts";
 import { formLength, startSession, type Session } from "./core/session/engine.ts";
@@ -8,7 +8,10 @@ import { format } from "./i18n/index.ts";
 import { en } from "./i18n/messages/en.ts";
 import { ja } from "./i18n/messages/ja.ts";
 import { PREFS_KEY, SESSION_KEY, purgeExpired } from "./core/session/storage.ts";
-import { finishedSession, savedSession, shippedData, sspanFetch, storedSession } from "./screens/testing.tsx";
+import { finishedSession, savedSession, shippedData, sspanFetch, storedSession, preloadScreens } from "./screens/testing.tsx";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 beforeEach(() => {
   localStorage.clear();

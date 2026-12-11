@@ -6,7 +6,7 @@ import { formLength, maxFormMinutes, type SessionMode } from "../core/session/en
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState, useTestStates } from "./AppState.tsx";
-import { referenceName } from "./NormScores.tsx";
+import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
 

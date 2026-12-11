@@ -7,11 +7,6 @@ import { buildSspanShare, type SspanShare } from "../../core/symmetry-span/share
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatScoreBound, formatThetaBound } from "../format.ts";
 
-/** A share as a percentage with no decimals ("85%"). */
-export function formatPercent(share: number): string {
-  return `${Math.round(share * 100)}%`;
-}
-
 /** The text of one missed condition: its value and threshold, and the failed-refit share when that caused the miss. */
 export function conditionText(t: Translate, condition: SspanStatus["conditions"][number]): string {
   const key: MessageKey = `sspan.condition.${condition.id}`;

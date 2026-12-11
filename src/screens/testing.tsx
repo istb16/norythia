@@ -34,6 +34,7 @@ import { RouterProvider } from "../router/router.tsx";
 import { TestsContext, type AnyTestDefinition } from "../battery/context.ts";
 import { MATRIX } from "../battery/matrix.tsx";
 import { buildRegistry, TESTS } from "../battery/registry.ts";
+import { preloadScreens as loadAllScreens } from "../battery/screens.tsx";
 import type { BaseSession } from "../core/battery/types.ts";
 import { MENTAL_ROTATION_CORE } from "../core/mental-rotation/definition.ts";
 import type { MrotData } from "../core/mental-rotation/schemas.ts";
@@ -45,6 +46,14 @@ import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { SSPAN_FILES, sspanShippedFiles } from "../core/symmetry-span/testing.ts";
 import { AppStateProvider, type SlotInit } from "./AppState.tsx";
+
+/**
+ * Loads the screens of `tests` (the shipped registry by default), so routes
+ * render at once; call it in `beforeAll` of a file that renders test paths.
+ */
+export function preloadScreens(tests: readonly AnyTestDefinition[] = TESTS): Promise<void> {
+  return loadAllScreens(tests);
+}
 
 /** A registry with the matrix test alone: the layout and DOM from before a second test was registered. */
 export const MATRIX_ONLY: readonly AnyTestDefinition[] = buildRegistry([MATRIX]);

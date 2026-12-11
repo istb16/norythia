@@ -2,9 +2,8 @@ import { RETAKE_DAYS } from "../../config.ts";
 import { MAX_ATTEMPT } from "../../core/symmetry-span/engine.ts";
 import { missedConditions, type SspanData } from "../../core/symmetry-span/schemas.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal } from "../format.ts";
+import { formatDecimal, formatPercent } from "../format.ts";
 import { taskVars } from "./paths.ts";
-import { formatPercent } from "./result.ts";
 
 /** The method sections of the symmetry span task in display order; the last three need norms. */
 export const SSPAN_METHOD_SECTIONS = [

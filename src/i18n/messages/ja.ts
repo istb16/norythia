@@ -29,6 +29,7 @@ export const ja = {
   "header.locale.label": "表示言語",
   "header.locale.ja": "日本語",
   "header.locale.en": "English",
+  "header.locale.failed": "表示言語を切り替えられませんでした。通信状況を確認して、再読み込みしてください。",
 
   "footer.label": "サイト情報",
   "footer.about": "測定について",
@@ -940,6 +941,11 @@ export const ja = {
   "loadError.title": "データを読み込めませんでした",
   "loadError.body": "問題データを読み込めませんでした。通信状況を確認して、再読み込みしてください。",
   "loadError.retry": "再読み込み",
+
+  "screenError.title": "画面を読み込めませんでした",
+  "screenError.body":
+    "この課題の画面を読み込めませんでした。通信状況を確認して、再読み込みしてください。サイトの更新の直後にも起こります。保存済みの進行状況と結果は削除されません。",
+  "screenError.top": "トップへ戻る",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof ja;

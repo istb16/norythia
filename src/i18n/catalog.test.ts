@@ -10,6 +10,7 @@ import {
   maskAllowed,
   REFERENCE_NAMES,
 } from "./claims.ts";
+import { BOOT_STRINGS } from "./boot.ts";
 import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
 
@@ -660,5 +661,20 @@ describe("catalogs", () => {
         expect(text).not.toMatch(/[!！]/);
       }
     }
+  });
+
+  it("the boot strings outside the catalogs pass the same checks (#74)", () => {
+    expect(Object.keys(BOOT_STRINGS).sort()).toEqual(Object.keys(catalogs).sort());
+    for (const [locale, strings] of Object.entries(BOOT_STRINGS)) {
+      const entries = Object.entries(strings).map(([field, text]): [string, string] => [`boot.${field}`, text]);
+      expect(findCatalogViolations(entries), locale).toEqual([]);
+      for (const [key, text] of entries) {
+        expect(text, `${locale}: ${key}`).not.toMatch(/[!！`{}0-9０-９]/);
+        expect(findTerms(text), `${locale}: ${key}`).toEqual([]);
+      }
+    }
+    // The reload button says what the catalogs' reload button says.
+    expect(BOOT_STRINGS.ja.reload).toBe(ja["loadError.retry"]);
+    expect(BOOT_STRINGS.en.reload).toBe(en["loadError.retry"]);
   });
 });

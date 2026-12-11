@@ -3,8 +3,7 @@ import { correctCount } from "../../core/mental-rotation/content.ts";
 import { missedConditions, type MrotData } from "../../core/mental-rotation/schemas.ts";
 import { BLOCK_MAX } from "../../core/mental-rotation/totals.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal } from "../format.ts";
-import { formatPercent } from "../symmetry-span/result.ts";
+import { formatDecimal, formatPercent } from "../format.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the mental rotation task in display order; the last three need norms. */

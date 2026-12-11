@@ -6,12 +6,6 @@ import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
 import shared from "../screens/screen.module.css";
-import { ScodeCompleteScreen } from "../screens/symbol-coding/ScodeCompleteScreen.tsx";
-import { ScodeDetailsScreen } from "../screens/symbol-coding/ScodeDetailsScreen.tsx";
-import { ScodePracticeScreen } from "../screens/symbol-coding/ScodePracticeScreen.tsx";
-import { ScodeResultScreen } from "../screens/symbol-coding/ScodeResultScreen.tsx";
-import { ScodeStartScreen } from "../screens/symbol-coding/ScodeStartScreen.tsx";
-import { ScodeTestScreen } from "../screens/symbol-coding/ScodeTestScreen.tsx";
 import { scodePaths, taskVars } from "../screens/symbol-coding/paths.ts";
 import type { TestDefinition } from "./context.ts";
 
@@ -54,14 +48,8 @@ function ScodeTopNote() {
 export const SYMBOL_CODING: TestDefinition<ScodeSession, ScData> = {
   core: SYMBOL_CODING_CORE,
   name: (t) => t("test.symbolCoding.name"),
-  routes: {
-    [scodePaths.start]: ScodeStartScreen,
-    [scodePaths.practice]: ScodePracticeScreen,
-    [scodePaths.test]: ScodeTestScreen,
-    [scodePaths.complete]: ScodeCompleteScreen,
-    [scodePaths.result]: ScodeResultScreen,
-    [scodePaths.details]: ScodeDetailsScreen,
-  },
+  paths: Object.values(scodePaths),
+  loadScreens: () => import("./symbol-coding.screens.tsx").then((module) => module.screens),
   roles: {
     startPaths: [scodePaths.start],
     testPath: scodePaths.test,
