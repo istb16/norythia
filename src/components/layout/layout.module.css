@@ -77,6 +77,29 @@
   font-weight: 600;
 }
 
+.localeButton[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* The live region of the language switch; it stays rendered and takes no space while empty. */
+.localeStatus {
+  max-width: var(--content-max-width);
+  margin-inline: auto;
+  padding: 0 16px 12px;
+}
+
+.localeStatus:empty {
+  padding: 0;
+}
+
+/*
+ * The fallback while a test's screens load: the same height whether the
+ * loading text is shown or not, so the footer does not move.
+ */
+.screenFallback {
+  min-height: 50vh;
+}
+
 .footerInner {
   display: grid;
   gap: 12px;

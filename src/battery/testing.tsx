@@ -9,7 +9,7 @@ import {
 import type { TestCore } from "../core/battery/types.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
-import type { AnyTestDefinition, TestDefinition } from "./context.ts";
+import type { AnyTestDefinition, TestDefinition, TestScreens } from "./context.ts";
 import { MATRIX } from "./matrix.tsx";
 import { buildRegistry } from "./registry.ts";
 
@@ -83,17 +83,20 @@ export function makeFixture(core: TestCore<FixtureSession, FixtureData> = FIXTUR
       </div>
     );
   }
+  const screens: TestScreens = {
+    [`${base}/start`]: () => <Start form="standard" />,
+    [`${base}/start/sprint`]: () => <Start form="sprint" />,
+    [`${base}/practice`]: Practice,
+    [`${base}/test`]: Test,
+    [`${base}/complete`]: Complete,
+    [`${base}/result`]: Result,
+  };
   return {
     core,
     name: () => FIXTURE_NAME,
-    routes: {
-      [`${base}/start`]: () => <Start form="standard" />,
-      [`${base}/start/sprint`]: () => <Start form="sprint" />,
-      [`${base}/practice`]: Practice,
-      [`${base}/test`]: Test,
-      [`${base}/complete`]: Complete,
-      [`${base}/result`]: Result,
-    },
+    paths: Object.keys(screens),
+    // Resolved at once; `preloadScreens` makes it synchronous for a render.
+    loadScreens: () => Promise.resolve(screens),
     roles: {
       startPaths: [`${base}/start`, `${base}/start/sprint`],
       testPath: `${base}/test`,

@@ -41,7 +41,20 @@ import { A2, ACCEPTANCE, conditionMet, DATASET, GLYPH_EXCLUSIONS, H4, METHOD_VER
  */
 
 /** Version of this task's data files; raise it when the format, the model file or the glyph draw's output changes. */
-export const DATA_VERSION = "2026.12.09-1";
+export const DATA_VERSION = "2026.12.10-1";
+
+/**
+ * The three timing and flag constants of the app (Q9), set by the owner on
+ * 2026-12-10 inside the frozen bounds of
+ * src/core/symbol-coding/acceptance.ts (`CONSTANT_BOUNDS`). Not frozen, and
+ * no data stand behind them: `MIN_STEP_MS` (two responses closer than this
+ * raise `interrupted`) and `CLOCK_TOLERANCE_MS` (the largest disagreement of
+ * the device clock and the page's clock) match the mental rotation task;
+ * `ACCURACY_MIN` is the correct share below which `accuracy` is raised.
+ */
+export const MIN_STEP_MS = 300;
+export const CLOCK_TOLERANCE_MS = 2000;
+export const ACCURACY_MIN = 0.8;
 
 /**
  * The expected duration shown before the task starts, in whole minutes (not
@@ -288,6 +301,9 @@ export function buildModel(): ScModel {
     practiceTrials: PROCEDURE.PRACTICE_TRIALS,
     maxResponses: PROCEDURE.MAX_RESPONSES,
     estimatedMinutes: ESTIMATED_MINUTES,
+    minStepMs: MIN_STEP_MS,
+    clockToleranceMs: CLOCK_TOLERANCE_MS,
+    conditions: { accuracy: { min: ACCURACY_MIN } },
   };
 }
 

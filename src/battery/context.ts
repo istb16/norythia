@@ -21,12 +21,21 @@ export interface TestRoles<S extends BaseSession = BaseSession> {
   readonly continuing?: (session: S) => boolean;
 }
 
-/** The UI part of a test: its name, screens, roles and top-page entry. */
+/** A test's screens by path, as its screens module exports them. */
+export type TestScreens = Readonly<Record<string, ComponentType>>;
+
+/** The UI part of a test: its name, paths, screens loader, roles and top-page entry. */
 export interface TestDefinition<S extends BaseSession = BaseSession, D = unknown> {
   readonly core: TestCore<S, D>;
   readonly name: (t: Translate) => string;
-  /** Path to screen. Matrix keeps its legacy paths; a later test's are `/<id>` or below it. */
-  readonly routes: Readonly<Record<string, ComponentType>>;
+  /** The test's paths. Matrix keeps its legacy paths; a later test's are `/<id>` or below it. */
+  readonly paths: readonly string[];
+  /**
+   * Loads the test's screens, one per path (#74). Only the frame calls it, once
+   * the guard has let a path of the test through (or at boot for a direct load
+   * of one); a definition must never import its screens statically.
+   */
+  readonly loadScreens: () => Promise<TestScreens>;
   readonly roles: TestRoles<S>;
   /** The start entries; ids inside start with `idPrefix`. */
   readonly TopEntry: ComponentType<{ readonly idPrefix: string }>;

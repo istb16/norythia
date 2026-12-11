@@ -64,6 +64,29 @@ NORYTHIA のデプロイの設定、サイトの URL、ワークフローのア�
 - `firebase-tools` は、アクションの `firebaseToolsVersion` 入力で `15.37.0` に固定しています（このバージョンが npm に存在することは確認済み）。入力がアクションに存在しない場合は、devDependency として固定した `firebase-tools` による `npx firebase deploy --only hosting` に切り替えます。
 - 以後の更新は Dependabot が行います。
 
+## リライト
+
+`firebase.json` は `!/assets/**`（`/assets/` の下を除くすべてのパス）を `/index.html` にリライトします（#74）。リライトはファイルがないときだけ当たるので、ディープリンクと `/data/` の下のないファイルは `index.html` になり、`/assets/` の下のないファイル（サイトの更新で消えた古いチャンクなど）は 404 になります。アプリはこれを画面の読み込みの失敗として扱います。glob の読み方は `tools/hosting.test.ts` が minimatch で確かめていますが、Firebase 自身の読み方は次のデプロイ後の確認が正です。
+
+## デプロイ後の確認（#74）
+
+画面とカタログを必要になったときに読み込むようにしたので、デプロイのたびに本番のサイトで次を手で確かめます（CI には CSP を適用した確認はありません）。
+
+1. 開発者ツールのコンソールを開いたまま、`/start`、`/symmetry-span/start`、`/mental-rotation/start`、`/symbol-coding/start` を直接開きます。どれも開始前の確認の画面が出て、CSP の違反と読み込めなかったチャンクがコンソールにないこと。
+2. トップでヘッダーの言語を切り替え、表示が変わり、CSP の違反と読み込めなかったチャンクがないこと。
+3. 次の `curl -sI` の結果を確かめ、PR か作業の記録に残します。
+
+```sh
+curl -sI https://norythia.tk3.biz/assets/missing.js
+curl -sI https://norythia.tk3.biz/assets
+curl -sI https://norythia.tk3.biz/.well-known/x
+```
+
+- `/assets/missing.js`: 状態が 404 であること。`Content-Security-Policy` と `X-Content-Type-Options` が付いていること。`Cache-Control` の値を記録します。
+- `/assets`（末尾の `/` なし）と `/.well-known/x`: 状態とヘッダーを記録します（リライトされて `index.html` の 200 になる想定）。
+
+**既知の制限**: `/assets/**` のヘッダーの規則はないファイルにも当たるので、ないチャンクの 404 に `Cache-Control: public, max-age=31536000, immutable` が付くことがあります。同じハッシュの名前がまた現れるとき（ロールバックのあとなど）だけ問題になり、リライトしていたときの `index.html` の応答も同じ条件でした。付いていたら、この制限として受け入れます（所有者の決定、2026-12-10）。キャッシュの期間を短くすると、すべての再訪が遅くなるためです。
+
 ## デプロイ後のヘッダー確認
 
 `firebase.json` では、`**` にセキュリティヘッダーと `Cache-Control: no-cache` を、`/assets/**` に長期キャッシュだけを設定しています。後のエントリが `Cache-Control` を上書きするかは未確認なので、デプロイ後に確認してください。

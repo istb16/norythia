@@ -1,10 +1,10 @@
 {
-  "dataVersion": "2026.12.09-1",
+  "dataVersion": "2026.12.10-1",
   "methodVersion": "symbol-coding-rank-1",
   "prereg": {
     "commit": "89e8933885d23f5bf650f5f95848fe725eb39afe"
   },
-  "codeHash": "a74ed1770ec2a6f7e6aa8f37a82106b30e42b0b7bb7fdda45751118137c30146",
+  "codeHash": "15b70629a29de36374c96edcad4a35970314c6a071d408312582c3228a8b9d91",
   "inputs": {
     "ds-011/sc-scores.csv": "649d0b786b16f8c2211a232046c48d0a7a31e0d23ddd1e35240fded9aebfd885",
     "ds-011/score-counts.json": "4bab27717d310b0e5fd37bdb4f2cb4e737165eb313d608283c2c9f193bacc5f1",
@@ -16,11 +16,11 @@
     "tools/symbol-coding/glyph-review.json": "1a139c0f7619eaf861bbd37e5039415a8a6f1617a106ab84e5409151856bb7d8"
   },
   "outputs": {
-    "manifest.json": "057ab74a0c378e58f80c56c34d9811b1110c41f414aabeda7d82b42979254d01",
-    "glyphs.v1.json": "2124101f88b3b63168cc86bd3ae7fe621d77cf348518f938e755eea042b97358",
-    "model.v1.json": "21cd8be3682691ad91e5508aa0862c196bb2583c866a9c41a9f2dc6d7210f040",
-    "scale.v1.json": "56b74ad440d1b52caae0362c33139c1f85b9085290272b133588b6cd995beda5",
-    "status.v1.json": "4a46453fae43fc483a9b61412efa4884d3d8b4e8849a6786ab4b054e4e1074b4"
+    "manifest.json": "64e4c218f9377f7ddaee280c33000f2a73fe45cee0cfa4e22de79742ec9e3563",
+    "glyphs.v1.json": "a5bda500245844c770b48a902818f024ba9419db0333491518ca3338fbb23434",
+    "model.v1.json": "56cdf3298144196c37e1d5c41c276647d7f8be32984b7fb3f23f694f86bf620a",
+    "scale.v1.json": "d82562e66a6b7363a63bda3e8eb6b306ab9c3fed0152232d6c75f288c228f635",
+    "status.v1.json": "31c5dcf50a0c3e8684cecf5e56141fb1f7434997a62b3adb69c0debf66e3f005"
   },
   "golden": {
     "glyphs": "70ee8aa002324c89d61540150899b20a9b882c139ae6311bdc46f828ab6a9ecc",

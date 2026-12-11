@@ -3,7 +3,21 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // React, React DOM and the scheduler change only with an upgrade, so
+        // they get a chunk of their own beside the entry (#74). Each test's
+        // screens and each catalog are split by their dynamic imports.
+        codeSplitting: {
+          groups: [{ name: "react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ }],
+        },
+      },
+    },
+  },
   test: {
+    // Puts both catalogs in the cache, as if loaded (src/i18n/testing.ts).
+    setupFiles: ["src/i18n/testing.ts"],
     include: ["src/**/*.test.{ts,tsx}", "tools/**/*.test.ts"],
     // Real-browser tests need a Chromium binary and run with `npm run test:browser`
     // (vitest.browser.config.ts); long simulations run with `npm run test:slow`
@@ -16,7 +30,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}", "tools/**/*.ts"],
-      exclude: ["**/*.test.{ts,tsx}", "src/screens/testing.tsx", "src/vite-env.d.ts", "src/main.tsx"],
+      exclude: ["**/*.test.{ts,tsx}", "src/screens/testing.tsx", "src/i18n/testing.ts", "src/vite-env.d.ts", "src/main.tsx"],
       reporter: ["text", "html"],
     },
   },

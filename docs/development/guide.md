@@ -23,7 +23,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `src/` | アプリのコード（`core/` は React と DOM に依存しないロジック、`battery/` と `core/battery/` は課題のレジストリ） |
 | `public/` | ロゴなどの静的ファイル |
 | `public/data/` | 実行時に読み込むデータ（項目、モデルの定数、尺度、結果の文面） |
-| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、`symmetry-span/` 対称スパン課題の事前に決めた方法、生データの書庫からの抜き出し、パラメータの推定、正確な補正表とデータの生成（#13）、`mental-rotation/` 心的回転課題の事前に決めた方法、元のファイルからの抜き出し、パラメータと図の見込み幅の推定、正確な補正表とデータの生成（#13）、リポジトリ単位のテスト）。バンドルしません |
+| `tools/` | 開発用の Node コード（`items/` 項目ジェネレーター、`norms/` 推定値のジェネレーターと PIAAC の集計、`validation/` 検証調査のデータ（ds-007）の列を減らすツールと項目パラメータの安定性の確認、`reestimate/` ずれの大きい 5 単位の再推定と、固定の形式の精度の比べる元の求め直し（#51）、`series/` 数列の課題の事前に決めた方法と生成器の仕様、論文の表の書き写し、受け入れの条件のシミュレーションとその記録（#13）、`symmetry-span/` 対称スパン課題の事前に決めた方法、生データの書庫からの抜き出し、パラメータの推定、正確な補正表とデータの生成（#13）、`mental-rotation/` 心的回転課題の事前に決めた方法、元のファイルからの抜き出し、パラメータと図の見込み幅の推定、正確な補正表とデータの生成（#13）、`build/` ビルドの確認と、必要になったときに読み込むものの境界のテスト（#74）、リポジトリ単位のテスト）。バンドルしません |
 | `docs/` | 設計資料（日本語） |
 | `firebase.json` | Hosting の設定（リライトとセキュリティヘッダー） |
 | `.github/` | CI とデプロイのワークフロー、Dependabot |
@@ -49,6 +49,13 @@ npm run build
 ```
 
 ビルド結果は `dist/` に出力されます。確認は `npm run preview`。
+
+```bash
+npm run check:build                 # ビルドしたチャンクの大きさと、必要になったときに読み込むものの境界を確かめる
+npm run check:build -- --modules    # チャンクごとに、モジュールごとの大きさも出力する
+```
+
+`check:build`（`tools/build/check.ts`、#74）は `npm run build` のあとに実行します。メモリの中でもう一度ビルドし、`dist/assets` のファイルと名前と大きさが同じことを確かめてから、500 kB を超えるファイルがないこと、最初に読み込む量（入口、その静的な import、大きいほうのカタログ）が `FIRST_LOAD_BUDGET` の内であること、課題ごとの画面（`src/battery/<id>.screens.tsx`）とカタログが別のチャンクで入口から静的にたどれないこと、React が自分のチャンクにあること、ビルドした `index.html` にインラインのスクリプトとスタイルがないことを確かめます。CI ではビルドの後に実行します。予算を上げるときは、理由をコミットに書きます。
 
 ## 型チェック・Lint
 
@@ -77,7 +84,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 
 - 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
-- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、対称スパン課題と心的回転課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`、`node tools/mental-rotation/prereg-check.ts`）、実ブラウザテスト、ビルドを実行します。事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
+- CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、対称スパン課題と心的回転課題と符号置換課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`、`node tools/mental-rotation/prereg-check.ts`、`node tools/symbol-coding/prereg-check.ts`）、実ブラウザテスト、ビルド、ビルドの確認（`npm run check:build`）を実行します。事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
 - めったに変わらないデータを作り直して比べる確認は、CI では毎回実行しません。長いシミュレーションのテスト（`npm run test:slow`）と、補正表（`npm run gen:correction -- --check`）、数列の課題の記録（`npm run sim:series -- --check`）、対称スパン課題と心的回転課題と符号置換課題のデータのファイル（`npm run gen:symmetry-span -- --check`、`npm run gen:mental-rotation -- --check`、`npm run gen:symbol-coding -- --check`）の作り直しによる検査は、`npm run check:data` にまとめてあります。出題の規則、補正表、検証、課題のデータの生成、そのジェネレーターやシミュレーションのコードを変えたときに、手で実行します（手元の 24 コアで数分）。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
@@ -236,7 +243,7 @@ npm run sim:mental-rotation:heavy                     # CI に重すぎる 3 つ
 
 ## 符号置換課題の基準の生成（#13）
 
-符号置換課題の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「符号置換課題の基準の推定（#13）」に決めました。生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題はまだ登録しておらず、アプリはデータのファイル（`public/data/symbol-coding/`。形は [実装設計](../design/implementation-design.md) の「符号置換課題のファイル」）を読み込みません。
+符号置換課題の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「符号置換課題の基準の推定（#13）」に決めました。生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題は `symbol-coding` として登録し、アプリはデータのファイル（`public/data/symbol-coding/`。形は [実装設計](../design/implementation-design.md) の「符号置換課題のファイル」、画面は同じ資料の「符号置換課題のセッションと画面」）を読み込みます。
 
 ```bash
 node tools/symbol-coding/prereg-check.ts                    # 事前の登録の固定を確かめる（CI）
@@ -252,7 +259,7 @@ npm run gen:symbol-coding -- --check                        # 作り直して、
   2. 所有者が表を見て、使わない記号があれば、その引きを `rejected` に足し（`salt` と、表にある 9 つの記号の並び）、1 に戻ります。退けた引きの記号が、その salt の引きと違えば H5 で止まります。10 回退けると止まります。
   3. 使うと決めたら、その salt を `accepted` に書き、`npm run gen:symbol-coding` を実行します。
   - 今の記録は、最初の引き（salt `glyphs`）を所有者が 2026-12-09 に受け入れたもので、退けた引きはありません。
-- **固定したハッシュ**: `tools/symbol-coding/golden.test.ts` は、9 つの記号と、`dataVersion` を除いた `scale.v1.json` の基準の内容の 2 つのハッシュを固定しています。画面を作る変更で手順の定数を足すときは、`DATA_VERSION` を上げて作り直し、この 2 つが変わらないことを確かめます。
+- **固定したハッシュ**: `tools/symbol-coding/golden.test.ts` は、9 つの記号と、`dataVersion` を除いた `scale.v1.json` の基準の内容の 2 つのハッシュを固定しています。手順の定数を足すか変えるときは、`DATA_VERSION` を上げて作り直し、この 2 つが変わらないことを確かめます。画面を作る変更で所有者の 3 つの値（`minStepMs`、`clockToleranceMs`、`conditions.accuracy.min`。`generate.ts` の定数）を足し、`DATA_VERSION` を `2026.12.10-1` に上げました。
 - **CI**: `prereg-check.ts` を毎回実行します。データのファイルの作り直しによる検査（`gen:symbol-coding -- --check`、手元で数秒）は `npm run check:data` に含み、手で実行します。`npm test` の `shipped-data.test.ts` は、書いたファイルが読み込めて記録のハッシュと一致することを確かめます。
 - **作り直す時**: `tools/symbol-coding/` か `src/core/symbol-coding/` の計算のコードを変えたら、`npm run gen:symbol-coding` で作り直し（記録の `codeHash` が変わります）、値が変わったら調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。凍結したファイルと条件は、結果を見て変えません。
 
@@ -266,16 +273,18 @@ npm run gen:symbol-coding -- --check                        # 作り直して、
 
 ## 課題を足す
 
-課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）、対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）、心的回転課題（`mental-rotation`。`src/core/mental-rotation/definition.ts` と `src/battery/mental-rotation.tsx`）です。基準の名前のある推定値を示す課題は、`src/i18n/claims.ts` の `NORM_FAMILIES` に基準の組（id、キーの接頭辞、名前、比べられないことを述べるキー）も足します。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
+課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）、対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）、心的回転課題（`mental-rotation`。`src/core/mental-rotation/definition.ts` と `src/battery/mental-rotation.tsx`）、符号置換課題（`symbol-coding`。`src/core/symbol-coding/definition.ts` と `src/battery/symbol-coding.tsx`）です。基準の名前のある推定値を示す課題は、`src/i18n/claims.ts` の `NORM_FAMILIES` に基準の組（id、キーの接頭辞、名前、比べられないことを述べるキー）も足します。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
 
 1. **純粋な部分**: `TestCore`（`src/core/battery/types.ts`）を作ります。id は `^[a-z][a-z0-9-]{0,31}$` で、予約した区切り（`reservedIds()`）は使えません。`schemaVersion` と `dataVersion` は課題ごとに持ちます。`sessionEntries(base)` では、`base` の項目をそのままの物で入れ、自分の項目を足し、配列と文字列の上限を決めます。`check`、`head`、`keepsProgress`、`elapsed`（1 問ごとの時間なら `step`、全体の時間と全体の上限なら `session`）を書きます。手本は `src/core/session/definition.ts` の `MATRIX_CORE` と、テスト用の `src/core/battery/testing.ts`。
 2. **データ**: `public/data/<id>/manifest.json` とファイルを、自分のジェネレーターで作ります（手で直さない）。読み込みは `fetchJson`（ディレクトリ `/data/<id>/`）、`parse`、`checkVersions` と、`manifestBaseEntries(schemaVersion)`・`versioned(schemaVersion)` で書きます。ほかの課題のファイルや `DATA_VERSION` は変えません。
-3. **UI の部分**: `TestDefinition`（`src/battery/context.ts`）に、名前（カタログのキー）、`/<id>/...` のルート、役割ごとのパス、トップの入口（`TopEntry`。id は `idPrefix` で始める）と注記を書き、`TESTS` に足します。画面は `useTestState(core)` でスロットを読みます。手本は `src/battery/testing.tsx`。
-4. **そのほか**: 文言のキー（`ja.ts`・`en.ts`）、結果と共有の文、基準の名前、`claims.ts` の項目、資料の節を、その課題の変更で足します。`buildRegistry` が id、共通の項目、ルート、役割ごとのパス（開始のパスが一つ以上あり、どの役割のパスもその課題のルートであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのルートもいずれかの役割に入っていること）を確かめます。
+3. **UI の部分**: 画面は `src/battery/<id>.screens.tsx` に、パスの定数から画面への表（`export const screens`）として書きます。`TestDefinition`（`src/battery/context.ts`）には、名前（カタログのキー）、`/<id>/...` のパスの一覧（`paths`）、画面を読み込む関数（`loadScreens: () => import("./<id>.screens.tsx").then((module) => module.screens)`）、役割ごとのパス、トップの入口（`TopEntry`。id は `idPrefix` で始める）と注記を書き、`TESTS` に足します。定義とトップの入口は起動時に読み込むので、画面や、画面だけが使うコード（結果の文、投稿文、図形の描画）を静的に import しません（`tools/build/boundary.test.ts` と `npm run check:build` が確かめます）。画面は `useTestState(core)` でスロットを読みます。手本は `src/battery/testing.tsx`。
+4. **そのほか**: 文言のキー（`ja.ts`・`en.ts`）、結果と共有の文、基準の名前、`claims.ts` の項目、資料の節を、その課題の変更で足します。`buildRegistry` が id、共通の項目、パス、役割ごとのパス（開始のパスが一つ以上あり、どの役割のパスもその課題のパスであること。本番のパスは同意が要るパスに、完了と結果のパスは終了が要るパスに含まれ、どのパスもいずれかの役割に入っていること。同じパスを二度書かないこと）を確かめます。`loadScreens` は呼びません。`npm run check:build` の画面のチャンクの数（`SCREEN_CHUNKS`）も一つ増やします。
 
 保存のキーは `norythia.session.<id>.v1` と `norythia.history.<id>.v1` になり、起動時の削除は登録した課題の規則で確かめます。
 
-テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`、心的回転課題は `mrotSlot`）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、両方の課題のファイルを返す `sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
+テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`、心的回転課題は `mrotSlot`、符号置換課題は `scodeSlot`）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、あとから足した課題すべてのファイルを返す `sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
+
+課題の画面は必要になったときに読み込むので、課題のパスを描画するテストは、ファイルの初めに `beforeAll(() => preloadScreens())`（`src/screens/testing.tsx`。fixture を使うときは `preloadScreens(TWO_TESTS)` も）を置き、画面を先に読み込んでおきます。カタログは、単体テストと実ブラウザテストの `setupFiles`（`src/i18n/testing.ts`）が両方とも読み込んだことにしておきます。読み込みそのものを確かめるテスト（`src/battery/screens.test.tsx`、`src/i18n/index.test.tsx`、`src/boot.test.tsx`、`src/app.lazy.browser.test.tsx`）は、`resetScreens()`・`resetCatalogs()` で空にしてから、読み込みの呼び出しを数えます。読み込みの途中で止まる画面を描画するときは、描画と移動を `await act(async () => …)` で包みます（同期の `act` の中で止まった画面は、届いても描画し直されません）。
 
 ## 配色
 

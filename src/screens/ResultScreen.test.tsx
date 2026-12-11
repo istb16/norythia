@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../App.tsx";
 import { RESULT_TTL_MS, RETAKE_DAYS, SITE_URL } from "../config.ts";
 import type { LoadedData } from "../core/data/load.ts";
@@ -41,7 +41,11 @@ import {
   storedSession,
   timedOutSession,
   unansweredSession,
+  preloadScreens,
 } from "./testing.tsx";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

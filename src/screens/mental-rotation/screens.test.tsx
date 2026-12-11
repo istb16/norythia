@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../../App.tsx";
 import { MENTAL_ROTATION } from "../../battery/mental-rotation.tsx";
 import { TESTS } from "../../battery/registry.ts";
@@ -16,19 +16,23 @@ import { experimental, formLength, type MrotData } from "../../core/mental-rotat
 import { PERFECT, playMrot, WRONG, type TrialPlay } from "../../core/mental-rotation/testing.ts";
 import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
+import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
+import { startScodeSession } from "../../core/symbol-coding/engine.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { format, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
-import { formatDecimal, formatScoreBound } from "../format.ts";
+import { formatDecimal, formatPercent, formatScoreBound } from "../format.ts";
 import { SourcesScreen } from "../SourcesScreen.tsx";
-import { formatPercent } from "../symmetry-span/result.ts";
-import { mrotShippedData, mrotSlot, renderScreen, sspanSlot } from "../testing.tsx";
+import { mrotShippedData, mrotSlot, renderScreen, scodeShippedData, sspanSlot, preloadScreens } from "../testing.tsx";
 import { mrotPaths } from "./paths.ts";
 import { MrotDetailsScreen } from "./MrotDetailsScreen.tsx";
 import { MrotPracticeScreen } from "./MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "./MrotResultScreen.tsx";
 import { iqOf, shareFor } from "./result.ts";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 const NOW = Date.UTC(2026, 11, 8, 12);
 const SEED = 777;
@@ -585,18 +589,19 @@ describe("sources", () => {
 
 describe("registry and storage", () => {
   it("is registered with its own routes, roles and keys", () => {
-    expect(TESTS.map((test) => test.core.id)).toEqual(["matrix", "symmetry-span", MROT_ID]);
+    expect(TESTS.map((test) => test.core.id)).toEqual(["matrix", "symmetry-span", MROT_ID, "symbol-coding"]);
     expect(MENTAL_ROTATION.roles.consentPaths).toEqual([mrotPaths.practice, mrotPaths.test]);
     expect(KEY).toBe("norythia.session.mental-rotation.v1");
     expect(historyKey(MROT_ID)).toBe("norythia.history.mental-rotation.v1");
   });
 
-  it("the startup purge keeps the seven keys of the registered tests and the language", () => {
+  it("the startup purge keeps the nine keys of the registered tests and the language", () => {
     const cores = TESTS.map((test) => test.core);
     const fresh = startMrotSession(data.manifest.dataVersion, SEED, NOW);
     for (const core of cores) recordCompletionOf(core, utcDay(NOW), core.forms[0] as string, NOW);
     saveStoredSession(MENTAL_ROTATION_CORE, fresh, NOW);
     saveStoredSession(SYMMETRY_SPAN_CORE, { ...fresh, form: "standard" } as never, NOW);
+    saveStoredSession(SYMBOL_CODING_CORE, startScodeSession(scodeShippedData().manifest.dataVersion, SEED, NOW), NOW);
     localStorage.setItem("norythia.session.v1", localStorage.getItem(KEY) ?? "");
     localStorage.setItem("norythia.prefs.v1", JSON.stringify({ locale: "ja" }));
     localStorage.setItem("norythia.unknown", "x");
@@ -605,10 +610,12 @@ describe("registry and storage", () => {
     expect(kept).toEqual(
       [
         "norythia.history.mental-rotation.v1",
+        "norythia.history.symbol-coding.v1",
         "norythia.history.symmetry-span.v1",
         "norythia.history.v1",
         "norythia.prefs.v1",
         "norythia.session.mental-rotation.v1",
+        "norythia.session.symbol-coding.v1",
         "norythia.session.symmetry-span.v1",
         "norythia.session.v1",
       ].sort(),

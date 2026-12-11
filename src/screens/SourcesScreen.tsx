@@ -8,6 +8,8 @@ import { RETAKE_DAYS } from "../config.ts";
 import { runThreshold, shareThreshold } from "../core/session/conditions.ts";
 import { formLength } from "../core/session/engine.ts";
 import { SOURCES, sourcesForStep, type SourceEntry, type SourceStep } from "../core/sources/sources.ts";
+import { SCODE_ID } from "../core/symbol-coding/definition.ts";
+import type { ScData } from "../core/symbol-coding/schemas.ts";
 import { SSPAN_ID } from "../core/symmetry-span/definition.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
@@ -16,6 +18,7 @@ import { formatDecimal } from "./format.ts";
 import { mrotBodyKey, mrotMethodVars, mrotSections, type MrotMethodSection } from "./mental-rotation/method.ts";
 import shared from "./screen.module.css";
 import styles from "./SourcesScreen.module.css";
+import { scodeBodyKey, scodeMethodVars, scodeSections, type ScodeMethodSection } from "./symbol-coding/method.ts";
 import { sspanBodyKey, sspanMethodVars, sspanSections, type SspanMethodSection } from "./symmetry-span/method.ts";
 
 /** The method sections in display order, with the source step each one cites. */
@@ -251,6 +254,47 @@ function MrotMethod({ data, sources }: { readonly data: MrotData; readonly sourc
   );
 }
 
+/** The source step each symbol coding method section cites. */
+const SCODE_SECTION_STEPS: Partial<Record<ScodeMethodSection, SourceStep>> = {
+  task: "symbolCodingTask",
+  timeCounts: "symbolCodingTask",
+  reference: "symbolCodingTask",
+  norms: "symbolCodingNorm",
+  normsScale: "symbolCodingNorm",
+};
+
+/** How the symbol coding task's scores are computed; shown only when the task is registered. */
+function ScodeMethod({ data, sources }: { readonly data: ScData; readonly sources: readonly SourceEntry[] }) {
+  const t = useT();
+  const vars = scodeMethodVars(t, data);
+  return (
+    <section className={shared.section} aria-labelledby="sources-scode" data-method-group={SCODE_ID}>
+      <h2 id="sources-scode" className={shared.sectionTitle}>
+        {t("sources.scode.heading")}
+      </h2>
+      <p>{t("sources.scode.intro")}</p>
+      {scodeSections(data).map((section) => {
+        const heading: MessageKey = `scode.section.${section}`;
+        const step = SCODE_SECTION_STEPS[section];
+        const related = step === undefined ? [] : sourcesForStep(step, sources);
+        return (
+          <section key={section} className={styles.method} aria-labelledby={`scode-method-${section}`} data-scode-method={section}>
+            <h3 id={`scode-method-${section}`} className={styles.methodTitle}>
+              {t(heading)}
+            </h3>
+            <p>{t(scodeBodyKey(section, data), vars)}</p>
+            {related.length > 0 && (
+              <p className={shared.muted}>
+                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
 export type SourcesScreenProps = {
   /** The listed materials; the shipped list unless a test passes a fixture. */
   readonly sources?: readonly SourceEntry[];
@@ -263,6 +307,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const states = useTestStates();
   const sspan = states.find((state) => state.id === SSPAN_ID);
   const mrot = states.find((state) => state.id === MROT_ID);
+  const scode = states.find((state) => state.id === SCODE_ID);
   const vars = methodVars(data);
   const norms = data.scale.norms;
   const hasNorms = norms !== null;
@@ -319,6 +364,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
 
       {sspan && <SspanMethod data={sspan.data as SspanData} sources={sources} />}
       {mrot && <MrotMethod data={mrot.data as MrotData} sources={sources} />}
+      {scode && <ScodeMethod data={scode.data as ScData} sources={sources} />}
     </Page>
   );
 }

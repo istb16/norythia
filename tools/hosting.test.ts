@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { minimatch } from "minimatch";
 import { describe, expect, it } from "vitest";
 
 interface Header {
@@ -43,7 +44,8 @@ describe("hosting", () => {
     const { hosting } = config;
 
     expect(hosting.public).toBe("dist");
-    expect(hosting.rewrites).toContainEqual({ source: "**", destination: "/index.html" });
+    // Every path but the built assets gets the app (#74): a missing chunk is a 404, not HTML.
+    expect(hosting.rewrites).toEqual([{ source: "!/assets/**", destination: "/index.html" }]);
 
     expect(hosting.headers).toHaveLength(2);
     const [all, assets] = hosting.headers;
@@ -65,6 +67,32 @@ describe("hosting", () => {
     expect(assets?.headers).toEqual([
       { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
     ]);
+  });
+
+  /**
+   * The globs evaluated with minimatch, the matcher the open-source Hosting
+   * server uses. Firebase itself may read them differently, so the `curl`
+   * checks after a deploy (docs/development/deployment.md) stay the final word.
+   */
+  it.each([
+    ["/", true, false],
+    ["/about", true, false],
+    ["/start", true, false],
+    ["/symmetry-span/start", true, false],
+    ["/data/missing.json", true, false],
+    ["/assetsfoo", true, false],
+    ["/assets", true, false],
+    ["/.well-known/x", true, false],
+    ["/assets/a.js", false, true],
+    ["/assets/x/y.js", false, true],
+    // Known limit: a missing asset also gets the long cache header (recorded in deployment.md).
+    ["/assets/missing.js", false, true],
+  ] as const)("%s: rewritten %s, assets header %s", (path, rewritten, assetsHeader) => {
+    const { hosting } = JSON.parse(readRootFile("firebase.json")) as HostingConfig;
+    const [rewrite] = hosting.rewrites;
+    const [, assets] = hosting.headers;
+    expect(minimatch(path, rewrite?.source ?? "")).toBe(rewritten);
+    expect(minimatch(path, assets?.source ?? "")).toBe(assetsHeader);
   });
 
   it("index.html", () => {

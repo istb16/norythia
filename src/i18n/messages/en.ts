@@ -23,6 +23,7 @@ export const en: Record<MessageKey, string> = {
   "header.locale.label": "Language",
   "header.locale.ja": "日本語",
   "header.locale.en": "English",
+  "header.locale.failed": "The language could not be changed. Please check your connection and reload the page.",
 
   "footer.label": "Site information",
   "footer.about": "About the measurement",
@@ -55,6 +56,7 @@ export const en: Record<MessageKey, string> = {
   "test.matrix.name": "Figural reasoning tasks",
   "test.symmetrySpan.name": "Symmetry span task",
   "test.mentalRotation.name": "Mental rotation task",
+  "test.symbolCoding.name": "Symbol coding task",
   "top.resume.heading": "You have an unfinished session",
   "top.resume.body":
     "You can continue where you left off, or discard it and start over. Discarding removes only the unfinished test; the completion date record stays (deleting saved data removes it).",
@@ -104,6 +106,8 @@ export const en: Record<MessageKey, string> = {
   "sources.usage.mentalRotationTask": "Referenced when designing the procedure of the mental rotation task.",
   "sources.usage.mentalRotationParameters":
     "Referenced when estimating the item parameters and the reference population of the mental rotation task.",
+  "sources.usage.symbolCodingTask": "Referenced for the procedure and the error estimate of the symbol coding task.",
+  "sources.usage.symbolCodingNorm": "Referenced when building the reference population table of the symbol coding task.",
   "sources.note":
     "No images or text from these materials are reproduced. The item structures and parameters are derived from the MIT-licensed dataset published with one of them, and every figure is drawn by NORYTHIA.",
   "sources.empty": "No materials are listed yet.",
@@ -730,6 +734,203 @@ export const en: Record<MessageKey, string> = {
   "mrot.details.notComparable":
     "The Estimated IQ (reference only, German-speaking online sample) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks, or with the Estimated IQ (reference only, Polish young adults) of the symmetry span task: both the task and the reference differ.",
 
+  "sources.scode.heading": "How the symbol coding task is scored",
+  "sources.scode.intro":
+    "How the symbol coding task's result, \"NORYTHIA Gs z (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
+  "scode.section.task": "Task",
+  "scode.section.scoring": "Scoring",
+  "scode.section.timeCounts": "Time limit",
+  "scode.section.interval": "Interval",
+  "scode.section.conditions": "Administration conditions",
+  "scode.section.reference": "Where the error comes from",
+  "scode.section.status": "Pre-registered conditions",
+  "scode.section.norms": "How the estimate (reference only) is derived",
+  "scode.section.normsScale": "Scale and interval of the estimate",
+  "scode.section.ageBands": "Values by age band",
+  "scode.section.limits": "Assumptions and limits",
+  "scode.method.task":
+    "You look at a key that pairs digits with symbols and type, as fast as you can, the digit that goes with the symbol shown. The key stays on screen throughout the timed part. NORYTHIA's generator made the {digits} symbols, and the pairing of digits and symbols comes from each sitting's seed. The order of the symbols is drawn from the same seed, and no symbol appears twice in a row. Practice has {practice} trials with the same pairing; it is not scored or timed, and shows right and wrong.",
+  "scode.method.scoring":
+    "Every answer moves on to the next symbol, and the timed part does not show right or wrong. The score is the number of correct answers before the time limit. Wrong answers do not subtract. You answer with the keyboard's digits or the digit buttons on screen. At most {maxResponses} answers are stored; this is a storage limit, not a limit on the score.",
+  "scode.method.timeCounts":
+    "The timed part lasts {limitSeconds} seconds, and only answers recorded before the deadline count. The source study and its reference population were measured with a time limit, so this task scores the number of correct answers within it, and speed is the score itself.",
+  "scode.method.interval":
+    "The interval takes the same number of points {halfWidth} on both sides of the number of correct answers, rounds the lower end down and the upper end up to whole numbers, and reads both ends with the same table as the value. The number of points is {zCrit} times the raw-score error {semRaw}, plus {rounding} for rounding the count. The error is assumed to be the same at every score and every age, which the data cannot check. The interval is centred on the count itself and is not pulled toward the population mean. The about-95% property holds when this error model is right and the test was taken without interruption.",
+  "scode.method.conditions":
+    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of correct answers below {minAccuracy}, or no answers at all; since every answer moves on, pressing keys at random raises the count, and this marks it. Second, leaving or reloading the page during the timed part, the device clock and the page's clock disagreeing by more than {clockTolerance} ms or the clock going back, or two answers coming less than {minStep} ms apart. Third, reaching the storage limit of {maxResponses} answers. Fourth, answering even once with the digit buttons on screen. Fifth, a test started while this browser held a record of finishing this task within the last {retakeDays} days. The share and the millisecond figures are NORYTHIA's choice and have no data behind them. Time is measured by this device's clock and is not verified. The use of notes or other aids cannot be detected.",
+  "scode.method.reference":
+    "The source data hold a single score for each person, so no item-level model is used. The error applies the retest correlation {published} of an older version of the same task (a correlation of scores scaled within age bins) to the spread {sdRef} of the older version's scores within age bands in the source data, giving {semRaw} in raw-score units. The retest correlation was obtained with a different score definition (correct minus wrong answers) and with training between the two sittings.",
+  "scode.method.status.missed":
+    "Of the conditions fixed before any value was computed, these are not met: {missed}. The task is therefore shown as experimental. The method and the conditions were not changed after the results were seen. The check of the error's size is the ratio of the transferred error to the spread of the reference scores; it does not measure this task's reliability.",
+  "scode.method.status.met":
+    "Every condition fixed before any value was computed is met. The check of the error's size does not measure this task's reliability. The scale is not standardized.",
+  "scode.method.norms":
+    "The Estimated IQ (reference only, English-speaking online sample) expresses the number of correct answers as a position in the score distribution of the reference population. It is shown with the name of the reference population and with an interval.",
+  "scode.method.normsScale":
+    "The conversion uses a table built from the cumulative share of people at each score among the {normN} people of the reference population. The position z of a count is the share of people below it plus half of those at it, turned into a quantile of the standard normal distribution. The estimate is {iqMean} + {iqSd}z, and both ends of the interval are read with the same table. A count beyond the ends of the table is shown as the end value with \"or below\" or \"or above\", and z never goes outside {zMin} to {zMax}. The allowance is {allowance}.",
+  "scode.method.ageBands":
+    "In the result details you can pick one of {bands} age bands to also see the estimate read with that band's table. The interval uses the same number of points, read with the band's table. People differ less within one age band and its table is steeper, so the interval is usually wider, but its width depends on the count and on where the band's table ends. Age bands whose error is at least as large as the spread of their scores cannot be picked. The band you pick is used only on that screen; it is not stored and not put in the shared text.",
+  "scode.method.limits":
+    "The reference population is the first unsupervised sittings of people aged {ageMin} to {ageMax} who use an online training service in the US, Canada, Australia and New Zealand; about {women} are women and the median age is {ageMedian}. In this sample the scores fall steeply with age, so a value against the whole sample mixes in differences of age. It is not English-speaking adults in general, and with no allowance the interval does not cover that difference. The source study's symbols, input method and handling of errors were not recorded, and nobody has yet taken the task with NORYTHIA's symbols, key, input and handling of errors, so their effect is unknown and not in the interval. Speed is the score, so the input method, the screen and the device change the value. The value is not comparable with the estimates of the figural reasoning tasks, the symmetry span task or the mental rotation task.",
+  "scode.conditionName.A1": "check of the error's size (reliability of the overall raw score)",
+  "scode.conditionName.A2": "difference between the older and current versions' tables",
+  "scode.conditionName.A3": "reliability of the raw score within age bands",
+  "scode.conditionName.separator": ", ",
+  "scode.condition.A1":
+    "Check of the error's size (reliability of the overall raw score): {value} (needed: at least {threshold}). It is the ratio of the transferred error to the spread of the reference scores and does not measure this task's reliability",
+  "scode.condition.A2": "Largest difference between the older and current versions' tables: {value} (needed: at most {threshold})",
+  "scode.condition.A3": "Smallest reliability of the raw score within age bands: {value} (needed: at least {threshold})",
+
+  "scode.top.what":
+    "A processing speed task. You look at a key that pairs digits with symbols and type, as fast as you can, the digit that goes with the symbol shown. It is timed, and the number of correct answers within the time is the score.",
+  "scode.top.begin": "Begin the symbol coding task",
+  "scode.top.length":
+    "The timed part lasts {limitSeconds} seconds and the task takes about {minutes} minutes including practice (NORYTHIA's estimate; it has not been measured).",
+  "scode.top.experimental":
+    "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
+  "scode.top.estimate":
+    "Besides Gs z, the result shows the Estimated IQ (reference only, English-speaking online sample) with an interval. It is not comparable with the estimates of the other tasks.",
+
+  "scode.start.title": "Before you begin the symbol coding task",
+  "scode.start.notice.what":
+    "A key that pairs digits with symbols appears at the top of the screen. Below it, symbols appear one at a time; type the digit shown above that symbol in the key. Every answer moves on to the next symbol, and the timed part does not show right or wrong.",
+  "scode.start.notice.time":
+    "After practice, the timed part lasts {limitSeconds} seconds. You start it with a button, and the number of correct answers within the time is the score. Wrong answers do not subtract, but if the share of correct answers is low, the result says so.",
+  "scode.start.notice.duration": "It takes about {minutes} minutes including practice. This is NORYTHIA's estimate; it has not been measured.",
+  "scode.start.notice.device":
+    "Speed is the score, so the input method, the screen and the device change the value. A device with a keyboard, answering with the digit keys, is recommended. You can also answer with the digit buttons on screen, but if you do, the result says so and shows the interval as indicative.",
+  "scode.start.notice.halfWidth":
+    "Type half-width digits. If a digit does not register, turn off any input method editor. You can check this in practice.",
+  "scode.start.notice.vision":
+    "You answer by looking at symbols, so the task relies on vision. You do not need to tell colours apart. It cannot be answered with a screen reader.",
+  "scode.start.notice.clock":
+    "Once the timed part has started, its time keeps running if you leave or reload the page, and it cannot be taken again. If you leave during it, the result says so.",
+  "scode.start.consent.unaided": "I will work without notes, photos, help from other people or tools such as AI",
+  "scode.start.begin": "Go to practice",
+
+  "scode.practice.title": "Practice",
+  "scode.practice.intro":
+    "Before the test you practise {trials} trials with the same key as the test. Practice is not scored or timed. After each answer you see whether it was right, and it moves on only when a digit is recognised.",
+  "scode.practice.progress": "{current} / {total}",
+  "scode.practice.correct": "That was the right digit.",
+  "scode.practice.wrong": "Not quite. The digit for the previous symbol was {digit}.",
+  "scode.practice.unrecognized":
+    "That was not recognised as a digit. Type a half-width digit; if an input method editor is on, switch to direct input.",
+  "scode.practice.done.heading": "Practice is complete",
+  "scode.practice.toTestNote":
+    "The timed part lasts {limitSeconds} seconds and starts with a button. Once started, its time keeps running if you leave the page.",
+  "scode.practice.toTest": "Go to the test",
+
+  "scode.trial.legend": "Key of digits and symbols",
+  "scode.trial.legendItem": "Symbol for digit {digit}",
+  "scode.trial.symbol": "Symbol to answer",
+  "scode.trial.prompt": "Type the digit for this symbol.",
+  "scode.trial.keypad": "Digit buttons",
+  "scode.trial.hint": "Answer with the digit keys on the keyboard or with the digit buttons below.",
+
+  "scode.test.heading": "Test",
+  "scode.test.ready":
+    "The timed part lasts {limitSeconds} seconds. Once started, its time keeps running if you leave the page. Start when you are ready.",
+  "scode.test.begin": "Start the test",
+  "scode.test.timer": "Time left",
+  "scode.test.timeLeft": "{seconds} s left",
+  "scode.test.capped": "You have reached the number of answers that can be stored. Please wait until the time is up.",
+
+  "scode.result.scoreLabel": "NORYTHIA Gs z (provisional)",
+  "scode.result.count": "Correct answers in {limitSeconds} seconds: {count} ({responses} answers)",
+  "scode.result.note.accuracy": "The share of correct answers was low, or there were no answers, so the interval is shown as indicative.",
+  "scode.result.note.interrupted":
+    "The page was left during the timed part, or the clock was off or answers came too close together, so the interval is shown as indicative.",
+  "scode.result.note.capped":
+    "The storage limit for answers was reached, so the count is not treated as an ordinary score and the interval is shown as indicative.",
+  "scode.result.note.pointer": "Some answers were given with the digit buttons on screen, so the interval is shown as indicative.",
+  "scode.result.referenceNote":
+    "z reads the number of correct answers in a table built from the cumulative share of people at each score in an English-speaking online sample. The interval takes the same number of points on both sides of the count and reads them with the same table. The scale is not standardized.",
+  "scode.result.selfTimed":
+    "Time was measured by this device's own clock and is not verified. The count is computed from the answers stored in this browser, which are not protected against editing.",
+  "scode.result.device": "Speed is the score, so the input method, the screen and the device change the value.",
+  "scode.result.age":
+    "In this sample the scores fall steeply with age, so a value against the whole sample mixes in differences of age. The result details also show values by age band.",
+  "scode.result.norm.heading": "Estimated value relative to an English-speaking online sample aged {ageMin} to {ageMax} (reference only)",
+  "scode.result.iq": "Estimated IQ (reference only, English-speaking online sample)",
+  "scode.result.norm.limits":
+    "The reference is the unsupervised records of {n} people aged {ageMin} to {ageMax} who use an online training service in the US, Canada, Australia and New Zealand; about {women} are women and the median age is {ageMedian}. This value is not comparable with the estimates of the figural reasoning tasks, the symmetry span task or the mental rotation task.",
+  "scode.result.norm.note": "The value shown is an estimate and is not guaranteed. It is not a value measured by an intelligence test.",
+  "scode.result.experimental.heading": "This task is experimental",
+  "scode.result.experimental.body":
+    "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
+  "scode.share.include": "Include the Estimated IQ (reference only, English-speaking online sample)",
+  "scode.share.includeZ": "Include the Gs z value",
+  "scode.share.line": "I took the NORYTHIA symbol coding task ({limitSeconds} seconds).",
+  "scode.share.lineWithZ": "I took the NORYTHIA symbol coding task ({limitSeconds} seconds). Gs z (provisional): {z}",
+  "scode.share.lineShort": "I took the NORYTHIA symbol coding task.",
+  "scode.share.lineShortWithZ": "NORYTHIA symbol coding task. Gs z (provisional): {z}",
+  "scode.share.value":
+    "Estimated IQ (reference only, English-speaking online sample): {iq} (about 95% interval {lo} to {hi}). Not guaranteed.",
+  "scode.share.value.outside":
+    "Estimated IQ (reference only, English-speaking online sample): {iq} (indicative interval {lo} to {hi}). Not guaranteed.",
+  "scode.share.atOrAbove": "≥{value}",
+  "scode.share.atOrBelow": "≤{value}",
+  "scode.share.limits": "Symbol coding, online sample {ageMin}–{ageMax}.",
+  "scode.share.notComparable": "Not comparable.",
+  "scode.share.experimental": "Experimental ({ids}).",
+  "scode.share.idSeparator": ", ",
+  "scode.share.notes": "Flags: {notes}.",
+  "scode.share.note.accuracy": "errors",
+  "scode.share.note.interrupted": "pause",
+  "scode.share.note.capped": "cap",
+  "scode.share.note.pointer": "keypad",
+  "scode.share.note.retake": "retake",
+  "scode.share.noteSeparator": ", ",
+  "scode.share.separator": " ",
+  "scode.share.zDropped": "With the estimate included the text would be over the limit, so the Gs z value is left out.",
+
+  "scode.details.z.heading": "About Gs z",
+  "scode.details.z.body":
+    "Gs z is the position of the number of correct answers in a table built from the cumulative share of people at each score in the reference population. No item-level model is used. It is a provisional value, not a standardized scale.",
+  "scode.details.z.values": "Gs z: {z} (about 95% interval {lo} to {hi}). Correct answers: {count}.",
+  "scode.details.z.values.outside": "Gs z: {z} (indicative interval {lo} to {hi}). Correct answers: {count}.",
+  "scode.details.interval.body":
+    "The interval takes {halfWidth} points on both sides of the number of correct answers, rounds to whole numbers, and reads both ends with the same table as the value. The number of points comes from a raw-score error transferred from another study's retest correlation and is assumed to be the same at every score.",
+  "scode.details.accuracy":
+    "Of {total} answers, {correct} were correct (the note appears when the share is below {threshold} or there are no answers). Pressing keys at random raises the count, so the interval of this result is shown as indicative.",
+  "scode.details.interrupted":
+    "The page was left or reloaded during the timed part {hidden} times, the clock was off {clock} times, and {quickSteps} answers came less than {minStep} ms after the previous one. The interval assumes a sitting without interruptions, so the interval of this result is shown as indicative.",
+  "scode.details.capped":
+    "The storage limit of {maxResponses} answers was reached. This is a storage limit, far above every score in the source data, so the count is not treated as an ordinary score and the interval is shown as indicative.",
+  "scode.details.pointer":
+    "{pointer} answers were given with the digit buttons on screen. The source study's input method was not recorded, and buttons can be slower than a keyboard, so the interval of this result is shown as indicative.",
+  "scode.details.experimental.heading": "Why the task is experimental",
+  "scode.details.experimental.body":
+    "Of the conditions fixed before any value was computed, the task does not meet the following. The method and the conditions were not changed after the results were seen.",
+  "scode.details.conditions.body":
+    "This task is taken without supervision. Notes and other aids could be used in the source study and can be used here, and neither can detect them. The source study was also collected online without supervision. Whether the confirmation of working without help or tools was kept cannot be checked.",
+  "scode.details.selfTimed":
+    "Time was measured by this device's own clock and is not verified. The start and the deadline of the timed part are stored once, when it starts, and never changed. The count is recomputed from the answers stored in this browser; the stored data can be edited, so impossible values are caught, but plausible edits cannot be detected.",
+  "scode.details.device":
+    "Speed is the score, so the input method, the screen and the device change the value. The devices and input methods of the source study were not recorded. A device with a keyboard is recommended.",
+  "scode.details.transfer":
+    "The source study's symbols, input method and handling of errors were not recorded. NORYTHIA's {digits} symbols were made by its own generator; the source symbols are not used. Nobody has yet taken the task with NORYTHIA's symbols, key, input and handling of errors, so their effect on the score is unknown and is not in the interval.",
+  "scode.details.norm.heading": "About the reference population",
+  "scode.details.norm.body":
+    "The reference is the first unsupervised sittings of {n} users of an online training service in the source data, aged {ageMin} to {ageMax}, with a median age of {ageMedian}; about {women} are women. It does not represent English-speaking adults in general, and it is not standardized.",
+  "scode.details.notComparable":
+    "The Estimated IQ (reference only, English-speaking online sample) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks, the Estimated IQ (reference only, Polish young adults) of the symmetry span task, or the Estimated IQ (reference only, German-speaking online sample) of the mental rotation task: both the task and the reference differ.",
+  "scode.details.band.heading": "Values by age band",
+  "scode.details.band.body":
+    "In this sample the scores fall steeply with age. If you pick an age band, the estimate read with that band's table is also shown. The interval uses the same number of points, read with the band's table. People differ less within one age band, so the interval is usually wider, but its width depends on the count and on where the band's table ends. The band you pick is used only on this screen; it is not stored and not put in the shared text.",
+  "scode.details.band.label": "Age band (optional)",
+  "scode.details.band.none": "Not specified",
+  "scode.details.band.option": "{ageMin} to {ageMax}",
+  "scode.details.band.notOffered": "Some age bands cannot be picked because their error is at least as large as the spread of their scores: {bands}.",
+  "scode.details.band.rowHeading": "Estimated value relative to the English-speaking online sample aged {ageMin} to {ageMax} (reference only)",
+  "scode.details.band.iq": "Estimated IQ (reference only, English-speaking online sample)",
+  "scode.details.band.n": "Aged {ageMin} to {ageMax}, {n} people. Gs z is shown only against the whole sample.",
+  "scode.details.band.lowPrecision":
+    "The reliability of the raw score in this age band is {value}, below the condition's {threshold}, so the value is less precise.",
+  "scode.details.band.bothOpen":
+    "The Estimated IQ (reference only, English-speaking online sample) does not resolve to a single value with this age band's table and can only be shown as the end value {bound} (interval {bound} to {bound}): the number of correct answers lies beyond one end of the band's table, and both ends of the interval go beyond the same end.",
+
   "privacy.title": "Privacy and terms",
   "privacy.local.heading": "Where processing happens",
   "privacy.local.body": "Your answers and results are processed in your browser and are never sent to any server.",
@@ -753,4 +954,9 @@ export const en: Record<MessageKey, string> = {
   "loadError.title": "The data could not be loaded",
   "loadError.body": "The item data could not be loaded. Please check your connection and reload the page.",
   "loadError.retry": "Reload",
+
+  "screenError.title": "This screen could not be loaded",
+  "screenError.body":
+    "The screen for this task could not be loaded. Please check your connection and reload the page. This can also happen just after the site is updated. Your saved progress and results are not deleted.",
+  "screenError.top": "Back to the top page",
 };

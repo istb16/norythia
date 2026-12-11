@@ -5,12 +5,6 @@ import { experimental, type MrotData } from "../core/mental-rotation/schemas.ts"
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
-import { MrotCompleteScreen } from "../screens/mental-rotation/MrotCompleteScreen.tsx";
-import { MrotDetailsScreen } from "../screens/mental-rotation/MrotDetailsScreen.tsx";
-import { MrotPracticeScreen } from "../screens/mental-rotation/MrotPracticeScreen.tsx";
-import { MrotResultScreen } from "../screens/mental-rotation/MrotResultScreen.tsx";
-import { MrotStartScreen } from "../screens/mental-rotation/MrotStartScreen.tsx";
-import { MrotTestScreen } from "../screens/mental-rotation/MrotTestScreen.tsx";
 import { mrotPaths, taskVars } from "../screens/mental-rotation/paths.ts";
 import shared from "../screens/screen.module.css";
 import type { TestDefinition } from "./context.ts";
@@ -55,14 +49,8 @@ function MrotTopNote() {
 export const MENTAL_ROTATION: TestDefinition<MrotSession, MrotData> = {
   core: MENTAL_ROTATION_CORE,
   name: (t) => t("test.mentalRotation.name"),
-  routes: {
-    [mrotPaths.start]: MrotStartScreen,
-    [mrotPaths.practice]: MrotPracticeScreen,
-    [mrotPaths.test]: MrotTestScreen,
-    [mrotPaths.complete]: MrotCompleteScreen,
-    [mrotPaths.result]: MrotResultScreen,
-    [mrotPaths.details]: MrotDetailsScreen,
-  },
+  paths: Object.values(mrotPaths),
+  loadScreens: () => import("./mental-rotation.screens.tsx").then((module) => module.screens),
   roles: {
     startPaths: [mrotPaths.start],
     testPath: mrotPaths.test,

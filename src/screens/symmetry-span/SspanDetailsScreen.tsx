@@ -8,10 +8,10 @@ import { experimental } from "../../core/symmetry-span/schemas.ts";
 import { useT } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
-import { formatSeconds, formatTheta, formatThetaBound } from "../format.ts";
+import { formatPercent, formatSeconds, formatTheta, formatThetaBound } from "../format.ts";
 import shared from "../screen.module.css";
 import { sspanPaths, taskVars } from "./paths.ts";
-import { conditionText, formatPercent } from "./result.ts";
+import { conditionText } from "./result.ts";
 
 export function SspanDetailsScreen() {
   const t = useT();

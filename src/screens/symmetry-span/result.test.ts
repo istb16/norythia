@@ -4,12 +4,15 @@ import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { eapFromTotals, makeTotalsEap } from "../../core/symmetry-span/eap.ts";
 import { buildSspanShare } from "../../core/symmetry-span/share.ts";
 import { sspanShippedFiles } from "../../core/symmetry-span/testing.ts";
-import { CATALOGS, format, type Locale, type Translate } from "../../i18n/index.ts";
+import { format, type Locale, type Translate } from "../../i18n/index.ts";
+import { en } from "../../i18n/messages/en.ts";
+import { ja } from "../../i18n/messages/ja.ts";
 import type { SspanStatus } from "../../core/symmetry-span/schemas.ts";
 import { conditionText, shareFor } from "./result.ts";
 
 const data = sspanShippedFiles();
 const count = data.items.setSizes.length * data.model.occurrencesPerSetSize;
+const CATALOGS = { ja, en } as const;
 const translator = (locale: Locale): Translate => (key, vars) => format(CATALOGS[locale][key], vars);
 
 /** Every corrected estimate a sitting can reach: one per vector of per-set-size totals. */

@@ -10,6 +10,7 @@ import {
   maskAllowed,
   REFERENCE_NAMES,
 } from "./claims.ts";
+import { BOOT_STRINGS } from "./boot.ts";
 import { en } from "./messages/en.ts";
 import { ja } from "./messages/ja.ts";
 
@@ -280,11 +281,11 @@ describe("catalogs", () => {
     }
   });
 
-  it("takes every number of the symmetry span and mental rotation methods from the data", () => {
-    const checked = { "sspan.": 0, "mrot.": 0 };
+  it("takes every number of the symmetry span, mental rotation and symbol coding texts from the data", () => {
+    const checked = { "sspan.": 0, "mrot.": 0, "scode.": 0 };
     for (const [name, catalog] of Object.entries(catalogs)) {
       for (const [key, text] of Object.entries(catalog)) {
-        const prefix = key.startsWith("sspan.") ? "sspan." : key.startsWith("mrot.") ? "mrot." : null;
+        const prefix = (["sspan.", "mrot.", "scode."] as const).find((p) => key.startsWith(p)) ?? null;
         if (prefix === null) continue;
         checked[prefix] += 1;
         // The standard normal prior, the nominal 95% and the n − 1 divisor are part of the method's name, not data values.
@@ -294,6 +295,7 @@ describe("catalogs", () => {
     }
     expect(checked["sspan."]).toBeGreaterThan(0);
     expect(checked["mrot."]).toBeGreaterThan(0);
+    expect(checked["scode."]).toBeGreaterThan(0);
   });
 
   it("states no literal day count, and takes the retake period from a placeholder", () => {
@@ -313,6 +315,7 @@ describe("catalogs", () => {
         "method.conditions",
         "mrot.method.conditions",
         "privacy.storage.retake",
+        "scode.method.conditions",
         "sspan.method.conditions",
       ]);
       for (const key of ["privacy.storage.retake", "privacy.storage.body"] as const) {
@@ -643,11 +646,35 @@ describe("catalogs", () => {
     expect(en["sources.empty"]).toBe("No materials are listed yet.");
   });
 
+  it("keeps words of rank out of the symbol coding messages", () => {
+    for (const [name, catalog] of Object.entries(catalogs)) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (!key.startsWith("scode.")) continue;
+        expect(text, `${name}: ${key}`).not.toMatch(/順位|rank/i);
+      }
+    }
+  });
+
   it("has no exclamation marks", () => {
     for (const catalog of Object.values(catalogs)) {
       for (const text of Object.values(catalog)) {
         expect(text).not.toMatch(/[!！]/);
       }
     }
+  });
+
+  it("the boot strings outside the catalogs pass the same checks (#74)", () => {
+    expect(Object.keys(BOOT_STRINGS).sort()).toEqual(Object.keys(catalogs).sort());
+    for (const [locale, strings] of Object.entries(BOOT_STRINGS)) {
+      const entries = Object.entries(strings).map(([field, text]): [string, string] => [`boot.${field}`, text]);
+      expect(findCatalogViolations(entries), locale).toEqual([]);
+      for (const [key, text] of entries) {
+        expect(text, `${locale}: ${key}`).not.toMatch(/[!！`{}0-9０-９]/);
+        expect(findTerms(text), `${locale}: ${key}`).toEqual([]);
+      }
+    }
+    // The reload button says what the catalogs' reload button says.
+    expect(BOOT_STRINGS.ja.reload).toBe(ja["loadError.retry"]);
+    expect(BOOT_STRINGS.en.reload).toBe(en["loadError.retry"]);
   });
 });

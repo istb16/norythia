@@ -34,14 +34,26 @@ import { RouterProvider } from "../router/router.tsx";
 import { TestsContext, type AnyTestDefinition } from "../battery/context.ts";
 import { MATRIX } from "../battery/matrix.tsx";
 import { buildRegistry, TESTS } from "../battery/registry.ts";
+import { preloadScreens as loadAllScreens } from "../battery/screens.tsx";
 import type { BaseSession } from "../core/battery/types.ts";
 import { MENTAL_ROTATION_CORE } from "../core/mental-rotation/definition.ts";
 import type { MrotData } from "../core/mental-rotation/schemas.ts";
 import { MROT_FILES, mrotShippedFiles } from "../core/mental-rotation/testing.ts";
+import { SYMBOL_CODING_CORE } from "../core/symbol-coding/definition.ts";
+import type { ScData } from "../core/symbol-coding/schemas.ts";
+import { SCODE_FILES, scodeShippedFiles } from "../core/symbol-coding/testing.ts";
 import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { SSPAN_FILES, sspanShippedFiles } from "../core/symmetry-span/testing.ts";
 import { AppStateProvider, type SlotInit } from "./AppState.tsx";
+
+/**
+ * Loads the screens of `tests` (the shipped registry by default), so routes
+ * render at once; call it in `beforeAll` of a file that renders test paths.
+ */
+export function preloadScreens(tests: readonly AnyTestDefinition[] = TESTS): Promise<void> {
+  return loadAllScreens(tests);
+}
 
 /** A registry with the matrix test alone: the layout and DOM from before a second test was registered. */
 export const MATRIX_ONLY: readonly AnyTestDefinition[] = buildRegistry([MATRIX]);
@@ -52,13 +64,16 @@ export const sspanShippedData: () => SspanData = sspanShippedFiles;
 /** The shipped mental rotation files, checked as the loader checks them. */
 export const mrotShippedData: () => MrotData = mrotShippedFiles;
 
+/** The shipped symbol coding files, checked as the loader checks them. */
+export const scodeShippedData: () => ScData = scodeShippedFiles;
+
 /** The shipped files of every test after matrix, by URL path. */
-const LATER_FILES: Readonly<Record<string, unknown>> = { ...SSPAN_FILES, ...MROT_FILES };
+const LATER_FILES: Readonly<Record<string, unknown>> = { ...SSPAN_FILES, ...MROT_FILES, ...SCODE_FILES };
 
 /**
- * A `fetch` that serves the shipped files of the symmetry span and mental
- * rotation tasks and fails everything else; stub it in when the whole app
- * loads with the shipped registry.
+ * A `fetch` that serves the shipped files of the symmetry span, mental
+ * rotation and symbol coding tasks and fails everything else; stub it in when
+ * the whole app loads with the shipped registry.
  */
 export function sspanFetch(input: RequestInfo | URL): Promise<Response> {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -78,11 +93,22 @@ export function mrotSlot(data: MrotData = mrotShippedData(), session: BaseSessio
   return { core: MENTAL_ROTATION_CORE, data, initialSession: session, sessionDiscarded: false };
 }
 
+/** The app state slot of the symbol coding task. */
+export function scodeSlot(data: ScData = scodeShippedData(), session: BaseSession | null = null): SlotInit {
+  return { core: SYMBOL_CODING_CORE, data, initialSession: session, sessionDiscarded: false };
+}
+
 /** The slots of every registered test other than matrix, each with its shipped data and no session. */
 function defaultOthers(tests: readonly AnyTestDefinition[]): SlotInit[] {
-  return tests.flatMap((test) =>
-    test.core.id === SYMMETRY_SPAN_CORE.id ? [sspanSlot()] : test.core.id === MENTAL_ROTATION_CORE.id ? [mrotSlot()] : [],
-  );
+  const slots: Readonly<Record<string, () => SlotInit>> = {
+    [SYMMETRY_SPAN_CORE.id]: () => sspanSlot(),
+    [MENTAL_ROTATION_CORE.id]: () => mrotSlot(),
+    [SYMBOL_CODING_CORE.id]: () => scodeSlot(),
+  };
+  return tests.flatMap((test) => {
+    const slot = Object.hasOwn(slots, test.core.id) ? slots[test.core.id] : undefined;
+    return slot ? [slot()] : [];
+  });
 }
 
 /**

@@ -253,7 +253,17 @@ describe("a complete data set", () => {
     const built = generate({ review: ACCEPT_FIRST });
     const raised = { glyphs: { ...built.files.glyphs, dataVersion: `${DATA_VERSION}-next` }, scale: { ...built.files.scale, dataVersion: `${DATA_VERSION}-next` } };
     expect(goldenHashes(raised)).toEqual(goldenHashes(built.files));
-    expect(built.files.model).toEqual({ schemaVersion: 1, dataVersion: DATA_VERSION, blockSeconds: 90, practiceTrials: 9, maxResponses: 900, estimatedMinutes: ESTIMATED_MINUTES });
+    expect(built.files.model).toEqual({
+      schemaVersion: 1,
+      dataVersion: DATA_VERSION,
+      blockSeconds: 90,
+      practiceTrials: 9,
+      maxResponses: 900,
+      estimatedMinutes: ESTIMATED_MINUTES,
+      minStepMs: 300,
+      clockToleranceMs: 2000,
+      conditions: { accuracy: { min: 0.8 } },
+    });
   });
 
   it("with a synthetic miss of each condition, and all three, loads with the misses stated", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../../App.tsx";
 import { sessionKey } from "../../core/battery/keys.ts";
 import { recordCompletionOf, saveStoredSession, utcDay } from "../../core/battery/store.ts";
@@ -12,15 +12,19 @@ import type { SspanData } from "../../core/symmetry-span/schemas.ts";
 import { PERFECT, playSspan, restartTimes } from "../../core/symmetry-span/testing.ts";
 import { format } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
-import { renderScreen, sspanShippedData, sspanSlot } from "../testing.tsx";
+import { renderScreen, sspanShippedData, sspanSlot, preloadScreens } from "../testing.tsx";
 import { RETAKE_DAYS } from "../../config.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl } from "../../core/share/share.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
 import { sspanPaths } from "./paths.ts";
-import { formatPercent, shareFor } from "./result.ts";
+import { formatPercent } from "../format.ts";
+import { shareFor } from "./result.ts";
 import { isOutsideClaim } from "../../core/symmetry-span/conditions.ts";
 import { experimental } from "../../core/symmetry-span/schemas.ts";
 import type { Translate } from "../../i18n/index.ts";
+
+// Test screens load on demand (#74); load them once so routes render at once.
+beforeAll(() => preloadScreens());
 
 const NOW = Date.UTC(2026, 11, 7, 12);
 const SEED = 4242;

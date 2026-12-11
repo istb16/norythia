@@ -10,8 +10,8 @@ import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } f
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { formatScoreBound, formatThetaBound } from "./format.ts";
-import { NormScores, referenceName } from "./NormScores.tsx";
+import { formatScoreBound, formatThetaBound, referenceName } from "./format.ts";
+import { NormScores } from "./NormScores.tsx";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
 
