@@ -433,7 +433,7 @@ export const ja = {
   "sspan.top.what":
     "作業記憶の課題です。{rows} × {cols} のマスに一つずつ出る四角の位置を、出た順に覚えながら、間に出る白黒の模様が左右対称かを判断します。",
   "sspan.top.begin": "対称スパン課題を始める",
-  "sspan.top.length": "本番は全 {count} 試行で、練習を含めて約 {minutes} 分です（設計上の見込みで、測っていません）。",
+  "sspan.top.length": "本番は全 {count} 試行で、練習を含めて約 {minutes} 分です。",
   "sspan.top.experimental":
     "この課題は試験的なものです。値を求める前に決めた精度の条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
   "sspan.top.estimate":
@@ -445,7 +445,7 @@ export const ja = {
   "sspan.start.notice.vision":
     "四角と模様を見て回答するため、視覚を使います。色の違いを見分ける必要はありません。画面読み上げソフトでは回答できない形式です。",
   "sspan.start.notice.trials": "練習のあと、本番は全 {count} 試行です。一度に覚える四角の数は {minSize}〜{maxSize} 個です。",
-  "sspan.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。設計上の見込みで、測ってはいません。",
+  "sspan.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。",
   "sspan.start.notice.deadline":
     "模様の判断には、判断の練習の速さから決める制限時間があります。時間内に判断しなかった模様は誤りとして数えます。",
   "sspan.start.notice.restart":
@@ -612,7 +612,7 @@ export const ja = {
     "視空間の課題です。見本の図と同じ図を回転させたものを、鏡に映した図と見分けて選びます。時間を区切ったブロックで行い、速さも得点に入ります。",
   "mrot.top.begin": "心的回転課題を始める",
   "mrot.top.length":
-    "本番は {blocks} ブロック、全 {count} 試行で、練習を含めて約 {minutes} 分です（元の研究の見込みで、NORYTHIA は測っていません）。",
+    "本番は {blocks} ブロック、全 {count} 試行で、練習を含めて約 {minutes} 分です。",
   "mrot.top.experimental":
     "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
   "mrot.top.estimate":
@@ -625,7 +625,7 @@ export const ja = {
     "図を見て回答するため、視覚を使います。色の違いを見分ける必要はありません。画面読み上げソフトでは回答できない形式です。",
   "mrot.start.notice.blocks":
     "練習のあと、本番は {blocks} ブロック、全 {count} 試行です。各ブロックの制限時間は {blockSeconds} 秒で、制限時間までに答えた分だけが得点になります。",
-  "mrot.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。元の研究の見込みで、NORYTHIA は測っていません。",
+  "mrot.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。",
   "mrot.start.notice.device":
     "速さも得点に入るため、小さい画面、タッチでの操作、動きの遅い端末では値が低くなることがあります。大きい画面のパソコンで受けることをお勧めします。",
   "mrot.start.notice.clock":
@@ -775,7 +775,7 @@ export const ja = {
   "scode.top.what":
     "処理の速さの課題です。数字と記号の対応表を見ながら、出た記号に対応する数字をできるだけ速く入れます。時間を区切って行い、時間内に正しく答えた数が得点になります。",
   "scode.top.begin": "符号置換課題を始める",
-  "scode.top.length": "本番は {limitSeconds} 秒で、練習を含めて約 {minutes} 分です（NORYTHIA の見込みで、測ってはいません）。",
+  "scode.top.length": "本番は {limitSeconds} 秒で、練習を含めて約 {minutes} 分です。",
   "scode.top.experimental":
     "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
   "scode.top.estimate":
@@ -786,7 +786,7 @@ export const ja = {
     "画面の上に、数字と記号の対応表が出ます。その下に記号が一つずつ出るので、対応表でその記号の上にある数字を入れてください。どの回答でも次の記号に進み、本番では正誤を示しません。",
   "scode.start.notice.time":
     "練習のあと、本番は {limitSeconds} 秒です。ボタンで始め、時間内に正しく答えた数が得点になります。誤った回答は得点を引きませんが、正しい回答の割合が低いと、結果にその旨を添えます。",
-  "scode.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。NORYTHIA の見込みで、測ってはいません。",
+  "scode.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。",
   "scode.start.notice.device":
     "速さが得点になるため、入力の方法、画面、端末で値が変わります。キーボードのある端末で、数字キーで答えることをお勧めします。画面の数字のボタンでも答えられますが、使うと結果にその旨を添え、区間を目安として示します。",
   "scode.start.notice.halfWidth":

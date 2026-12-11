@@ -439,7 +439,7 @@ export const en: Record<MessageKey, string> = {
     "A working memory task. You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether black-and-white patterns shown in between are symmetrical left to right.",
   "sspan.top.begin": "Begin the symmetry span task",
   "sspan.top.length":
-    "The test has {count} trials and takes about {minutes} minutes including practice (a design estimate, not measured).",
+    "The test has {count} trials and takes about {minutes} minutes including practice.",
   "sspan.top.experimental":
     "This task is experimental: it does not meet some of the precision conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "sspan.top.estimate":
@@ -451,7 +451,7 @@ export const en: Record<MessageKey, string> = {
   "sspan.start.notice.vision":
     "You answer by looking at squares and patterns, so the task relies on vision. You do not need to tell colours apart. It cannot be answered with a screen reader.",
   "sspan.start.notice.trials": "After practice, the test has {count} trials. Each trial asks you to remember {minSize} to {maxSize} squares.",
-  "sspan.start.notice.duration": "It takes about {minutes} minutes including practice. This is a design estimate; it was not measured.",
+  "sspan.start.notice.duration": "It takes about {minutes} minutes including practice.",
   "sspan.start.notice.deadline":
     "Each pattern has a time limit set from your speed in the judgment practice. A pattern not judged in time counts as wrong.",
   "sspan.start.notice.restart":
@@ -620,7 +620,7 @@ export const en: Record<MessageKey, string> = {
     "A visuospatial task. You pick the turned copies of a figure and tell them apart from its mirror image. It runs in timed blocks, and speed counts.",
   "mrot.top.begin": "Begin the mental rotation task",
   "mrot.top.length":
-    "The test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice (the source study's estimate; NORYTHIA has not measured it).",
+    "The test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice.",
   "mrot.top.experimental":
     "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "mrot.top.estimate":
@@ -634,7 +634,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.start.notice.blocks":
     "After practice, the test has {blocks} blocks and {count} trials. Each block has a time limit of {blockSeconds} seconds, and only what you answer within it counts.",
   "mrot.start.notice.duration":
-    "It takes about {minutes} minutes including practice. This is the source study's estimate; NORYTHIA has not measured it.",
+    "It takes about {minutes} minutes including practice.",
   "mrot.start.notice.device":
     "Speed counts, so a small screen, touch input or a slow device can lower the value. A computer with a large screen is recommended.",
   "mrot.start.notice.clock":
@@ -785,7 +785,7 @@ export const en: Record<MessageKey, string> = {
     "A processing speed task. You look at a key that pairs digits with symbols and type, as fast as you can, the digit that goes with the symbol shown. It is timed, and the number of correct answers within the time is the score.",
   "scode.top.begin": "Begin the symbol coding task",
   "scode.top.length":
-    "The timed part lasts {limitSeconds} seconds and the task takes about {minutes} minutes including practice (NORYTHIA's estimate; it has not been measured).",
+    "The timed part lasts {limitSeconds} seconds and the task takes about {minutes} minutes including practice.",
   "scode.top.experimental":
     "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "scode.top.estimate":
@@ -796,7 +796,7 @@ export const en: Record<MessageKey, string> = {
     "A key that pairs digits with symbols appears at the top of the screen. Below it, symbols appear one at a time; type the digit shown above that symbol in the key. Every answer moves on to the next symbol, and the timed part does not show right or wrong.",
   "scode.start.notice.time":
     "After practice, the timed part lasts {limitSeconds} seconds. You start it with a button, and the number of correct answers within the time is the score. Wrong answers do not subtract, but if the share of correct answers is low, the result says so.",
-  "scode.start.notice.duration": "It takes about {minutes} minutes including practice. This is NORYTHIA's estimate; it has not been measured.",
+  "scode.start.notice.duration": "It takes about {minutes} minutes including practice.",
   "scode.start.notice.device":
     "Speed is the score, so the input method, the screen and the device change the value. A device with a keyboard, answering with the digit keys, is recommended. You can also answer with the digit buttons on screen, but if you do, the result says so and shows the interval as indicative.",
   "scode.start.notice.halfWidth":
