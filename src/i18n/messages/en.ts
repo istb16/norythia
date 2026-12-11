@@ -184,7 +184,7 @@ export const en: Record<MessageKey, string> = {
     "The {count} items are chosen one at a time from your answers so far. You cannot go back to an earlier item.",
   "start.notice.short":
     "The Short form ends after the first {count} items, chosen the same way as the {standardCount} items of the Standard form. With fewer items, the interval of the result is wider. While the result is kept, you can continue with the remaining {remaining} items to get the Standard result.",
-  "start.notice.screen": "Please use as large a screen as you can. Differences between devices have not been studied.",
+  "start.notice.screen": "Please use as large a screen as you can.",
   "start.notice.repeat":
     "Taking the test again can raise the result. A result of a repeat in this browser carries a note saying so.",
   "start.notice.retake":
@@ -439,7 +439,7 @@ export const en: Record<MessageKey, string> = {
     "A working memory task. You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether black-and-white patterns shown in between are symmetrical left to right.",
   "sspan.top.begin": "Begin the symmetry span task",
   "sspan.top.length":
-    "The test has {count} trials and takes about {minutes} minutes including practice (a design estimate, not measured).",
+    "The test has {count} trials and takes about {minutes} minutes including practice.",
   "sspan.top.experimental":
     "This task is experimental: it does not meet some of the precision conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "sspan.top.estimate":
@@ -451,7 +451,7 @@ export const en: Record<MessageKey, string> = {
   "sspan.start.notice.vision":
     "You answer by looking at squares and patterns, so the task relies on vision. You do not need to tell colours apart. It cannot be answered with a screen reader.",
   "sspan.start.notice.trials": "After practice, the test has {count} trials. Each trial asks you to remember {minSize} to {maxSize} squares.",
-  "sspan.start.notice.duration": "It takes about {minutes} minutes including practice. This is a design estimate; it was not measured.",
+  "sspan.start.notice.duration": "It takes about {minutes} minutes including practice.",
   "sspan.start.notice.deadline":
     "Each pattern has a time limit set from your speed in the judgment practice. A pattern not judged in time counts as wrong.",
   "sspan.start.notice.restart":
@@ -593,7 +593,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.method.interval":
     "The interval comes from the same enumeration. At each point the middle 95% of the EAP's distribution is found; the interval collects the points whose range contains the EAP from your answers, with each end moved out to the next point. Nobody has answered NORYTHIA's figures yet, so the distribution is first mixed over a figure margin estimated from how much the source study's figures differ from one another (standard deviation {sdTheta} in θ units). The margin does not cover a systematic difference between NORYTHIA's figures and the source's. The about-95% property holds when the item parameters and the model are right and the test was taken without interruption.",
   "mrot.method.conditions":
-    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of correct alternatives among those selected below {minAccuracy}, the figure of one of the source study's outlier procedures. Second, a block during which the page was left or reloaded, the device clock and the page's clock disagreed by more than {clockTolerance} ms or the clock went back, or two answers in a block came less than {minStep} ms apart; these two figures are NORYTHIA's choice and have no data behind them. Third, a test started while this browser held a record of finishing this task within the last {retakeDays} days. Time is measured by this device's clock and is not verified. The use of notes or other aids cannot be detected.",
+    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of correct alternatives among those selected below {minAccuracy}, the figure of one of the source study's outlier procedures. Second, a block during which the page was left or reloaded, the device clock and the page's clock disagreed by more than {clockTolerance} ms or the clock went back, or two answers in a block came less than {minStep} ms apart. Third, a test started while this browser held a record of finishing this task within the last {retakeDays} days. Time is measured by this device's clock and is not verified. The use of notes or other aids cannot be detected.",
   "mrot.method.reference":
     "The item parameters were re-estimated by NORYTHIA, with a method fixed before any value was computed, from the PsychArchives dataset of the study by Jost and Jansen ({n} people). They are the values for the source study's figures and are applied to NORYTHIA's figures.",
   "mrot.method.status.missed":
@@ -620,7 +620,7 @@ export const en: Record<MessageKey, string> = {
     "A visuospatial task. You pick the turned copies of a figure and tell them apart from its mirror image. It runs in timed blocks, and speed counts.",
   "mrot.top.begin": "Begin the mental rotation task",
   "mrot.top.length":
-    "The test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice (the source study's estimate; NORYTHIA has not measured it).",
+    "The test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice.",
   "mrot.top.experimental":
     "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "mrot.top.estimate":
@@ -634,7 +634,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.start.notice.blocks":
     "After practice, the test has {blocks} blocks and {count} trials. Each block has a time limit of {blockSeconds} seconds, and only what you answer within it counts.",
   "mrot.start.notice.duration":
-    "It takes about {minutes} minutes including practice. This is the source study's estimate; NORYTHIA has not measured it.",
+    "It takes about {minutes} minutes including practice.",
   "mrot.start.notice.device":
     "Speed counts, so a small screen, touch input or a slow device can lower the value. A computer with a large screen is recommended.",
   "mrot.start.notice.clock":
@@ -757,7 +757,7 @@ export const en: Record<MessageKey, string> = {
   "scode.method.interval":
     "The interval takes the same number of points {halfWidth} on both sides of the number of correct answers, rounds the lower end down and the upper end up to whole numbers, and reads both ends with the same table as the value. The number of points is {zCrit} times the raw-score error {semRaw}, plus {rounding} for rounding the count. The error is assumed to be the same at every score and every age, which the data cannot check. The interval is centred on the count itself and is not pulled toward the population mean. The about-95% property holds when this error model is right and the test was taken without interruption.",
   "scode.method.conditions":
-    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of correct answers below {minAccuracy}, or no answers at all; since every answer moves on, pressing keys at random raises the count, and this marks it. Second, leaving or reloading the page during the timed part, the device clock and the page's clock disagreeing by more than {clockTolerance} ms or the clock going back, or two answers coming less than {minStep} ms apart. Third, reaching the storage limit of {maxResponses} answers. Fourth, answering even once with the digit buttons on screen. Fifth, a test started while this browser held a record of finishing this task within the last {retakeDays} days. The share and the millisecond figures are NORYTHIA's choice and have no data behind them. Time is measured by this device's clock and is not verified. The use of notes or other aids cannot be detected.",
+    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of correct answers below {minAccuracy}, or no answers at all; since every answer moves on, pressing keys at random raises the count, and this marks it. Second, leaving or reloading the page during the timed part, the device clock and the page's clock disagreeing by more than {clockTolerance} ms or the clock going back, or two answers coming less than {minStep} ms apart. Third, reaching the storage limit of {maxResponses} answers. Fourth, answering even once with the digit buttons on screen. Fifth, a test started while this browser held a record of finishing this task within the last {retakeDays} days. Time is measured by this device's clock and is not verified. The use of notes or other aids cannot be detected.",
   "scode.method.reference":
     "The source data hold a single score for each person, so no item-level model is used. The error applies the retest correlation {published} of an older version of the same task (a correlation of scores scaled within age bins) to the spread {sdRef} of the older version's scores within age bands in the source data, giving {semRaw} in raw-score units. The retest correlation was obtained with a different score definition (correct minus wrong answers) and with training between the two sittings.",
   "scode.method.status.missed":
@@ -785,7 +785,7 @@ export const en: Record<MessageKey, string> = {
     "A processing speed task. You look at a key that pairs digits with symbols and type, as fast as you can, the digit that goes with the symbol shown. It is timed, and the number of correct answers within the time is the score.",
   "scode.top.begin": "Begin the symbol coding task",
   "scode.top.length":
-    "The timed part lasts {limitSeconds} seconds and the task takes about {minutes} minutes including practice (NORYTHIA's estimate; it has not been measured).",
+    "The timed part lasts {limitSeconds} seconds and the task takes about {minutes} minutes including practice.",
   "scode.top.experimental":
     "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "scode.top.estimate":
@@ -796,7 +796,7 @@ export const en: Record<MessageKey, string> = {
     "A key that pairs digits with symbols appears at the top of the screen. Below it, symbols appear one at a time; type the digit shown above that symbol in the key. Every answer moves on to the next symbol, and the timed part does not show right or wrong.",
   "scode.start.notice.time":
     "After practice, the timed part lasts {limitSeconds} seconds. You start it with a button, and the number of correct answers within the time is the score. Wrong answers do not subtract, but if the share of correct answers is low, the result says so.",
-  "scode.start.notice.duration": "It takes about {minutes} minutes including practice. This is NORYTHIA's estimate; it has not been measured.",
+  "scode.start.notice.duration": "It takes about {minutes} minutes including practice.",
   "scode.start.notice.device":
     "Speed is the score, so the input method, the screen and the device change the value. A device with a keyboard, answering with the digit keys, is recommended. You can also answer with the digit buttons on screen, but if you do, the result says so and shows the interval as indicative.",
   "scode.start.notice.halfWidth":
