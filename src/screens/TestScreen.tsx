@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { MatrixFigure } from "../components/matrix/MatrixFigure.tsx";
+import matrix from "../components/matrix/matrix.module.css";
 import { OptionGrid } from "../components/matrix/OptionGrid.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { Progress } from "../components/ui/Progress.tsx";
 import { Timer } from "../components/ui/Timer.tsx";
 import type { Item } from "../core/data/schemas.ts";
 import {
@@ -37,6 +37,8 @@ export function TestScreen() {
   // timer starts from it (or from the stored time if that is higher), so a
   // refused outcome never gives the item a fresh time limit.
   const [carried, setCarried] = useState<{ readonly progress: string; readonly elapsedMs: number } | null>(null);
+  // The matrix's stage, brought into view with the next item (see `Page`).
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const item = session ? currentItem(session, data) : null;
   if (!session || !item) return null;
@@ -67,26 +69,18 @@ export function TestScreen() {
   const maxItems = formLength(data, session.mode);
 
   return (
-    <Page title={t("test.heading", { current })} documentTitle={t("test.title")} focusKey={item.id}>
-      <Progress
-        label={t("test.progressLabel")}
-        text={t("test.progress", { current, max: maxItems })}
-        value={current - 1}
-        max={maxItems}
-      />
-      {saveFailed && (
-        <p className={shared.notice} role="alert">
-          {t("test.saveFailed")}
-        </p>
-      )}
-      {timedOut && (
-        <p className={shared.notice} role="status">
-          {t("test.timedOut")}
-        </p>
-      )}
+    <Page
+      title={t("test.progress", { current, max: maxItems })}
+      documentTitle={t("test.title")}
+      focusKey={item.id}
+      scrollTargetRef={stageRef}
+      fit
+      className={matrix.testLayout}
+    >
       <TestItem
         key={`${session.seed}:${item.id}:${refused}`}
         item={item}
+        stageRef={stageRef}
         session={session}
         startElapsedMs={startElapsedMs}
         current={current}
@@ -105,6 +99,20 @@ export function TestScreen() {
           save({ ...session, currentElapsedMs: elapsedMs });
         }}
       />
+      {(saveFailed || timedOut) && (
+        <div className={matrix.notes}>
+          {saveFailed && (
+            <p className={shared.notice} role="alert">
+              {t("test.saveFailed")}
+            </p>
+          )}
+          {timedOut && (
+            <p className={shared.notice} role="status">
+              {t("test.timedOut")}
+            </p>
+          )}
+        </div>
+      )}
     </Page>
   );
 }
@@ -128,6 +136,8 @@ function progressKey(session: Session): string {
 type TestItemProps = {
   readonly item: Item;
   readonly session: Session;
+  /** The stage around the matrix; `Page` brings it into view with the next item. */
+  readonly stageRef: RefObject<HTMLDivElement | null>;
   /** Time already spent on the item; the timer starts from it. */
   readonly startElapsedMs: number;
   readonly current: number;
@@ -142,6 +152,7 @@ type TestItemProps = {
 function TestItem({
   item,
   session,
+  stageRef,
   startElapsedMs,
   current,
   limitMs,
@@ -176,9 +187,12 @@ function TestItem({
 
   return (
     <div className={styles.item}>
-      <Timer limitMs={limitMs} elapsedMs={elapsedMs} warnAfterMs={warnAfterMs} />
-      {figure}
+      <Timer limitMs={limitMs} elapsedMs={elapsedMs} warnAfterMs={warnAfterMs} className={matrix.timer} />
+      <div ref={stageRef} className={matrix.stage}>
+        <div className={matrix.stageBox}>{figure}</div>
+      </div>
       <OptionGrid
+        className={matrix.layoutOptions}
         name={`answer-${item.id}`}
         options={item.options}
         order={order}
@@ -186,12 +200,12 @@ function TestItem({
         onChange={setSelected}
         onConfirm={confirm}
       />
-      <p className={shared.muted}>{t("test.keyboardHint", { count: item.options.length })}</p>
-      <div className={shared.actions}>
+      <div className={[shared.actions, matrix.submit].join(" ")}>
         <Button disabled={selected === null} onClick={confirm}>
           {t("test.submit")}
         </Button>
       </div>
+      <p className={[shared.muted, matrix.hint].join(" ")}>{t("test.keyboardHint", { count: item.options.length })}</p>
     </div>
   );
 }

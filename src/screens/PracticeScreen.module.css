@@ -1,3 +1,9 @@
+/* The feedback and the next step, together under the options. */
+.after {
+  display: grid;
+  gap: 12px;
+}
+
 .feedback {
   display: grid;
   gap: 8px;

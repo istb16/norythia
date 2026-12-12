@@ -101,6 +101,8 @@ function matrixLastItem(): SessionOptions {
   const data = shippedData();
   let session = startSession(data, SEED, Date.now(), "short");
   for (let i = 0; i < formLength(data, "short") - 1; i++) session = answer(session, data, i % 4, 4000);
+  // LEFT_MS must be inside one item's time, or the stored item would already be over.
+  expect(LEFT_MS).toBeLessThan(data.model.timing.itemSeconds * 1000);
   session = { ...session, currentElapsedMs: data.model.timing.itemSeconds * 1000 - LEFT_MS };
   saveSession(session, Date.now());
   return { session };
@@ -309,6 +311,7 @@ describe.each([...PRACTICE, ...TEST])("%s %s: page-level key listeners", (id, pa
       expect(window.location.pathname).toBe(path);
       await openDialog();
       const control = document.querySelector<HTMLElement>("#main button, #main [tabindex]");
+      expect(control).not.toBeNull();
       control?.focus();
       expect(dialog()?.contains(document.activeElement)).toBe(true);
       await clickInDialog(en["common.cancel"]);

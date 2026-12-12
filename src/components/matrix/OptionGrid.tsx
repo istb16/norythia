@@ -18,6 +18,14 @@ export type OptionGridProps = {
   /** Radio group name; must be unique on the page. */
   readonly name: string;
   readonly disabled?: boolean;
+  /**
+   * The bank index of the right answer, shown after a practice answer: that
+   * option gets `data-correct`, an accent border and a text mark. The test
+   * never passes it.
+   */
+  readonly revealIndex?: number;
+  /** Added to the fieldset, so a screen can place it in its own grid. */
+  readonly className?: string;
 };
 
 /** Keys typed into these elements are left to the element. */
@@ -47,6 +55,8 @@ export function OptionGrid({
   onConfirm,
   name,
   disabled = false,
+  revealIndex,
+  className,
 }: OptionGridProps) {
   const t = useT();
   const display = useMemo(() => order ?? options.map((_, i) => i), [order, options]);
@@ -74,15 +84,20 @@ export function OptionGrid({
   }, [disabled, display, onChange, onConfirm, value]);
 
   return (
-    <fieldset className={styles.options} disabled={disabled}>
+    <fieldset className={[styles.options, className].filter(Boolean).join(" ")} disabled={disabled}>
       <legend className={styles.legend}>{t("test.optionsLegend")}</legend>
       <div className={styles.optionList}>
         {display.map((optionIndex, position) => {
           const cell = options[optionIndex];
           if (!cell) return null;
           const n = position + 1;
+          const correct = revealIndex === optionIndex;
           return (
-            <label key={optionIndex} className={styles.option}>
+            <label
+              key={optionIndex}
+              className={correct ? `${styles.option ?? ""} ${styles.correct ?? ""}` : styles.option}
+              data-correct={correct ? "true" : undefined}
+            >
               <input
                 type="radio"
                 className={styles.radio}
@@ -98,6 +113,7 @@ export function OptionGrid({
               <span className={styles.cell}>
                 <CellFigure cell={cell} />
               </span>
+              {correct && <span className={styles.correctMark}>{t("practice.correctMark")}</span>}
             </label>
           );
         })}

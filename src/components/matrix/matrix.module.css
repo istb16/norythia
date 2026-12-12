@@ -140,3 +140,213 @@
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
+
+/*
+ * The right answer after a practice answer: an accent border and a text mark,
+ * not dimmed with the rest. The mark carries it; the colour only repeats it.
+ */
+.option.correct {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.options:disabled .option.correct {
+  opacity: 1;
+}
+
+.correctMark {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* The keyboard hint: only where a fine pointer with hover suggests a keyboard. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .hint {
+    display: none;
+  }
+}
+
+/*
+ * The matrix test and practice (`testLayout`, `practiceLayout` on the fitted
+ * page). The stage holds the matrix and takes the height the other rows leave,
+ * down to a floor; the matrix is the largest square the stage allows, up to a
+ * cap. Portrait: one column, with the four options in one row. From 40rem wide:
+ * the stage on the left across every row, the rest on the right, the options
+ * 2×2 when the viewport is at least 36rem tall. Without `:has()` or container
+ * query units the page keeps the plain column and the document's scroll.
+ */
+@supports selector(:has(*)) and (width: 1cqh) {
+  .testLayout,
+  .practiceLayout {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: 10px 12px;
+  }
+
+  .testLayout {
+    grid-template-areas:
+      "title time"
+      "bar bar"
+      "warn warn"
+      "stage stage"
+      "options options"
+      "submit submit"
+      "hint hint"
+      "notes notes";
+    grid-template-rows: auto auto auto minmax(12rem, 1fr) auto auto auto auto;
+  }
+
+  .practiceLayout {
+    grid-template-areas:
+      "title title"
+      "intro intro"
+      "stage stage"
+      "options options"
+      "submit submit"
+      "after after";
+    grid-template-rows: auto auto minmax(12rem, 1fr) auto auto auto;
+  }
+
+  .testLayout > h1,
+  .practiceLayout > h1 {
+    grid-area: title;
+    align-self: center;
+  }
+
+  /*
+   * The stage takes its row's height; the box inside fills it and is the size
+   * container, so the matrix adds no height to the row. The box is positioned
+   * because a stretched grid item's height is not yet known when container
+   * units are resolved inside it.
+   */
+  .stage {
+    position: relative;
+    grid-area: stage;
+    min-height: 12rem;
+  }
+
+  .stageBox {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+
+  .stageBox .matrix {
+    width: min(100cqw, 100cqh, 26rem);
+    max-width: none;
+  }
+
+  /* Placed in the page's grid; more specific than the timer's own grid. */
+  .testLayout .timer {
+    display: contents;
+  }
+
+  .timer > :first-child {
+    grid-area: time;
+    align-self: center;
+    justify-content: flex-end;
+  }
+
+  .timer > progress {
+    grid-area: bar;
+  }
+
+  .timer > [data-timer-warning] {
+    grid-area: warn;
+  }
+
+  .layoutOptions {
+    grid-area: options;
+  }
+
+  .layoutOptions .legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .layoutOptions .optionList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+
+  .submit {
+    grid-area: submit;
+  }
+
+  .hint {
+    grid-area: hint;
+  }
+
+  .notes {
+    grid-area: notes;
+  }
+
+  .intro {
+    grid-area: intro;
+  }
+
+  .afterArea {
+    grid-area: after;
+  }
+
+  @media (min-width: 40rem) {
+    .testLayout {
+      grid-template-columns: minmax(12rem, 1fr) minmax(0, 14rem) auto;
+      grid-template-areas:
+        "stage title time"
+        "stage bar bar"
+        "stage warn warn"
+        "stage options options"
+        "stage submit submit"
+        "stage hint hint"
+        "stage notes notes"
+        "stage . .";
+      grid-template-rows: repeat(7, auto) minmax(0, 1fr);
+      column-gap: 24px;
+    }
+
+    /* The feedback and the next step span both columns under them, side by side. */
+    .practiceLayout {
+      grid-template-columns: minmax(12rem, 1fr) minmax(0, 20rem);
+      grid-template-areas:
+        "stage title"
+        "stage intro"
+        "stage options"
+        "stage submit"
+        "stage ."
+        "after after";
+      grid-template-rows: repeat(4, auto) minmax(0, 1fr) auto;
+      column-gap: 24px;
+    }
+
+    .practiceLayout .afterArea {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+  }
+
+  @media (min-width: 40rem) and (min-height: 36rem) {
+    .layoutOptions .optionList {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 18rem;
+    }
+  }
+
+  /* Two columns on a short viewport (a phone on its side): smaller options. */
+  @media (min-width: 40rem) and (max-height: 35.99rem) {
+    .layoutOptions .optionList {
+      max-width: 16rem;
+    }
+  }
+}

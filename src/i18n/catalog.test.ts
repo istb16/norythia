@@ -99,7 +99,8 @@ const REQUIRED_KEYS = [
 
 /**
  * Keys of the removed band, item-selection, stopping, no-IQ and single-reference texts,
- * of the retention and deletion notices outside `/privacy`, and of the complete screen (#20).
+ * of the retention and deletion notices outside `/privacy`, of the complete screen and
+ * of the matrix test's separate item heading (#20).
  */
 const REMOVED_KEYS = [
   "start.notice.retention",
@@ -111,6 +112,7 @@ const REMOVED_KEYS = [
   "complete.title",
   "complete.body",
   "complete.viewResult",
+  "test.heading",
   "result.retention",
   "norm.switch.hint",
   "privacy.expiry.body",

@@ -22,7 +22,7 @@ describe("TestScreen in a real browser", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
-    expect(heading().textContent).toBe("Item 1");
+    expect(heading().textContent).toBe("Item 1 of 64");
 
     await userEvent.keyboard("3");
     expect((screen.getByRole("radio", { name: "Option 3" }) as HTMLInputElement).checked).toBe(true);
@@ -33,7 +33,7 @@ describe("TestScreen in a real browser", () => {
     expect((screen.getByRole("radio", { name: "Option 4" }) as HTMLInputElement).checked).toBe(true);
 
     await userEvent.keyboard("{Enter}");
-    await expect.poll(() => heading().textContent).toBe("Item 2");
+    await expect.poll(() => heading().textContent).toBe("Item 2 of 64");
     expect(document.activeElement).toBe(heading());
     expect(storedSession()?.responses).toHaveLength(1);
   });

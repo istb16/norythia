@@ -168,6 +168,49 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* The header and <main> during a sitting (Shell); the footer follows it. */
+.sitting {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+/*
+ * A fitted page (the matrix test and practice) gets exactly the height left
+ * under the header: the wrapper is as tall as the visible viewport, <main>
+ * takes the rest and scrolls when the content needs more, and the page fills
+ * <main> without shrinking below its content. Where `:has()` or container
+ * query units are missing, every page keeps the document's scroll.
+ */
+@supports selector(:has(*)) and (width: 1cqh) {
+  .sitting {
+    min-height: 100dvh;
+  }
+
+  .sitting:has(.fitPage) {
+    height: 100dvh;
+  }
+
+  .sitting > .header,
+  .sitting > .frameStatus {
+    flex: none;
+  }
+
+  .sitting:has(.fitPage) > .main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+    max-width: 60rem;
+    overflow-y: auto;
+    padding-block: 16px;
+  }
+
+  .fitPage {
+    flex: 1 0 auto;
+  }
+}
+
 /* Narrow screens: less space around and between the parts of a page. */
 @media (max-width: 30rem) {
   .main {

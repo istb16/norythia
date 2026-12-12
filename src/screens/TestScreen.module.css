@@ -2,3 +2,10 @@
   display: grid;
   gap: 20px;
 }
+
+/* The item's parts take their places in the page's grid (`testLayout` in matrix.module.css). */
+@supports selector(:has(*)) and (width: 1cqh) {
+  .item {
+    display: contents;
+  }
+}

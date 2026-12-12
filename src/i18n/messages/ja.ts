@@ -212,12 +212,12 @@ export const ja = {
     "どの行でも、左から右へ図形の形が同じように変わっています。上の二行で変わり方を確かめ、三行目に同じ変わり方を当てはめると、欠けたマスの図形が決まります。",
   "practice.explain.p2":
     "この問題では、行の方向にも列の方向にも規則が働いています。一つの行だけでなく列も確かめ、両方の規則に合う図形を選びます。",
+  "practice.correctMark": "正解",
   "practice.next": "次の練習問題へ",
   "practice.toTest": "本番を始める",
   "practice.toTestNote": "本番は {count} 問で、各問題に {itemSeconds} 秒の制限時間があります。",
 
   "test.title": "本番",
-  "test.heading": "問題 {current}",
   "test.progress": "{current} 問目（全 {max} 問）",
   "test.progressLabel": "進み具合",
   "test.matrixLabel": "問題 {current} の図形。3 行 3 列で、右下のマスが空欄です。",

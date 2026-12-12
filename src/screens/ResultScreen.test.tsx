@@ -260,8 +260,9 @@ describe("ResultScreen versions and continuing", () => {
     expect(window.location.pathname).toBe("/test");
     expect(storedSession()).toMatchObject({ mode: "standard", extended: true, status: "in-progress" });
     expect(storedSession()?.responses).toHaveLength(SHORT);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Item ${SHORT + 1}`);
-    expect(screen.getByText(format(en["test.progress"], { current: SHORT + 1, max: 64 }))).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      format(en["test.progress"], { current: SHORT + 1, max: 64 }),
+    );
   });
 
   it("continues just inside the result's retention", () => {
@@ -291,7 +292,9 @@ describe("ResultScreen versions and continuing", () => {
     // The guard replaced `/result`; the screen did not push `/test` itself.
     expect(window.history.length).toBe(entries);
     expect(storedSession()).toMatchObject({ mode: "standard", extended: true, currentElapsedMs: 3000 });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Item ${SHORT + 1}`);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      format(en["test.progress"], { current: SHORT + 1, max: 64 }),
+    );
   });
 
   it("continuing while storage refuses the write still moves to the test", () => {

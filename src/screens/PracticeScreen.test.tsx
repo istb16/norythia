@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { format } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { PracticeScreen } from "./PracticeScreen.tsx";
 import { renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
@@ -69,5 +70,48 @@ describe("PracticeScreen", () => {
       if (i < data.practice.items.length - 1) fireEvent.click(screen.getByRole("button", { name: "Next practice item" }));
     }
     expect(screen.getByText("The test has 24 items, each with a limit of 30 seconds.")).toBeTruthy();
+  });
+
+  it("carries the progress in the heading and shows the intro on the first item only", () => {
+    const data = shippedData();
+    renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
+    const total = data.practice.items.length;
+    const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+    const intro = format(en["practice.intro"], { total });
+    expect(heading()).toBe(format(en["practice.progress"], { current: 1, total }));
+    expect(screen.getByText(intro)).toBeTruthy();
+    expect(document.title).toContain(en["practice.title"]);
+    fireEvent.click(screen.getByRole("radio", { name: "Option 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next practice item" }));
+    expect(heading()).toBe(format(en["practice.progress"], { current: 2, total }));
+    expect(screen.queryByText(intro)).toBeNull();
+  });
+
+  it("marks the right option after an answer only, and brings the feedback into view", () => {
+    const data = shippedData();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    const { container } = renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
+    const [p1] = data.practice.items;
+    if (!p1) throw new Error("practice items missing");
+    const marked = () => [...container.querySelectorAll("[data-correct]")];
+
+    const wrong = (p1.answerIndex + 1) % p1.options.length;
+    fireEvent.click(screen.getByRole("radio", { name: `Option ${wrong + 1}` }));
+    expect(marked()).toHaveLength(0);
+    expect(screen.queryByText(en["practice.correctMark"])).toBeNull();
+    expect(scroll).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    const [mark, ...rest] = marked();
+    expect(rest).toHaveLength(0);
+    expect(mark?.querySelector("input")?.getAttribute("aria-label")).toBe(`Option ${p1.answerIndex + 1}`);
+    expect(mark?.textContent).toContain(en["practice.correctMark"]);
+    // The feedback and "Next" share the block brought into view, nearest edge, no animation.
+    expect(scroll).toHaveBeenCalledTimes(1);
+    const block = scroll.mock.contexts[0] as Element;
+    expect(block.contains(container.querySelector(`[data-feedback="${p1.id}"]`))).toBe(true);
+    expect(block.contains(screen.getByRole("button", { name: "Next practice item" }))).toBe(true);
+    expect(scroll.mock.calls[0]).toEqual([{ block: "nearest" }]);
   });
 });

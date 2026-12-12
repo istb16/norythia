@@ -46,7 +46,7 @@ describe("TestScreen", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
-    expect(heading().textContent).toBe("Item 1");
+    expect(heading().textContent).toBe("Item 1 of 64");
     expect(screen.getByText(`Item 1 of ${formLength(data, "standard")}`)).toBeTruthy();
     expect(screen.getByText("Item 1 of 64")).toBeTruthy();
     expect(screen.getByText("Press 1 to 4 to choose an option and Enter to answer.")).toBeTruthy();
@@ -67,7 +67,7 @@ describe("TestScreen", () => {
     fireEvent.keyDown(document.body, { key: "3" });
 
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(screen.getByText("Item 2 of 64")).toBeTruthy();
     expect(document.activeElement).toBe(heading());
     const stored = storedSession();
@@ -99,7 +99,7 @@ describe("TestScreen", () => {
     expect(screen.getByText("26 seconds left")).toBeTruthy();
 
     advance(25_750);
-    expect(heading().textContent).toBe("Item 1");
+    expect(heading().textContent).toBe("Item 1 of 64");
     expect(storedSession()?.responses).toHaveLength(0);
 
     advance(250);
@@ -111,7 +111,7 @@ describe("TestScreen", () => {
       correct: false,
       timedOut: true,
     });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(screen.getByText(en["test.timedOut"])).toBeTruthy();
     expect(screen.getByText("30 seconds left")).toBeTruthy();
   });
@@ -180,7 +180,7 @@ describe("TestScreen", () => {
       advance(1000);
       expect(region()).toBe("5 seconds left.");
     }
-    expect(heading().textContent).toBe("Item 1");
+    expect(heading().textContent).toBe("Item 1 of 64");
   });
 
   it("save failure", () => {
@@ -194,12 +194,12 @@ describe("TestScreen", () => {
     expect(screen.queryByText(en["test.saveFailed"])).toBeNull();
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(screen.getAllByText(en["test.saveFailed"])).toHaveLength(1);
 
     fireEvent.keyDown(document.body, { key: "2" });
     fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
-    expect(heading().textContent).toBe("Item 3");
+    expect(heading().textContent).toBe("Item 3 of 64");
     advance(5000);
     expect(screen.getAllByText(en["test.saveFailed"])).toHaveLength(1);
   });
@@ -218,7 +218,7 @@ describe("TestScreen", () => {
     const stored = storedSession();
     expect(stored?.responses).toHaveLength(1);
     expect(stored?.responses[0]).toMatchObject({ itemId: fresh.currentItemId, timedOut: true, optionIndex: null });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
   });
 
   it("follows another tab that is further into the same item", () => {
@@ -237,7 +237,7 @@ describe("TestScreen", () => {
     });
     advance(250);
     expect(remainingShown()).toBeLessThanOrEqual(10);
-    expect(heading().textContent).toBe("Item 1");
+    expect(heading().textContent).toBe("Item 1 of 64");
 
     // The next autosave does not write less than the other tab did.
     advance(SAVE_INTERVAL_MS);
@@ -265,7 +265,7 @@ describe("TestScreen", () => {
     });
     fireEvent.keyDown(document.body, { key: String(wrong + 1) });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     refuse.mockRestore();
 
     // Another tab timed out the first item: the same next item, another history.
@@ -277,7 +277,7 @@ describe("TestScreen", () => {
     // Submitting here is refused and this tab adopts the other history.
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(storedSession()?.responses).toHaveLength(1);
 
     // The clock runs again and the item can be answered.
@@ -285,7 +285,7 @@ describe("TestScreen", () => {
     expect(remainingShown()).toBe(data.model.timing.itemSeconds - 3);
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 3");
+    expect(heading().textContent).toBe("Item 3 of 64");
     const stored = storedSession();
     expect(stored?.responses).toHaveLength(2);
     expect(stored?.responses[0]).toMatchObject({ itemId: first, timedOut: true });
@@ -304,18 +304,18 @@ describe("TestScreen", () => {
       throw new Error("QuotaExceededError");
     });
     advance(limit);
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     refuse.mockRestore();
     saveSession(timeout(session, data), Date.now());
 
     // Submitting the second item is refused (storage moved on behind this tab's back) ...
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(storedSession()?.responses).toHaveLength(1);
     // ... and the re-shown item still times out.
     advance(limit);
-    expect(heading().textContent).toBe("Item 3");
+    expect(heading().textContent).toBe("Item 3 of 64");
     expect(storedSession()?.responses).toHaveLength(2);
     expect(storedSession()?.responses[1]?.timedOut).toBe(true);
   });
@@ -332,7 +332,7 @@ describe("TestScreen", () => {
       throw new Error("QuotaExceededError");
     });
     advance(limit);
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     advance(limit - 1000);
     refuse.mockRestore();
     // Another tab writes the same history with no time spent on the second item.
@@ -345,12 +345,12 @@ describe("TestScreen", () => {
     vi.setSystemTime(Date.now() + 1100);
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(storedSession()?.responses).toHaveLength(1);
     // ... but the item does not get a fresh time limit: it times out at once.
     expect(remainingShown()).toBe(0);
     advance(250);
-    expect(heading().textContent).toBe("Item 3");
+    expect(heading().textContent).toBe("Item 3 of 64");
     const stored = storedSession();
     expect(stored?.responses).toHaveLength(2);
     expect(stored?.responses[1]).toMatchObject({ itemId: other.currentItemId, timedOut: true });
@@ -378,7 +378,7 @@ describe("TestScreen", () => {
     saveSession(timeout(session, data), Date.now());
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(storedSession()?.responses[0]).toMatchObject({ itemId: first, timedOut: true });
     expect(remainingShown()).toBe(data.model.timing.itemSeconds);
   });
@@ -401,7 +401,7 @@ describe("TestScreen", () => {
       correct: false,
       timedOut: true,
     });
-    expect(heading().textContent).toBe("Item 2");
+    expect(heading().textContent).toBe("Item 2 of 64");
     expect(screen.getByText(en["test.timedOut"])).toBeTruthy();
 
     // The expired item is not recorded a second time by the tick.
@@ -495,8 +495,10 @@ describe("TestScreen", () => {
     renderScreen(<TestScreen />, { path: "/test", data, session });
     const total = formLength(data, "short");
     expect(total).toBe(24);
-    expect(screen.getByText("Item 1 of 24")).toBeTruthy();
-    expect(document.querySelector("progress")?.getAttribute("max")).toBe("24");
+    expect(heading().textContent).toBe("Item 1 of 24");
+    // The heading carries the progress; the one bar left is the timer's.
+    expect(document.querySelectorAll("progress")).toHaveLength(1);
+    expect(document.querySelector("progress")?.getAttribute("aria-label")).toBe(en["test.timer.label"]);
     for (let i = 0; i < total; i++) {
       fireEvent.keyDown(document.body, { key: "1" });
       fireEvent.keyDown(document.body, { key: "Enter" });
@@ -512,8 +514,23 @@ describe("TestScreen", () => {
     const extended = extendSession(short, data, Date.now());
     saveSession(extended, Date.now());
     renderScreen(<TestScreen />, { path: "/test", data, session: extended });
-    expect(heading().textContent).toBe("Item 25");
-    expect(screen.getByText("Item 25 of 64")).toBeTruthy();
-    expect(document.querySelector("progress")?.getAttribute("max")).toBe("64");
+    expect(heading().textContent).toBe("Item 25 of 64");
+    expect(document.querySelectorAll("progress")).toHaveLength(1);
+  });
+
+  it("never marks the right option, before an answer, after one or after a timeout", () => {
+    const data = shippedData();
+    renderScreen(<TestScreen />, { path: "/test", data, session: savedSession(data) });
+    const marked = () => document.querySelectorAll("[data-correct]").length;
+    expect(marked()).toBe(0);
+    fireEvent.keyDown(document.body, { key: "1" });
+    expect(marked()).toBe(0);
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(heading().textContent).toBe("Item 2 of 64");
+    expect(marked()).toBe(0);
+    advance(data.model.timing.itemSeconds * 1000 + 1000);
+    expect(screen.getByText(en["test.timedOut"])).toBeTruthy();
+    expect(marked()).toBe(0);
+    expect(screen.queryByText(en["practice.correctMark"])).toBeNull();
   });
 });

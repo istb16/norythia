@@ -79,7 +79,7 @@ describe("app flow", () => {
 
     let answered = 0;
     while (window.location.pathname === "/test") {
-      expect(main().getByRole("heading", { level: 1 }).textContent).toBe(`Item ${answered + 1}`);
+      expect(main().getByRole("heading", { level: 1 }).textContent).toBe(`Item ${answered + 1} of 64`);
       fireEvent.click(main().getByRole("radio", { name: "Option 1" }));
       fireEvent.click(main().getByRole("button", { name: "Submit answer" }));
       answered += 1;
