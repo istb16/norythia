@@ -3,7 +3,6 @@
  * through `SYMBOL_CODING.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
-import { ScodeCompleteScreen } from "../screens/symbol-coding/ScodeCompleteScreen.tsx";
 import { ScodeDetailsScreen } from "../screens/symbol-coding/ScodeDetailsScreen.tsx";
 import { ScodePracticeScreen } from "../screens/symbol-coding/ScodePracticeScreen.tsx";
 import { ScodeResultScreen } from "../screens/symbol-coding/ScodeResultScreen.tsx";
@@ -15,7 +14,6 @@ export const screens: Readonly<Record<(typeof scodePaths)[keyof typeof scodePath
   [scodePaths.start]: ScodeStartScreen,
   [scodePaths.practice]: ScodePracticeScreen,
   [scodePaths.test]: ScodeTestScreen,
-  [scodePaths.complete]: ScodeCompleteScreen,
   [scodePaths.result]: ScodeResultScreen,
   [scodePaths.details]: ScodeDetailsScreen,
 };

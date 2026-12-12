@@ -89,10 +89,7 @@ describe("app flow", () => {
     expect(storedSession()?.status).toBe("finished");
     expect(storedSession()?.responses).toHaveLength(formLength(data, "standard"));
 
-    // Complete → result → privacy → delete.
-    expect(window.location.pathname).toBe("/complete");
-    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
-    fireEvent.click(main().getByRole("link", { name: "View result" }));
+    // Straight to the result → privacy → delete.
     expect(window.location.pathname).toBe("/result");
     expect(main().getByRole("heading", { level: 1, name: "Result" })).toBeTruthy();
 
@@ -133,8 +130,8 @@ describe("app flow", () => {
     expect(main().queryByRole("heading", { name: en["top.resume.heading"] })).toBeNull();
   });
 
-  it("has the delete button only on /privacy", async () => {
-    const paths = ["/", "/start", "/start/short", "/practice", "/test", "/about", "/sources", "/complete", "/result", "/result/details"];
+  it("has the delete button only on /privacy, and in the footer during practice and the test", async () => {
+    const paths = ["/", "/start", "/start/short", "/practice", "/test", "/about", "/sources", "/result", "/result/details"];
     for (const [locale, label] of [
       ["en", en["common.deleteData"]],
       ["ja", ja["common.deleteData"]],
@@ -150,6 +147,10 @@ describe("app flow", () => {
         const found = screen.queryAllByRole("button", { name: new RegExp(`${label}|delete|削除`, "i") });
         if (path === "/privacy") {
           expect(found, where).toHaveLength(1);
+        } else if (path === "/practice" || path === "/test") {
+          expect(window.location.pathname, where).toBe(path);
+          expect(found, where).toHaveLength(1);
+          expect(screen.getByRole("contentinfo").contains(found[0]!), where).toBe(true);
         } else {
           expect(window.location.pathname, where).toBe(path);
           expect(found, where).toHaveLength(0);
@@ -271,7 +272,6 @@ describe("app flow", () => {
     expect(answerAll()).toBe(formLength(data, "short"));
     expect(storedSession()).toMatchObject({ mode: "short", status: "finished" });
 
-    fireEvent.click(main().getByRole("link", { name: "View result" }));
     expect(window.location.pathname).toBe("/result");
     expect(main().getByText("Version: Short (24 items answered)")).toBeTruthy();
 
@@ -282,7 +282,7 @@ describe("app flow", () => {
     expect(storedSession()).toMatchObject({ mode: "standard", extended: true, status: "finished" });
     expect(storedSession()?.responses).toHaveLength(64);
 
-    fireEvent.click(main().getByRole("link", { name: "View result" }));
+    expect(window.location.pathname).toBe("/result");
     expect(main().getByText("Version: Standard (64 items answered)")).toBeTruthy();
     expect(main().queryByRole("button", { name: /Continue with the remaining/ })).toBeNull();
   });

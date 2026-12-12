@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { TestsContext, useTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { TestRoute } from "./battery/screens.tsx";
+import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
+import { buttonClass } from "./components/ui/Button.tsx";
+import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -12,9 +15,9 @@ import { loadSession } from "./core/session/storage.ts";
 import type { CatalogLoader } from "./i18n/catalogs.ts";
 import { I18nProvider, useT, type Locale } from "./i18n/index.ts";
 import { testRedirect } from "./router/guards.ts";
-import { Redirect, RouterProvider, useRoute } from "./router/router.tsx";
+import { navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
-import { AppStateProvider, useTestStates, type SlotInit } from "./screens/AppState.tsx";
+import { AppStateProvider, useAppState, useTestStates, type SlotInit } from "./screens/AppState.tsx";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
 import { PrivacyScreen } from "./screens/PrivacyScreen.tsx";
@@ -43,6 +46,9 @@ export function AppRoutes({ onReload }: AppRoutesProps = {}) {
   const { path } = useRoute();
   const tests = useTests();
   const states = useTestStates();
+  // A retired address goes where it now leads, whose guard then decides; it loads nothing itself.
+  const retiredTo = retiredTarget(tests, path);
+  if (retiredTo !== null) return <Redirect to={retiredTo} />;
   const owner = tests.find((test) => test.paths.includes(path));
   if (owner) {
     const own = states.find((s) => s.id === owner.core.id);
@@ -52,6 +58,114 @@ export function AppRoutes({ onReload }: AppRoutesProps = {}) {
   }
   const Screen = Object.hasOwn(FRAME_ROUTES, path) ? FRAME_ROUTES[path] : undefined;
   return Screen ? <Screen key={path} /> : <NotFoundScreen key={path} />;
+}
+
+/** Where a retired address of a registered test now leads, or null. */
+function retiredTarget(tests: readonly AnyTestDefinition[], path: string): string | null {
+  for (const test of tests) {
+    const retired = test.retiredPaths ?? {};
+    if (Object.hasOwn(retired, path)) return retired[path] ?? null;
+  }
+  return null;
+}
+
+/** True when `path` is practice or the test of some registered test (whatever the session). */
+function onConsentPath(tests: readonly AnyTestDefinition[], path: string): boolean {
+  return tests.some((test) => test.roles.consentPaths.includes(path));
+}
+
+/**
+ * True during a sitting: `path` is practice or the test of its owner and the
+ * guard lets it through (a short form continued on the test path included).
+ */
+function isSitting(
+  tests: readonly AnyTestDefinition[],
+  states: ReturnType<typeof useTestStates>,
+  path: string,
+): boolean {
+  const owner = tests.find((test) => test.paths.includes(path));
+  if (!owner || !owner.roles.consentPaths.includes(path)) return false;
+  const own = states.find((s) => s.id === owner.core.id);
+  return testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false) === null;
+}
+
+export type FrameProps = {
+  readonly children?: ReactNode;
+};
+
+/**
+ * The shell once data has loaded. During a sitting the header and footer are
+ * reduced, so practice or the test is not left by accident, and the footer
+ * holds only "delete saved data", confirmed in a dialog. Deleting goes to
+ * the top page, which says so until the path next leaves it.
+ */
+export function Frame({ children }: FrameProps) {
+  const t = useT();
+  const { path } = useRoute();
+  const tests = useTests();
+  const states = useTestStates();
+  const { deleteAll } = useAppState();
+  const sitting = isSitting(tests, states, path);
+  const [open, setOpen] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [shownPath, setShownPath] = useState(path);
+  if (path !== shownPath) {
+    setShownPath(path);
+    if (path !== "/") setDeleted(false);
+  }
+  const opener = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+
+  // After a cancel, once the dialog has closed: back to the opener, or to the
+  // page's heading when the sitting ended meanwhile and took the opener away.
+  useEffect(() => {
+    if (open || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>("#main h1");
+    target?.focus();
+  }, [open]);
+
+  function cancel() {
+    restoreFocus.current = true;
+    setOpen(false);
+  }
+
+  function confirm() {
+    deleteAll();
+    setDeleted(true);
+    setOpen(false);
+    navigate("/", { replace: true });
+  }
+
+  // Mounted (empty) for as long as a deletion can follow, so its text is announced.
+  const status =
+    sitting || open || deleted ? (
+      <p role="status" className={layout.frameStatus}>
+        {deleted ? t("common.deleted") : ""}
+      </p>
+    ) : undefined;
+  // Kept open if the sitting ends meanwhile (time running out), until the user answers it.
+  const dialog =
+    sitting || open ? (
+      <ConfirmDialog
+        open={open}
+        title={t("common.deleteConfirm.title")}
+        body={t("common.deleteConfirm.body")}
+        confirmLabel={t("common.deleteConfirm.confirm")}
+        onCancel={cancel}
+        onConfirm={confirm}
+      />
+    ) : undefined;
+  const action = (
+    <button ref={opener} type="button" className={buttonClass("secondary")} onClick={() => setOpen(true)}>
+      {t("common.deleteData")}
+    </button>
+  );
+  return (
+    <Shell sitting={sitting} footerAction={action} status={status} dialog={dialog}>
+      {children}
+    </Shell>
+  );
 }
 
 function Loading() {
@@ -105,6 +219,7 @@ type DataGateProps = {
 };
 
 function DataGate({ loadData, tests, outcome, onReload }: DataGateProps) {
+  const { path } = useRoute();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const started = useRef(false);
 
@@ -144,13 +259,25 @@ function DataGate({ loadData, tests, outcome, onReload }: DataGateProps) {
         sessionDiscarded={state.discarded}
         others={state.others}
       >
-        <Shell>
+        <Frame>
           <AppRoutes onReload={onReload} />
-        </Shell>
+        </Frame>
       </AppStateProvider>
     );
   }
-  return <Shell>{state.kind === "error" ? <LoadErrorScreen /> : <Loading />}</Shell>;
+  if (state.kind === "error") {
+    return (
+      <Shell>
+        <LoadErrorScreen />
+      </Shell>
+    );
+  }
+  // Practice or the test reloading: the reduced frame already, but no delete control before the state exists.
+  return (
+    <Shell sitting={onConsentPath(tests, path)}>
+      <Loading />
+    </Shell>
+  );
 }
 
 export type AppProps = {

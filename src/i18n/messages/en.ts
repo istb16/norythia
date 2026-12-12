@@ -231,10 +231,6 @@ export const en: Record<MessageKey, string> = {
   "test.saveFailed":
     "Progress cannot be saved in this browser. If you close or reload the page, you will not be able to continue where you left off.",
 
-  "complete.title": "The test is complete",
-  "complete.body": "Thank you. Your result is ready.",
-  "complete.viewResult": "View result",
-
   "result.title": "Result",
   "result.scoreLabel": "NORYTHIA Gf θ (provisional)",
   "result.interval": "About 95% interval: {lo} to {hi}",

@@ -6,7 +6,7 @@ import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
 import shared from "../screens/screen.module.css";
-import { scodePaths, taskVars } from "../screens/symbol-coding/paths.ts";
+import { scodePaths, scodeRetiredPaths, taskVars } from "../screens/symbol-coding/paths.ts";
 import type { TestDefinition } from "./context.ts";
 
 /** The start entry: what the task is, its length, and the start link. */
@@ -49,14 +49,14 @@ export const SYMBOL_CODING: TestDefinition<ScodeSession, ScData> = {
   core: SYMBOL_CODING_CORE,
   name: (t) => t("test.symbolCoding.name"),
   paths: Object.values(scodePaths),
+  retiredPaths: scodeRetiredPaths,
   loadScreens: () => import("./symbol-coding.screens.tsx").then((module) => module.screens),
   roles: {
     startPaths: [scodePaths.start],
     testPath: scodePaths.test,
-    completePath: scodePaths.complete,
     resultPath: scodePaths.result,
     consentPaths: [scodePaths.practice, scodePaths.test],
-    finishedPaths: [scodePaths.complete, scodePaths.result, scodePaths.details],
+    finishedPaths: [scodePaths.result, scodePaths.details],
   },
   TopEntry: ScodeTopEntry,
   TopNote: ScodeTopNote,

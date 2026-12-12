@@ -47,7 +47,7 @@ function makeScreens(core: TestCore<FixtureSession, FixtureData>) {
           onClick={() => {
             if (!session) return;
             const next = answerFixture(session, 1);
-            if (commitSession(next) !== "stale" && next.status === "finished") navigate(`/${core.id}/complete`);
+            if (commitSession(next) !== "stale" && next.status === "finished") navigate(`/${core.id}/result`);
           }}
         >
           Answer fixture
@@ -55,19 +55,16 @@ function makeScreens(core: TestCore<FixtureSession, FixtureData>) {
       </>
     );
   }
-  function Complete() {
-    return <h1>Fixture complete</h1>;
-  }
   function Result() {
     const { session } = useTestState(core);
     return <h1>Fixture result {session?.answers.length ?? 0}</h1>;
   }
-  return { Start, Practice, Test, Complete, Result };
+  return { Start, Practice, Test, Result };
 }
 
 /** The fixture test's definition, for a fixture core (by default `FIXTURE_CORE`). */
 export function makeFixture(core: TestCore<FixtureSession, FixtureData> = FIXTURE_CORE): TestDefinition<FixtureSession, FixtureData> {
-  const { Start, Practice, Test, Complete, Result } = makeScreens(core);
+  const { Start, Practice, Test, Result } = makeScreens(core);
   const base = `/${core.id}`;
   function TopEntry({ idPrefix }: { readonly idPrefix: string }) {
     return (
@@ -88,22 +85,21 @@ export function makeFixture(core: TestCore<FixtureSession, FixtureData> = FIXTUR
     [`${base}/start/sprint`]: () => <Start form="sprint" />,
     [`${base}/practice`]: Practice,
     [`${base}/test`]: Test,
-    [`${base}/complete`]: Complete,
     [`${base}/result`]: Result,
   };
   return {
     core,
     name: () => FIXTURE_NAME,
     paths: Object.keys(screens),
+    retiredPaths: { [`${base}/complete`]: `${base}/result` },
     // Resolved at once; `preloadScreens` makes it synchronous for a render.
     loadScreens: () => Promise.resolve(screens),
     roles: {
       startPaths: [`${base}/start`, `${base}/start/sprint`],
       testPath: `${base}/test`,
-      completePath: `${base}/complete`,
       resultPath: `${base}/result`,
       consentPaths: [`${base}/practice`, `${base}/test`],
-      finishedPaths: [`${base}/complete`, `${base}/result`],
+      finishedPaths: [`${base}/result`],
     },
     TopEntry,
   };

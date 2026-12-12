@@ -409,7 +409,7 @@ describe("TestScreen", () => {
     expect(storedSession()?.responses).toHaveLength(1);
   });
 
-  it("timing out every item goes to /complete, and pagehide after expiry saves nothing", () => {
+  it("timing out every item goes to /result, and pagehide after expiry saves nothing", () => {
     const data = shippedData();
     const limit = data.model.timing.itemSeconds * 1000;
     const total = formLength(data, "standard");
@@ -432,7 +432,7 @@ describe("TestScreen", () => {
       items += 1;
       expect(items).toBeLessThanOrEqual(total);
     }
-    expect(window.location.pathname).toBe("/complete");
+    expect(window.location.pathname).toBe("/result");
     const done = storedSession();
     expect(done?.status).toBe("finished");
     expect(done?.responses).toHaveLength(total);
@@ -473,7 +473,7 @@ describe("TestScreen", () => {
     expect(stored?.currentElapsedMs).toBe(0);
   });
 
-  it("goes to /complete after the last item", () => {
+  it("goes to /result after the last item", () => {
     const data = shippedData();
     const session = savedSession(data);
     renderScreen(<TestScreen />, { path: "/test", data, session });
@@ -483,7 +483,7 @@ describe("TestScreen", () => {
       fireEvent.keyDown(document.body, { key: "1" });
       fireEvent.keyDown(document.body, { key: "Enter" });
     }
-    expect(window.location.pathname).toBe("/complete");
+    expect(window.location.pathname).toBe("/result");
     const stored = storedSession();
     expect(stored?.status).toBe("finished");
     expect(stored?.responses).toHaveLength(total);
@@ -501,7 +501,7 @@ describe("TestScreen", () => {
       fireEvent.keyDown(document.body, { key: "1" });
       fireEvent.keyDown(document.body, { key: "Enter" });
     }
-    expect(window.location.pathname).toBe("/complete");
+    expect(window.location.pathname).toBe("/result");
     expect(storedSession()).toMatchObject({ mode: "short", status: "finished" });
     expect(storedSession()?.responses).toHaveLength(total);
   });

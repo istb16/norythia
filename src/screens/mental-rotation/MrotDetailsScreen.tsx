@@ -6,6 +6,7 @@ import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
 import { experimental } from "../../core/mental-rotation/schemas.ts";
 import { useT } from "../../i18n/index.ts";
+import { buttonClass } from "../../components/ui/Button.tsx";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { formatDecimal, formatPercent, formatTheta, formatThetaBound } from "../format.ts";
@@ -121,7 +122,9 @@ export function MrotDetailsScreen() {
         <Link to="/sources" className={shared.textLink}>
           {t("details.sourcesLink")}
         </Link>
-        <Link to={mrotPaths.result} className={shared.textLink}>
+      </div>
+      <div className={shared.actions}>
+        <Link to={mrotPaths.result} className={buttonClass("secondary")}>
           {t("details.back")}
         </Link>
       </div>

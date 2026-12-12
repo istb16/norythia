@@ -99,7 +99,7 @@ const REQUIRED_KEYS = [
 
 /**
  * Keys of the removed band, item-selection, stopping, no-IQ and single-reference texts,
- * and of the retention and deletion notices outside `/privacy`.
+ * of the retention and deletion notices outside `/privacy`, and of the complete screen (#20).
  */
 const REMOVED_KEYS = [
   "start.notice.retention",
@@ -108,6 +108,9 @@ const REMOVED_KEYS = [
   "complete.shared.heading",
   "complete.shared.body",
   "complete.shared.delete",
+  "complete.title",
+  "complete.body",
+  "complete.viewResult",
   "result.retention",
   "norm.switch.hint",
   "privacy.expiry.body",

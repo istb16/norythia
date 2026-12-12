@@ -10,8 +10,7 @@ import type { Translate } from "../i18n/index.ts";
 export interface TestRoles<S extends BaseSession = BaseSession> {
   readonly startPaths: readonly string[];
   readonly testPath: string;
-  readonly completePath: string;
-  /** Where the top page's "view result" link goes. */
+  /** Where a finished sitting goes, and where the top page's "view result" link goes. */
   readonly resultPath: string;
   /** Paths that need the consent given on a start path (which creates the session). */
   readonly consentPaths: readonly string[];
@@ -30,6 +29,12 @@ export interface TestDefinition<S extends BaseSession = BaseSession, D = unknown
   readonly name: (t: Translate) => string;
   /** The test's paths. Matrix keeps its legacy paths; a later test's are `/<id>` or below it. */
   readonly paths: readonly string[];
+  /**
+   * Addresses the test no longer serves, each mapped to one of its `paths`
+   * that the frame redirects to (and guards there). They are not in `paths`,
+   * so they load no screens.
+   */
+  readonly retiredPaths?: Readonly<Record<string, string>>;
   /**
    * Loads the test's screens, one per path (#74). Only the frame calls it, once
    * the guard has let a path of the test through (or at boot for a direct load

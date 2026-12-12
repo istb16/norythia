@@ -15,6 +15,7 @@ import { RETAKE_DAYS } from "../config.ts";
 import { claimNotes, type ClaimNote } from "../core/session/conditions.ts";
 import { computeResult, isOutsideClaim, type SessionMode, type SessionResult } from "../core/session/engine.ts";
 import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../i18n/index.ts";
+import { buttonClass } from "../components/ui/Button.tsx";
 import { Link } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import { formatDecimal, formatScoreBound, formatSeconds, formatTheta, formatThetaBound, referenceName } from "./format.ts";
@@ -209,7 +210,9 @@ export function ResultDetailsScreen() {
         <Link to="/sources" className={shared.textLink}>
           {t("details.sourcesLink")}
         </Link>
-        <Link to="/result" className={shared.textLink}>
+      </div>
+      <div className={shared.actions}>
+        <Link to="/result" className={buttonClass("secondary")}>
           {t("details.back")}
         </Link>
       </div>

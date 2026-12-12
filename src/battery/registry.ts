@@ -18,21 +18,32 @@ function firstSegment(path: string): string {
 
 /**
  * Ids a test may not take: the first path segment of every frame route and
- * every matrix route, and the static directories.
+ * every matrix route and retired address, and the static directories.
  */
 export function reservedIds(): ReadonlySet<string> {
   return new Set(
-    [...FRAME_PATHS, ...MATRIX.paths].map(firstSegment).filter((s) => s !== "").concat(STATIC_DIRECTORIES),
+    [...FRAME_PATHS, ...MATRIX.paths, ...Object.keys(MATRIX.retiredPaths ?? {})]
+      .map(firstSegment)
+      .filter((s) => s !== "")
+      .concat(STATIC_DIRECTORIES),
   );
+}
+
+/** True when `path` is the test's own path or below it (matrix keeps its legacy addresses). */
+function ownsAddress(test: AnyTestDefinition, path: string): boolean {
+  const { id } = test.core;
+  return test.core === MATRIX.core || path === `/${id}` || path.startsWith(`/${id}/`);
 }
 
 /**
  * Validates the definitions and returns them in order. Throws on a malformed,
  * reserved or duplicate id, on session entries that omit or replace a base
  * field, on a route outside the test's own path (matrix excepted), on a
- * route two tests claim, and on roles that name no start path or a path
- * that is not a route of the test. It reads `paths` only and never calls
- * `loadScreens`, so no test's screens load at startup.
+ * route two tests claim, on roles that name no start path or a path that is
+ * not a route of the test, and on a retired address that is also a route, is
+ * outside the test's own path (matrix excepted), is claimed twice, is inside another test's
+ * path (matrix included) or redirects to a path that is not a route of the test. It reads `paths` only
+ * and never calls `loadScreens`, so no test's screens load at startup.
  */
 export function buildRegistry(tests: readonly AnyTestDefinition[]): readonly AnyTestDefinition[] {
   const reserved = reservedIds();
@@ -48,15 +59,30 @@ export function buildRegistry(tests: readonly AnyTestDefinition[]): readonly Any
     historySchemaOf(test.core);
     if (new Set(test.paths).size !== test.paths.length) throw new Error(`test "${id}": a path is listed twice`);
     for (const path of test.paths) {
-      if (test !== MATRIX && path !== `/${id}` && !path.startsWith(`/${id}/`)) {
-        throw new Error(`test "${id}": route ${path} is outside /${id}`);
-      }
+      if (!ownsAddress(test, path)) throw new Error(`test "${id}": route ${path} is outside /${id}`);
       if (paths.has(path)) throw new Error(`route ${path} is claimed twice`);
       paths.add(path);
     }
     checkRoles(test);
   }
+  // After every route is known, so a retired address cannot shadow a later test's route either.
+  for (const test of tests) checkRetired(test, paths, ids);
   return tests;
+}
+
+/** A retired address only redirects: it must not be a route, and it must lead to one of the test's own. */
+function checkRetired(test: AnyTestDefinition, claimed: Set<string>, ids: ReadonlySet<string>): void {
+  const { id } = test.core;
+  for (const [path, target] of Object.entries(test.retiredPaths ?? {})) {
+    if (test.paths.includes(path)) throw new Error(`test "${id}": retired path ${path} is also its route`);
+    if (!ownsAddress(test, path)) throw new Error(`test "${id}": retired path ${path} is outside /${id}`);
+    if (claimed.has(path)) throw new Error(`retired path ${path} is claimed twice`);
+    claimed.add(path);
+    // Matrix keeps legacy addresses outside /<id>, but they must not sit inside another test's namespace.
+    const segment = firstSegment(path);
+    if (segment !== id && ids.has(segment)) throw new Error(`test "${id}": retired path ${path} is inside /${segment}`);
+    if (!test.paths.includes(target)) throw new Error(`test "${id}": retired path ${path} goes to ${target}, which is not its route`);
+  }
 }
 
 /**
@@ -71,7 +97,6 @@ function checkRoles(test: AnyTestDefinition): void {
   const named: [string, readonly string[]][] = [
     ["startPaths", roles.startPaths],
     ["testPath", [roles.testPath]],
-    ["completePath", [roles.completePath]],
     ["resultPath", [roles.resultPath]],
     ["consentPaths", roles.consentPaths],
     ["finishedPaths", roles.finishedPaths],
@@ -81,12 +106,10 @@ function checkRoles(test: AnyTestDefinition): void {
       if (!test.paths.includes(path)) throw new Error(`test "${id}": ${role} names ${path}, which is not its route`);
     }
   }
-  // The roles must fit together: the test screen needs consent, the complete and result screens a
-  // finished session, and every route must have a guard role.
+  // The roles must fit together: the test screen needs consent, the result screen a finished
+  // session, and every route must have a guard role.
   if (!roles.consentPaths.includes(roles.testPath)) throw new Error(`test "${id}": consentPaths omit testPath`);
-  for (const [role, path] of [["completePath", roles.completePath], ["resultPath", roles.resultPath]] as const) {
-    if (!roles.finishedPaths.includes(path)) throw new Error(`test "${id}": finishedPaths omit ${role}`);
-  }
+  if (!roles.finishedPaths.includes(roles.resultPath)) throw new Error(`test "${id}": finishedPaths omit resultPath`);
   for (const path of test.paths) {
     if (!roles.startPaths.includes(path) && !roles.consentPaths.includes(path) && !roles.finishedPaths.includes(path)) {
       throw new Error(`test "${id}": route ${path} has no role`);

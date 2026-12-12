@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
 import { answer, extendSession, isFinished } from "../core/session/engine.ts";
-import { finishedSession, renderScreen, savedSession, shippedData, sspanFetch, preloadScreens } from "../screens/testing.tsx";
+import { TESTS } from "../battery/registry.ts";
+import { SITTING_CASES, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, preloadScreens } from "../screens/testing.tsx";
 import { guardRedirect } from "./guards.ts";
 import { Link, RouterProvider, navigate, useRoute } from "./router.tsx";
 
@@ -44,8 +45,8 @@ describe("router", () => {
     expect(guardRedirect("/practice", null)).toBe("/start");
     expect(guardRedirect("/practice", running)).toBeNull();
     expect(guardRedirect("/test", running)).toBeNull();
-    expect(guardRedirect("/test", done)).toBe("/complete");
-    for (const path of ["/complete", "/result", "/result/details"]) {
+    expect(guardRedirect("/test", done)).toBe("/result");
+    for (const path of ["/result", "/result/details"]) {
       expect(guardRedirect(path, null)).toBe("/");
       expect(guardRedirect(path, running)).toBe("/");
       expect(guardRedirect(path, done)).toBeNull();
@@ -64,7 +65,7 @@ describe("router", () => {
     while (!isFinished(extendedDone)) extendedDone = answer(extendedDone, data, 0, 1000);
     const shortRunning = savedSession(data, 3, "short");
 
-    for (const path of ["/complete", "/result", "/result/details"]) {
+    for (const path of ["/result", "/result/details"]) {
       // Continued in progress (in this tab or another): on to the test.
       expect(guardRedirect(path, extended), path).toBe("/test");
       // Not continued: the top, as before.
@@ -74,14 +75,68 @@ describe("router", () => {
     }
     expect(guardRedirect("/test", extended)).toBeNull();
     expect(guardRedirect("/practice", extended)).toBeNull();
-    expect(guardRedirect("/test", extendedDone)).toBe("/complete");
-    expect(guardRedirect("/test", short)).toBe("/complete");
+    expect(guardRedirect("/test", extendedDone)).toBe("/result");
+    expect(guardRedirect("/test", short)).toBe("/result");
   });
 
   it("/start/short shows the start screen for the short form", () => {
     renderScreen(<AppRoutes />, { path: "/start/short" });
     expect(window.location.pathname).toBe("/start/short");
     expect(screen.getByText("You are about to begin the Short form (24 items).")).toBeTruthy();
+  });
+
+  describe.each(SITTING_CASES.map((c) => [c.retired, c] as const))("the retired address %s", (retired, c) => {
+    it("with no session ends at the top page", () => {
+      renderScreen(<AppRoutes />, { path: retired });
+      expect(window.location.pathname).toBe("/");
+      expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+      expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
+    });
+
+    it("with a finished session ends at the result", () => {
+      renderScreen(<AppRoutes />, { path: retired, ...c.finished(Date.now()) });
+      expect(window.location.pathname).toBe(c.result);
+      expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
+    });
+
+    it("with a sitting under way ends at the top page, not the result or NotFound", () => {
+      renderScreen(<AppRoutes />, { path: retired, ...c.running(Date.now()) });
+      expect(window.location.pathname).toBe("/");
+      expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+      expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
+    });
+
+    it.each(SITTING_CASES.filter((other) => other.id !== c.id).map((other) => [other.id, other] as const))(
+      "with only %s under way ends at the top page",
+      (_otherId, other) => {
+        renderScreen(<AppRoutes />, { path: retired, ...other.running(Date.now()) });
+        expect(window.location.pathname).toBe("/");
+        expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
+        // The other test's sitting is left in storage, not cleared by the redirect.
+        const key = other.id === "matrix" ? "norythia.session.v1" : `norythia.session.${other.id}.v1`;
+        expect(localStorage.getItem(key)).not.toBeNull();
+      },
+    );
+  });
+
+  it("the retired matrix address with a short form continued ends at the test", () => {
+    const data = shippedData();
+    const extended = extendSession(finishedSession(data, 3, "short"), data, Date.now());
+    renderScreen(<AppRoutes />, { path: "/complete", data, session: extended });
+    expect(window.location.pathname).toBe("/test");
+  });
+
+  it("a retired address is resolved before the owner lookup and is never a route", () => {
+    for (const test of TESTS) {
+      for (const retired of Object.keys(test.retiredPaths ?? {})) {
+        expect(TESTS.some((other) => other.paths.includes(retired)), retired).toBe(false);
+      }
+    }
+    const replace = vi.spyOn(window.history, "replaceState");
+    renderScreen(<AppRoutes />, { path: "/complete", session: finishedSession(shippedData()) });
+    // The setup's own replace, then the retired address to the result.
+    expect(replace.mock.calls.map((call) => call[2])).toEqual(["/complete", "/result"]);
+    replace.mockRestore();
   });
 
   it("unknown paths render NotFound", () => {

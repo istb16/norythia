@@ -6,6 +6,7 @@ import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
 import { experimental } from "../../core/symmetry-span/schemas.ts";
 import { useT } from "../../i18n/index.ts";
+import { buttonClass } from "../../components/ui/Button.tsx";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { formatPercent, formatSeconds, formatTheta, formatThetaBound } from "../format.ts";
@@ -118,7 +119,9 @@ export function SspanDetailsScreen() {
         <Link to="/sources" className={shared.textLink}>
           {t("details.sourcesLink")}
         </Link>
-        <Link to={sspanPaths.result} className={shared.textLink}>
+      </div>
+      <div className={shared.actions}>
+        <Link to={sspanPaths.result} className={buttonClass("secondary")}>
           {t("details.back")}
         </Link>
       </div>

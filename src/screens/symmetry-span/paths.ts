@@ -10,10 +10,14 @@ export const sspanPaths = {
   start: `${base}/start`,
   practice: `${base}/practice`,
   test: `${base}/test`,
-  complete: `${base}/complete`,
   result: `${base}/result`,
   details: `${base}/result/details`,
 } as const;
+
+/** The task's addresses it no longer serves, and where each goes. */
+export const sspanRetiredPaths: Readonly<Record<string, string>> = {
+  [`${base}/complete`]: sspanPaths.result,
+};
 
 /** Placeholder values describing the task, all from the loaded files. */
 export function taskVars(data: Pick<SspanData, "items" | "model">): FormatVars {

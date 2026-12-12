@@ -3,7 +3,6 @@
  * through `MENTAL_ROTATION.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
-import { MrotCompleteScreen } from "../screens/mental-rotation/MrotCompleteScreen.tsx";
 import { MrotDetailsScreen } from "../screens/mental-rotation/MrotDetailsScreen.tsx";
 import { MrotPracticeScreen } from "../screens/mental-rotation/MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "../screens/mental-rotation/MrotResultScreen.tsx";
@@ -15,7 +14,6 @@ export const screens: Readonly<Record<(typeof mrotPaths)[keyof typeof mrotPaths]
   [mrotPaths.start]: MrotStartScreen,
   [mrotPaths.practice]: MrotPracticeScreen,
   [mrotPaths.test]: MrotTestScreen,
-  [mrotPaths.complete]: MrotCompleteScreen,
   [mrotPaths.result]: MrotResultScreen,
   [mrotPaths.details]: MrotDetailsScreen,
 };

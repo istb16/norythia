@@ -4,7 +4,6 @@
  */
 import type { ComponentType } from "react";
 import { MATRIX_PATHS } from "../router/guards.ts";
-import { CompleteScreen } from "../screens/CompleteScreen.tsx";
 import { PracticeScreen } from "../screens/PracticeScreen.tsx";
 import { ResultDetailsScreen } from "../screens/ResultDetailsScreen.tsx";
 import { ResultScreen } from "../screens/ResultScreen.tsx";
@@ -20,7 +19,6 @@ export const screens: Readonly<Record<(typeof MATRIX_PATHS)[keyof typeof MATRIX_
   [MATRIX_PATHS.startShort]: ShortStartScreen,
   [MATRIX_PATHS.practice]: PracticeScreen,
   [MATRIX_PATHS.test]: TestScreen,
-  [MATRIX_PATHS.complete]: CompleteScreen,
   [MATRIX_PATHS.result]: ResultScreen,
   [MATRIX_PATHS.details]: ResultDetailsScreen,
 };

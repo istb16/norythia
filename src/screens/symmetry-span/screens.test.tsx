@@ -326,7 +326,7 @@ describe("test screen", () => {
     expect(document.querySelector("[data-elsewhere]")).not.toBeNull();
   });
 
-  it("finishing the last trial goes to the complete screen", () => {
+  it("finishing the last trial goes to the result", () => {
     const last = playSspan(data, SEED, NOW, PERFECT, trialCount(data) - 1);
     renderAt(sspanPaths.test, last);
     click(en["sspan.test.begin"]);
@@ -335,7 +335,7 @@ describe("test screen", () => {
     runCombined({ squares: targets, patterns: targets.map(() => ({ symmetric: true })) }, 3000, () => true);
     recall(targets);
     expect(stored()?.status).toBe("finished");
-    expect(window.location.pathname).toBe(sspanPaths.complete);
+    expect(window.location.pathname).toBe(sspanPaths.result);
   });
 });
 

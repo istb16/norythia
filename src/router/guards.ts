@@ -8,19 +8,22 @@ export const MATRIX_PATHS = {
   startShort: "/start/short",
   practice: "/practice",
   test: "/test",
-  complete: "/complete",
   result: "/result",
   details: "/result/details",
 } as const;
+
+/** The matrix test's addresses it no longer serves, and where each goes. */
+export const MATRIX_RETIRED_PATHS: Readonly<Record<string, string>> = {
+  "/complete": MATRIX_PATHS.result,
+};
 
 /** The matrix test's paths by role. */
 export const MATRIX_ROLES: TestRoles<Session> = {
   startPaths: [MATRIX_PATHS.start, MATRIX_PATHS.startShort],
   testPath: MATRIX_PATHS.test,
-  completePath: MATRIX_PATHS.complete,
   resultPath: MATRIX_PATHS.result,
   consentPaths: [MATRIX_PATHS.practice, MATRIX_PATHS.test],
-  finishedPaths: [MATRIX_PATHS.complete, MATRIX_PATHS.result, MATRIX_PATHS.details],
+  finishedPaths: [MATRIX_PATHS.result, MATRIX_PATHS.details],
   // A short form continued (in this tab or another) goes on in the test.
   continuing: (session) => session.extended,
 };
@@ -32,7 +35,7 @@ export const MATRIX_ROLES: TestRoles<Session> = {
 export function roleRedirect<S extends BaseSession>(roles: TestRoles<S>, path: string, session: S | null): string | null {
   if (roles.consentPaths.includes(path)) {
     if (session?.consent !== true) return roles.startPaths[0] ?? "/";
-    if (path === roles.testPath && session.status === "finished") return roles.completePath;
+    if (path === roles.testPath && session.status === "finished") return roles.resultPath;
     return null;
   }
   if (roles.finishedPaths.includes(path)) {

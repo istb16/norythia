@@ -35,16 +35,25 @@ import { TestsContext, type AnyTestDefinition } from "../battery/context.ts";
 import { MATRIX } from "../battery/matrix.tsx";
 import { buildRegistry, TESTS } from "../battery/registry.ts";
 import { preloadScreens as loadAllScreens } from "../battery/screens.tsx";
-import type { BaseSession } from "../core/battery/types.ts";
+import { saveStoredSession, utcDay } from "../core/battery/store.ts";
+import type { BaseSession, TestCore } from "../core/battery/types.ts";
 import { MENTAL_ROTATION_CORE } from "../core/mental-rotation/definition.ts";
+import { blockLimitMs as mrotBlockLimitMs, startBlock as mrotStartBlock, startMrotSession } from "../core/mental-rotation/engine.ts";
 import type { MrotData } from "../core/mental-rotation/schemas.ts";
-import { MROT_FILES, mrotShippedFiles } from "../core/mental-rotation/testing.ts";
+import { MROT_FILES, mrotShippedFiles, playMrot } from "../core/mental-rotation/testing.ts";
 import { SYMBOL_CODING_CORE } from "../core/symbol-coding/definition.ts";
+import {
+  blockLimitMs as scodeBlockLimitMs,
+  finishPractice,
+  startBlock as scodeStartBlock,
+  startScodeSession,
+} from "../core/symbol-coding/engine.ts";
 import type { ScData } from "../core/symbol-coding/schemas.ts";
-import { SCODE_FILES, scodeShippedFiles } from "../core/symbol-coding/testing.ts";
+import { SCODE_FILES, playScode, scodeShippedFiles } from "../core/symbol-coding/testing.ts";
 import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
+import { startSspanSession, withProcessingLimit } from "../core/symmetry-span/engine.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
-import { SSPAN_FILES, sspanShippedFiles } from "../core/symmetry-span/testing.ts";
+import { SSPAN_FILES, playSspan, sspanShippedFiles } from "../core/symmetry-span/testing.ts";
 import { AppStateProvider, type SlotInit } from "./AppState.tsx";
 
 /**
@@ -233,6 +242,106 @@ export function storedSession(): Session | null {
   const raw = localStorage.getItem(SESSION_KEY);
   return raw === null ? null : (JSON.parse(raw) as Session);
 }
+
+/** The sessions to render with: matrix's, and the slot of every other registered test. */
+export type SessionOptions = Pick<RenderScreenOptions, "session" | "others">;
+
+/** One shipped test as the frame's tests use it: its paths, and a sitting in progress or finished. */
+export type SittingCase = {
+  readonly id: string;
+  readonly practice: string;
+  readonly test: string;
+  readonly result: string;
+  /** The address of the complete screen, now retired. */
+  readonly retired: string;
+  /** Saves a sitting with an item or block under way at `now` and returns it as render options. */
+  readonly running: (now: number) => SessionOptions;
+  /** Saves a finished sitting (stored at `now`) and returns it as render options. */
+  readonly finished: (now: number) => SessionOptions;
+};
+
+const SITTING_SEED = 4242;
+
+/** The slots of the three tests after matrix, with `session` in the slot of `id`. */
+function laterSlots(id: string, session: BaseSession): SessionOptions {
+  const own = (core: { readonly id: string }) => (core.id === id ? session : null);
+  return {
+    session: null,
+    others: [
+      sspanSlot(sspanShippedData(), own(SYMMETRY_SPAN_CORE)),
+      mrotSlot(mrotShippedData(), own(MENTAL_ROTATION_CORE)),
+      scodeSlot(scodeShippedData(), own(SYMBOL_CODING_CORE)),
+    ],
+  };
+}
+
+function stored<S extends BaseSession>(core: TestCore<S>, session: S, now: number): SessionOptions {
+  saveStoredSession(core, session, now);
+  return laterSlots(core.id, { ...session, updatedAt: now });
+}
+
+/** The four shipped tests, in registry order. */
+export const SITTING_CASES: readonly SittingCase[] = [
+  {
+    id: MATRIX.core.id,
+    practice: "/practice",
+    test: "/test",
+    result: "/result",
+    retired: "/complete",
+    running: () => ({ session: savedSession(shippedData(), SITTING_SEED) }),
+    finished: () => ({ session: finishedSession(shippedData(), SITTING_SEED) }),
+  },
+  {
+    id: SYMMETRY_SPAN_CORE.id,
+    practice: "/symmetry-span/practice",
+    test: "/symmetry-span/test",
+    result: "/symmetry-span/result",
+    retired: "/symmetry-span/complete",
+    running: (now) => {
+      const data = sspanShippedData();
+      return stored(SYMMETRY_SPAN_CORE, withProcessingLimit(startSspanSession(data.manifest.dataVersion, SITTING_SEED, now), 3000), now);
+    },
+    finished: (now) =>
+      stored(SYMMETRY_SPAN_CORE, { ...playSspan(sspanShippedData(), SITTING_SEED, now), completedDay: utcDay(now) }, now),
+  },
+  {
+    id: MENTAL_ROTATION_CORE.id,
+    practice: "/mental-rotation/practice",
+    test: "/mental-rotation/test",
+    result: "/mental-rotation/result",
+    retired: "/mental-rotation/complete",
+    running: (now) => {
+      const data = mrotShippedData();
+      return stored(MENTAL_ROTATION_CORE, mrotStartBlock(startMrotSession(data.manifest.dataVersion, SITTING_SEED, now), data, now), now);
+    },
+    finished: (now) => {
+      const data = mrotShippedData();
+      const limit = mrotBlockLimitMs(data.model);
+      return stored(MENTAL_ROTATION_CORE, { ...playMrot(data, SITTING_SEED, now - 10 * limit), completedDay: utcDay(now) }, now);
+    },
+  },
+  {
+    id: SYMBOL_CODING_CORE.id,
+    practice: "/symbol-coding/practice",
+    test: "/symbol-coding/test",
+    result: "/symbol-coding/result",
+    retired: "/symbol-coding/complete",
+    running: (now) => {
+      const data = scodeShippedData();
+      const ready = finishPractice(startScodeSession(data.manifest.dataVersion, SITTING_SEED, now));
+      return stored(SYMBOL_CODING_CORE, scodeStartBlock(ready, data.model, now), now);
+    },
+    finished: (now) => {
+      const data = scodeShippedData();
+      const limit = scodeBlockLimitMs(data.model);
+      return stored(
+        SYMBOL_CODING_CORE,
+        { ...playScode(data, SITTING_SEED, now - 10 * limit, { responses: 50 }), completedDay: utcDay(now) },
+        now,
+      );
+    },
+  },
+];
 
 export type RenderScreenOptions = {
   readonly path?: string;

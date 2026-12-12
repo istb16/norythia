@@ -377,13 +377,13 @@ describe("test screen", () => {
     expect(stored()?.blocks[0]?.startedAt).toBe(NOW - 2000);
   });
 
-  it("ending the last block finishes the sitting and goes to the complete screen", () => {
+  it("ending the last block finishes the sitting and goes to the result", () => {
     const three = { ...playMrot(data, SEED, NOW - 10 * LIMIT, { blocks: 3 }), updatedAt: NOW };
     renderAt(mrotPaths.test, three);
     begin();
     advance(LIMIT + TICK_MARGIN);
     expect(stored()?.status).toBe("finished");
-    expect(window.location.pathname).toBe(mrotPaths.complete);
+    expect(window.location.pathname).toBe(mrotPaths.result);
   });
 });
 

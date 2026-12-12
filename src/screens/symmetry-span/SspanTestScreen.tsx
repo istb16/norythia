@@ -64,7 +64,7 @@ export function SspanTestScreen() {
   }, [data.model, seed, index, attempt, sizes]);
 
   if (!session) return null;
-  if (session.status === "finished") return <Redirect to={sspanPaths.complete} />;
+  if (session.status === "finished") return <Redirect to={sspanPaths.result} />;
   if (session.processingLimitMs === null) return <Redirect to={sspanPaths.practice} />;
   if (!current || !content) return null;
 
@@ -91,7 +91,7 @@ export function SspanTestScreen() {
       correct: judgments.filter((j) => j.correct && !j.timedOut).length,
       timedOut: judgments.filter((j) => j.timedOut).length,
     });
-    if (save(next) !== "stale" && next.status === "finished") navigate(sspanPaths.complete);
+    if (save(next) !== "stale" && next.status === "finished") navigate(sspanPaths.result);
   }
 
   let body;
