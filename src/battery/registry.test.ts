@@ -21,13 +21,21 @@ describe("registry", () => {
     }
     expect(MENTAL_ROTATION.core.id).toBe("mental-rotation");
     expect([...MENTAL_ROTATION.paths].sort()).toEqual(
-      ["/mental-rotation/complete", "/mental-rotation/practice", "/mental-rotation/result", "/mental-rotation/result/details", "/mental-rotation/start", "/mental-rotation/test"].sort(),
+      ["/mental-rotation/practice", "/mental-rotation/result", "/mental-rotation/result/details", "/mental-rotation/start", "/mental-rotation/test"].sort(),
     );
     expect(SYMBOL_CODING.core.id).toBe("symbol-coding");
     expect([...SYMBOL_CODING.paths].sort()).toEqual(
-      ["/symbol-coding/complete", "/symbol-coding/practice", "/symbol-coding/result", "/symbol-coding/result/details", "/symbol-coding/start", "/symbol-coding/test"].sort(),
+      ["/symbol-coding/practice", "/symbol-coding/result", "/symbol-coding/result/details", "/symbol-coding/start", "/symbol-coding/test"].sort(),
     );
     expect(buildRegistry([MATRIX, FIXTURE])).toEqual([MATRIX, FIXTURE]);
+  });
+
+  it("retires the complete screen of every test: each old address leads to the result and is not a route", () => {
+    for (const test of TESTS) {
+      const base = test === MATRIX ? "" : `/${test.core.id}`;
+      expect(test.retiredPaths, test.core.id).toEqual({ [`${base}/complete`]: test.roles.resultPath });
+      expect(test.paths, test.core.id).not.toContain(`${base}/complete`);
+    }
   });
 
   it("reserves the frame and matrix path segments and the static directories", () => {
@@ -79,10 +87,9 @@ describe("registry", () => {
   it.each([
     ["startPaths", { startPaths: ["/fixture/start", "/fixture/strat/sprint"] }],
     ["testPath", { testPath: "/fixture/tset" }],
-    ["completePath", { completePath: "/fixture/done" }],
     ["resultPath", { resultPath: "/fixture/results" }],
     ["consentPaths", { consentPaths: ["/fixture/practice", "/test"] }],
-    ["finishedPaths", { finishedPaths: ["/fixture/complete", "/fixture/result/details"] }],
+    ["finishedPaths", { finishedPaths: ["/fixture/result", "/fixture/result/details"] }],
   ] as const)("rejects %s naming a path that is not the test's route", (role, change) => {
     const fixture = makeFixture(makeFixtureCore());
     expect(() => buildRegistry([MATRIX, { ...fixture, roles: { ...fixture.roles, ...change } }])).toThrow(
@@ -92,8 +99,7 @@ describe("registry", () => {
 
   it.each([
     ["testPath outside consentPaths", { consentPaths: ["/fixture/practice"] }, /consentPaths omit testPath/],
-    ["completePath outside finishedPaths", { finishedPaths: ["/fixture/result"] }, /finishedPaths omit completePath/],
-    ["resultPath outside finishedPaths", { finishedPaths: ["/fixture/complete"] }, /finishedPaths omit resultPath/],
+    ["resultPath outside finishedPaths", { finishedPaths: [] }, /finishedPaths omit resultPath/],
   ] as const)("rejects roles that do not fit together: %s", (_case, change, error) => {
     const fixture = makeFixture(makeFixtureCore());
     expect(() => buildRegistry([MATRIX, { ...fixture, roles: { ...fixture.roles, ...change } }])).toThrow(error);
@@ -129,6 +135,61 @@ describe("registry", () => {
     const screens = await test.loadScreens();
     expect(Object.keys(screens).sort()).toEqual([...test.paths].sort());
     for (const screen of Object.values(screens)) expect(typeof screen).toBe("function");
+  });
+
+  it.each([
+    ["is also a route", { "/fixture/test": "/fixture/result" }, /retired path \/fixture\/test is also its route/],
+    ["is outside the test's own path", { "/done": "/fixture/result" }, /retired path \/done is outside \/fixture/],
+    ["equals a frame path", { "/about": "/fixture/result" }, /retired path \/about is outside \/fixture/],
+    ["is matrix's route", { "/result": "/fixture/result" }, /retired path \/result is outside \/fixture/],
+    ["shares only the prefix of the test's path", { "/fixture-x/complete": "/fixture/result" }, /retired path \/fixture-x\/complete is outside \/fixture/],
+    ["goes to a path that is not the test's route", { "/fixture/complete": "/fixture/results" }, /goes to \/fixture\/results, which is not its route/],
+    ["goes to a frame path", { "/fixture/complete": "/" }, /goes to \/, which is not its route/],
+  ] as const)("rejects a retired path that %s", (_case, retiredPaths, error) => {
+    const fixture = makeFixture(makeFixtureCore());
+    expect(() => buildRegistry([MATRIX, { ...fixture, retiredPaths }])).toThrow(error);
+  });
+
+  it("accepts a retired path that is the test's own path", () => {
+    const fixture = makeFixture(makeFixtureCore());
+    expect(() => buildRegistry([MATRIX, { ...fixture, retiredPaths: { "/fixture": "/fixture/result" } }])).not.toThrow();
+  });
+
+  it("rejects a matrix retired path inside another test's path", () => {
+    expect(() => buildRegistry([{ ...MATRIX, retiredPaths: { "/fixture/old": "/result" } }, FIXTURE])).toThrow(
+      /test "matrix": retired path \/fixture\/old is inside \/fixture/,
+    );
+    expect(() => buildRegistry([{ ...MATRIX, retiredPaths: { "/fixture": "/result" } }, FIXTURE])).toThrow(
+      /retired path \/fixture is inside \/fixture/,
+    );
+    // Only the first segment counts: a longer name is not the test's namespace.
+    expect(() => buildRegistry([{ ...MATRIX, retiredPaths: { "/fixture-x/old": "/result" } }, FIXTURE])).not.toThrow();
+  });
+
+  it("rejects a matrix retired path that equals a frame path or another test's route", () => {
+    expect(() => buildRegistry([{ ...MATRIX, retiredPaths: { "/about": "/result" } }])).toThrow(/retired path \/about is claimed twice/);
+    expect(() => buildRegistry([{ ...MATRIX, retiredPaths: { "/fixture/test": "/result" } }, FIXTURE])).toThrow(
+      /retired path \/fixture\/test is claimed twice/,
+    );
+  });
+
+  it("rejects a retired path claimed twice", () => {
+    const other = makeFixture(makeFixtureCore({ id: "other" }));
+    expect(() =>
+      buildRegistry([MATRIX, FIXTURE, { ...other, retiredPaths: { ...other.retiredPaths, "/other/old": "/other/result" } }]),
+    ).not.toThrow();
+    // Each test may only retire addresses under its own id, so two tests can only collide through matrix.
+    expect(() => buildRegistry([MATRIX, { ...FIXTURE, retiredPaths: { "/about": "/fixture/result" } }])).toThrow(
+      /retired path \/about is outside \/fixture/,
+    );
+    expect(() => buildRegistry([{ ...MATRIX, retiredPaths: { "/about": "/result" } }, FIXTURE])).toThrow(
+      /retired path \/about is claimed twice/,
+    );
+  });
+
+  it("keeps the retired matrix address reserved as an id", () => {
+    expect(MATRIX.paths).not.toContain("/complete");
+    expect(reservedIds().has("complete")).toBe(true);
   });
 
   it("rejects a route outside the test's own path", () => {

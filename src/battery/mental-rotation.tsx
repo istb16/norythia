@@ -5,7 +5,7 @@ import { experimental, type MrotData } from "../core/mental-rotation/schemas.ts"
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
-import { mrotPaths, taskVars } from "../screens/mental-rotation/paths.ts";
+import { mrotPaths, mrotRetiredPaths, taskVars } from "../screens/mental-rotation/paths.ts";
 import shared from "../screens/screen.module.css";
 import type { TestDefinition } from "./context.ts";
 
@@ -50,14 +50,14 @@ export const MENTAL_ROTATION: TestDefinition<MrotSession, MrotData> = {
   core: MENTAL_ROTATION_CORE,
   name: (t) => t("test.mentalRotation.name"),
   paths: Object.values(mrotPaths),
+  retiredPaths: mrotRetiredPaths,
   loadScreens: () => import("./mental-rotation.screens.tsx").then((module) => module.screens),
   roles: {
     startPaths: [mrotPaths.start],
     testPath: mrotPaths.test,
-    completePath: mrotPaths.complete,
     resultPath: mrotPaths.result,
     consentPaths: [mrotPaths.practice, mrotPaths.test],
-    finishedPaths: [mrotPaths.complete, mrotPaths.result, mrotPaths.details],
+    finishedPaths: [mrotPaths.result, mrotPaths.details],
   },
   TopEntry: MrotTopEntry,
   TopNote: MrotTopNote,

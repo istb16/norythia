@@ -52,7 +52,7 @@ export function TestScreen() {
     // Deleted or replaced elsewhere: the app state already follows storage.
     if (result === "stale") return result;
     if (result === "failed") setSaveFailed(true);
-    if (next.status === "finished") navigate("/complete");
+    if (next.status === "finished") navigate("/result");
     return result;
   }
 

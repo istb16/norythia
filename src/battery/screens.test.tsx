@@ -9,10 +9,10 @@ import type { BaseSession, TestCore } from "../core/battery/types.ts";
 import { en } from "../i18n/messages/en.ts";
 import { navigate } from "../router/router.tsx";
 import type { SlotInit } from "../screens/AppState.tsx";
-import { renderScreen, savedSession, shippedData } from "../screens/testing.tsx";
+import { SITTING_CASES, renderScreen, savedSession, shippedData } from "../screens/testing.tsx";
 import type { AnyTestDefinition, TestScreens } from "./context.ts";
 import { MATRIX } from "./matrix.tsx";
-import { buildRegistry } from "./registry.ts";
+import { TESTS, buildRegistry } from "./registry.ts";
 import { LOADING_TEXT_DELAY_MS, resetScreens, startScreensForPath } from "./screens.tsx";
 import { makeFixture } from "./testing.tsx";
 
@@ -320,6 +320,35 @@ describe("what loads a test's screens", () => {
     expect(held.loadScreens).not.toHaveBeenCalled();
     expect(matrixLoader).not.toHaveBeenCalled();
   });
+});
+
+describe("a retired address", () => {
+  const spies = () => TESTS.map((test) => [test.core.id, vi.spyOn(test, "loadScreens")] as const);
+  const calls = (all: ReturnType<typeof spies>) => Object.fromEntries(all.map(([id, spy]) => [id, spy.mock.calls.length]));
+  const none = Object.fromEntries(TESTS.map((test) => [test.core.id, 0]));
+
+  it.each(SITTING_CASES.map((c) => [c.retired, c] as const))("%s starts no screens at boot", (retired) => {
+    const all = spies();
+    startScreensForPath(retired, TESTS);
+    expect(calls(all)).toEqual(none);
+  });
+
+  it.each(SITTING_CASES.map((c) => [c.retired, c] as const))("%s with no session calls no loader", async (retired) => {
+    const all = spies();
+    await show(<AppRoutes />, { path: retired });
+    expect(window.location.pathname).toBe("/");
+    expect(calls(all)).toEqual(none);
+  });
+
+  it.each(SITTING_CASES.map((c) => [c.retired, c] as const))(
+    "%s with a finished session loads that test's screens once and no other's",
+    async (retired, c) => {
+      const all = spies();
+      await show(<AppRoutes />, { path: retired, ...c.finished(Date.now()) });
+      expect(window.location.pathname).toBe(c.result);
+      expect(calls(all)).toEqual({ ...none, [c.id]: 1 });
+    },
+  );
 });
 
 describe("full startup", () => {

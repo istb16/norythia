@@ -233,10 +233,6 @@ export const ja = {
   "test.saveFailed":
     "このブラウザでは進行状況を保存できません。ページを閉じたり再読み込みしたりすると、途中から再開できません。",
 
-  "complete.title": "測定が終わりました",
-  "complete.body": "お疲れさまでした。結果を確認できます。",
-  "complete.viewResult": "結果を見る",
-
   "result.title": "結果",
   "result.scoreLabel": "NORYTHIA Gf θ（暫定）",
   "result.interval": "約 95% 区間: {lo} 〜 {hi}",

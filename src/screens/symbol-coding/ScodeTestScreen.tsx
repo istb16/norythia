@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { modalOpen } from "../../components/ui/ConfirmDialog.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
 import { blockElapsed, seeBlock, type PageClock } from "../../core/symbol-coding/clock.ts";
 import { digitAt, digitOfKey, mapping } from "../../core/symbol-coding/content.ts";
@@ -66,7 +67,7 @@ export function ScodeTestScreen() {
     const result = commitSession(next);
     if (result === "failed") setSaveFailed(true);
     if (result !== "stale") sessionRef.current = next;
-    if (result !== "stale" && next.status === "finished") navigate(scodePaths.complete);
+    if (result !== "stale" && next.status === "finished") navigate(scodePaths.result);
     return result;
   }
 
@@ -132,6 +133,7 @@ export function ScodeTestScreen() {
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (modalOpen()) return;
     const digit = digitOfKey(event);
     if (digit === null) return;
     event.preventDefault();
@@ -172,7 +174,7 @@ export function ScodeTestScreen() {
   }, [running]);
 
   if (!session) return null;
-  if (session.status === "finished" || session.phase === "finished") return <Redirect to={scodePaths.complete} />;
+  if (session.status === "finished" || session.phase === "finished") return <Redirect to={scodePaths.result} />;
   if (session.phase === "practice") return <Redirect to={scodePaths.practice} />;
 
   function begin() {

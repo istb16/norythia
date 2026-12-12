@@ -12,6 +12,15 @@ export type ConfirmDialogProps = {
   readonly onCancel: () => void;
 };
 
+/**
+ * True while a dialog is open. The page behind a modal dialog is inert, but
+ * keys typed in the dialog still reach the page's document and window
+ * listeners, which must then ignore them.
+ */
+export function modalOpen(): boolean {
+  return document.querySelector("dialog[open]") !== null;
+}
+
 /** A modal native `<dialog>`; Escape cancels. */
 export function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const t = useT();

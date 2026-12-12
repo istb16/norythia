@@ -6,7 +6,7 @@ import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
 import shared from "../screens/screen.module.css";
-import { sspanPaths, taskVars } from "../screens/symmetry-span/paths.ts";
+import { sspanPaths, sspanRetiredPaths, taskVars } from "../screens/symmetry-span/paths.ts";
 import type { TestDefinition } from "./context.ts";
 
 /** The start entry: what the task is, its length, and the start link. */
@@ -50,14 +50,14 @@ export const SYMMETRY_SPAN: TestDefinition<SspanSession, SspanData> = {
   core: SYMMETRY_SPAN_CORE,
   name: (t) => t("test.symmetrySpan.name"),
   paths: Object.values(sspanPaths),
+  retiredPaths: sspanRetiredPaths,
   loadScreens: () => import("./symmetry-span.screens.tsx").then((module) => module.screens),
   roles: {
     startPaths: [sspanPaths.start],
     testPath: sspanPaths.test,
-    completePath: sspanPaths.complete,
     resultPath: sspanPaths.result,
     consentPaths: [sspanPaths.practice, sspanPaths.test],
-    finishedPaths: [sspanPaths.complete, sspanPaths.result, sspanPaths.details],
+    finishedPaths: [sspanPaths.result, sspanPaths.details],
   },
   TopEntry: SspanTopEntry,
   TopNote: SspanTopNote,
