@@ -75,7 +75,7 @@ export function MrotTestScreen() {
     const result = commitSession(next);
     if (result === "failed") setSaveFailed(true);
     if (result !== "stale") sessionRef.current = next;
-    if (result !== "stale" && next.status === "finished") navigate(mrotPaths.complete);
+    if (result !== "stale" && next.status === "finished") navigate(mrotPaths.result);
     return result;
   }
 
@@ -170,7 +170,7 @@ export function MrotTestScreen() {
   );
 
   if (!session) return null;
-  if (session.status === "finished" || current === null) return <Redirect to={mrotPaths.complete} />;
+  if (session.status === "finished" || current === null) return <Redirect to={mrotPaths.result} />;
   if (!content) return null;
 
   const blocks = data.items.blocks.length;

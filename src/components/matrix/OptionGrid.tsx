@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import type { Cell } from "../../core/data/schemas.ts";
 import { useT } from "../../i18n/index.ts";
+import { modalOpen } from "../ui/ConfirmDialog.tsx";
 import { CellFigure } from "./CellFigure.tsx";
 import styles from "./matrix.module.css";
 
@@ -54,7 +55,7 @@ export function OptionGrid({
     if (disabled) return undefined;
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (ownsKeys(event.target)) return;
+      if (ownsKeys(event.target) || modalOpen()) return;
       const position = /^[1-9]$/.test(event.key) ? Number(event.key) : 0;
       if (position >= 1 && position <= display.length) {
         const optionIndex = display[position - 1];

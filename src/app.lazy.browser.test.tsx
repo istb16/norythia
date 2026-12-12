@@ -106,6 +106,16 @@ describe.each(Object.entries(START))("the %s test", (_id, { path, title }) => {
   });
 });
 
+it.each(["/complete", "/symmetry-span/complete", "/mental-rotation/complete", "/symbol-coding/complete"])(
+  "a direct load of the retired %s with no session ends on the top page",
+  async (path) => {
+    start(path);
+    await headingIs("NORYTHIA");
+    expect(window.location.pathname).toBe("/");
+    onlyCatalog("en");
+  },
+);
+
 it("opens a test screen of a stored session on a direct load", async () => {
   const data = sspanShippedData();
   saveStoredSession(SYMMETRY_SPAN_CORE, withProcessingLimit(startSspanSession(data.manifest.dataVersion, 4242, Date.now()), 3000), Date.now());

@@ -249,7 +249,7 @@ describe("test screen", () => {
     expect(stored()?.phase).toBe("running");
     advance(2 * TICK_MARGIN);
     expect(stored()).toMatchObject({ phase: "finished", status: "finished" });
-    expect(window.location.pathname).toBe(scodePaths.complete);
+    expect(window.location.pathname).toBe(scodePaths.result);
   });
 
   it("a reload during the timed part counts one interruption and does not stop the clock", () => {
@@ -308,7 +308,7 @@ describe("test screen", () => {
     expect(stored()).toMatchObject({ phase: "finished", status: "finished" });
     expect(stored()?.block?.clock).toBe(0);
     expect(stored()?.block?.responses).toEqual(before);
-    expect(window.location.pathname).toBe(scodePaths.complete);
+    expect(window.location.pathname).toBe(scodePaths.result);
   });
 
   it("a clock set back during the part counts once when it begins, keeps the time used, and counts a second onset again", () => {

@@ -113,7 +113,7 @@ describe("startup boundary", () => {
   it("has four screens modules, each listing screen components", () => {
     const { modules, screens } = lazyScreens();
     expect(modules).toHaveLength(4);
-    expect(screens.size).toBeGreaterThanOrEqual(4 * 6);
+    expect(screens.size).toBeGreaterThanOrEqual(4 * 5);
   });
 
   it("the entry reaches no test screen, catalog or result code statically", () => {

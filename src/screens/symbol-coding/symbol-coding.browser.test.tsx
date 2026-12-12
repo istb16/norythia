@@ -3,8 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import "../../styles/tokens.css";
 import "../../styles/global.css";
-import { AppRoutes } from "../../App.tsx";
-import { Shell } from "../../components/layout/Shell.tsx";
+import { AppRoutes, Frame } from "../../App.tsx";
 import { saveStoredSession, utcDay } from "../../core/battery/store.ts";
 import { digitAt } from "../../core/symbol-coding/content.ts";
 import { SCODE_ID, SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
@@ -32,9 +31,9 @@ const LIMIT = blockLimitMs(data.model);
 function renderAt(path: string, session: ScodeSession, options: { shell?: boolean } = {}) {
   saveStoredSession(SYMBOL_CODING_CORE, session, Date.now());
   const routes = options.shell ? (
-    <Shell>
+    <Frame>
       <AppRoutes />
-    </Shell>
+    </Frame>
   ) : (
     <AppRoutes />
   );
@@ -104,7 +103,7 @@ describe("layout in a real browser", () => {
 
   it("keeps the asked symbol and the whole keypad on a 320 by 640 screen", async () => {
     await page.viewport(320, 640);
-    // Inside the site's header and footer, as in the app.
+    // Inside the site's frame, reduced during the sitting, as in the app.
     const { container } = renderAt(scodePaths.test, running(), { shell: true });
     await expect.poll(() => container.querySelectorAll("[data-key]").length).toBe(9);
     const keys = [...container.querySelectorAll("[data-key]")];

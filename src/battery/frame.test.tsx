@@ -25,7 +25,6 @@ import { MATRIX_ROLES, testRedirect } from "../router/guards.ts";
 import { useAppState, useTestState, type CommitResult } from "../screens/AppState.tsx";
 import { ResultScreen } from "../screens/ResultScreen.tsx";
 import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, sspanShippedData, sspanSlot, preloadScreens } from "../screens/testing.tsx";
-import { SspanCompleteScreen } from "../screens/symmetry-span/SspanCompleteScreen.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { TopScreen } from "../screens/TopScreen.tsx";
 import { MATRIX } from "./matrix.tsx";
@@ -461,14 +460,13 @@ describe("guards with two tests", () => {
       ["/fixture/test", null, true, "/fixture/start"],
       ["/fixture/practice", fixtureRunning(), true, null],
       ["/fixture/test", fixtureRunning(), false, null],
-      ["/fixture/test", fixtureDone(), false, "/fixture/complete"],
-      ["/fixture/test", fixtureDone(), true, "/fixture/complete"],
-      // Complete and result.
-      ["/fixture/complete", null, false, "/"],
+      ["/fixture/test", fixtureDone(), false, "/fixture/result"],
+      ["/fixture/test", fixtureDone(), true, "/fixture/result"],
+      // Result.
+      ["/fixture/result", null, false, "/"],
       ["/fixture/result", fixtureRunning(), false, "/"],
       ["/fixture/result", fixtureDone(), false, null],
       ["/fixture/result", fixtureDone(), true, null],
-      ["/fixture/complete", fixtureDone(), true, null],
     ];
     for (const [path, session, other, expected] of cases) {
       expect(testRedirect(fx, path, session, other), `${path} ${session?.status ?? "none"} ${other}`).toBe(expected);
@@ -795,11 +793,6 @@ describe("App with tests", () => {
     const { container } = renderScreen(<TopNote />, { others: [sspanSlot(noNorms)] });
     expect(container.querySelector("[data-sspan-norm-note]")).toBeNull();
     expect(container.querySelector("[data-experimental]")).not.toBeNull();
-  });
-
-  it("the symmetry span complete screen links to its result", () => {
-    renderScreen(<SspanCompleteScreen />, { others: [sspanSlot()] });
-    expect(screen.getByRole("link", { name: en["complete.viewResult"] }).getAttribute("href")).toBe("/symmetry-span/result");
   });
 
   it("with tests, loadData still supplies the matrix data", async () => {

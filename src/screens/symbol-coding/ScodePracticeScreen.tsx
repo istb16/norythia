@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { modalOpen } from "../../components/ui/ConfirmDialog.tsx";
 import { digitOfKey, mapping, practiceDigits } from "../../core/symbol-coding/content.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { finishPractice } from "../../core/symbol-coding/engine.ts";
@@ -43,6 +44,7 @@ export function ScodePracticeScreen() {
   }
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (modalOpen()) return;
     const digit = digitOfKey(event);
     if (digit !== null) {
       event.preventDefault();

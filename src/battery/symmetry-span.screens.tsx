@@ -3,7 +3,6 @@
  * through `SYMMETRY_SPAN.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
-import { SspanCompleteScreen } from "../screens/symmetry-span/SspanCompleteScreen.tsx";
 import { SspanDetailsScreen } from "../screens/symmetry-span/SspanDetailsScreen.tsx";
 import { sspanPaths } from "../screens/symmetry-span/paths.ts";
 import { SspanPracticeScreen } from "../screens/symmetry-span/SspanPracticeScreen.tsx";
@@ -15,7 +14,6 @@ export const screens: Readonly<Record<(typeof sspanPaths)[keyof typeof sspanPath
   [sspanPaths.start]: SspanStartScreen,
   [sspanPaths.practice]: SspanPracticeScreen,
   [sspanPaths.test]: SspanTestScreen,
-  [sspanPaths.complete]: SspanCompleteScreen,
   [sspanPaths.result]: SspanResultScreen,
   [sspanPaths.details]: SspanDetailsScreen,
 };

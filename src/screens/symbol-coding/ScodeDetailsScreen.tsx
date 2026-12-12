@@ -9,6 +9,7 @@ import { bandResult, computeScodeResult, type ScodeResult } from "../../core/sym
 import { offeredBands } from "../../core/symbol-coding/norms.ts";
 import { experimental, type ScData } from "../../core/symbol-coding/schemas.ts";
 import { useT, type Translate } from "../../i18n/index.ts";
+import { buttonClass } from "../../components/ui/Button.tsx";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { formatDecimal, formatInteger, formatPercent, formatScoreBound } from "../format.ts";
@@ -192,7 +193,9 @@ export function ScodeDetailsScreen() {
         <Link to="/sources" className={shared.textLink}>
           {t("details.sourcesLink")}
         </Link>
-        <Link to={scodePaths.result} className={shared.textLink}>
+      </div>
+      <div className={shared.actions}>
+        <Link to={scodePaths.result} className={buttonClass("secondary")}>
           {t("details.back")}
         </Link>
       </div>
