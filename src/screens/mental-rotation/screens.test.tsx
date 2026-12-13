@@ -80,14 +80,21 @@ const done = (play: TrialPlay = PERFECT, options: { trials?: number; stepMs?: nu
 });
 
 describe("start", () => {
-  it("needs all three consents, states the device limit, and begins a session at practice", () => {
+  it("needs both consents, shows the environment sentence, states the device limit, and begins a session at practice", () => {
     const { container } = renderAt(mrotPaths.start, null);
     expect(container.querySelector('[data-notice="mrot.start.notice.device"]')?.textContent).toBe(en["mrot.start.notice.device"]);
     const begin = screen.getByRole("button", { name: en["mrot.start.begin"] }) as HTMLButtonElement;
     const boxes = screen.getAllByRole("checkbox");
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(2);
+    expect(screen.queryByRole("checkbox", { name: /quiet place/ })).toBeNull();
+    expect(screen.getByText(en["start.environment"]).nextElementSibling?.contains(begin)).toBe(true);
     expect(begin.disabled).toBe(true);
-    for (const box of boxes) act(() => fireEvent.click(box));
+    act(() => fireEvent.click(boxes[0]!));
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
+    act(() => fireEvent.click(boxes[1]!));
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
     expect(begin.disabled).toBe(false);
     click(en["mrot.start.begin"]);
     expect(window.location.pathname).toBe(mrotPaths.practice);

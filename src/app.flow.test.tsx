@@ -48,10 +48,9 @@ describe("app flow", () => {
     fireEvent.click(main().getByRole("link", { name: "Begin" }));
     expect(window.location.pathname).toBe("/start");
     const begin = main().getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
-    expect(main().getAllByRole("checkbox")).toHaveLength(3);
+    expect(main().getAllByRole("checkbox")).toHaveLength(2);
     for (const label of [
       "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
       en["start.consent.unaided"],
     ]) {
       expect(begin.disabled).toBe(true);
@@ -243,10 +242,9 @@ describe("app flow", () => {
 
     fireEvent.click(main().getByRole("link", { name: en["top.startShort"] }));
     expect(window.location.pathname).toBe("/start/short");
-    expect(main().getAllByRole("checkbox")).toHaveLength(3);
+    expect(main().getAllByRole("checkbox")).toHaveLength(2);
     for (const label of [
       "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
       en["start.consent.unaided"],
     ]) {
       fireEvent.click(main().getByRole("checkbox", { name: label }));

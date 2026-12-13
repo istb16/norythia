@@ -87,7 +87,7 @@ const done = (options: Parameters<typeof playScode>[3] = {}): ScodeSession => ({
 const ready = () => finishPractice(startScodeSession(data.manifest.dataVersion, SEED, NOW));
 
 describe("start", () => {
-  it("needs all three consents, gives the notices from the data, and begins a session at practice", () => {
+  it("needs both consents, shows the environment sentence, gives the notices from the data, and begins a session at practice", () => {
     const { container } = renderAt(scodePaths.start, null);
     expect(container.querySelector('[data-notice="scode.start.notice.time"]')?.textContent).toBe(
       format(en["scode.start.notice.time"], { limitSeconds: LIMIT / 1000 }),
@@ -98,9 +98,17 @@ describe("start", () => {
     expect(container.textContent).not.toMatch(/\{\w+\}/);
     const begin = screen.getByRole("button", { name: en["scode.start.begin"] }) as HTMLButtonElement;
     const boxes = screen.getAllByRole("checkbox");
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(2);
+    expect(screen.queryByRole("checkbox", { name: /quiet place/ })).toBeNull();
+    expect(screen.getByText(en["start.environment"]).nextElementSibling?.contains(begin)).toBe(true);
     expect(begin.disabled).toBe(true);
-    for (const box of boxes) act(() => fireEvent.click(box));
+    act(() => fireEvent.click(boxes[0]!));
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
+    act(() => fireEvent.click(boxes[1]!));
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
+    expect(begin.disabled).toBe(false);
     click(en["scode.start.begin"]);
     expect(window.location.pathname).toBe(scodePaths.practice);
     expect(stored()).toMatchObject({ phase: "practice", block: null, retake: false });

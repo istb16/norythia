@@ -13,23 +13,25 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe("StartScreen", () => {
-  it("consent gate", () => {
+  it("consent gate: two boxes, the environment as a sentence before the button", () => {
     renderScreen(<StartScreen />, { path: "/start" });
     const begin = screen.getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
     const boxes = [
       "I am 18 or older",
-      "I am in a quiet place and can work without interruption",
       "I will work without help from other people or tools such as AI, search or notes",
     ].map((name) => screen.getByRole("checkbox", { name }));
-    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
-    expect(screen.queryByRole("checkbox", { name: /understand/ })).toBeNull();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.queryByRole("checkbox", { name: /quiet place/ })).toBeNull();
+    const sentence = screen.getByText("Please work in a quiet place, without interruption.");
+    expect(sentence.nextElementSibling?.contains(begin)).toBe(true);
 
     expect(begin.disabled).toBe(true);
     fireEvent.click(boxes[0]!);
     expect(begin.disabled).toBe(true);
+    fireEvent.click(boxes[0]!);
     fireEvent.click(boxes[1]!);
     expect(begin.disabled).toBe(true);
-    fireEvent.click(boxes[2]!);
+    fireEvent.click(boxes[0]!);
     expect(begin.disabled).toBe(false);
     fireEvent.click(boxes[1]!);
     expect(begin.disabled).toBe(true);
