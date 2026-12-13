@@ -277,7 +277,7 @@ describe("AppState across tabs", () => {
     advance(5000);
     expect(storedSession()?.seed).toBe(2);
     expect(storedSession()?.responses).toHaveLength(1);
-    expect(heading()).toBe("Item 2");
+    expect(heading()).toBe("Item 2 of 64");
 
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
@@ -293,7 +293,7 @@ describe("AppState across tabs", () => {
     const ahead = answer(session, data, 0, 1000);
     saveSession(ahead, Date.now());
     otherTabWrote(SESSION_KEY);
-    expect(heading()).toBe("Item 2");
+    expect(heading()).toBe("Item 2 of 64");
     advance(5000);
     expect(storedSession()?.responses).toEqual(ahead.responses);
   });
@@ -309,7 +309,7 @@ describe("AppState across tabs", () => {
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(storedSession()?.responses).toEqual(ahead.responses);
-    expect(heading()).toBe("Item 3");
+    expect(heading()).toBe("Item 3 of 64");
   });
 
   it("this tab's answer is refused when the other tab is ahead by exactly one", () => {
@@ -322,7 +322,7 @@ describe("AppState across tabs", () => {
     fireEvent.keyDown(document.body, { key: "1" });
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(storedSession()?.responses).toEqual(ahead.responses);
-    expect(heading()).toBe("Item 2");
+    expect(heading()).toBe("Item 2 of 64");
   });
 
   it("a refused answer that leaves the same item shown keeps the timer running", () => {
@@ -340,7 +340,7 @@ describe("AppState across tabs", () => {
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(storedSession()?.seed).toBe(otherSeed);
     expect(storedSession()?.responses).toHaveLength(0);
-    expect(heading()).toBe("Item 1");
+    expect(heading()).toBe("Item 1 of 64");
 
     advance(5000);
     expect(storedSession()?.currentElapsedMs).toBeGreaterThanOrEqual(4000);
@@ -365,10 +365,10 @@ describe("AppState across tabs", () => {
     });
     renderScreen(<BeginThenTest />, { path: "/test", data });
     fireEvent.click(screen.getByRole("button", { name: "Begin" }));
-    expect(heading()).toBe("Item 1");
+    expect(heading()).toBe("Item 1 of 64");
     advance(5000);
     expect(storedSession()).toBeNull();
-    expect(heading()).toBe("Item 1");
+    expect(heading()).toBe("Item 1 of 64");
 
     setItem.mockRestore();
     advance(5000);
@@ -438,7 +438,7 @@ describe("AppState across tabs", () => {
       });
       fireEvent.keyDown(document.body, { key: String(first + 1) });
       fireEvent.keyDown(document.body, { key: "Enter" });
-      expect(heading()).toBe("Item 2");
+      expect(heading()).toBe("Item 2 of 64");
       setItem.mockRestore();
 
       // Another tab answered the same item differently and stored item X.
@@ -453,7 +453,7 @@ describe("AppState across tabs", () => {
       otherTabWrote(SESSION_KEY);
       expect(writes).not.toHaveBeenCalled();
       expect(localStorage.getItem(SESSION_KEY)).toBe(before);
-      expect(heading()).toBe("Item 2");
+      expect(heading()).toBe("Item 2 of 64");
 
       // The adopted path goes on being saved.
       advance(2000);

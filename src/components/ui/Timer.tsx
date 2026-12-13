@@ -6,6 +6,8 @@ export type TimerProps = {
   readonly elapsedMs: number;
   /** Elapsed time from which the warning is shown and announced. */
   readonly warnAfterMs: number;
+  /** Added to the wrapper, so a screen can place the timer's parts in its own grid. */
+  readonly className?: string;
 };
 
 export function remainingSeconds(limitMs: number, elapsedMs: number): number {
@@ -24,13 +26,13 @@ export function announcementSeconds(limitMs: number, warnAfterMs: number, elapse
 }
 
 /** Remaining time on a native `<progress>`, a text warning and a polite live region. */
-export function Timer({ limitMs, elapsedMs, warnAfterMs }: TimerProps) {
+export function Timer({ limitMs, elapsedMs, warnAfterMs, className }: TimerProps) {
   const t = useT();
   const remaining = remainingSeconds(limitMs, elapsedMs);
   const announce = announcementSeconds(limitMs, warnAfterMs, elapsedMs);
   const limitSeconds = Math.ceil(limitMs / 1000);
   return (
-    <div className={styles.meter}>
+    <div className={[styles.meter, className].filter(Boolean).join(" ")}>
       <div className={styles.meterRow}>
         <span>{t("test.timer.label")}</span>
         <span>{t("test.timer.remaining", { seconds: remaining })}</span>

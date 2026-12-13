@@ -119,15 +119,22 @@ export function Redirect({ to }: { readonly to: string }) {
  * Sets `document.title` and moves focus to the screen heading. Focus moves
  * after a navigation and whenever `focusKey` changes (for example the next
  * test item), but not on the initial page load.
+ *
+ * With `scrollTargetRef`, a change of `focusKey` on the same path focuses the
+ * heading without scrolling to it and then brings the target into view (the
+ * nearest edge, no animation), so the next item shows from its figure's top
+ * whatever the heading's position. A navigation always uses the plain focus.
  */
 export function useFocusAndTitle(
   headingRef: RefObject<HTMLElement | null>,
   title: string,
   focusKey?: string | number,
+  scrollTargetRef?: RefObject<HTMLElement | null>,
 ): void {
   const t = useT();
   const { path, navigated } = useRoute();
   const firstRun = useRef(true);
+  const last = useRef<{ readonly path: string; readonly focusKey: string | number | undefined }>({ path, focusKey });
 
   useEffect(() => {
     document.title = t("app.documentTitle", { page: title });
@@ -136,7 +143,18 @@ export function useFocusAndTitle(
   useEffect(() => {
     const isFirst = firstRun.current;
     firstRun.current = false;
+    const sameItem = last.current.path === path && last.current.focusKey === focusKey;
+    const nextItem = !isFirst && last.current.path === path && !sameItem;
+    last.current = { path, focusKey };
     if (isFirst && !navigated) return;
-    headingRef.current?.focus();
-  }, [headingRef, path, focusKey, navigated]);
+    const heading = headingRef.current;
+    if (!heading) return;
+    const target = scrollTargetRef?.current ?? null;
+    if (nextItem && target) {
+      heading.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    heading.focus();
+  }, [headingRef, scrollTargetRef, path, focusKey, navigated]);
 }

@@ -19,19 +19,29 @@ export type ShellProps = {
   readonly dialog?: ReactNode;
 };
 
-/** Skip link, header, `<main>` and footer around every screen. */
+/**
+ * Skip link, header, `<main>` and footer around every screen. During a
+ * sitting the header and `<main>` share a wrapper, which takes the viewport's
+ * height when the page fits itself to it (`Page`'s `fit`); the footer follows
+ * below the fold. Outside a sitting the markup has no wrapper.
+ */
 export function Shell({ children, sitting = false, footerAction, status, dialog }: ShellProps) {
   const t = useT();
-  return (
-    <div className={styles.shell}>
-      <a href="#main" className={styles.skipLink}>
-        {t("app.skipToContent")}
-      </a>
+  const body = (
+    <>
       <Header sitting={sitting} />
       {status}
       <main id="main" className={styles.main}>
         {children}
       </main>
+    </>
+  );
+  return (
+    <div className={styles.shell}>
+      <a href="#main" className={styles.skipLink}>
+        {t("app.skipToContent")}
+      </a>
+      {sitting ? <div className={styles.sitting}>{body}</div> : body}
       <Footer sitting={sitting} action={footerAction} />
       {dialog}
     </div>

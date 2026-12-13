@@ -16,8 +16,9 @@ export default defineConfig({
     },
   },
   test: {
-    // Puts both catalogs in the cache, as if loaded (src/i18n/testing.ts).
-    setupFiles: ["src/i18n/testing.ts"],
+    // Puts both catalogs in the cache, as if loaded (src/i18n/testing.ts), and
+    // stands in for the layout calls jsdom lacks (src/dom.testing.ts).
+    setupFiles: ["src/i18n/testing.ts", "src/dom.testing.ts"],
     include: ["src/**/*.test.{ts,tsx}", "tools/**/*.test.ts"],
     // Real-browser tests need a Chromium binary and run with `npm run test:browser`
     // (vitest.browser.config.ts); long simulations run with `npm run test:slow`
@@ -30,7 +31,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}", "tools/**/*.ts"],
-      exclude: ["**/*.test.{ts,tsx}", "src/screens/testing.tsx", "src/i18n/testing.ts", "src/vite-env.d.ts", "src/main.tsx"],
+      exclude: ["**/*.test.{ts,tsx}", "src/screens/testing.tsx", "src/i18n/testing.ts", "src/dom.testing.ts", "src/vite-env.d.ts", "src/main.tsx"],
       reporter: ["text", "html"],
     },
   },

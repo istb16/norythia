@@ -210,12 +210,12 @@ export const en: Record<MessageKey, string> = {
     "In every row, the shape changes from left to right in the same way. Check how it changes in the first two rows and apply the same change to the third row to find the missing figure.",
   "practice.explain.p2":
     "In this item, rules work along the columns as well as the rows. Check a column as well as a row, and choose the figure that fits both.",
+  "practice.correctMark": "Correct answer",
   "practice.next": "Next practice item",
   "practice.toTest": "Start the test",
   "practice.toTestNote": "The test has {count} items, each with a limit of {itemSeconds} seconds.",
 
   "test.title": "Test",
-  "test.heading": "Item {current}",
   "test.progress": "Item {current} of {max}",
   "test.progressLabel": "Progress",
   "test.matrixLabel": "Item {current} figure: 3 rows and 3 columns, with the bottom-right cell empty.",
