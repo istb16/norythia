@@ -250,6 +250,12 @@ describe("practice commits", () => {
     expect(stored()?.processingLimitMs).toBeNull();
   });
 
+  it("goes to the test once a trial has begun, so going back does not reopen practice (#75)", () => {
+    const started = withPhase(withProcessingLimit(fresh(), 3000), "presenting");
+    renderAt(sspanPaths.practice, started);
+    expect(window.location.pathname).toBe(sspanPaths.test);
+  });
+
   it("a session that already has a limit keeps it on a second pass", () => {
     renderAt(sspanPaths.practice, withProcessingLimit(fresh(), 4000));
     runSquares();

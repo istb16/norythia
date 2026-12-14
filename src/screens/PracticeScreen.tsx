@@ -4,9 +4,9 @@ import { MatrixFigure } from "../components/matrix/MatrixFigure.tsx";
 import matrix from "../components/matrix/matrix.module.css";
 import { OptionGrid } from "../components/matrix/OptionGrid.tsx";
 import { Button } from "../components/ui/Button.tsx";
-import { formLength } from "../core/session/engine.ts";
+import { formLength, testStarted } from "../core/session/engine.ts";
 import { useIsMessageKey, useT } from "../i18n/index.ts";
-import { navigate } from "../router/router.tsx";
+import { navigate, Redirect } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import styles from "./PracticeScreen.module.css";
 import shared from "./screen.module.css";
@@ -34,6 +34,7 @@ export function PracticeScreen() {
     if (submitted) afterRef.current?.scrollIntoView({ block: "nearest" });
   }, [submitted]);
 
+  if (session && testStarted(session)) return <Redirect to="/test" />;
   const item = items[index];
   if (!item) return null;
   const isLast = index >= total - 1;

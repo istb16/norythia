@@ -114,4 +114,18 @@ describe("PracticeScreen", () => {
     expect(block.contains(screen.getByRole("button", { name: "Next practice item" }))).toBe(true);
     expect(scroll.mock.calls[0]).toEqual([{ block: "nearest" }]);
   });
+
+  it("goes to the test once the test has started, so going back does not reopen practice (#75)", () => {
+    const data = shippedData();
+    const fresh = savedSession(data);
+    const started = { ...fresh, currentElapsedMs: 4_000 };
+    renderScreen(<PracticeScreen />, { path: "/practice", data, session: started });
+    expect(window.location.pathname).toBe("/test");
+  });
+
+  it("stays on practice while nothing of the test has run", () => {
+    const data = shippedData();
+    renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
+    expect(window.location.pathname).toBe("/practice");
+  });
 });
