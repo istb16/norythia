@@ -3,9 +3,9 @@ import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { practiceCombined, practicePatterns, practiceSquares, serialScore, type Pattern } from "../../core/symmetry-span/content.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
-import { processingLimitFrom, withProcessingLimit } from "../../core/symmetry-span/engine.ts";
+import { processingLimitFrom, sspanStarted, withProcessingLimit } from "../../core/symmetry-span/engine.ts";
 import { useT } from "../../i18n/index.ts";
-import { navigate } from "../../router/router.tsx";
+import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { formatSeconds } from "../format.ts";
 import shared from "../screen.module.css";
@@ -65,6 +65,7 @@ export function SspanPracticeScreen() {
   const patterns = useMemo(() => practicePatterns(model, seed, model.practice.judgments), [model, seed]);
 
   if (!session) return null;
+  if (sspanStarted(session)) return <Redirect to={sspanPaths.test} />;
   const limitMs = session.processingLimitMs;
   const vars = taskVars(data);
   const total =

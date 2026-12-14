@@ -3,8 +3,9 @@ import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { bitsOf, correctCount, practiceContent, selectedOf, selectionCount, trialScore } from "../../core/mental-rotation/content.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
+import { mrotStarted } from "../../core/mental-rotation/engine.ts";
 import { useT } from "../../i18n/index.ts";
-import { navigate } from "../../router/router.tsx";
+import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
@@ -31,6 +32,8 @@ export function MrotPracticeScreen() {
   useFocusOnShow(feedbackRef, "button", revealed, index);
 
   if (!session) return null;
+  // Going back during a block must not show practice while the block's time runs.
+  if (mrotStarted(session)) return <Redirect to={mrotPaths.test} />;
   const vars = taskVars(data);
   const done = index >= content.length;
   const block = content[index];

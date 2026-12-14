@@ -125,6 +125,17 @@ export function withProcessingLimit(session: SspanSession, ms: number): SspanSes
   return session.processingLimitMs === null ? { ...session, processingLimitMs: ms } : session;
 }
 
+/**
+ * True once the test has begun: a trial completed, or one past `ready` or
+ * restarted. Practice then goes to the test (#75). A session without a limit
+ * has not left practice.
+ */
+export function sspanStarted(session: Pick<SspanSession, "processingLimitMs" | "trials" | "current">): boolean {
+  if (session.processingLimitMs === null) return false;
+  const c = session.current;
+  return session.trials.length > 0 || c === null || c.phase !== "ready" || c.attempt > 0;
+}
+
 /** Moves the current attempt to `phase`; a session without a limit cannot leave `ready`. */
 export function withPhase(session: SspanSession, phase: SspanPhase): SspanSession {
   if (session.current === null) return session;

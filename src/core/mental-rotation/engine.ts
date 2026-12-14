@@ -70,6 +70,11 @@ export function blockLimitMs(model: Pick<MrotModel, "blockSeconds">): number {
   return model.blockSeconds * 1000;
 }
 
+/** True once a block has started: practice then goes to the test, whose clock is running or has run (#75). */
+export function mrotStarted(session: Pick<MrotSession, "blocks">): boolean {
+  return session.blocks.length > 0;
+}
+
 /** A new sitting: the first block, ready. */
 export function startMrotSession(dataVersion: string, seed: number, now: number, retake = false): MrotSession {
   return {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
 import { correctEstimate } from "../core/irt/correction.ts";
 import { estimateNormed } from "../core/norms/norms.ts";
@@ -20,7 +20,28 @@ import { TopScreen } from "./TopScreen.tsx";
 import { HISTORY_KEY, SESSION_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
 import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData } from "./testing.tsx";
 
+// The guide and end entry load on demand and then render at once. Load them
+// first, so every test sees them whatever ran before it.
+beforeAll(async () => {
+  renderScreen(<TopScreen />);
+  await waitFor(() => expect(document.querySelector("[data-top-end]")).not.toBeNull());
+  cleanup();
+});
 beforeEach(() => localStorage.clear());
+
+/** The page without the guide and the end entry, which repeat the entry's text and links. */
+function entryPart(container: HTMLElement): HTMLElement {
+  const copy = container.cloneNode(true) as HTMLElement;
+  for (const el of copy.querySelectorAll("[data-top-guide], [data-top-end]")) el.remove();
+  return copy;
+}
+
+/** The one element of `found` outside the end entry. */
+function inEntry(found: HTMLElement[]): HTMLElement {
+  const own = found.filter((el) => el.closest("[data-top-end]") === null);
+  expect(own).toHaveLength(1);
+  return own[0] as HTMLElement;
+}
 afterEach(cleanup);
 
 const CATALOG = { ja, en } as const;
@@ -40,8 +61,8 @@ function noteText(locale: Locale, norms: Norms | null): string | null {
 describe("TopScreen entries", () => {
   it("offers both versions with counts and minutes from the data", () => {
     renderScreen(<TopScreen />, { path: "/" });
-    const standard = screen.getByRole("link", { name: en["top.start"] });
-    const short = screen.getByRole("link", { name: en["top.startShort"] });
+    const standard = inEntry(screen.getAllByRole("link", { name: en["top.start"] }));
+    const short = inEntry(screen.getAllByRole("link", { name: en["top.startShort"] }));
     expect(standard.getAttribute("href")).toBe("/start");
     expect(short.getAttribute("href")).toBe("/start/short");
     const note = (link: HTMLElement) =>
@@ -55,8 +76,8 @@ describe("TopScreen entries", () => {
     const data = shippedData();
     const two = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
     renderScreen(<TopScreen />, { path: "/", data: two, locale: "ja" });
-    expect(screen.getByText("短縮版: 全 16 問、回答時間は最大 8 分")).toBeTruthy();
-    expect(screen.getByText("通常版: 全 64 問、回答時間は最大 32 分")).toBeTruthy();
+    expect(inEntry(screen.getAllByText("短縮版: 全 16 問、回答時間は最大 8 分"))).toBeTruthy();
+    expect(inEntry(screen.getAllByText("通常版: 全 64 問、回答時間は最大 32 分"))).toBeTruthy();
   });
 
   it("shows the expired-result notice when the flag is set", () => {
@@ -99,20 +120,22 @@ describe("TopScreen discard", () => {
 });
 
 describe("TopScreen privacy statement", () => {
-  it("states once that nothing is sent to a server, with no retention or delete copy", () => {
+  it("states once above the guide that nothing is sent to a server, with no retention or delete copy", () => {
     const data = shippedData();
     for (const session of [null, finishedSession(data)]) {
       const label = session ? "finished" : "none";
       const { container } = renderScreen(<TopScreen />, { path: "/", data, session });
       expect(screen.getAllByText(en["top.intro"]), label).toHaveLength(1);
-      expect(container.textContent?.match(/server/g), label).toHaveLength(1);
-      expect(container.textContent, label).not.toMatch(/delete|24 hours|1 hour|shared device/i);
+      // The guide's privacy section says where data goes and for how long; it has its own tests.
+      const entry = entryPart(container);
+      expect(entry.textContent?.match(/server/g), label).toHaveLength(1);
+      expect(entry.textContent, label).not.toMatch(/delete|24 hours|1 hour|shared device/i);
       expect(screen.queryByRole("button", { name: en["common.deleteData"] }), label).toBeNull();
       cleanup();
       localStorage.clear();
 
       const ja = renderScreen(<TopScreen />, { path: "/", data, session, locale: "ja" });
-      expect(ja.container.textContent?.match(/サーバー/g), label).toHaveLength(1);
+      expect(entryPart(ja.container).textContent?.match(/サーバー/g), label).toHaveLength(1);
       cleanup();
       localStorage.clear();
     }

@@ -179,6 +179,15 @@ describe("practice", () => {
     select([pressed[0] as number]);
     expect(alternative(pressed[0] as number).getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("goes to the test once a block has started, so going back during a block does not reopen practice (#75)", () => {
+    const running = startBlock(startMrotSession(data.manifest.dataVersion, SEED, NOW - 5_000), data, NOW - 5_000);
+    renderAt(mrotPaths.practice, running);
+    expect(window.location.pathname).toBe(mrotPaths.test);
+    const block = stored()?.blocks[0];
+    // The block goes on: same start and deadline, no answer lost.
+    expect(block).toMatchObject({ startedAt: running.blocks[0]?.startedAt, deadlineAt: running.blocks[0]?.deadlineAt, trials: [] });
+  });
 });
 
 describe("figures", () => {

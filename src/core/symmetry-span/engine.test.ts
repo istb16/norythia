@@ -17,6 +17,7 @@ import {
   setSizesFor,
   sspanKeepsProgress,
   sspanPathKey,
+  sspanStarted,
   sspanStepId,
   startSspanSession,
   targetsFor,
@@ -334,5 +335,21 @@ describe("normedIq", () => {
     expect(high.hi).toEqual({ value: Math.round(mean + sd * zMax), bound: "atOrAbove" });
     // Inside the bounds nothing is marked.
     expect(normedIq({ theta: { value: group.mean, bound: null }, lo: { value: -9, bound: null }, hi: { value: 9, bound: null } }, norms).value.bound).toBeNull();
+  });
+});
+
+describe("sspanStarted (#75)", () => {
+  const fresh = () => startSspanSession(data.manifest.dataVersion, 7, 0);
+  it("is false through practice and at the first trial, ready", () => {
+    expect(sspanStarted(fresh())).toBe(false);
+    expect(sspanStarted(withProcessingLimit(fresh(), 3000))).toBe(false);
+    // Without a limit the session has not left practice, whatever else it holds.
+    expect(sspanStarted({ ...fresh(), current: { index: 0, attempt: 1, phase: "ready" } })).toBe(false);
+  });
+  it("is true once a trial has begun, restarted or finished", () => {
+    const ready = withProcessingLimit(fresh(), 3000);
+    expect(sspanStarted(withPhase(ready, "presenting"))).toBe(true);
+    expect(sspanStarted(restartTrial(withPhase(ready, "presenting"), data))).toBe(true);
+    expect(sspanStarted(playSspan(data, 7, 0, PERFECT, 1))).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
@@ -32,7 +32,14 @@ import { buildRegistry } from "./registry.ts";
 import { FIXTURE, FIXTURE_NAME, TWO_TESTS, makeFixture } from "./testing.tsx";
 
 // Test screens load on demand (#74); load them once so routes render at once.
-beforeAll(() => Promise.all([preloadScreens(), preloadScreens(TWO_TESTS)]));
+beforeAll(async () => {
+  await Promise.all([preloadScreens(), preloadScreens(TWO_TESTS)]);
+  // The top page's guide and end entry load on demand and then render at once.
+  // Load them here, so every test sees them whatever ran before it.
+  renderScreen(<TopScreen />, { tests: TWO_TESTS });
+  await waitFor(() => expect(document.querySelector("[data-top-end]")).not.toBeNull());
+  cleanup();
+});
 
 const FIXTURE_KEY = sessionKey(FIXTURE_CORE.id);
 const FIXTURE_HISTORY = historyKey(FIXTURE_CORE.id);
@@ -512,6 +519,8 @@ function controls(container: HTMLElement): { links: string[]; buttons: string[] 
   const names = (role: "link" | "button") =>
     within(container)
       .queryAllByRole(role)
+      // The guide and the end entry repeat the controls; their own tests cover them.
+      .filter((el) => el.closest("[data-top-guide], [data-top-end]") === null)
       .map((el) => computeName(el))
       .sort();
   return { links: names("link"), buttons: names("button") };
@@ -564,7 +573,7 @@ describe("top page with two tests", () => {
     const { container } = renderTwo(<TopScreen />, { matrix: finishedSession(shippedData(), 1) });
     const view = `${en["top.result.view"]} ${en["test.matrix.name"]}`;
     expect(controls(container)).toEqual({ links: [...CARD_LINKS, view].sort(), buttons: [] });
-    expect(screen.getByRole("link", { name: view }).getAttribute("href")).toBe("/result");
+    for (const link of screen.getAllByRole("link", { name: view })) expect(link.getAttribute("href")).toBe("/result");
     expect(uniqueIds(container)).toBe(true);
     expect(withoutGuide(container)).toMatchSnapshot();
   });
@@ -655,6 +664,13 @@ describe("top page with two tests", () => {
   });
 });
 
+/** The button named `name` in the resume sections (the end entry repeats it). */
+function resumeButton(name: string): HTMLElement {
+  const found = screen.getAllByRole("button", { name }).filter((el) => el.closest("[data-top-end]") === null);
+  expect(found).toHaveLength(1);
+  return found[0] as HTMLElement;
+}
+
 describe("race: two sessions in progress", () => {
   it("each continue button reaches its own test", () => {
     for (const [name, path] of [
@@ -667,7 +683,7 @@ describe("race: two sessions in progress", () => {
         </>,
         { matrix: savedSession(shippedData(), 1), fixture: storeFixture(startFixture(41, "standard", NOW)) },
       );
-      fireEvent.click(screen.getByRole("button", { name: `${en["top.resume.continue"]} ${name}` }));
+      fireEvent.click(resumeButton(`${en["top.resume.continue"]} ${name}`));
       expect(window.location.pathname).toBe(path);
       cleanup();
       localStorage.clear();
@@ -682,11 +698,11 @@ describe("race: two sessions in progress", () => {
     const matrixBytes = localStorage.getItem(SESSION_KEY);
     const records = [localStorage.getItem(HISTORY_KEY), localStorage.getItem(FIXTURE_HISTORY)];
     renderTwo(<TopScreen />, { matrix, fixture });
-    fireEvent.click(screen.getByRole("button", { name: `${en["top.resume.discard"]} ${FIXTURE_NAME}` }));
+    fireEvent.click(resumeButton(`${en["top.resume.discard"]} ${FIXTURE_NAME}`));
     expect(localStorage.getItem(FIXTURE_KEY)).toBeNull();
     expect(localStorage.getItem(SESSION_KEY)).toBe(matrixBytes);
     expect([localStorage.getItem(HISTORY_KEY), localStorage.getItem(FIXTURE_HISTORY)]).toEqual(records);
-    expect(screen.getByRole("button", { name: `${en["top.resume.continue"]} ${en["test.matrix.name"]}` })).toBeTruthy();
+    expect(resumeButton(`${en["top.resume.continue"]} ${en["test.matrix.name"]}`)).toBeTruthy();
   });
 });
 

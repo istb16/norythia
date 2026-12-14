@@ -191,6 +191,11 @@ export function nextItemId(
   return nextCatItemId(catBankFor(data), catSettings(data, mode), seed, responses);
 }
 
+/** True once the test has run: an answer, or time spent on the first item. Practice then goes to the test (#75). */
+export function testStarted(session: Pick<Session, "responses" | "currentElapsedMs" | "status">): boolean {
+  return session.status === "finished" || session.responses.length > 0 || session.currentElapsedMs > 0;
+}
+
 export function startSession(
   data: SessionData,
   seed: number,
