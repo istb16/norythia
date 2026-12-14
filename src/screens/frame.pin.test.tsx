@@ -32,6 +32,16 @@ afterEach(() => {
 
 const CATALOG = { ja, en } as const;
 
+/**
+ * The top page without its explanation (#19): the guide loads on demand, so
+ * whether it has arrived depends on what ran before; it has its own tests.
+ */
+function withoutGuide(container: HTMLElement): string {
+  const copy = container.cloneNode(true) as HTMLElement;
+  copy.querySelector("[data-top-guide]")?.remove();
+  return copy.innerHTML;
+}
+
 async function renderApp(path: string, locale: Locale) {
   localStorage.setItem(PREFS_KEY, JSON.stringify({ locale }));
   window.history.replaceState(null, "", path);
@@ -44,23 +54,23 @@ async function renderApp(path: string, locale: Locale) {
 type Scenario = (locale: Locale) => Promise<string>;
 
 const SCENARIOS: Readonly<Record<string, Scenario>> = {
-  "top idle": async (locale) => (await renderApp("/", locale)).container.innerHTML,
+  "top idle": async (locale) => withoutGuide((await renderApp("/", locale)).container),
   "top in progress": async (locale) => {
     savedSession(shippedData(), 12345);
-    return (await renderApp("/", locale)).container.innerHTML;
+    return withoutGuide((await renderApp("/", locale)).container);
   },
   "top finished": async (locale) => {
     finishedSession(shippedData(), 12345, "standard", MIXED);
-    return (await renderApp("/", locale)).container.innerHTML;
+    return withoutGuide((await renderApp("/", locale)).container);
   },
   "top idle with a recent completion": async (locale) => {
     recordCompletion(utcDay(NOW) - 3, "short", NOW);
-    return (await renderApp("/", locale)).container.innerHTML;
+    return withoutGuide((await renderApp("/", locale)).container);
   },
   "top session discarded": async (locale) => {
     const session = savedSession(shippedData(), 12345);
     localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, dataVersion: "older" }));
-    return (await renderApp("/", locale)).container.innerHTML;
+    return withoutGuide((await renderApp("/", locale)).container);
   },
   "top result expired": async (locale) => {
     const short = finishedSession(shippedData(), 5, "short", MIXED);
@@ -71,7 +81,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
       fireEvent.click(screen.getByRole("button", { name: label }));
     });
     await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
-    return container.innerHTML;
+    return withoutGuide(container);
   },
   "result standard": async (locale) => {
     finishedSession(shippedData(), 12345, "standard", MIXED);
