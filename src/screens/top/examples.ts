@@ -105,3 +105,10 @@ export function symmetricPattern(size: number): boolean[] {
 export function spanSquares(rows: number, cols: number): readonly [number, number] {
   return [Math.min(rows * cols - 1, cols + 1), Math.min(rows * cols - 1, (rows - 1) * cols + cols - 2)];
 }
+
+/**
+ * The EAP of the results sample (#19): a made-up value, not anyone's result.
+ * The sample's interval and estimate come from it through the shipped
+ * correction table and norms, as a result would.
+ */
+export const SAMPLE_EAP = 0.5;

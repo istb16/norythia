@@ -537,12 +537,14 @@ const FIXTURE_STARTS = ["Start fixture", "Start fixture sprint"];
 const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...FIXTURE_STARTS];
 
 /**
- * The top page without its explanation (#19): the guide loads on demand, so
- * whether it has arrived depends on what ran before; it has its own tests.
+ * The top page without its explanation and end entry (#19): they load on
+ * demand, so whether they have arrived depends on what ran before; they have
+ * their own tests.
  */
 function withoutGuide(container: HTMLElement): string {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelector("[data-top-guide]")?.remove();
+  copy.querySelector("[data-top-end]")?.remove();
   return copy.innerHTML;
 }
 
@@ -761,7 +763,7 @@ describe("App with tests", () => {
   it("with matrix alone shows the one-test top page", async () => {
     const { container } = await renderApp(MATRIX_ONLY);
     expect(container.querySelector("[data-test-card]")).toBeNull();
-    expect(screen.getByText("Short: 16 items, at most 8 minutes of answering")).toBeTruthy();
+    expect(screen.getAllByText("Short: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
   });
 
   it("without tests uses the shipped registry: matrix, the symmetry span, mental rotation and symbol coding tasks", async () => {
@@ -808,7 +810,7 @@ describe("App with tests", () => {
   it("with tests, loadData still supplies the matrix data", async () => {
     const { container } = await renderApp(TWO_TESTS);
     expect(container.querySelectorAll("[data-test-card]")).toHaveLength(2);
-    expect(screen.getByText("Short: 16 items, at most 8 minutes of answering")).toBeTruthy();
+    expect(screen.getAllByText("Short: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
   });
 
   it("loads a stored fixture session through its definition", async () => {

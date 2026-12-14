@@ -254,3 +254,164 @@
 .codingAsked > svg {
   width: 3.5rem;
 }
+
+/* Flow: three steps in a row, stacked on narrow screens. */
+
+.flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.flowStep {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.flowNumber {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+
+/* Results sample */
+
+.sample {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 2px dashed var(--color-control-border);
+  border-radius: 6px;
+}
+
+.sampleBadge {
+  justify-self: start;
+  padding: 2px 10px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.sampleRow {
+  display: grid;
+  gap: 4px;
+}
+
+.sampleAxis {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+}
+
+.axisLine {
+  stroke: var(--color-text-muted);
+}
+
+.band {
+  fill: var(--color-accent);
+  opacity: 0.35;
+}
+
+.dot {
+  fill: var(--color-primary);
+}
+
+.axisText {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* Privacy */
+
+.privacy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.privacyBox {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.privacyBox ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.privacyArrows {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.privacyArrows li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: 9rem;
+}
+
+.arrow {
+  display: block;
+  width: 5rem;
+  height: auto;
+}
+
+.arrowLine {
+  stroke: var(--color-primary);
+}
+
+.arrowBlocked {
+  stroke: var(--color-text-muted);
+}
+
+.cross {
+  stroke: var(--color-text);
+}
+
+@media (max-width: 40rem) {
+  .privacy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Side by side between the two boxes, each arrow turned to point up or down. */
+  .privacyArrows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+  }
+
+  .arrow {
+    width: 3.5rem;
+    /* The turned arrow is as tall as it was wide: make room for it. */
+    margin: calc((3.5rem - 3.5rem * 24 / 80) / 2) 0;
+    transform: rotate(90deg);
+  }
+}
