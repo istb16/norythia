@@ -259,9 +259,8 @@ export const en: Record<MessageKey, string> = {
   "result.share.counter": "{count} / {max}",
   "result.share.tooLong": "The text is over the limit.",
   "result.share.open": "Open the post on X",
-  "result.share.line": "I took the NORYTHIA figural reasoning tasks ({version}, {count} items).",
-  "result.share.lineWithTheta":
-    "I took the NORYTHIA figural reasoning tasks ({version}, {count} items). Gf θ (provisional): {theta}",
+  "result.share.line": "Tried the NORYTHIA figural reasoning challenge ({version}, {count} items).",
+  "result.share.lineWithTheta": "Tried the NORYTHIA figural reasoning challenge ({version}, {count} items). Gf θ (provisional): {theta}",
 
   "norm.ref.jp.name": "Japanese adults",
   "norm.ref.us.name": "US adults",
@@ -284,10 +283,8 @@ export const en: Record<MessageKey, string> = {
   "norm.age.hint":
     "There is no age group above {ageMax}; if you are older, please refer to the values for all adults.",
   "norm.share.include": "Include the Estimated IQ (reference only, {reference})",
-  "norm.share.line":
-    "Estimated IQ (reference only, {reference}): {iq} (about 95% interval {lo} to {hi}). An estimate, not guaranteed.",
-  "norm.share.line.outside":
-    "Estimated IQ (reference only, {reference}): {iq} (indicative interval {lo} to {hi}). An estimate, not guaranteed.",
+  "norm.share.line": "Estimated IQ (reference only, {reference}): {iq} (about 95% interval {lo} to {hi})",
+  "norm.share.line.outside": "Estimated IQ (reference only, {reference}): {iq} (indicative interval {lo} to {hi})",
   "norm.share.scope": "Even if you choose an age group, the shared text uses the value relative to all adults.",
 
   "details.title": "Detailed explanation",
@@ -524,14 +521,14 @@ export const en: Record<MessageKey, string> = {
   "sspan.result.experimental.body":
     "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "sspan.share.include": "Include the Estimated IQ (reference only, Polish young adults)",
-  "sspan.share.line": "I took the NORYTHIA symmetry span task ({count} trials).",
-  "sspan.share.lineWithTheta": "I took the NORYTHIA symmetry span task ({count} trials). Gwm θ (provisional): {theta}",
-  "sspan.share.lineShort": "I took the NORYTHIA symmetry span task.",
+  "sspan.share.line": "Tried the NORYTHIA symmetry span task ({count} trials).",
+  "sspan.share.lineWithTheta": "Tried the NORYTHIA symmetry span task ({count} trials). Gwm θ (provisional): {theta}",
+  "sspan.share.lineShort": "Tried the NORYTHIA symmetry span task.",
   "sspan.share.lineShortWithTheta": "NORYTHIA symmetry span task. Gwm θ (provisional): {theta}",
   "sspan.share.value":
-    "Estimated IQ (reference only, Polish young adults): {iq} (about 95% interval {lo} to {hi}). Not guaranteed.",
+    "Estimated IQ (reference only, Polish young adults): {iq} (about 95% interval {lo} to {hi}).",
   "sspan.share.value.outside":
-    "Estimated IQ (reference only, Polish young adults): {iq} (indicative interval {lo} to {hi}). Not guaranteed.",
+    "Estimated IQ (reference only, Polish young adults): {iq} (indicative interval {lo} to {hi}).",
   "sspan.share.limits": "Symmetry span norm: Polish volunteers {ageMin}–{ageMax}, mostly women, online.",
   "sspan.share.notComparable": "Not comparable to figural results.",
   "sspan.share.experimental": "Experimental.",
@@ -689,14 +686,14 @@ export const en: Record<MessageKey, string> = {
   "mrot.result.experimental.body":
     "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "mrot.share.include": "Include the Estimated IQ (reference only, German-speaking online sample)",
-  "mrot.share.line": "I took the NORYTHIA mental rotation task ({count} trials).",
-  "mrot.share.lineWithTheta": "I took the NORYTHIA mental rotation task ({count} trials). Gv θ (provisional): {theta}",
-  "mrot.share.lineShort": "I took the NORYTHIA mental rotation task.",
+  "mrot.share.line": "Tried the NORYTHIA mental rotation task ({count} trials).",
+  "mrot.share.lineWithTheta": "Tried the NORYTHIA mental rotation task ({count} trials). Gv θ (provisional): {theta}",
+  "mrot.share.lineShort": "Tried the NORYTHIA mental rotation task.",
   "mrot.share.lineShortWithTheta": "NORYTHIA mental rotation task. Gv θ (provisional): {theta}",
   "mrot.share.value":
-    "Estimated IQ (reference only, German-speaking online sample): {iq} (about 95% interval {lo} to {hi}). Not guaranteed.",
+    "Estimated IQ (reference only, German-speaking online sample): {iq} (about 95% interval {lo} to {hi}).",
   "mrot.share.value.outside":
-    "Estimated IQ (reference only, German-speaking online sample): {iq} (indicative interval {lo} to {hi}). Not guaranteed.",
+    "Estimated IQ (reference only, German-speaking online sample): {iq} (indicative interval {lo} to {hi}).",
   "mrot.share.limits": "Mental rotation, German-speaking online panels, {ageMin}–{ageMax}, unsupervised.",
   "mrot.share.notComparable": "Not comparable across tasks.",
   "mrot.share.experimental": "Experimental.",
@@ -857,14 +854,14 @@ export const en: Record<MessageKey, string> = {
     "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "scode.share.include": "Include the Estimated IQ (reference only, English-speaking online sample)",
   "scode.share.includeZ": "Include the Gs z value",
-  "scode.share.line": "I took the NORYTHIA symbol coding task ({limitSeconds} seconds).",
-  "scode.share.lineWithZ": "I took the NORYTHIA symbol coding task ({limitSeconds} seconds). Gs z (provisional): {z}",
-  "scode.share.lineShort": "I took the NORYTHIA symbol coding task.",
+  "scode.share.line": "Tried the NORYTHIA symbol coding task ({limitSeconds} seconds).",
+  "scode.share.lineWithZ": "Tried the NORYTHIA symbol coding task ({limitSeconds} seconds). Gs z (provisional): {z}",
+  "scode.share.lineShort": "Tried the NORYTHIA symbol coding task.",
   "scode.share.lineShortWithZ": "NORYTHIA symbol coding task. Gs z (provisional): {z}",
   "scode.share.value":
-    "Estimated IQ (reference only, English-speaking online sample): {iq} (about 95% interval {lo} to {hi}). Not guaranteed.",
+    "Estimated IQ (reference only, English-speaking online sample): {iq} (about 95% interval {lo} to {hi}).",
   "scode.share.value.outside":
-    "Estimated IQ (reference only, English-speaking online sample): {iq} (indicative interval {lo} to {hi}). Not guaranteed.",
+    "Estimated IQ (reference only, English-speaking online sample): {iq} (indicative interval {lo} to {hi}).",
   "scode.share.atOrAbove": "≥{value}",
   "scode.share.atOrBelow": "≤{value}",
   "scode.share.limits": "Symbol coding, online sample {ageMin}–{ageMax}.",

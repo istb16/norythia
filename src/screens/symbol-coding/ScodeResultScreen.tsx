@@ -28,7 +28,8 @@ export function ScodeResultScreen() {
   const { data, session } = useTestState(SYMBOL_CODING_CORE);
   const result = useMemo(() => (session ? computeScodeResult(session, data) : null), [session, data]);
   const [includeZ, setIncludeZ] = useState(false);
-  const [includeEstimate, setIncludeEstimate] = useState(false);
+  // The estimate is in the post by default (#46); the box and the text area stay visible before posting.
+  const [includeEstimate, setIncludeEstimate] = useState(true);
   const [edited, setEdited] = useState<string | null>(null);
   const textId = useId();
   const counterId = useId();

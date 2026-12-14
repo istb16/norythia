@@ -119,10 +119,10 @@ describe("share", () => {
       }
     }
     expect(format(ja["result.share.line"], { version: ja["form.short.name"], count: 24 })).toBe(
-      "NORYTHIA の短縮版（24 問）で図形の推理課題に取り組みました。",
+      "NORYTHIA で図形の推理に挑戦してみた（短縮版・24 問）。",
     );
     expect(format(en["result.share.lineWithTheta"], { version: en["form.short.name"], count: 24, theta: "0.42" })).toBe(
-      "I took the NORYTHIA figural reasoning tasks (Short, 24 items). Gf θ (provisional): 0.42",
+      "Tried the NORYTHIA figural reasoning challenge (Short, 24 items). Gf θ (provisional): 0.42",
     );
   });
 
@@ -143,11 +143,12 @@ describe("share", () => {
           if (locale === "ja") {
             expect(line).toContain(`推定 IQ（参考値・${name}基準）: 104`);
             expect(line).toContain(outside ? "目安の区間 82〜126" : "約 95% 区間 82〜126");
-            expect(line).toContain("保証はありません");
+            // No disclaimer sentence (#46): the "reference only" name, the interval and the site link carry the limits.
+            expect(line).not.toContain("保証");
           } else {
             expect(line).toContain(`Estimated IQ (reference only, ${name}): 104`);
             expect(line).toContain(outside ? "indicative interval 82 to 126" : "about 95% interval 82 to 126");
-            expect(line).toContain("not guaranteed");
+            expect(line).not.toMatch(/guarantee/i);
           }
           if (outside) expect(line).not.toMatch(/95/);
           expect(findUnqualifiedTerms(line, "value", "block"), line).toEqual([]);

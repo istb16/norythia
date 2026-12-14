@@ -32,7 +32,8 @@ export function ResultScreen() {
   const { data, session, commitSession, ageGroupId, setAgeGroupId, otherInProgress } = useAppState();
   const result = useMemo(() => (session ? computeResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
-  const [includeEstimate, setIncludeEstimate] = useState(false);
+  // The estimate is in the post by default (#46); the box and the text area stay visible before posting.
+  const [includeEstimate, setIncludeEstimate] = useState(true);
   const [edited, setEdited] = useState<string | null>(null);
   // The age-group choice is folded away unless one of this reference's groups is already
   // chosen (it lives in app state; an id the reference lacks shows the whole population).

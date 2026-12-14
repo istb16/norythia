@@ -27,7 +27,8 @@ export function SspanResultScreen() {
   const { data, session } = useTestState(SYMMETRY_SPAN_CORE);
   const result = useMemo(() => (session ? computeSspanResult(session, data) : null), [session, data]);
   const [includeTheta, setIncludeTheta] = useState(false);
-  const [includeEstimate, setIncludeEstimate] = useState(false);
+  // The estimate is in the post by default (#46); the box and the text area stay visible before posting.
+  const [includeEstimate, setIncludeEstimate] = useState(true);
   const [edited, setEdited] = useState<string | null>(null);
   const textId = useId();
   const counterId = useId();
