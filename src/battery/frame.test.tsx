@@ -536,6 +536,16 @@ const MATRIX_STARTS = [en["top.start"], en["top.startShort"]];
 const FIXTURE_STARTS = ["Start fixture", "Start fixture sprint"];
 const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...FIXTURE_STARTS];
 
+/**
+ * The top page without its explanation (#19): the guide loads on demand, so
+ * whether it has arrived depends on what ran before; it has its own tests.
+ */
+function withoutGuide(container: HTMLElement): string {
+  const copy = container.cloneNode(true) as HTMLElement;
+  copy.querySelector("[data-top-guide]")?.remove();
+  return copy.innerHTML;
+}
+
 describe("top page with two tests", () => {
   it("idle: one card per test with its start entries", () => {
     const { container } = renderTwo(<TopScreen />);
@@ -545,7 +555,7 @@ describe("top page with two tests", () => {
     expect(screen.getByRole("heading", { level: 2, name: en["test.matrix.name"] })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: FIXTURE_NAME })).toBeTruthy();
     expect(uniqueIds(container)).toBe(true);
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(withoutGuide(container)).toMatchSnapshot();
   });
 
   it("matrix finished: its result link named with the test, and both tests' start entries", () => {
@@ -554,7 +564,7 @@ describe("top page with two tests", () => {
     expect(controls(container)).toEqual({ links: [...CARD_LINKS, view].sort(), buttons: [] });
     expect(screen.getByRole("link", { name: view }).getAttribute("href")).toBe("/result");
     expect(uniqueIds(container)).toBe(true);
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(withoutGuide(container)).toMatchSnapshot();
   });
 
   it("one in progress: only its resume section, named with its test", () => {
@@ -569,7 +579,7 @@ describe("top page with two tests", () => {
       buttons: [`${en["top.resume.continue"]} ${FIXTURE_NAME}`, `${en["top.resume.discard"]} ${FIXTURE_NAME}`].sort(),
     });
     expect(uniqueIds(container)).toBe(true);
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(withoutGuide(container)).toMatchSnapshot();
   });
 
   it("both in progress: two resume sections, each naming its own test", () => {
@@ -588,7 +598,7 @@ describe("top page with two tests", () => {
       ].sort(),
     });
     expect(uniqueIds(container)).toBe(true);
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(withoutGuide(container)).toMatchSnapshot();
   });
 
   it("notices: in the test's card, or in a block named with the test while another is in progress", () => {
@@ -607,7 +617,7 @@ describe("top page with two tests", () => {
     expect(sections.indexOf(block as HTMLElement)).toBeLessThan(
       sections.indexOf(running.container.querySelector("[data-resume]") as HTMLElement),
     );
-    expect(running.container.innerHTML).toMatchSnapshot();
+    expect(withoutGuide(running.container)).toMatchSnapshot();
   });
 
   it("a matrix result-expired notice shows in the matrix card", () => {

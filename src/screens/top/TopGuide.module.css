@@ -1,0 +1,256 @@
+/* The top page's explanation (#19). Figures take the `--item-*` tokens, the same in both themes. */
+
+.guide {
+  display: grid;
+  gap: 8px;
+}
+
+.subTitle {
+  margin: 16px 0 4px;
+  font-size: 1.0625rem;
+}
+
+.abilities {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.abilities li {
+  display: grid;
+  gap: 2px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 24px;
+}
+
+/* Fluid reasoning figure */
+
+.gfFigure {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+}
+
+.panel {
+  fill: var(--item-paper);
+  stroke: var(--color-control-border);
+}
+
+.ink {
+  stroke: var(--item-ink);
+}
+
+.muted {
+  stroke: var(--item-ink);
+  opacity: 0.45;
+}
+
+.accent {
+  fill: var(--item-accent);
+}
+
+.empty {
+  fill: none;
+  stroke: var(--item-ink);
+}
+
+.mark {
+  fill: var(--item-ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+/* Examples */
+
+.exampleBlock {
+  border-top: var(--rule-width) solid var(--color-control-border);
+  padding-top: 4px;
+}
+
+.example {
+  display: grid;
+  gap: 12px;
+}
+
+.example p {
+  margin: 0;
+}
+
+.matrixRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: min(100%, 15rem);
+  padding: 4px;
+  border: var(--rule-width) solid var(--color-control-border);
+  background: var(--item-ink);
+}
+
+.cell {
+  display: block;
+  aspect-ratio: 1;
+  background: var(--item-paper);
+}
+
+.emptyCell {
+  display: grid;
+  place-items: center;
+  color: var(--item-ink);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.rules {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arrow {
+  display: inline-block;
+  min-width: 1.5em;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 4.5rem));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+}
+
+.option .cell {
+  width: 100%;
+  border: var(--rule-width) solid var(--color-control-border);
+}
+
+.answer {
+  border-color: var(--color-accent);
+}
+
+.steps,
+.figures,
+.keyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li,
+.figures li,
+.keyRow li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  text-align: center;
+}
+
+.steps,
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 27rem;
+}
+
+.figures li {
+  padding: 3px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+}
+
+.figures .target {
+  border-color: var(--color-accent);
+}
+
+.spanFigure {
+  display: block;
+  width: 100%;
+  max-width: 7rem;
+  height: auto;
+}
+
+.paper {
+  fill: var(--item-paper);
+}
+
+.inkFill {
+  fill: var(--item-ink);
+}
+
+.axis {
+  stroke: var(--item-warm);
+}
+
+.gridLine {
+  stroke: var(--item-ink);
+}
+
+.square {
+  fill: var(--item-accent);
+}
+
+.chosen {
+  fill: var(--item-paper);
+  stroke: var(--item-accent);
+  stroke-width: 0.1;
+}
+
+.cellNumber {
+  fill: var(--item-ink);
+  font-size: 0.6px;
+  font-weight: 700;
+}
+
+.coding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 16px 32px;
+}
+
+.codingKey,
+.codingAsked {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.keyRow li {
+  width: 3.5rem;
+}
+
+.codingAsked > svg {
+  width: 3.5rem;
+}

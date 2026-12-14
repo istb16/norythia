@@ -17,3 +17,35 @@
   justify-items: start;
   gap: 8px;
 }
+
+/* Hero (#19): the mark beside the catch line, then three short points. */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.mark {
+  flex: none;
+  width: clamp(56px, 18vw, 96px);
+  height: auto;
+  color: var(--color-primary);
+}
+
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.point {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}

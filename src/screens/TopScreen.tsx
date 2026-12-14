@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { useTests, type AnyTestDefinition } from "../battery/context.ts";
@@ -244,16 +245,73 @@ function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
   );
 }
 
+/**
+ * The explanation below the entries (#19): loaded on demand, as it reaches the
+ * task figures (`components/matrix`, the cube and symbol drawings), which stay
+ * out of the startup code.
+ */
+const TopGuide = lazy(() => import("./top/TopGuide.tsx"));
+
+/** The logo mark: a 3×3 grid of dots whose last cell is an outline, completed by inference. */
+function HeroMark() {
+  return (
+    <svg className={styles.mark} viewBox="0 0 16 16" aria-hidden="true" focusable="false" data-hero-mark>
+      {[0, 1, 2].flatMap((row) =>
+        [0, 1, 2].map((col) =>
+          row === 2 && col === 2 ? (
+            <circle key="last" cx="13" cy="13" r="1.25" fill="none" stroke="currentColor" strokeWidth="1" />
+          ) : (
+            <circle key={`${row}${col}`} cx={3 + col * 5} cy={3 + row * 5} r="1.75" fill="currentColor" />
+          ),
+        ),
+      )}
+    </svg>
+  );
+}
+
+/** Three short points: how many tasks, results on the spot, nothing sent. */
+function HeroPoints({ tests }: { readonly tests: readonly AnyTestDefinition[] }) {
+  const t = useT();
+  const points: readonly [MessageKey, string][] = [
+    [
+      "top.point.tests",
+      t("top.point.tests.body", { names: tests.map((test) => test.name(t)).join(t("top.point.separator")) }),
+    ],
+    ["top.point.local", t("top.point.local.body")],
+    ["top.point.private", t("top.point.private.body")],
+  ];
+  return (
+    <ul className={styles.points} data-top-points>
+      {points.map(([key, body]) => (
+        <li key={key} className={styles.point}>
+          <strong>{t(key, { count: tests.length })}</strong>
+          <span>{body}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function TopScreen() {
   const t = useT();
-  const entries = entriesOf(useTests(), useTestStates());
+  const tests = useTests();
+  const entries = entriesOf(tests, useTestStates());
   const [only] = entries;
 
   return (
     <Page title={t("top.title")} documentTitle={t("app.tagline")}>
-      <p className={styles.catch}>{t("top.catch")}</p>
-      <p>{t("top.intro")}</p>
+      <div className={styles.hero}>
+        <HeroMark />
+        <div>
+          <p className={styles.catch}>{t("top.catch")}</p>
+          <p>{t("top.intro")}</p>
+        </div>
+      </div>
+      <HeroPoints tests={tests} />
       {entries.length === 1 && only ? <SingleTest test={only.test} state={only.state} /> : <SeveralTests entries={entries} />}
+      <Suspense fallback={null}>
+        <TopGuide />
+      </Suspense>
     </Page>
   );
 }

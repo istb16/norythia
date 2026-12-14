@@ -206,3 +206,97 @@ describe("TopScreen norm note", () => {
     expect(screen.queryByText(en["norm.top.link"])).toBeNull();
   });
 });
+
+describe("TopScreen hero and guide (#19)", () => {
+  /** The guide, once its chunk has loaded. */
+  async function guide(): Promise<HTMLElement> {
+    return (await screen.findByRole("heading", { level: 2, name: en["guide.abilities.heading"] })).closest("[data-top-guide]") as HTMLElement;
+  }
+
+  it("names how many tasks there are and which, from the registry", () => {
+    const four = renderScreen(<TopScreen />, { path: "/" });
+    const points = four.container.querySelector("[data-top-points]");
+    expect(points?.textContent).toContain(format(en["top.point.tests"], { count: 4 }));
+    for (const name of [en["test.matrix.name"], en["test.symmetrySpan.name"], en["test.mentalRotation.name"], en["test.symbolCoding.name"]]) {
+      expect(points?.textContent).toContain(name);
+    }
+    expect(points?.querySelectorAll("li")).toHaveLength(3);
+    cleanup();
+
+    const one = renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY, locale: "ja" });
+    const jaPoints = one.container.querySelector("[data-top-points]")?.textContent ?? "";
+    expect(jaPoints).toContain(format(ja["top.point.tests"], { count: 1 }));
+    expect(jaPoints).not.toContain(ja["test.symmetrySpan.name"]);
+  });
+
+  it("loads the guide with an ability line and an example for each registered test", async () => {
+    renderScreen(<TopScreen />, { path: "/" });
+    const root = await guide();
+    expect([...root.querySelectorAll("[data-ability]")].map((li) => li.getAttribute("data-ability"))).toEqual([
+      "matrix",
+      "symmetry-span",
+      "mental-rotation",
+      "symbol-coding",
+    ]);
+    expect([...root.querySelectorAll("[data-guide-example]")].map((el) => el.getAttribute("data-guide-example"))).toEqual([
+      "matrix",
+      "symmetry-span",
+      "mental-rotation",
+      "symbol-coding",
+    ]);
+    expect(root.textContent).toContain(en["guide.examples.note"]);
+    // The guide adds no links or buttons; the entries above stay the only controls.
+    expect(root.querySelectorAll("a, button")).toHaveLength(0);
+  });
+
+  it("with the matrix test alone: its ability, the fluid reasoning panels and its example only", async () => {
+    renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY });
+    const root = await guide();
+    expect(root.querySelectorAll("[data-ability]")).toHaveLength(1);
+    expect(root.querySelector('[data-guide-figure="gf"]')).not.toBeNull();
+    expect([...root.querySelectorAll("[data-guide-example]")].map((el) => el.getAttribute("data-guide-example"))).toEqual(["matrix"]);
+  });
+
+  it("gives every figure an accessible name, and hides only decorative drawings", async () => {
+    for (const locale of ["en", "ja"] as const) {
+      renderScreen(<TopScreen />, { path: "/", locale });
+      const root = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.abilities.heading"] }).then((h) => h.closest("[data-top-guide]") as HTMLElement);
+      const figures = [...root.querySelectorAll("[data-guide-figure]")];
+      expect(figures.map((f) => f.getAttribute("data-guide-figure")).sort()).toEqual(["gf", "matrix", "pattern", "recall", "square"]);
+      for (const svg of root.querySelectorAll("svg")) {
+        const named = svg.getAttribute("role") === "img" && (svg.getAttribute("aria-label") ?? "").length > 0;
+        const insideNamed = svg.closest('[role="img"][aria-label]') !== null;
+        expect(named || insideNamed || svg.getAttribute("aria-hidden") === "true", svg.outerHTML.slice(0, 80)).toBe(true);
+        if (!named && !insideNamed) expect(svg.closest('[role="img"]')).toBeNull();
+      }
+      for (const el of root.querySelectorAll('[role="img"]')) {
+        expect(el.getAttribute("aria-label") ?? "", locale).not.toMatch(/\{\w+\}|^$/);
+      }
+      // The rotation figures and the coding symbols are named.
+      expect(root.querySelectorAll('[data-rotation] [role="img"]')).toHaveLength(3);
+      expect(root.querySelectorAll('[data-guide-example="symbol-coding"] [role="img"]')).toHaveLength(4);
+      cleanup();
+    }
+  });
+
+  it("draws the span example's grid from the task's data", async () => {
+    const { sspanShippedData, sspanSlot } = await import("./testing.tsx");
+    const data = sspanShippedData();
+    const wide = { ...data, model: { ...data.model, grid: { rows: 3, cols: 5 } } };
+    renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(wide)], tests: undefined });
+    const root = await guide();
+    const grid = root.querySelector('[data-guide-figure="square"]');
+    expect(grid?.getAttribute("viewBox")).toBe("0 0 5 3");
+    expect(root.querySelector('[data-guide-example="symmetry-span"]')?.textContent).toContain(format(en["guide.example.span.body"], { rows: 3, cols: 5 }));
+  });
+
+  it("passes the wording checks as one block per language", async () => {
+    for (const locale of ["en", "ja"] as const) {
+      renderScreen(<TopScreen />, { path: "/", locale });
+      const root = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.abilities.heading"] }).then((h) => h.closest("[data-top-guide]") as HTMLElement);
+      expect(findCatalogViolations([["guide.block", root.textContent ?? ""]])).toEqual([]);
+      expect(findShortFormsWithoutNaming(root.textContent ?? "")).toEqual([]);
+      cleanup();
+    }
+  });
+});
