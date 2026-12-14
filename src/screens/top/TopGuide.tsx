@@ -12,6 +12,7 @@ import { CubeFigure } from "../mental-rotation/figures.tsx";
 import shared from "../screen.module.css";
 import { Glyph } from "../symbol-coding/Glyph.tsx";
 import { CODING_EXAMPLE, MATRIX_EXAMPLE, ROTATION_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
+import { FlowSection, PrivacySection, ResultSection } from "./sections.tsx";
 import styles from "./TopGuide.module.css";
 
 /** The grid side of a figural item: the given cells and the empty one. */
@@ -287,6 +288,10 @@ export default function TopGuide() {
           ) : null;
         })}
       </section>
+
+      <FlowSection />
+      {hasMatrix && <ResultSection />}
+      <PrivacySection />
     </div>
   );
 }

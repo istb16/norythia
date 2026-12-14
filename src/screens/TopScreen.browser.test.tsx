@@ -34,7 +34,8 @@ async function renderTop(): Promise<HTMLElement> {
     </Frame>,
     { path: "/", locale: "en" },
   );
-  const heading = await screen.findByRole("heading", { level: 2, name: en["guide.examples.heading"] });
+  await screen.findByRole("heading", { level: 2, name: en["top.end.heading"] });
+  const heading = screen.getByRole("heading", { level: 2, name: en["guide.examples.heading"] });
   return heading.closest("[data-top-guide]") as HTMLElement;
 }
 

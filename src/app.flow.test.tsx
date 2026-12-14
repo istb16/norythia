@@ -240,7 +240,8 @@ describe("app flow", () => {
     const data = renderApp("/");
     await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
 
-    fireEvent.click(main().getByRole("link", { name: en["top.startShort"] }));
+    // The first of the two entries (the end entry repeats it, #19).
+    fireEvent.click(main().getAllByRole("link", { name: en["top.startShort"] })[0] as HTMLElement);
     expect(window.location.pathname).toBe("/start/short");
     expect(main().getAllByRole("checkbox")).toHaveLength(2);
     for (const label of [

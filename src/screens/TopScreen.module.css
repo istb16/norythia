@@ -49,3 +49,14 @@
   border-radius: 6px;
   background: var(--color-surface);
 }
+
+/* The entry again after the explanation (#19). */
+.endBlock {
+  display: grid;
+  gap: 8px;
+}
+
+.endBlock h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}

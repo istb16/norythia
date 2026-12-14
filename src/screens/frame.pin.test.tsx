@@ -33,12 +33,14 @@ afterEach(() => {
 const CATALOG = { ja, en } as const;
 
 /**
- * The top page without its explanation (#19): the guide loads on demand, so
- * whether it has arrived depends on what ran before; it has its own tests.
+ * The top page without its explanation and end entry (#19): they load on
+ * demand, so whether they have arrived depends on what ran before; they have
+ * their own tests.
  */
 function withoutGuide(container: HTMLElement): string {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelector("[data-top-guide]")?.remove();
+  copy.querySelector("[data-top-end]")?.remove();
   return copy.innerHTML;
 }
 

@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RESULT_TTL_MS } from "../config.ts";
+import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
+import { correctEstimate } from "../core/irt/correction.ts";
+import { estimateNormed } from "../core/norms/norms.ts";
+import { formLength, maxFormMinutes } from "../core/session/engine.ts";
+import { formatTheta } from "./format.ts";
+import { SAMPLE_EAP } from "./top/examples.ts";
 import type { LoadedData } from "../core/data/load.ts";
 import { extendSession } from "../core/session/engine.ts";
 import type { Norms, ReferenceId } from "../core/data/schemas.ts";
@@ -245,8 +250,8 @@ describe("TopScreen hero and guide (#19)", () => {
       "symbol-coding",
     ]);
     expect(root.textContent).toContain(en["guide.examples.note"]);
-    // The guide adds no links or buttons; the entries above stay the only controls.
-    expect(root.querySelectorAll("a, button")).toHaveLength(0);
+    // The guide's only control is the link to the privacy page.
+    expect([...root.querySelectorAll("a, button")].map((el) => el.getAttribute("href"))).toEqual(["/privacy"]);
   });
 
   it("with the matrix test alone: its ability, the fluid reasoning panels and its example only", async () => {
@@ -262,7 +267,7 @@ describe("TopScreen hero and guide (#19)", () => {
       renderScreen(<TopScreen />, { path: "/", locale });
       const root = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.abilities.heading"] }).then((h) => h.closest("[data-top-guide]") as HTMLElement);
       const figures = [...root.querySelectorAll("[data-guide-figure]")];
-      expect(figures.map((f) => f.getAttribute("data-guide-figure")).sort()).toEqual(["gf", "matrix", "pattern", "recall", "square"]);
+      expect(figures.map((f) => f.getAttribute("data-guide-figure")).sort()).toEqual(["gf", "matrix", "pattern", "recall", "sample-iq", "sample-theta", "square"]);
       for (const svg of root.querySelectorAll("svg")) {
         const named = svg.getAttribute("role") === "img" && (svg.getAttribute("aria-label") ?? "").length > 0;
         const insideNamed = svg.closest('[role="img"][aria-label]') !== null;
@@ -280,10 +285,10 @@ describe("TopScreen hero and guide (#19)", () => {
   });
 
   it("draws the span example's grid from the task's data", async () => {
-    const { sspanShippedData, sspanSlot } = await import("./testing.tsx");
+    const { mrotSlot, scodeSlot, sspanShippedData, sspanSlot } = await import("./testing.tsx");
     const data = sspanShippedData();
     const wide = { ...data, model: { ...data.model, grid: { rows: 3, cols: 5 } } };
-    renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(wide)], tests: undefined });
+    renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(wide), mrotSlot(), scodeSlot()] });
     const root = await guide();
     const grid = root.querySelector('[data-guide-figure="square"]');
     expect(grid?.getAttribute("viewBox")).toBe("0 0 5 3");
@@ -294,9 +299,142 @@ describe("TopScreen hero and guide (#19)", () => {
     for (const locale of ["en", "ja"] as const) {
       renderScreen(<TopScreen />, { path: "/", locale });
       const root = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.abilities.heading"] }).then((h) => h.closest("[data-top-guide]") as HTMLElement);
-      expect(findCatalogViolations([["guide.block", root.textContent ?? ""]])).toEqual([]);
-      expect(findShortFormsWithoutNaming(root.textContent ?? "")).toEqual([]);
+      // One block per paragraph, list item and sample row, as the result screen's lines are checked.
+      const blocks = [...root.querySelectorAll("p, li, figcaption, [data-guide-sample] > div")].map((el) => el.textContent ?? "");
+      expect(blocks.length).toBeGreaterThan(20);
+      expect(findCatalogViolations(blocks.map((text) => ["guide.block", text] as const)), locale).toEqual([]);
+      for (const text of blocks) expect(findShortFormsWithoutNaming(text), text).toEqual([]);
       cleanup();
     }
+  });
+});
+
+describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
+  async function guideOf(locale: Locale = "en"): Promise<HTMLElement> {
+    const heading = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.flow.heading"] });
+    return heading.closest("[data-top-guide]") as HTMLElement;
+  }
+
+  it("states the figural flow's counts and times from the data", async () => {
+    const data = shippedData();
+    const changed: LoadedData = {
+      ...data,
+      practice: { ...data.practice, items: data.practice.items.slice(0, 1) },
+      model: { ...data.model, timing: { itemSeconds: 40, warningSeconds: 30 }, cat: { ...data.model.cat, shortItems: 16 } },
+    };
+    for (const [d, practice, seconds, warning, short] of [
+      [data, data.practice.items.length, data.model.timing.itemSeconds, data.model.timing.warningSeconds, data.model.cat.shortItems],
+      [changed, 1, 40, 30, 16],
+    ] as const) {
+      renderScreen(<TopScreen />, { path: "/", data: d });
+      const flow = (await guideOf()).querySelector('[data-guide-flow="matrix"]')?.textContent ?? "";
+      expect(flow).toContain(format(en["guide.flow.matrix.practice"], { count: practice }));
+      expect(flow).toContain(
+        format(en["guide.flow.matrix.test"], {
+          standardCount: formLength(d, "standard"),
+          shortCount: short,
+          itemSeconds: seconds,
+          warningSeconds: warning,
+        }),
+      );
+      expect(flow).toContain(
+        format(en["guide.flow.matrix.duration"], { standardMinutes: maxFormMinutes(d, "standard"), shortMinutes: maxFormMinutes(d, "short") }),
+      );
+      expect(flow).toContain(format(en["guide.flow.result.body"], { resultMinutes: RESULT_TTL_MS / 60_000 }));
+      cleanup();
+    }
+  });
+
+  it("gives each registered test a flow of practice, test and results", async () => {
+    renderScreen(<TopScreen />, { path: "/" });
+    const guide = await guideOf();
+    const flows = [...guide.querySelectorAll("[data-guide-flow]")];
+    expect(flows.map((f) => f.getAttribute("data-guide-flow"))).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding"]);
+    for (const flow of flows) expect(flow.querySelectorAll("ol > li")).toHaveLength(3);
+    expect(guide.textContent).not.toMatch(/\{\w+\}/);
+  });
+
+  it("states the retention periods from the settings, and links to /privacy", async () => {
+    renderScreen(<TopScreen />, { path: "/", locale: "ja" });
+    const guide = await guideOf("ja");
+    expect(guide.textContent).toContain(format(ja["guide.privacy.periods"], { sessionHours: SESSION_TTL_MS / 3_600_000, resultMinutes: RESULT_TTL_MS / 60_000 }));
+    expect(guide.querySelector('a[href="/privacy"]')?.textContent).toBe(ja["start.notice.privacyLink"]);
+    // Only answers and results are said not to be sent; the site's own data and logs are named.
+    expect(guide.textContent).toContain(ja["guide.privacy.site.logs"]);
+    expect(guide.textContent).not.toContain("何も送");
+  });
+
+  it("draws the results sample from the shipped correction table and norms, marked as a sample", async () => {
+    const data = shippedData();
+    renderScreen(<TopScreen />, { path: "/", locale: "ja", data });
+    const sample = (await guideOf("ja")).querySelector("[data-guide-sample]") as HTMLElement;
+    const estimate = correctEstimate(SAMPLE_EAP, data.correction.forms.standard, data.correction.theta);
+    const norms = data.scale.norms as Norms;
+    const reference = norms.references.find((r) => r.id === norms.defaultReference.ja) as Norms["references"][number];
+    const iq = estimateNormed(estimate, reference.overall, norms).iq;
+    expect(sample.textContent).toContain(ja["guide.result.sample"]);
+    expect(sample.textContent).toContain(ja["guide.result.note"]);
+    expect(sample.textContent).toContain(formatTheta(estimate.theta.value));
+    expect(sample.textContent).toContain(format(ja["result.interval"], { lo: formatTheta(estimate.lo.value), hi: formatTheta(estimate.hi.value) }));
+    expect(sample.textContent).toContain(format(ja["norm.result.iq"], { reference: ja[`norm.ref.${reference.id}.name`] }));
+    expect(sample.textContent).toContain(format(ja["result.interval"], { lo: String(iq.lo.value), hi: String(iq.hi.value) }));
+    expect(sample.textContent).not.toMatch(/百分位|パーセンタイル/);
+  });
+
+  it("shows only the θ sample when the scale has no norms", async () => {
+    renderScreen(<TopScreen />, { path: "/", data: withNorms(null) });
+    const guide = await guideOf();
+    expect(guide.querySelector('[data-guide-figure="sample-theta"]')).not.toBeNull();
+    expect(guide.querySelector('[data-guide-figure="sample-iq"]')).toBeNull();
+  });
+
+  describe("end entry", () => {
+    async function endOf(): Promise<HTMLElement> {
+      return (await screen.findByRole("heading", { level: 2, name: en["top.end.heading"] })).closest("[data-top-end]") as HTMLElement;
+    }
+    const hrefs = (root: ParentNode, selector = "a") => [...root.querySelectorAll(selector)].map((a) => a.getAttribute("href"));
+
+    it("no session: two links to /start and /start/short, with the method and the references", async () => {
+      const { container } = renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY });
+      const end = await endOf();
+      expect(hrefs(container).filter((h) => h === "/start")).toHaveLength(2);
+      expect(hrefs(container).filter((h) => h === "/start/short")).toHaveLength(2);
+      expect(hrefs(end)).toEqual(["/start", "/start/short", "/about", "/sources"]);
+      const ids = [...container.querySelectorAll("[id]")].map((el) => el.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it("in progress: no link to /start anywhere, and continue and discard in both places", async () => {
+      const data = shippedData();
+      const { container } = renderScreen(<TopScreen />, { path: "/", data, session: savedSession(data), tests: MATRIX_ONLY });
+      const end = await endOf();
+      expect(hrefs(container).filter((h) => h?.startsWith("/start"))).toEqual([]);
+      expect(screen.getAllByRole("button", { name: new RegExp(`^${en["top.resume.continue"]}`) })).toHaveLength(2);
+      expect(screen.getAllByRole("button", { name: new RegExp(`^${en["top.resume.discard"]}`) })).toHaveLength(2);
+      const name = within(end).getByRole("button", { name: `${en["top.resume.continue"]} ${en["test.matrix.name"]}` });
+      expect(name).toBeTruthy();
+      fireEvent.click(within(end).getByRole("button", { name: `${en["top.resume.discard"]} ${en["test.matrix.name"]}` }));
+      expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+      expect(hrefs(container).filter((h) => h === "/start")).toHaveLength(2);
+    });
+
+    it("with another test in progress: that test's continue, and no figural start", async () => {
+      const { sspanSlot, sspanShippedData, mrotSlot, scodeSlot } = await import("./testing.tsx");
+      const { startSspanSession } = await import("../core/symmetry-span/engine.ts");
+      const span = sspanShippedData();
+      const running = startSspanSession(span.manifest.dataVersion, 4242, Date.now());
+      const { container } = renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(span, running), mrotSlot(), scodeSlot()] });
+      const end = await endOf();
+      expect(end.querySelector('[data-end-resume="symmetry-span"]')).not.toBeNull();
+      expect(hrefs(container).filter((h) => h?.startsWith("/start"))).toEqual([]);
+    });
+
+    it("finished: a link to the result in both places", async () => {
+      const data = shippedData();
+      const { container } = renderScreen(<TopScreen />, { path: "/", data, session: finishedSession(data), tests: MATRIX_ONLY });
+      const end = await endOf();
+      expect(hrefs(container).filter((h) => h === "/result")).toHaveLength(2);
+      expect(within(end).getByRole("link", { name: `${en["top.result.view"]} ${en["test.matrix.name"]}` }).getAttribute("href")).toBe("/result");
+    });
   });
 });

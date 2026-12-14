@@ -3,6 +3,7 @@ import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { useTests, type AnyTestDefinition } from "../battery/context.ts";
 import { defaultReference, showsDeviation } from "../core/norms/norms.ts";
+import { MATRIX_CORE } from "../core/session/definition.ts";
 import { formLength, maxFormMinutes, type SessionMode } from "../core/session/engine.ts";
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
@@ -246,6 +247,95 @@ function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
 }
 
 /**
+ * The entry again after the explanation (#19): the figural reasoning test's
+ * start, or, while any test is in progress, that test's continue and discard
+ * (never a start that would replace it), then the method and the references.
+ * Ids carry `top-end`, and the controls are named with the test name.
+ */
+function EndEntry({ entries }: { readonly entries: readonly Entry[] }) {
+  const t = useT();
+  const { data } = useAppState();
+  const running = entries.filter(({ state }) => state.session?.status === "in-progress");
+  const matrix = entries.find(({ test }) => test.core.id === MATRIX_CORE.id);
+  if (running.length === 0 && !matrix) return null;
+  return (
+    <section className={shared.section} aria-labelledby="top-end" data-top-end>
+      <h2 id="top-end" className={shared.sectionTitle}>
+        {t("top.end.heading")}
+      </h2>
+      {running.length > 0
+        ? running.map(({ test, state }) => {
+            const id = test.core.id;
+            return (
+              <div key={id} className={styles.endBlock} data-end-resume={id}>
+                <h3 id={`top-end-${id}-name`}>{test.name(t)}</h3>
+                <p>{t("top.end.resume")}</p>
+                <div className={shared.actions}>
+                  <Button
+                    id={`top-end-${id}-continue`}
+                    aria-labelledby={`top-end-${id}-continue top-end-${id}-name`}
+                    onClick={() => navigate(test.roles.testPath)}
+                  >
+                    {t("top.resume.continue")}
+                  </Button>
+                  <Button
+                    id={`top-end-${id}-discard`}
+                    aria-labelledby={`top-end-${id}-discard top-end-${id}-name`}
+                    variant="secondary"
+                    onClick={state.discardSession}
+                  >
+                    {t("top.resume.discard")}
+                  </Button>
+                </div>
+              </div>
+            );
+          })
+        : matrix && (
+            <div className={styles.endBlock} data-end-start={matrix.test.core.id}>
+              <h3 id="top-end-matrix-name">{matrix.test.name(t)}</h3>
+              {matrix.state.session?.status === "finished" && (
+                <div className={shared.actions}>
+                  <Link
+                    id="top-end-result"
+                    to={matrix.test.roles.resultPath}
+                    className={buttonClass("secondary")}
+                    aria-labelledby="top-end-result top-end-matrix-name"
+                  >
+                    {t("top.result.view")}
+                  </Link>
+                </div>
+              )}
+              <div className={styles.forms}>
+                {FORM_ENTRIES.map(({ mode, to, label, variant }) => (
+                  <div key={mode} className={styles.form}>
+                    <Link to={to} className={buttonClass(variant)} aria-describedby={`top-end-form-${mode}`}>
+                      {t(label)}
+                    </Link>
+                    <p id={`top-end-form-${mode}`} className={shared.muted}>
+                      {t("top.form.note", {
+                        version: t(`form.${mode}.name`),
+                        count: formLength(data, mode),
+                        maxMinutes: maxFormMinutes(data, mode),
+                      })}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+      <div className={shared.actions}>
+        <Link to="/about" className={shared.textLink}>
+          {t("top.about")}
+        </Link>
+        <Link to="/sources" className={shared.textLink}>
+          {t("top.end.sources")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/**
  * The explanation below the entries (#19): loaded on demand, as it reaches the
  * task figures (`components/matrix`, the cube and symbol drawings), which stay
  * out of the startup code.
@@ -309,8 +399,10 @@ export function TopScreen() {
       </div>
       <HeroPoints tests={tests} />
       {entries.length === 1 && only ? <SingleTest test={only.test} state={only.state} /> : <SeveralTests entries={entries} />}
+      {/* The end entry waits with the explanation, so it never sits right below the first entries. */}
       <Suspense fallback={null}>
         <TopGuide />
+        <EndEntry entries={entries} />
       </Suspense>
     </Page>
   );

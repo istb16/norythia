@@ -363,7 +363,9 @@ describe("full startup", () => {
     savedSession(shippedData());
     const matrixLoader = vi.spyOn(MATRIX, "loadScreens");
     renderApp("/", buildRegistry([MATRIX, held.test]));
-    const resume = await screen.findByRole("button", { name: new RegExp(`^${en["top.resume.continue"]}`) });
+    // The first of the two (the end entry repeats it, #19).
+    const [resume] = await screen.findAllByRole("button", { name: new RegExp(`^${en["top.resume.continue"]}`) });
+    if (!resume) throw new Error("no continue button");
     expect(matrixLoader).not.toHaveBeenCalled();
     expect(held.loadScreens).not.toHaveBeenCalled();
     await act(async () => {
