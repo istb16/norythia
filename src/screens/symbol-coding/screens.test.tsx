@@ -469,6 +469,17 @@ describe("result", () => {
     expect(container.querySelector("[data-count]")).not.toBeNull();
     expect(screen.queryByRole("checkbox", { name: en["scode.share.include"] })).toBeNull();
   });
+
+  it("puts the estimate in the share text by default, and takes it out when unchecked (#46)", () => {
+    renderAt(scodePaths.result, done());
+    const box = screen.getByRole("checkbox", { name: en["scode.share.include"] }) as HTMLInputElement;
+    const text = () => (screen.getByRole("textbox", { name: en["result.share.textLabel"] }) as HTMLTextAreaElement).value;
+    expect(box.checked).toBe(true);
+    expect(text()).toMatch(/Estimated IQ \(reference only, /);
+    expect(text()).not.toMatch(/guarantee/i);
+    act(() => void fireEvent.click(box));
+    expect(text()).not.toMatch(/IQ/);
+  });
 });
 
 describe("details", () => {

@@ -727,11 +727,15 @@ describe("ResultScreen estimates", () => {
     );
   });
 
-  it("share default", () => {
+  it("share default: the estimate is in, θ is not (#46)", () => {
     setup();
-    expect((screen.getByRole("checkbox", { name: includeLabel("en", "us") }) as HTMLInputElement).checked).toBe(
-      false,
-    );
+    const box = screen.getByRole("checkbox", { name: includeLabel("en", "us") }) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(textarea().value).toMatch(/Estimated IQ \(reference only, /);
+    expect(textarea().value).not.toMatch(/θ/);
+    expect(decodedText()).toBe(textarea().value);
+    // Unchecking takes the estimate out.
+    fireEvent.click(box);
     expect(textarea().value).not.toMatch(/IQ|reference/);
     expect(decodedText()).not.toMatch(/IQ/);
   });
@@ -748,7 +752,6 @@ describe("ResultScreen estimates", () => {
         fireEvent.change(ageSelect("ja"), { target: { value: band.id } });
       }
       const box = screen.getByRole("checkbox", { name: includeLabel(locale, id) }) as HTMLInputElement;
-      fireEvent.click(box);
       expect(box.checked).toBe(true);
 
       const t = tr(locale);
@@ -780,7 +783,6 @@ describe("ResultScreen estimates", () => {
       const box = screen.getByRole("checkbox", { name: includeLabel(locale, id) });
       expect(box.closest("label")?.textContent).toContain(refName(locale, id));
       expect(box.closest("label")?.textContent).not.toMatch(PLACEHOLDER);
-      fireEvent.click(box);
       const lines = textarea().value.split("\n");
       const line = lines[1] ?? "";
       expect(line, `${locale} ${id}`).toContain(refName(locale, id));
@@ -792,7 +794,6 @@ describe("ResultScreen estimates", () => {
   it("an unedited share text follows a language change to the new default reference", () => {
     const { data, result } = renderResult({ locale: "en" });
     const norms = data.scale.norms as Norms;
-    fireEvent.click(screen.getByRole("checkbox", { name: includeLabel("en", "us") }));
 
     fireEvent.click(screen.getByRole("button", { name: "to-ja" }));
     const box = screen.getByRole("checkbox", { name: includeLabel("ja", "jp") }) as HTMLInputElement;
@@ -814,7 +815,6 @@ describe("ResultScreen estimates", () => {
 
   it("an edited share text is kept across a language change", () => {
     renderResult({ locale: "en" });
-    fireEvent.click(screen.getByRole("checkbox", { name: includeLabel("en", "us") }));
     const edited = `${textarea().value} (edited)`;
     fireEvent.change(textarea(), { target: { value: edited } });
 
@@ -1298,7 +1298,6 @@ describe("corrected θ and the interval label", () => {
 
         // The share text, with θ and the estimate.
         fireEvent.click(screen.getByRole("checkbox", { name: t("result.share.includeTheta") }));
-        fireEvent.click(screen.getByRole("checkbox", { name: includeLabel(locale, reference.id) }));
         const line = t(outside ? "norm.share.line.outside" : "norm.share.line", {
           reference: refName(locale, reference.id),
           iq: formatScoreBound(overall.iq.value, t),
@@ -1460,7 +1459,6 @@ describe("corrected θ and the interval label", () => {
           expect(interval.startsWith(outsidePrefix), `${label}: ${interval}`).toBe(true);
         }
         const overall = estimateNormed(corrected, reference.overall, norms);
-        fireEvent.click(screen.getByRole("checkbox", { name: includeLabel(locale, reference.id) }));
         const line = t("norm.share.line.outside", {
           reference: refName(locale, reference.id),
           iq: formatScoreBound(overall.iq.value, t),

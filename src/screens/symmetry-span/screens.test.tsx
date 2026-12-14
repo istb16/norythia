@@ -451,15 +451,16 @@ describe("result", () => {
     const openButton = () => screen.queryByRole("button", { name: en["result.share.open"] }) as HTMLButtonElement | null;
     const include = en["sspan.share.include"];
 
-    it("toggling the estimate changes the text and the link", () => {
+    it("the estimate is in by default (#46); toggling it changes the text and the link", () => {
       renderAt(sspanPaths.result, done());
+      expect((screen.getByRole("checkbox", { name: include }) as HTMLInputElement).checked).toBe(true);
       const before = textarea().value;
-      expect(before).not.toMatch(/IQ/);
+      expect(before).toMatch(/IQ/);
       expect(openLink()?.getAttribute("href")).toBe(buildIntentUrl(before));
       toggle(include);
       const after = textarea().value;
       expect(after).not.toBe(before);
-      expect(after).toMatch(/IQ/);
+      expect(after).not.toMatch(/IQ/);
       expect(openLink()?.getAttribute("href")).toBe(buildIntentUrl(after));
     });
 
@@ -498,6 +499,8 @@ describe("result", () => {
       expect(shareFor(t, data, result.corrected, { ...options, includeEstimate: true }).theta).toBe(false);
 
       const { container } = renderAt(sspanPaths.result, session);
+      // The estimate is in by default (#46); take it out first.
+      toggle(include);
       toggle(en["result.share.includeTheta"]);
       expect(container.querySelector("[data-theta-dropped]")).toBeNull();
       toggle(include);

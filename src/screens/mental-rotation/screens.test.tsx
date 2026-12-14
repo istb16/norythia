@@ -471,6 +471,17 @@ describe("result", () => {
     expect(screen.getByRole("heading", { name: en["mrot.result.scoreLabel"] })).toBeTruthy();
   });
 
+  it("puts the estimate in the share text by default, and takes it out when unchecked (#46)", () => {
+    renderAt(mrotPaths.result, done());
+    const box = screen.getByRole("checkbox", { name: en["mrot.share.include"] }) as HTMLInputElement;
+    const text = () => (screen.getByRole("textbox", { name: en["result.share.textLabel"] }) as HTMLTextAreaElement).value;
+    expect(box.checked).toBe(true);
+    expect(text()).toMatch(/Estimated IQ \(reference only, /);
+    expect(text()).not.toMatch(/guarantee/i);
+    act(() => void fireEvent.click(box));
+    expect(text()).not.toMatch(/IQ/);
+  });
+
   it("shows a value beyond the display bounds as a bound", () => {
     const norms = data.scale.norms;
     if (!norms) throw new Error("the shipped scale has norms");

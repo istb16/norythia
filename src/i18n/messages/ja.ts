@@ -258,8 +258,8 @@ export const ja = {
   "result.share.counter": "{count} / {max}",
   "result.share.tooLong": "文字数が上限を超えています。",
   "result.share.open": "X で投稿画面を開く",
-  "result.share.line": "NORYTHIA の{version}（{count} 問）で図形の推理課題に取り組みました。",
-  "result.share.lineWithTheta": "NORYTHIA の{version}（{count} 問）で図形の推理課題に取り組みました。Gf θ（暫定）: {theta}",
+  "result.share.line": "NORYTHIA で図形の推理に挑戦してみた（{version}・{count} 問）。",
+  "result.share.lineWithTheta": "NORYTHIA で図形の推理に挑戦してみた（{version}・{count} 問）。Gf θ（暫定）: {theta}",
 
   "norm.ref.jp.name": "日本の成人",
   "norm.ref.us.name": "米国の成人",
@@ -282,9 +282,8 @@ export const ja = {
   "norm.age.hint":
     "{ageMax} 歳より上の方に当てはまる年齢層はないため、成人全体を基準にした値を参考にしてください。",
   "norm.share.include": "推定 IQ（参考値・{reference}基準）を含める",
-  "norm.share.line":
-    "推定 IQ（参考値・{reference}基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
-  "norm.share.line.outside": "推定 IQ（参考値・{reference}基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+  "norm.share.line": "推定 IQ（参考値・{reference}基準）: {iq}（約 95% 区間 {lo}〜{hi}）",
+  "norm.share.line.outside": "推定 IQ（参考値・{reference}基準）: {iq}（目安の区間 {lo}〜{hi}）",
   "norm.share.scope": "年齢層を選んでいても、共有する文には成人全体を基準にした値を入れます。",
 
   "details.title": "結果の詳しい説明",
@@ -516,14 +515,14 @@ export const ja = {
   "sspan.result.experimental.body":
     "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "sspan.share.include": "推定 IQ（参考値・ポーランドの若年成人基準）を含める",
-  "sspan.share.line": "NORYTHIA の対称スパン課題（{count} 試行）に取り組みました。",
-  "sspan.share.lineWithTheta": "NORYTHIA の対称スパン課題（{count} 試行）に取り組みました。Gwm θ（暫定）: {theta}",
-  "sspan.share.lineShort": "NORYTHIA の対称スパン課題に取り組みました。",
+  "sspan.share.line": "NORYTHIA の対称スパン課題に挑戦してみた（{count} 試行）。",
+  "sspan.share.lineWithTheta": "NORYTHIA の対称スパン課題に挑戦してみた（{count} 試行）。Gwm θ（暫定）: {theta}",
+  "sspan.share.lineShort": "NORYTHIA の対称スパン課題に挑戦してみた。",
   "sspan.share.lineShortWithTheta": "NORYTHIA 対称スパン課題。Gwm θ（暫定）: {theta}",
   "sspan.share.value":
-    "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+    "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "sspan.share.value.outside":
-    "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+    "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（目安の区間 {lo}〜{hi}）。",
   "sspan.share.limits": "対称スパン課題の基準はポーランドで自ら応募した{ageMin}〜{ageMax}歳、主に女性、オンライン。",
   "sspan.share.notComparable": "図形の課題の推定値とは比べられません。",
   "sspan.share.experimental": "試験的な課題。",
@@ -680,14 +679,14 @@ export const ja = {
   "mrot.result.experimental.body":
     "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "mrot.share.include": "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を含める",
-  "mrot.share.line": "NORYTHIA の心的回転課題（{count} 試行）に取り組みました。",
-  "mrot.share.lineWithTheta": "NORYTHIA の心的回転課題（{count} 試行）に取り組みました。Gv θ（暫定）: {theta}",
-  "mrot.share.lineShort": "NORYTHIA の心的回転課題に取り組みました。",
+  "mrot.share.line": "NORYTHIA の心的回転課題に挑戦してみた（{count} 試行）。",
+  "mrot.share.lineWithTheta": "NORYTHIA の心的回転課題に挑戦してみた（{count} 試行）。Gv θ（暫定）: {theta}",
+  "mrot.share.lineShort": "NORYTHIA の心的回転課題に挑戦してみた。",
   "mrot.share.lineShortWithTheta": "NORYTHIA 心的回転課題。Gv θ（暫定）: {theta}",
   "mrot.share.value":
-    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "mrot.share.value.outside":
-    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+    "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。",
   "mrot.share.limits": "心的回転課題の基準はドイツ語圏のオンライン標本{ageMin}〜{ageMax}歳、監督なし。",
   "mrot.share.notComparable": "ほかの課題の推定値とは比べられません。",
   "mrot.share.experimental": "試験的な課題。",
@@ -844,14 +843,14 @@ export const ja = {
     "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "scode.share.include": "推定 IQ（参考値・英語圏のオンライン標本基準）を含める",
   "scode.share.includeZ": "Gs z の値を含める",
-  "scode.share.line": "NORYTHIA の符号置換課題（{limitSeconds} 秒）に取り組みました。",
-  "scode.share.lineWithZ": "NORYTHIA の符号置換課題（{limitSeconds} 秒）に取り組みました。Gs z（暫定）: {z}",
-  "scode.share.lineShort": "NORYTHIA の符号置換課題に取り組みました。",
+  "scode.share.line": "NORYTHIA の符号置換課題に挑戦してみた（{limitSeconds} 秒）。",
+  "scode.share.lineWithZ": "NORYTHIA の符号置換課題に挑戦してみた（{limitSeconds} 秒）。Gs z（暫定）: {z}",
+  "scode.share.lineShort": "NORYTHIA の符号置換課題に挑戦してみた。",
   "scode.share.lineShortWithZ": "NORYTHIA 符号置換課題。Gs z（暫定）: {z}",
   "scode.share.value":
-    "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。推定値で、保証はありません。",
+    "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "scode.share.value.outside":
-    "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。推定値で、保証はありません。",
+    "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。",
   "scode.share.atOrAbove": "≥{value}",
   "scode.share.atOrBelow": "≤{value}",
   "scode.share.limits": "符号置換の基準: 英語圏オンライン{ageMin}〜{ageMax}歳。",
