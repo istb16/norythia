@@ -92,12 +92,21 @@ function runCombined(content: { squares: readonly number[]; patterns: readonly {
 }
 
 describe("start", () => {
-  it("needs all three consents and begins a session at practice", () => {
+  it("needs both consents, shows the environment sentence and begins a session at practice", () => {
     renderAt(sspanPaths.start, null);
-    const begin = screen.getByRole("button", { name: en["sspan.start.begin"] });
-    expect((begin as HTMLButtonElement).disabled).toBe(true);
-    for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
-    expect((begin as HTMLButtonElement).disabled).toBe(false);
+    const begin = screen.getByRole("button", { name: en["sspan.start.begin"] }) as HTMLButtonElement;
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes).toHaveLength(2);
+    expect(screen.queryByRole("checkbox", { name: /quiet place/ })).toBeNull();
+    expect(screen.getByText(en["start.environment"]).nextElementSibling?.contains(begin)).toBe(true);
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
+    act(() => fireEvent.click(boxes[1]!));
+    expect(begin.disabled).toBe(true);
+    act(() => fireEvent.click(boxes[0]!));
+    expect(begin.disabled).toBe(false);
     click(en["sspan.start.begin"]);
     expect(window.location.pathname).toBe(sspanPaths.practice);
     expect(stored()?.processingLimitMs).toBeNull();

@@ -16,7 +16,6 @@ import { sspanPaths, taskVars } from "./paths.ts";
 
 const CONSENTS = [
   ["adult", "start.consent.adult"],
-  ["environment", "start.consent.environment"],
   ["unaided", "sspan.start.consent.unaided"],
 ] as const satisfies readonly (readonly [string, MessageKey])[];
 type Consent = (typeof CONSENTS)[number][0];
@@ -35,7 +34,7 @@ const NOTICES = [
 export function SspanStartScreen() {
   const t = useT();
   const { data, beginSession } = useTestState(SYMMETRY_SPAN_CORE);
-  const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, environment: false, unaided: false });
+  const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(SYMMETRY_SPAN_CORE, Date.now()) !== null);
   const ready = CONSENTS.every(([c]) => checked[c]);
@@ -84,6 +83,7 @@ export function SspanStartScreen() {
           />
         ))}
       </fieldset>
+      <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>
         <Button disabled={!ready} onClick={begin}>
           {t("sspan.start.begin")}

@@ -106,6 +106,7 @@ const REMOVED_KEYS = [
   "start.notice.retention",
   "start.notice.logs",
   "start.consent.local",
+  "start.consent.environment",
   "complete.shared.heading",
   "complete.shared.body",
   "complete.shared.delete",

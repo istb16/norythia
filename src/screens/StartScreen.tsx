@@ -20,7 +20,7 @@ const NOTICES = [
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
-const CONSENTS = ["adult", "environment", "unaided"] as const;
+const CONSENTS = ["adult", "unaided"] as const;
 type Consent = (typeof CONSENTS)[number];
 
 /** The notices of the version, in order: the short form adds its own after the order. */
@@ -35,7 +35,6 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
   const { data, beginSession } = useAppState();
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({
     adult: false,
-    environment: false,
     unaided: false,
   });
   // Read once: a test finished in this browser within the retake period.
@@ -93,6 +92,7 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
           );
         })}
       </fieldset>
+      <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>
         <Button disabled={!ready} onClick={begin}>
           {t("start.begin")}

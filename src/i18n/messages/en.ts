@@ -195,7 +195,7 @@ export const en: Record<MessageKey, string> = {
   "start.notice.privacyLink": "Privacy and terms",
   "start.consent.legend": "Please confirm",
   "start.consent.adult": "I am 18 or older",
-  "start.consent.environment": "I am in a quiet place and can work without interruption",
+  "start.environment": "Please work in a quiet place, without interruption.",
   "start.consent.unaided": "I will work without help from other people or tools such as AI, search or notes",
   "start.begin": "Go to practice",
 

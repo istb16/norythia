@@ -198,7 +198,7 @@ export const ja = {
   "start.notice.privacyLink": "プライバシーと利用条件",
   "start.consent.legend": "確認事項",
   "start.consent.adult": "18 歳以上です",
-  "start.consent.environment": "静かな環境で、中断せずに取り組めます",
+  "start.environment": "静かな環境で、中断せずに取り組んでください。",
   "start.consent.unaided": "ほかの人の手助けや、AI・検索・メモなどの道具を使わずに取り組みます",
   "start.begin": "練習問題へ進む",
 
