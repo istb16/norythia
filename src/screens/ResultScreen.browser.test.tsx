@@ -26,6 +26,14 @@ describe("ResultScreen in a real browser", () => {
     // The age select belongs to the Japanese reference, the default in Japanese.
     renderScreen(<ResultScreen />, { path: "/result", data, session: finishedSession(data), locale: "ja" });
 
+    // The age choice is folded away at first; its summary opens it from the keyboard.
+    const disclosure = document.querySelector("[data-norm-age-disclosure]") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    const summary = disclosure.querySelector("summary") as HTMLElement;
+    summary.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => disclosure.open).toBe(true);
+
     const select = screen.getByRole("combobox", { name: ja["norm.age.label"] }) as HTMLSelectElement;
     select.focus();
     expect(document.activeElement).toBe(select);

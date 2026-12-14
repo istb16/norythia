@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
-import { Button } from "../components/ui/Button.tsx";
+import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
 import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
@@ -34,6 +34,13 @@ export function ResultScreen() {
   const [includeTheta, setIncludeTheta] = useState(false);
   const [includeEstimate, setIncludeEstimate] = useState(false);
   const [edited, setEdited] = useState<string | null>(null);
+  // The age-group choice is folded away unless one of this reference's groups is already
+  // chosen (it lives in app state; an id the reference lacks shows the whole population).
+  const [ageOpen, setAgeOpen] = useState(() => {
+    const norms = data.scale.norms;
+    const initial = norms ? defaultReference(norms, locale) : null;
+    return initial?.ageGroups.some((band) => band.id === ageGroupId) ?? false;
+  });
   const textId = useId();
   const counterId = useId();
   const selectId = useId();
@@ -120,11 +127,22 @@ export function ResultScreen() {
           </h2>
           <NormScores estimate={overall} reference={reference} showDeviation={deviation} outside={outside} />
           <p className={shared.muted}>{t("norm.result.note")}</p>
+          {other && (
+            <p className={shared.muted} data-norm-other>
+              {t("norm.result.other", { reference: referenceName(t, other) })}
+            </p>
+          )}
 
           {hasBands && (
-            <>
+            <details
+              className={styles.ageDisclosure}
+              open={ageOpen}
+              onToggle={(event) => setAgeOpen(event.currentTarget.open)}
+              data-norm-age-disclosure
+            >
+              <summary className={styles.ageSummary}>{t("norm.age.label")}</summary>
               <div className={styles.ageField}>
-                <label htmlFor={selectId} className={styles.fieldLabel}>
+                <label htmlFor={selectId} className={styles.visuallyHidden}>
                   {t("norm.age.label")}
                 </label>
                 <select
@@ -163,22 +181,17 @@ export function ResultScreen() {
                   </div>
                 )}
               </div>
-            </>
+            </details>
           )}
 
-          {other && (
-            <p className={shared.muted} data-norm-other>
-              {t("norm.result.other", { reference: referenceName(t, other) })}
-            </p>
-          )}
         </section>
       )}
 
-      <p>
-        <Link to="/result/details" className={shared.textLink}>
+      <div className={shared.actions}>
+        <Link to="/result/details" className={buttonClass("secondary")} data-details-link>
           {t("result.details")}
         </Link>
-      </p>
+      </div>
 
       {canExtend && (
         <section className={shared.section} aria-labelledby="result-extend" data-extend>

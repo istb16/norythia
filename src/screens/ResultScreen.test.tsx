@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "../App.tsx";
 import { RESULT_TTL_MS, RETAKE_DAYS, SITE_URL } from "../config.ts";
@@ -472,6 +472,107 @@ function normBlock(container: HTMLElement): Element {
   if (!block) throw new Error("no estimate block");
   return block;
 }
+
+describe("ResultScreen order (#20)", () => {
+  it("puts the details link right after the estimates and before sharing, and folds the age choice away", () => {
+    const { container } = renderResult({ locale: "ja" });
+    const link = container.querySelector("[data-details-link]");
+    const norms = normBlock(container);
+    const share = screen.getByRole("heading", { name: jaMessages["result.share.heading"] });
+    expect(link?.textContent).toBe(jaMessages["result.details"]);
+    expect(link?.getAttribute("href")).toBe("/result/details");
+    expect(norms.compareDocumentPosition(link as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect((link as Node).compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The note and the pointer to the other reference stay next to the values, before the age choice.
+    const disclosure = norms.querySelector("[data-norm-age-disclosure]") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    expect(disclosure.querySelector("summary")?.textContent).toBe(jaMessages["norm.age.label"]);
+    const other = norms.querySelector("[data-norm-other]");
+    expect(other).not.toBeNull();
+    expect((other as Node).compareDocumentPosition(disclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("opens the age choice when an age group is already chosen, as on coming back from the details", () => {
+    const { data, session } = withNorms(undefined);
+    function Remount() {
+      const [shown, setShown] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setShown((value) => !value)}>
+            remount
+          </button>
+          {shown && <ResultScreen />}
+        </>
+      );
+    }
+    const { container } = renderScreen(<Remount />, { path: "/result", data, session, locale: "ja" });
+    const select = ageSelect("ja");
+    fireEvent.change(select, { target: { value: select.options[1]?.value } });
+    fireEvent.click(screen.getByRole("button", { name: "remount" }));
+    fireEvent.click(screen.getByRole("button", { name: "remount" }));
+    const disclosure = container.querySelector("[data-norm-age-disclosure]") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(true);
+    expect(ageSelect("ja").value).toBe(select.options[1]?.value);
+  });
+});
+
+describe("ResultScreen order without age groups (#20)", () => {
+  it("en (US adults, no age groups) has no age choice and keeps the details link before sharing", () => {
+    const { container } = renderResult({ locale: "en" });
+    expect(container.querySelector("[data-norm-age-disclosure]")).toBeNull();
+    const link = container.querySelector("[data-details-link]") as Node;
+    const share = screen.getByRole("heading", { name: en["result.share.heading"] });
+    expect(normBlock(container).compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("ResultScreen age disclosure state (#20)", () => {
+  function Remount() {
+    const [shown, setShown] = useState(true);
+    return (
+      <>
+        <button type="button" onClick={() => setShown((value) => !value)}>
+          remount
+        </button>
+        {shown && <ResultScreen />}
+      </>
+    );
+  }
+  const remount = () => {
+    fireEvent.click(screen.getByRole("button", { name: "remount" }));
+    fireEvent.click(screen.getByRole("button", { name: "remount" }));
+  };
+  const disclosure = (container: HTMLElement) => container.querySelector("[data-norm-age-disclosure]") as HTMLDetailsElement;
+
+  it("stays closed for an id the reference lacks", () => {
+    const { data, session } = withNorms(undefined);
+    function Unknown() {
+      const { setAgeGroupId } = useAppState();
+      useEffect(() => setAgeGroupId("no-such-band"), [setAgeGroupId]);
+      return <Remount />;
+    }
+    const { container } = renderScreen(<Unknown />, { path: "/result", data, session, locale: "ja" });
+    remount();
+    expect(disclosure(container).open).toBe(false);
+    expect(ageSelect("ja").value).toBe("");
+  });
+
+  it("a user closing it keeps it closed across re-renders and keeps the choice", () => {
+    const { data, session } = withNorms(undefined);
+    const { container } = renderScreen(<Remount />, { path: "/result", data, session, locale: "ja" });
+    const value = ageSelect("ja").options[1]?.value ?? "";
+    fireEvent.change(ageSelect("ja"), { target: { value } });
+    remount();
+    expect(disclosure(container).open).toBe(true);
+    const details = disclosure(container);
+    details.open = false;
+    fireEvent(details, new Event("toggle"));
+    fireEvent.change(ageSelect("ja"), { target: { value } });
+    expect(disclosure(container).open).toBe(false);
+    expect(ageSelect("ja").value).toBe(value);
+  });
+});
 
 describe("ResultScreen estimates", () => {
   it("en defaults to US adults", () => {
