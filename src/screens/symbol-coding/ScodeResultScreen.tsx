@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
+import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { Checkbox } from "../../components/ui/Checkbox.tsx";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
 import { isOutsideClaim, scodeNotes, type ScodeNote } from "../../core/symbol-coding/conditions.ts";
@@ -13,7 +14,7 @@ import { NormScore } from "../NormScores.tsx";
 import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { scodePaths, taskVars } from "./paths.ts";
-import { conditionText, formatZ, referenceVars, shareFor } from "./result.ts";
+import { cardFor, conditionText, formatZ, referenceVars, shareFor } from "./result.ts";
 
 const NOTE_KEYS = {
   accuracy: "scode.result.note.accuracy",
@@ -40,7 +41,9 @@ export function ScodeResultScreen() {
   const isExperimental = experimental(data.status);
   const norms = data.scale.norms;
 
-  const share = pooled ? shareFor(t, data, pooled, { includeZ, includeEstimate, notes: scodeNotes(result), experimental: isExperimental }) : null;
+  const shareOptions = { includeZ, includeEstimate, notes: scodeNotes(result), experimental: isExperimental };
+  const share = pooled ? shareFor(t, data, pooled, shareOptions) : null;
+  const card = pooled ? cardFor(t, data, pooled, shareOptions) : null;
   const text = edited ?? share?.text ?? "";
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
@@ -169,6 +172,7 @@ export function ScodeResultScreen() {
               </a>
             )}
           </div>
+          {card && <ShareImage card={card} text={text} disabled={tooLong} />}
         </section>
       )}
     </Page>

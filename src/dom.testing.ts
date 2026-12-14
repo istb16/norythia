@@ -8,3 +8,14 @@
 if (typeof Element !== "undefined" && typeof Element.prototype.scrollIntoView !== "function") {
   Element.prototype.scrollIntoView = function scrollIntoView() {};
 }
+
+/**
+ * jsdom has no canvas and reports "not implemented" for `getContext`; the
+ * share image (#47) then shows no preview, as in a browser without a 2D
+ * canvas. Tests of the drawing run in the real browser.
+ */
+if (typeof HTMLCanvasElement !== "undefined") {
+  HTMLCanvasElement.prototype.getContext = function getContext() {
+    return null;
+  } as typeof HTMLCanvasElement.prototype.getContext;
+}

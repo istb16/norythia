@@ -4,8 +4,10 @@ import { normedIq } from "../../core/mental-rotation/norms.ts";
 import type { MrotData, MrotStatus } from "../../core/mental-rotation/schemas.ts";
 import { buildMrotShare, type MrotShare } from "../../core/mental-rotation/share.ts";
 import type { NormedScore } from "../../core/norms/norms.ts";
+import { buildShareCard, iqRange, type ShareCard } from "../../core/share/card.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatScoreBound, formatThetaBound } from "../format.ts";
+import { estimateCard, thetaCard } from "../shareCard.ts";
 
 /** The text of one missed condition: its value and threshold, and the failed-refit share when that caused the miss. */
 export function conditionText(t: Translate, condition: MrotStatus["conditions"][number]): string {
@@ -60,4 +62,41 @@ export function shareFor(
     },
     options.includeTheta,
   );
+}
+
+/**
+ * The share image of a result (#47): the same boxes as the text, with the
+ * result screen's labels and intervals, and the same qualifying lines as the
+ * text. θ is never dropped here, as the image has no length limit.
+ */
+export function cardFor(
+  t: Translate,
+  data: MrotData,
+  corrected: CorrectedEstimate,
+  options: { readonly count: number; readonly includeTheta: boolean; readonly includeEstimate: boolean; readonly outside: boolean; readonly experimental: boolean },
+): ShareCard {
+  const norms = data.scale.norms;
+  const iq = options.includeEstimate ? iqOf(data, corrected) : null;
+  const estimate = iq && norms ? estimateCard(t, t("mrot.result.iq"), iq, options.outside, iqRange(norms)) : null;
+  const ages: FormatVars = norms ? { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax } : {};
+  return buildShareCard({
+    title: t("mrot.share.image.title", { count: options.count }),
+    estimate,
+    theta: options.includeTheta
+      ? thetaCard(
+          t,
+          t("mrot.result.scoreLabel"),
+          {
+            value: formatThetaBound(corrected.theta, t),
+            lo: formatThetaBound(corrected.lo, t),
+            hi: formatThetaBound(corrected.hi, t),
+          },
+          options.outside,
+        )
+      : null,
+    notes: [
+      ...(estimate ? [t("mrot.share.limits", ages), t("mrot.share.notComparable")] : []),
+      ...(options.experimental ? [t("mrot.share.experimental")] : []),
+    ],
+  });
 }

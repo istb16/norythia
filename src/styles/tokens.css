@@ -21,6 +21,14 @@
   --item-accent: #0f766e;
   --item-warm: #b45309;
 
+  /* Share image palette (#47): the card is always drawn light, in both themes. */
+  --card-paper: #ffffff;
+  --card-ink: #141b2d;
+  --card-muted: #4a5468;
+  --card-primary: #2b3a8c;
+  --card-accent: #0f766e;
+  --card-rule: #7a8497;
+
   --font-sans:
     "Inter Variable", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
   --content-max-width: 720px;

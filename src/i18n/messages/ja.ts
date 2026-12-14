@@ -258,6 +258,11 @@ export const ja = {
   "result.share.counter": "{count} / {max}",
   "result.share.tooLong": "文字数が上限を超えています。",
   "result.share.open": "X で投稿画面を開く",
+  "result.share.image.title": "図形の推理課題・{version}（{count} 問）",
+  "result.share.image.failed": "画像を共有できませんでした。保存してから添付してください。",
+  "result.share.image.hint": "画像はこの端末の中で作り、どこにも送りません。保存した画像は、X の投稿画面で添付してください。",
+  "result.share.image.save": "画像を保存",
+  "result.share.image.share": "画像と文を共有",
   "result.share.line": "NORYTHIA で図形の推理に挑戦してみた（{version}・{count} 問）。",
   "result.share.lineWithTheta": "NORYTHIA で図形の推理に挑戦してみた（{version}・{count} 問）。Gf θ（暫定）: {theta}",
 
@@ -515,6 +520,7 @@ export const ja = {
   "sspan.result.experimental.body":
     "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "sspan.share.include": "推定 IQ（参考値・ポーランドの若年成人基準）を含める",
+  "sspan.share.image.title": "対称スパン課題（{count} 試行）",
   "sspan.share.line": "NORYTHIA の対称スパン課題に挑戦してみた（{count} 試行）。",
   "sspan.share.lineWithTheta": "NORYTHIA の対称スパン課題に挑戦してみた（{count} 試行）。Gwm θ（暫定）: {theta}",
   "sspan.share.lineShort": "NORYTHIA の対称スパン課題に挑戦してみた。",
@@ -679,6 +685,7 @@ export const ja = {
   "mrot.result.experimental.body":
     "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "mrot.share.include": "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を含める",
+  "mrot.share.image.title": "心的回転課題（{count} 試行）",
   "mrot.share.line": "NORYTHIA の心的回転課題に挑戦してみた（{count} 試行）。",
   "mrot.share.lineWithTheta": "NORYTHIA の心的回転課題に挑戦してみた（{count} 試行）。Gv θ（暫定）: {theta}",
   "mrot.share.lineShort": "NORYTHIA の心的回転課題に挑戦してみた。",
@@ -842,6 +849,7 @@ export const ja = {
   "scode.result.experimental.body":
     "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "scode.share.include": "推定 IQ（参考値・英語圏のオンライン標本基準）を含める",
+  "scode.share.image.title": "符号置換課題（{limitSeconds} 秒）",
   "scode.share.includeZ": "Gs z の値を含める",
   "scode.share.line": "NORYTHIA の符号置換課題に挑戦してみた（{limitSeconds} 秒）。",
   "scode.share.lineWithZ": "NORYTHIA の符号置換課題に挑戦してみた（{limitSeconds} 秒）。Gs z（暫定）: {z}",

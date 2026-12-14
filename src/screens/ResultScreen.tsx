@@ -1,17 +1,20 @@
 import { useId, useMemo, useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
+import { ShareImage } from "../components/share/ShareImage.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
 import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate } from "../core/norms/norms.ts";
 import { claimNotes } from "../core/session/conditions.ts";
 import { computeResult, extendSession, formLength, isOutsideClaim, maxMinutes } from "../core/session/engine.ts";
+import { buildShareCard, iqRange } from "../core/share/card.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
 import { formatScoreBound, formatThetaBound, referenceName } from "./format.ts";
 import { NormScores } from "./NormScores.tsx";
+import { estimateCard, thetaCard } from "./shareCard.ts";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
 
@@ -86,6 +89,24 @@ export function ResultScreen() {
     includeEstimate && reference && overall ? normShareLine(t, reference, overall, outside) : null,
   );
   const text = edited ?? generated;
+  // The image follows the same boxes as the text (#47); an edit of the text does not change it.
+  const range = norms ? iqRange(norms) : null;
+  const card = buildShareCard({
+    title: t("result.share.image.title", shareVars),
+    estimate:
+      includeEstimate && reference && overall && range
+        ? estimateCard(t, t("norm.result.iq", { reference: referenceName(t, reference) }), overall.iq, outside, range)
+        : null,
+    theta: includeTheta
+      ? thetaCard(
+          t,
+          t("result.scoreLabel"),
+          { value: theta, lo: formatThetaBound(corrected.lo, t), hi: formatThetaBound(corrected.hi, t) },
+          outside,
+        )
+      : null,
+    notes: [],
+  });
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
@@ -265,6 +286,7 @@ export function ResultScreen() {
             </a>
           )}
         </div>
+        <ShareImage card={card} text={text} disabled={tooLong} />
       </section>
     </Page>
   );
