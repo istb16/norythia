@@ -259,6 +259,11 @@ export const en: Record<MessageKey, string> = {
   "result.share.counter": "{count} / {max}",
   "result.share.tooLong": "The text is over the limit.",
   "result.share.open": "Open the post on X",
+  "result.share.image.title": "Figural reasoning tasks · {version} ({count} items)",
+  "result.share.image.failed": "The image could not be shared. Save it, then attach it.",
+  "result.share.image.hint": "The image is made on this device and sent nowhere. Attach the saved image in the X post window.",
+  "result.share.image.save": "Save image",
+  "result.share.image.share": "Share image and text",
   "result.share.line": "Tried the NORYTHIA figural reasoning challenge ({version}, {count} items).",
   "result.share.lineWithTheta": "Tried the NORYTHIA figural reasoning challenge ({version}, {count} items). Gf θ (provisional): {theta}",
 
@@ -521,6 +526,7 @@ export const en: Record<MessageKey, string> = {
   "sspan.result.experimental.body":
     "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "sspan.share.include": "Include the Estimated IQ (reference only, Polish young adults)",
+  "sspan.share.image.title": "Symmetry span task ({count} trials)",
   "sspan.share.line": "Tried the NORYTHIA symmetry span task ({count} trials).",
   "sspan.share.lineWithTheta": "Tried the NORYTHIA symmetry span task ({count} trials). Gwm θ (provisional): {theta}",
   "sspan.share.lineShort": "Tried the NORYTHIA symmetry span task.",
@@ -686,6 +692,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.result.experimental.body":
     "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "mrot.share.include": "Include the Estimated IQ (reference only, German-speaking online sample)",
+  "mrot.share.image.title": "Mental rotation task ({count} trials)",
   "mrot.share.line": "Tried the NORYTHIA mental rotation task ({count} trials).",
   "mrot.share.lineWithTheta": "Tried the NORYTHIA mental rotation task ({count} trials). Gv θ (provisional): {theta}",
   "mrot.share.lineShort": "Tried the NORYTHIA mental rotation task.",
@@ -853,6 +860,7 @@ export const en: Record<MessageKey, string> = {
   "scode.result.experimental.body":
     "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "scode.share.include": "Include the Estimated IQ (reference only, English-speaking online sample)",
+  "scode.share.image.title": "Symbol coding task ({limitSeconds} seconds)",
   "scode.share.includeZ": "Include the Gs z value",
   "scode.share.line": "Tried the NORYTHIA symbol coding task ({limitSeconds} seconds).",
   "scode.share.lineWithZ": "Tried the NORYTHIA symbol coding task ({limitSeconds} seconds). Gs z (provisional): {z}",

@@ -4,8 +4,10 @@ import { missedConditions, type ScData, type ScStatus } from "../../core/symbol-
 import { buildScodeShare, type ScodeShare } from "../../core/symbol-coding/share.ts";
 import type { Position } from "../../core/symbol-coding/table.ts";
 import type { ScorePoint } from "../../core/norms/norms.ts";
+import { buildShareCard, iqRange, type ShareCard } from "../../core/share/card.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatInteger, formatScore, formatTheta } from "../format.ts";
+import { estimateCard, thetaCard } from "../shareCard.ts";
 import { formatCount, womenShare } from "./method.ts";
 import { taskVars } from "./paths.ts";
 
@@ -65,17 +67,7 @@ export function shareFor(
           hi: formatShareBound(pooled.iq.hi, t),
         })
       : null;
-  const qualifications: string[] = [];
-  // The norm's limits, the comparison note and the flags' notes qualify the named value; without it none applies.
-  if (value && norms) {
-    qualifications.push(t("scode.share.limits", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax }), t("scode.share.notComparable"));
-    if (outside) {
-      qualifications.push(t("scode.share.notes", { notes: options.notes.map((n) => t(`scode.share.note.${n}`)).join(t("scode.share.noteSeparator")) }));
-    }
-  }
-  if (options.experimental) {
-    qualifications.push(t("scode.share.experimental", { ids: missedConditions(data.status).join(t("scode.share.idSeparator")) }));
-  }
+  const qualifications = qualificationsFor(t, data, { hasValue: value !== null, notes: options.notes, experimental: options.experimental });
   const vars = taskVars(data);
   return buildScodeShare(
     {
@@ -89,4 +81,60 @@ export function shareFor(
     },
     options.includeZ,
   );
+}
+
+/** The lines that qualify a shared value, for the text and the image alike. */
+function qualificationsFor(
+  t: Translate,
+  data: ScData,
+  options: { readonly hasValue: boolean; readonly notes: readonly ScodeNote[]; readonly experimental: boolean },
+): string[] {
+  const norms = data.scale.norms;
+  const qualifications: string[] = [];
+  // The norm's limits, the comparison note and the flags' notes qualify the named value; without it none applies.
+  if (options.hasValue && norms) {
+    qualifications.push(t("scode.share.limits", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax }), t("scode.share.notComparable"));
+    if (options.notes.length > 0) {
+      qualifications.push(t("scode.share.notes", { notes: options.notes.map((n) => t(`scode.share.note.${n}`)).join(t("scode.share.noteSeparator")) }));
+    }
+  }
+  if (options.experimental) {
+    qualifications.push(t("scode.share.experimental", { ids: missedConditions(data.status).join(t("scode.share.idSeparator")) }));
+  }
+  return qualifications;
+}
+
+/**
+ * The share image of a result (#47): the same boxes as the text, with the
+ * result screen's labels and intervals (the long bound form, as the image has
+ * no length limit) and the same qualifying lines as the text.
+ */
+export function cardFor(
+  t: Translate,
+  data: ScData,
+  pooled: ScodeReading,
+  options: {
+    readonly includeZ: boolean;
+    readonly includeEstimate: boolean;
+    readonly notes: readonly ScodeNote[];
+    readonly experimental: boolean;
+  },
+): ShareCard {
+  const norms = data.scale.norms;
+  const outside = options.notes.length > 0;
+  const estimate =
+    options.includeEstimate && norms ? estimateCard(t, t("scode.result.iq"), pooled.iq, outside, iqRange(norms)) : null;
+  return buildShareCard({
+    title: t("scode.share.image.title", taskVars(data)),
+    estimate,
+    theta: options.includeZ
+      ? thetaCard(
+          t,
+          t("scode.result.scoreLabel"),
+          { value: formatZ(pooled.z, t), lo: formatZ(pooled.zLo, t), hi: formatZ(pooled.zHi, t) },
+          outside,
+        )
+      : null,
+    notes: qualificationsFor(t, data, { hasValue: estimate !== null, notes: options.notes, experimental: options.experimental }),
+  });
 }

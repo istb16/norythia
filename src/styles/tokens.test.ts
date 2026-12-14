@@ -59,6 +59,10 @@ const ITEM_PAIRS: [fg: string, bg: string][] = [
   ["item-ink", "item-paper"],
   ["item-accent", "item-paper"],
   ["item-warm", "item-paper"],
+  ["card-ink", "card-paper"],
+  ["card-muted", "card-paper"],
+  ["card-primary", "card-paper"],
+  ["card-accent", "card-paper"],
 ];
 
 describe("contrast helpers", () => {
@@ -101,6 +105,15 @@ describe("tokens.css", () => {
     expect(itemNames.sort()).toEqual(["item-accent", "item-ink", "item-paper", "item-warm"]);
     const darkBlock = tokensCss.slice(tokensCss.indexOf(DARK_QUERY));
     expect(darkBlock).not.toMatch(/--item-/);
+  });
+
+  it("keeps the share image palette theme-independent (#47)", () => {
+    const cardNames = Object.keys(themes.light).filter((n) => n.startsWith("card-"));
+    expect(cardNames.sort()).toEqual(["card-accent", "card-ink", "card-muted", "card-paper", "card-primary", "card-rule"]);
+    const darkBlock = tokensCss.slice(tokensCss.indexOf(DARK_QUERY));
+    expect(darkBlock).not.toMatch(/--card-/);
+    const ratio = contrastRatio(colour(themes.light, "card-rule"), colour(themes.light, "card-paper"));
+    expect(ratio).toBeGreaterThanOrEqual(3);
   });
 
   it("overrides every theme colour in dark mode", () => {

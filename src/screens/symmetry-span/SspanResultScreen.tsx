@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
+import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { Checkbox } from "../../components/ui/Checkbox.tsx";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
 import { isOutsideClaim, sspanNotes } from "../../core/symmetry-span/conditions.ts";
@@ -14,7 +15,7 @@ import { NormScore } from "../NormScores.tsx";
 import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { sspanPaths } from "./paths.ts";
-import { conditionText, iqOf, shareFor } from "./result.ts";
+import { cardFor, conditionText, iqOf, shareFor } from "./result.ts";
 
 const NOTE_KEYS = {
   processing: "sspan.result.note.processing",
@@ -41,7 +42,9 @@ export function SspanResultScreen() {
   const iq = iqOf(data, corrected);
   const count = session.trials.length;
 
-  const share = shareFor(t, data, corrected, { count, includeTheta, includeEstimate, outside, experimental: isExperimental });
+  const shareOptions = { count, includeTheta, includeEstimate, outside, experimental: isExperimental };
+  const share = shareFor(t, data, corrected, shareOptions);
+  const card = cardFor(t, data, corrected, shareOptions);
   const text = edited ?? share.text;
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
@@ -163,6 +166,7 @@ export function SspanResultScreen() {
             </a>
           )}
         </div>
+        <ShareImage card={card} text={text} disabled={tooLong} />
       </section>
     </Page>
   );
