@@ -1,0 +1,14 @@
+{
+  "1": {
+    "persons": 109,
+    "items": 30,
+    "missingCells": 109,
+    "scoredTimeouts": 42
+  },
+  "2": {
+    "persons": 121,
+    "items": 30,
+    "missingCells": 0,
+    "scoredTimeouts": 36
+  }
+}

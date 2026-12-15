@@ -1,0 +1,75 @@
+{
+  "source": {
+    "project": "https://osf.io/mgsdq/",
+    "articleDoi": "10.5334/joc.391",
+    "license": "CC BY 4.0",
+    "retrieved": "2026-12-15"
+  },
+  "inputs": {
+    "exp1": {
+      "name": "Exp1_Data_IncludedParticipants.csv",
+      "bytes": 3826449,
+      "sha256": "3800c538d5de3d2bf790f7b877bbce309a37d683ffe3f07adcb4440ead41449f"
+    },
+    "exp2": {
+      "name": "Exp2_Data_IncludedParticipants.csv",
+      "bytes": 1471461,
+      "sha256": "57812ff1ff17bc736723db1185765bf5a2dc82382297c79004de944f8e0aed5d"
+    }
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "passed": true,
+      "value": {
+        "persons": {
+          "1": 109,
+          "2": 121
+        },
+        "unresolved": 0
+      },
+      "expected": {
+        "persons": {
+          "1": 109,
+          "2": 121
+        },
+        "unresolved": 0
+      }
+    },
+    {
+      "id": "G2",
+      "passed": true,
+      "value": {
+        "exp1Trials": 5559,
+        "exp1Timeouts": 53,
+        "exp2Trials": 4235,
+        "exp2Timeouts": 36
+      },
+      "expected": {
+        "exp1Trials": 5559,
+        "exp1Timeouts": 53,
+        "exp2Trials": 4235,
+        "exp2Timeouts": 36
+      }
+    },
+    {
+      "id": "G3",
+      "passed": true,
+      "value": [],
+      "expected": []
+    },
+    {
+      "id": "G4",
+      "passed": true,
+      "value": 0.82,
+      "expected": 0.82
+    }
+  ],
+  "passed": true,
+  "outputs": {
+    "words-items.csv": "8ec1f8bcaeb3725132e77432bc306437adb5612aacce8afed09a347e92fe7eeb",
+    "words-responses.csv": "95c9f7d48352dbf6e03b444657265ae2545f0d5ca2a7201c129b8ee5e828bb55",
+    "sample-totals.json": "eb2cdd77a5d56a936777a238158374095e0d0d149e1c293f255f7d9ca6fb0c1e"
+  },
+  "codeHash": "baa48fac771035dbacdb77e77e46ed91a6506ad4009be4e4aab230dcd247bd66"
+}
