@@ -1,0 +1,515 @@
+{
+  "methodVersion": "vocabulary-3pl-fixed-c-1",
+  "prereg": {
+    "commit": "09fa0ea794d69c706e110d36d88a2c5779110835"
+  },
+  "inputsHash": "b785287118d52d76e76e197de77e12f01251b4b36cf23bae83750ab27ac880e9",
+  "n": {
+    "1": 109,
+    "2": 121
+  },
+  "fit": {
+    "iterations": 212,
+    "value": -3435.3522,
+    "gradMax": 8.971e-7
+  },
+  "restarts": {
+    "count": 20,
+    "best": -3435.3522,
+    "worstGap": 3.638e-12,
+    "converged": 20
+  },
+  "items": [
+    {
+      "target": "Cognizant",
+      "a": 1.4684,
+      "lnA": 0.3841,
+      "lnASe": 0.2447,
+      "aSe": 0.3593,
+      "b": -1.7385,
+      "bSe": 0.3004
+    },
+    {
+      "target": "Pressurise",
+      "a": 1.1973,
+      "lnA": 0.1801,
+      "lnASe": 0.2508,
+      "aSe": 0.3003,
+      "b": -1.7665,
+      "bSe": 0.3408
+    },
+    {
+      "target": "Endeavour",
+      "a": 1.3551,
+      "lnA": 0.3039,
+      "lnASe": 0.2461,
+      "aSe": 0.3335,
+      "b": -2.1156,
+      "bSe": 0.3594
+    },
+    {
+      "target": "Superfluous",
+      "a": 2.7303,
+      "lnA": 1.0044,
+      "lnASe": 0.268,
+      "aSe": 0.7318,
+      "b": -0.8005,
+      "bSe": 0.1623
+    },
+    {
+      "target": "Hubris",
+      "a": 1.5875,
+      "lnA": 0.4621,
+      "lnASe": 0.287,
+      "aSe": 0.4556,
+      "b": 0.5524,
+      "bSe": 0.1918
+    },
+    {
+      "target": "Promulgate",
+      "a": 2.877,
+      "lnA": 1.0567,
+      "lnASe": 0.4647,
+      "aSe": 1.337,
+      "b": 1.4677,
+      "bSe": 0.2402
+    },
+    {
+      "target": "Collect",
+      "a": 1.2351,
+      "lnA": 0.2112,
+      "lnASe": 0.288,
+      "aSe": 0.3557,
+      "b": -3.2218,
+      "bSe": 0.611
+    },
+    {
+      "target": "Nebulous",
+      "a": 3.9302,
+      "lnA": 1.3687,
+      "lnASe": 0.4431,
+      "aSe": 1.7414,
+      "b": 0.5855,
+      "bSe": 0.1461
+    },
+    {
+      "target": "Proscribe",
+      "a": 2.1113,
+      "lnA": 0.7473,
+      "lnASe": 0.4556,
+      "aSe": 0.9619,
+      "b": 1.8,
+      "bSe": 0.3215
+    },
+    {
+      "target": "Paucity",
+      "a": 1.8951,
+      "lnA": 0.6393,
+      "lnASe": 0.2698,
+      "aSe": 0.5114,
+      "b": 0.1766,
+      "bSe": 0.1639
+    },
+    {
+      "target": "Ubiquitous",
+      "a": 1.9392,
+      "lnA": 0.6623,
+      "lnASe": 0.2693,
+      "aSe": 0.5221,
+      "b": 0.0217,
+      "bSe": 0.1623
+    },
+    {
+      "target": "Obdurate",
+      "a": 1.8576,
+      "lnA": 0.6193,
+      "lnASe": 0.2393,
+      "aSe": 0.4445,
+      "b": -0.6367,
+      "bSe": 0.1771
+    },
+    {
+      "target": "Despondent",
+      "a": 1.9231,
+      "lnA": 0.6539,
+      "lnASe": 0.2795,
+      "aSe": 0.5375,
+      "b": -2.0998,
+      "bSe": 0.3214
+    },
+    {
+      "target": "Undulate",
+      "a": 2.5362,
+      "lnA": 0.9307,
+      "lnASe": 0.281,
+      "aSe": 0.7126,
+      "b": -0.0406,
+      "bSe": 0.1467
+    },
+    {
+      "target": "Tangential",
+      "a": 1.6451,
+      "lnA": 0.4978,
+      "lnASe": 0.2252,
+      "aSe": 0.3704,
+      "b": -0.2535,
+      "bSe": 0.1719
+    },
+    {
+      "target": "Rescind",
+      "a": 2.3242,
+      "lnA": 0.8434,
+      "lnASe": 0.2344,
+      "aSe": 0.5448,
+      "b": -0.4329,
+      "bSe": 0.1516
+    },
+    {
+      "target": "Abate",
+      "a": 2.9735,
+      "lnA": 1.0897,
+      "lnASe": 0.2549,
+      "aSe": 0.7579,
+      "b": -0.4608,
+      "bSe": 0.1432
+    },
+    {
+      "target": "Tippet",
+      "a": 0.8444,
+      "lnA": -0.1691,
+      "lnASe": 0.3818,
+      "aSe": 0.3224,
+      "b": 2.1757,
+      "bSe": 0.6178
+    },
+    {
+      "target": "Repudiate",
+      "a": 2.294,
+      "lnA": 0.8303,
+      "lnASe": 0.2475,
+      "aSe": 0.5677,
+      "b": -0.9117,
+      "bSe": 0.1775
+    },
+    {
+      "target": "Sinter",
+      "a": 1.0801,
+      "lnA": 0.077,
+      "lnASe": 0.3653,
+      "aSe": 0.3945,
+      "b": 2.2948,
+      "bSe": 0.5944
+    },
+    {
+      "target": "Proclivity",
+      "a": 2.055,
+      "lnA": 0.7203,
+      "lnASe": 0.2897,
+      "aSe": 0.5953,
+      "b": -0.5885,
+      "bSe": 0.1826
+    },
+    {
+      "target": "Vilify",
+      "a": 1.9533,
+      "lnA": 0.6695,
+      "lnASe": 0.2188,
+      "aSe": 0.4274,
+      "b": -0.8465,
+      "bSe": 0.1769
+    },
+    {
+      "target": "Munificent",
+      "a": 1.5675,
+      "lnA": 0.4495,
+      "lnASe": 0.2341,
+      "aSe": 0.3669,
+      "b": -0.125,
+      "bSe": 0.1744
+    },
+    {
+      "target": "Interdiction",
+      "a": 3.3062,
+      "lnA": 1.1958,
+      "lnASe": 0.7342,
+      "aSe": 2.4272,
+      "b": 1.6932,
+      "bSe": 0.2898
+    },
+    {
+      "target": "Zealot",
+      "a": 1.7551,
+      "lnA": 0.5625,
+      "lnASe": 0.2482,
+      "aSe": 0.4357,
+      "b": -1.5518,
+      "bSe": 0.2562
+    },
+    {
+      "target": "Modicum",
+      "a": 2.7663,
+      "lnA": 1.0175,
+      "lnASe": 0.2464,
+      "aSe": 0.6816,
+      "b": -0.7904,
+      "bSe": 0.1558
+    },
+    {
+      "target": "Mercurial",
+      "a": 0.7062,
+      "lnA": -0.3478,
+      "lnASe": 0.2934,
+      "aSe": 0.2072,
+      "b": 0.6945,
+      "bSe": 0.3353
+    },
+    {
+      "target": "Penurious",
+      "a": 1.5028,
+      "lnA": 0.4073,
+      "lnASe": 0.2519,
+      "aSe": 0.3785,
+      "b": 0.6298,
+      "bSe": 0.2031
+    },
+    {
+      "target": "Sanguine",
+      "a": 1.4687,
+      "lnA": 0.3844,
+      "lnASe": 0.3098,
+      "aSe": 0.455,
+      "b": 0.7377,
+      "bSe": 0.2112
+    },
+    {
+      "target": "Abnegation",
+      "a": 1.5795,
+      "lnA": 0.4571,
+      "lnASe": 0.2783,
+      "aSe": 0.4396,
+      "b": 0.7734,
+      "bSe": 0.208
+    }
+  ],
+  "freeSample": {
+    "mean": -0.5008,
+    "meanSe": 0.1751,
+    "sd": 1.3754,
+    "lnSd": 0.3187,
+    "lnSdSe": 0.1159
+  },
+  "conditions": {
+    "A1": {
+      "value": 0.3214,
+      "statistic": 0.0622,
+      "refits": {
+        "total": 1000,
+        "failed": 55
+      },
+      "failedBy": {
+        "H2": 23,
+        "H3": 0,
+        "H4": 0,
+        "zero-variance": 32
+      },
+      "met": false
+    },
+    "A2": {
+      "value": 0.4239,
+      "statistic": 0.0541,
+      "refits": {
+        "total": 1000,
+        "failed": 55
+      },
+      "failedBy": {
+        "H2": 23,
+        "H3": 0,
+        "H4": 0,
+        "zero-variance": 32
+      },
+      "met": false
+    }
+  },
+  "norm": {
+    "n": 230,
+    "mean": -0.2206,
+    "sd": 1.2319,
+    "meanSe": 0.0855,
+    "sdRelSe": 0.0612,
+    "corr": 0.0393,
+    "replications": 2000
+  },
+  "report": {
+    "referenceOnly": {
+      "converged": true,
+      "gradMax": 0,
+      "items": [
+        {
+          "target": "Cognizant",
+          "a": 1.4167,
+          "b": -1.8391
+        },
+        {
+          "target": "Pressurise",
+          "a": 1.2118,
+          "b": -2.1243
+        },
+        {
+          "target": "Endeavour",
+          "a": 1.3081,
+          "b": -2.2356
+        },
+        {
+          "target": "Superfluous",
+          "a": 4.0529,
+          "b": -0.6564
+        },
+        {
+          "target": "Hubris",
+          "a": 0.9578,
+          "b": 0.5881
+        },
+        {
+          "target": "Promulgate",
+          "a": 3.7752,
+          "b": 1.3364
+        },
+        {
+          "target": "Collect",
+          "a": 0.9932,
+          "b": -4.0571
+        },
+        {
+          "target": "Nebulous",
+          "a": 3.8866,
+          "b": 0.533
+        },
+        {
+          "target": "Proscribe",
+          "a": 2.4023,
+          "b": 1.8973
+        },
+        {
+          "target": "Paucity",
+          "a": 1.3208,
+          "b": 0.1747
+        },
+        {
+          "target": "Ubiquitous",
+          "a": 1.9945,
+          "b": 0.107
+        },
+        {
+          "target": "Obdurate",
+          "a": 2.3476,
+          "b": -0.5256
+        },
+        {
+          "target": "Despondent",
+          "a": 1.9536,
+          "b": -2.311
+        },
+        {
+          "target": "Undulate",
+          "a": 3.2116,
+          "b": 0.0297
+        },
+        {
+          "target": "Tangential",
+          "a": 1.4733,
+          "b": -0.2918
+        },
+        {
+          "target": "Rescind",
+          "a": 2.4587,
+          "b": -0.3871
+        },
+        {
+          "target": "Abate",
+          "a": 3.0932,
+          "b": -0.439
+        },
+        {
+          "target": "Tippet",
+          "a": 0.7241,
+          "b": 1.8358
+        },
+        {
+          "target": "Repudiate",
+          "a": 1.4644,
+          "b": -1.3314
+        },
+        {
+          "target": "Sinter",
+          "a": 1.2196,
+          "b": 2.034
+        },
+        {
+          "target": "Proclivity",
+          "a": 2.0787,
+          "b": -0.5488
+        },
+        {
+          "target": "Vilify",
+          "a": 2.8652,
+          "b": -0.5967
+        },
+        {
+          "target": "Munificent",
+          "a": 1.6092,
+          "b": -0.243
+        },
+        {
+          "target": "Interdiction",
+          "a": 3.3035,
+          "b": 1.69
+        },
+        {
+          "target": "Zealot",
+          "a": 2.0957,
+          "b": -1.4796
+        },
+        {
+          "target": "Modicum",
+          "a": 3.9924,
+          "b": -0.6285
+        },
+        {
+          "target": "Mercurial",
+          "a": 0.6774,
+          "b": 0.8076
+        },
+        {
+          "target": "Penurious",
+          "a": 1.5434,
+          "b": 0.5586
+        },
+        {
+          "target": "Sanguine",
+          "a": 1.5004,
+          "b": 0.7688
+        },
+        {
+          "target": "Abnegation",
+          "a": 1.1804,
+          "b": 0.8033
+        }
+      ]
+    },
+    "outOfRange": [],
+    "scoreEnds": [
+      {
+        "sample": "1",
+        "items": 29,
+        "atFloor": 0,
+        "atCeiling": 0.0092
+      },
+      {
+        "sample": "2",
+        "items": 30,
+        "atFloor": 0,
+        "atCeiling": 0.0165
+      }
+    ]
+  }
+}

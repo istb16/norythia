@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.15-1",
+  "quadrature": {
+    "min": -6,
+    "max": 6,
+    "points": 121
+  },
+  "scoring": "summed-score-eap",
+  "itemOrder": "fixed",
+  "optionOrder": "fixed",
+  "fixationMs": 2000,
+  "deadlineMs": 10000,
+  "countdownShownMs": 4000,
+  "layout": "horizontal",
+  "practice": {
+    "feedback": "correct-option",
+    "timed": false
+  },
+  "conditions": {
+    "maxTimeoutShare": 0.25,
+    "minMeanRtMs": 500
+  },
+  "estimatedMinutes": 8
+}

@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.15-1",
+  "guessing": 0.25,
+  "items": [
+    {
+      "target": "Cognizant",
+      "options": [
+        "Unusual",
+        "Aware",
+        "Sad",
+        "Slow"
+      ],
+      "answer": "Aware",
+      "a": 1.4684,
+      "b": -1.7385
+    },
+    {
+      "target": "Pressurise",
+      "options": [
+        "Appraise",
+        "Coerce",
+        "Deplete",
+        "Ensnare"
+      ],
+      "answer": "Coerce",
+      "a": 1.1973,
+      "b": -1.7665
+    },
+    {
+      "target": "Endeavour",
+      "options": [
+        "Wonder",
+        "Puzzle",
+        "Squash",
+        "Venture"
+      ],
+      "answer": "Venture",
+      "a": 1.3551,
+      "b": -2.1156
+    },
+    {
+      "target": "Superfluous",
+      "options": [
+        "Unnecessary",
+        "Diverse",
+        "Hopeless",
+        "Costly"
+      ],
+      "answer": "Unnecessary",
+      "a": 2.7303,
+      "b": -0.8005
+    },
+    {
+      "target": "Hubris",
+      "options": [
+        "Arrogance",
+        "Shock",
+        "Judgement",
+        "Incompetence"
+      ],
+      "answer": "Arrogance",
+      "a": 1.5875,
+      "b": 0.5524
+    },
+    {
+      "target": "Promulgate",
+      "options": [
+        "Assume",
+        "Pull",
+        "Declare",
+        "Prove"
+      ],
+      "answer": "Declare",
+      "a": 2.877,
+      "b": 1.4677
+    },
+    {
+      "target": "Collect",
+      "options": [
+        "Budget",
+        "Devise",
+        "Tag",
+        "Accumulate"
+      ],
+      "answer": "Accumulate",
+      "a": 1.2351,
+      "b": -3.2218
+    },
+    {
+      "target": "Nebulous",
+      "options": [
+        "Ambiguous",
+        "Devout",
+        "Exemplary",
+        "Endemic"
+      ],
+      "answer": "Ambiguous",
+      "a": 3.9302,
+      "b": 0.5855
+    },
+    {
+      "target": "Proscribe",
+      "options": [
+        "Condemn",
+        "Discharge",
+        "Reform",
+        "Poise"
+      ],
+      "answer": "Condemn",
+      "a": 2.1113,
+      "b": 1.8
+    },
+    {
+      "target": "Paucity",
+      "options": [
+        "Decay",
+        "Coherence",
+        "Scarcity",
+        "Altruism"
+      ],
+      "answer": "Scarcity",
+      "a": 1.8951,
+      "b": 0.1766
+    },
+    {
+      "target": "Ubiquitous",
+      "options": [
+        "Interpersonal",
+        "Omnipresent",
+        "Voluminous",
+        "Catatonic"
+      ],
+      "answer": "Omnipresent",
+      "a": 1.9392,
+      "b": 0.0217
+    },
+    {
+      "target": "Obdurate",
+      "options": [
+        "Ingenious",
+        "Stubborn",
+        "Rational",
+        "Partial"
+      ],
+      "answer": "Stubborn",
+      "a": 1.8576,
+      "b": -0.6367
+    },
+    {
+      "target": "Despondent",
+      "options": [
+        "Electrified",
+        "Outwitted",
+        "Justified",
+        "Disheartened"
+      ],
+      "answer": "Disheartened",
+      "a": 1.9231,
+      "b": -2.0998
+    },
+    {
+      "target": "Undulate",
+      "options": [
+        "Aerate",
+        "Cheapen",
+        "Billow",
+        "Divest"
+      ],
+      "answer": "Billow",
+      "a": 2.5362,
+      "b": -0.0406
+    },
+    {
+      "target": "Tangential",
+      "options": [
+        "Unrelated",
+        "Corrugated",
+        "Unprepared",
+        "Obnoxious"
+      ],
+      "answer": "Unrelated",
+      "a": 1.6451,
+      "b": -0.2535
+    },
+    {
+      "target": "Rescind",
+      "options": [
+        "Correlate",
+        "Distrust",
+        "Annul",
+        "Exude"
+      ],
+      "answer": "Annul",
+      "a": 2.3242,
+      "b": -0.4329
+    },
+    {
+      "target": "Abate",
+      "options": [
+        "Misbehave",
+        "Fulfil",
+        "Lessen",
+        "Emit"
+      ],
+      "answer": "Lessen",
+      "a": 2.9735,
+      "b": -0.4608
+    },
+    {
+      "target": "Tippet",
+      "options": [
+        "Gut",
+        "Cape",
+        "Roller",
+        "Gem"
+      ],
+      "answer": "Cape",
+      "a": 0.8444,
+      "b": 2.1757
+    },
+    {
+      "target": "Repudiate",
+      "options": [
+        "Extend",
+        "Connect",
+        "Snap",
+        "Reject"
+      ],
+      "answer": "Reject",
+      "a": 2.294,
+      "b": -0.9117
+    },
+    {
+      "target": "Sinter",
+      "options": [
+        "Oddball",
+        "Brogue",
+        "Conscript",
+        "Dross"
+      ],
+      "answer": "Dross",
+      "a": 1.0801,
+      "b": 2.2948
+    },
+    {
+      "target": "Proclivity",
+      "options": [
+        "Prejudice",
+        "Laurel",
+        "Inclination",
+        "Sarcasm"
+      ],
+      "answer": "Inclination",
+      "a": 2.055,
+      "b": -0.5885
+    },
+    {
+      "target": "Vilify",
+      "options": [
+        "Conceal",
+        "Fortify",
+        "Displace",
+        "Smear"
+      ],
+      "answer": "Smear",
+      "a": 1.9533,
+      "b": -0.8465
+    },
+    {
+      "target": "Munificent",
+      "options": [
+        "Generous",
+        "Democratic",
+        "Brief",
+        "Unlucky"
+      ],
+      "answer": "Generous",
+      "a": 1.5675,
+      "b": -0.125
+    },
+    {
+      "target": "Interdiction",
+      "options": [
+        "Permit",
+        "Exaggeration",
+        "Acknowledgement",
+        "Ban"
+      ],
+      "answer": "Ban",
+      "a": 3.3062,
+      "b": 1.6932
+    },
+    {
+      "target": "Zealot",
+      "options": [
+        "Trainee",
+        "Enthusiast",
+        "Bachelor",
+        "Burglar"
+      ],
+      "answer": "Enthusiast",
+      "a": 1.7551,
+      "b": -1.5518
+    },
+    {
+      "target": "Modicum",
+      "options": [
+        "Cinder",
+        "Iota",
+        "Fraud",
+        "Hue"
+      ],
+      "answer": "Iota",
+      "a": 2.7663,
+      "b": -0.7904
+    },
+    {
+      "target": "Mercurial",
+      "options": [
+        "Rhetorical",
+        "Frenzied",
+        "Irreplaceable",
+        "Temperamental"
+      ],
+      "answer": "Temperamental",
+      "a": 0.7062,
+      "b": 0.6945
+    },
+    {
+      "target": "Penurious",
+      "options": [
+        "Stingy",
+        "Tawny",
+        "Improper",
+        "Trustworthy"
+      ],
+      "answer": "Stingy",
+      "a": 1.5028,
+      "b": 0.6298
+    },
+    {
+      "target": "Sanguine",
+      "options": [
+        "Anxious",
+        "Wealthy",
+        "Dodgy",
+        "Optimistic"
+      ],
+      "answer": "Optimistic",
+      "a": 1.4687,
+      "b": 0.7377
+    },
+    {
+      "target": "Abnegation",
+      "options": [
+        "Renouncement",
+        "Misadministration",
+        "Inhabitation",
+        "Hesitance"
+      ],
+      "answer": "Renouncement",
+      "a": 1.5795,
+      "b": 0.7734
+    }
+  ],
+  "practice": [
+    {
+      "target": "Big",
+      "options": [
+        "Noisy",
+        "Beautiful",
+        "Magic",
+        "Large"
+      ],
+      "answer": "Large"
+    },
+    {
+      "target": "Woman",
+      "options": [
+        "Bike",
+        "Thing",
+        "Shirt",
+        "Lady"
+      ],
+      "answer": "Lady"
+    }
+  ],
+  "parameterSource": {
+    "dataset": "ds-012",
+    "n": 230,
+    "method": "vocabulary-3pl-fixed-c-1",
+    "license": "CC BY 4.0",
+    "attribution": "Data from: Chen, P.-H., Hulme, R. C., Blott, L. M., & Rodd, J. M. (2024). The Web-based Open-access Reliable Decision on Synonyms (WORDS) English Vocabulary Test. Journal of Cognition, 7(1), 64. https://doi.org/10.5334/joc.391. OSF project https://osf.io/mgsdq/. Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+    "changes": "Item parameters, the norm group and the correction table were estimated by NORYTHIA from the per-person correctness of the 30 items (ds-012); the words, options and answers are those of experiment 2."
+  }
+}

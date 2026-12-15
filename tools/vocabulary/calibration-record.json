@@ -1,0 +1,34 @@
+{
+  "prereg": {
+    "commit": "09fa0ea794d69c706e110d36d88a2c5779110835"
+  },
+  "codeHash": "44c97b3327465ced443cfc70dfb74851cf81e3680c1cadb12a266e27baca6045",
+  "calibration": {
+    "datasets": 200,
+    "failedDatasets": 12,
+    "rejectA1": 0.025,
+    "rejectA2": 0.025,
+    "failedRefitShare": 0.1325,
+    "maxRejectShare": 0.096,
+    "passedA1": true,
+    "passedA2": true
+  },
+  "power": {
+    "A1": {
+      "datasets": 100,
+      "failedDatasets": 8,
+      "rejectA1": 0.92,
+      "rejectA2": 0.1,
+      "failedRefitShare": 0.1433,
+      "passed": true
+    },
+    "A2": {
+      "datasets": 100,
+      "failedDatasets": 17,
+      "rejectA1": 0.16,
+      "rejectA2": 0.19,
+      "failedRefitShare": 0.2152,
+      "passed": false
+    }
+  }
+}

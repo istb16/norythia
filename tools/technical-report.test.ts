@@ -19,6 +19,9 @@ import type { CalibrationRecord as MentalRotationCalibration } from "./mental-ro
 import { readEstimates as readMentalRotationEstimates } from "./mental-rotation/estimates.ts";
 import type { GenerationRecord as MentalRotationRecord } from "./mental-rotation/generate.ts";
 import { ACCEPTANCE as SC_ACCEPTANCE } from "../src/core/symbol-coding/acceptance.ts";
+import { ACCEPTANCE as VOCAB_ACCEPTANCE, MAX_FAILED_REFIT_SHARE as VOCAB_MAX_FAILED } from "../src/core/vocabulary/acceptance.ts";
+import { readEstimates as readVocabularyEstimates } from "./vocabulary/estimates.ts";
+import { CALIBRATION as VOCAB_CALIBRATION } from "./vocabulary/rule.ts";
 import type { buildRecord as buildSymbolCodingRecord } from "./symbol-coding/generate.ts";
 import { analyse, type Analysis } from "./validation/analysis.ts";
 
@@ -43,6 +46,12 @@ const sspanCal = json("tools/symmetry-span/calibration-record.json") as Symmetry
 const mrot = readMentalRotationEstimates();
 const mrotRecord = json("tools/mental-rotation/generation-record.json") as MentalRotationRecord;
 const mrotCal = json("tools/mental-rotation/calibration-record.json") as MentalRotationCalibration;
+const vocab = readVocabularyEstimates();
+const vocabRecord = json("tools/vocabulary/generation-record.json") as { reliability: number; bias: { theta: number; bias: number }[]; coverage: { worst: number; worstTheta: number } };
+const vocabCal = json("tools/vocabulary/calibration-record.json") as {
+  calibration: { rejectA1: number; rejectA2: number; maxRejectShare: number };
+  power: Record<"A1" | "A2", { rejectA1: number; rejectA2: number }>;
+};
 const scRecord = json("tools/symbol-coding/generation-record.json") as ReturnType<typeof buildSymbolCodingRecord>;
 const data = { items, model };
 
@@ -193,6 +202,10 @@ describe("technical report", () => {
     const MC = "`tools/mental-rotation/calibration-record.json`";
     const CG = "`tools/symbol-coding/generation-record.json`";
     const CA = "`ACCEPTANCE`（`src/core/symbol-coding/acceptance.ts`）";
+    const VE = "`tools/vocabulary/estimates.json`";
+    const VG = "`tools/vocabulary/generation-record.json`";
+    const VA = "`ACCEPTANCE`（`src/core/vocabulary/acceptance.ts`）";
+    const VC = "`tools/vocabulary/calibration-record.json`";
     const scCondition = (id: "A1" | "A2" | "A3") => {
       const c = scRecord.conditions.find((x) => x.id === id);
       if (!c) throw new Error(`no condition ${id}`);
@@ -293,6 +306,21 @@ describe("technical report", () => {
       ["符号置換課題の z の差の上限", f(SC_ACCEPTANCE.A2.threshold, 2), CA],
       ["符号置換課題の年齢層の信頼性の最小", f(scCondition("A3"), 3), CG],
       ["符号置換課題の区間の被覆率の最小", f(scRecord.h4.minCoverage.value, 3), CG],
+      ["語彙の課題の較正の標本", n(vocab.n["1"] + vocab.n["2"]), VE],
+      ["語彙の課題の組ごとの相関の適合の p 値", f(vocab.conditions.A1.value, 3), VE],
+      ["語彙の課題の合計点の分布の適合の p 値", f(vocab.conditions.A2.value, 3), VE],
+      ["語彙の課題の適合の p 値の下限", f(VOCAB_ACCEPTANCE.A1.threshold, 2), VA],
+      ["語彙の課題の推定し直しの失敗の割合", f(vocab.conditions.A1.refits.failed / vocab.conditions.A1.refits.total, 3), VE],
+      ["語彙の課題の失敗の割合の上限", f(VOCAB_MAX_FAILED, 2), VA],
+      ["語彙の課題の θ* の周辺信頼性", f(vocabRecord.reliability, 3), VG],
+      ["語彙の課題の信頼性の下限", f(VOCAB_ACCEPTANCE.A3.threshold, 2), VA],
+      ["語彙の課題の θ* の偏りの最大", f(Math.max(...vocabRecord.bias.map((b) => Math.abs(b.bias))), 3), VG],
+      ["語彙の課題の偏りの上限", f(VOCAB_ACCEPTANCE.A4.threshold, 2), VA],
+      ["語彙の課題の固定の θ での被覆率の最小", `${f(vocabRecord.coverage.worst, 3)}（θ = ${u(vocabRecord.coverage.worstTheta, 2)}）`, VG],
+      ["語彙の課題の適合の検査が誤って外す割合（大きいほう）", f(Math.max(vocabCal.calibration.rejectA1, vocabCal.calibration.rejectA2), 3), VC],
+      ["語彙の課題の誤って外す割合の上限", f(vocabCal.calibration.maxRejectShare, 3), VC],
+      ["語彙の課題の適合の検査の検出力（小さいほう）", f(Math.min(vocabCal.power.A1.rejectA1, vocabCal.power.A2.rejectA2), 2), VC],
+      ["語彙の課題の検出力の下限", f(VOCAB_CALIBRATION.POWER_MIN_SHARE, 2), "`CALIBRATION`（`tools/vocabulary/rule.ts`）"],
     ];
 
     const table = section(report, "## 主な数値");

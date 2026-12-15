@@ -9,6 +9,7 @@
 ### Added
 
 - 外部データ: Chen et al. 2024 の WORDS 英語の語彙テストの OSF のデータ（ds-012、CC BY 4.0）から抜き出した、2 つの実験の 230 人の 30 語の正誤（id、時刻、反応時間、試行の順は置かない）、30 語の選択肢と正解、人数の合計、抜き出しのゲートの記録。英語の語彙の課題（#13）の方法と受け入れの条件は、値を求める前に調査ノートに決めて固定した。
+- 英語の語彙の課題の項目パラメータ（当て推量を固定した 3PL）と基準集団（英国のオンライン標本）を、事前に決めた方法のまま ds-012 から推定し、合計点からの EAP の正確な補正表とあわせて `public/data/vocabulary/` に生成した（`npm run gen:vocabulary:estimate`、`npm run gen:vocabulary`、`npm run check:data` の `-- --check`、手で実行する確認 `npm run sim:vocabulary:calibration`）。事前の登録の固定を確かめる `node tools/vocabulary/prereg-check.ts` を CI に足した。推定の前に決めた条件のうち 3 つ（2 つの適合の検査の推定し直しの失敗の割合と、周辺信頼性）を満たさないため、試験的な課題になる（#13）。課題はまだ画面に出さない。
 
 ## [0.4.0] - 2026-12-15
 
