@@ -3198,6 +3198,285 @@ npx vitest run tools/symbol-coding src/core/symbol-coding
 - 生成の記録は、入力のファイルと見直しのファイル（CRLF を LF として読んだバイト）の SHA-256、書いたファイルの SHA-256、生成のコードのハッシュ `codeHash`、固定した 2 つのハッシュ（9 つの記号と、`dataVersion` を除いた `scale.v1.json` の基準の内容。`tools/symbol-coding/golden.test.ts` が固定）、丸める前と後のすべての値、見直しの記録、報告だけの表を持ちます。コードを変えたら `--check` が記録の違いを見つけるので、作り直します。
 - 実装は、表の引き方と区間の式が `src/core/symbol-coding/table.ts`、ファイルの形と検証が `schemas.ts`、表と H2 が `tools/symbol-coding/norm.ts`、誤差のモデルと信頼性と H3 が `reliability.ts`、被覆率と H4 が `interval.ts`、記号の引き方と見直しのファイルと H5 が `glyph-draw.ts`、全体と記録が `generate.ts`、コマンドが `cli.ts`、固定の確かめが `prereg-check.ts` です。
 
+## 語彙の課題のパラメータ推定（#13）
+
+結晶性の知能（Gc）の課題として、英語の語彙の課題（見出しの語に意味のいちばん近い語を 4 つから選ぶ課題）を、ほかの課題とは別の検査として足します（#13）。問題と手順は WORDS（Chen, Hulme, Blott & Rodd 2024、Journal of Cognition 7(1):64、doi:10.5334/joc.391、CC BY 4.0）に従い、項目パラメータは、その研究の OSF のデータ（https://osf.io/mgsdq 、CC BY 4.0）から NORYTHIA が推定し直します。データは ds-012 の `words-responses.csv` と `words-items.csv` で、2 つの試行のファイルから `tools/vocabulary/extract.ts` で抜き出したものです。英語の語彙の課題なので、測れるのは英語を母語とする人の語彙で、日本語の表示でも一覧に出しますが、そのことを注記します（Q1）。
+
+この節の「方法」と「事前に決めた条件」は、データから NORYTHIA の項目パラメータ、信頼性、適合の統計量、表のどれも計算する前に書き、`tools/vocabulary/rule.ts`・`src/core/vocabulary/acceptance.ts` と ds-012 の 4 つのファイル（`words-responses.csv`・`words-items.csv`・`sample-totals.json`・`gate-record.json`）と一緒に置きました（2026-12-15）。それまでにデータと論文から見ていたのは、下の「値を求める前に見えていたこと」に書いたものだけです。`tools/vocabulary/prereg.test.ts` がこれらのファイルと「事前に決めた条件」の節の SHA-256 を固定し、`rule.test.ts` が下の定数と `rule.ts` の値が一致することを確かめます。結果を見て、方法、条件、定数を変えません。
+
+所有者の決定（2026-12-15）:
+
+- **日本語の表示**（Q1）: 日本語の表示でも一覧に出し、英語の語彙の課題で、英語を母語とする人向けだと注記します。
+- **推定の標本**（Q2）: 実験 1（109 人）と実験 2（121 人）を合わせます。実験 1 は 30 問を選ぶのに使われた標本なので、当てはまりが良く見える偏りが入ることを限界に書きます。
+- **置くデータ**（Q3）: 30 問の正誤の行列だけを置き、元の id、時刻、反応時間、試行の順は置きません。
+- **受け入れの条件**（Q4）: これまでの課題と同じ形としきい値にします。外したら試験的な課題として出します。
+- **利用条件**: OSF のプロジェクトは CC BY 4.0、Gorilla に置かれた同じ課題の素材は CC BY-NC 4.0 です。所有者の判断で CC BY-NC 4.0 は CC BY 4.0 と同じに扱うので、この食い違いは取り込みを止める理由にしません（下の「Gc の候補の確認（#13）」）。
+
+### 元の手順の確認
+
+論文の本文（CC BY 4.0 のオープンアクセスの版。リポジトリには置かない）で確かめたことです（2026-12-15）。論文の文は写さず、NORYTHIA の言葉で書きます。
+
+| 事実 | 出どころ |
+| --- | --- |
+| 課題は、見出しの語と 4 つの選択肢（近い意味の語 1 つと、意味の関係しない語 3 つ）を見せ、見出しの語にいちばん近い語をクリックで選ぶもの | 論文の方法の記述 |
+| 1 問の制限時間は 10 秒。時間切れの試行は誤りとして数えた（実験 1 は 5,559 試行のうち 53、実験 2 は 4,235 試行のうち 36） | 論文の方法と結果の記述 |
+| 実験 1: Prolific で集めた英国の 18〜69 歳、英国英語を第一言語とする人。読みと言語の障害、軽度認知障害と認知症、眼鏡で直せない視覚の障害のある人は除いた。パソコンで受け、1 時間あたり 8 ポンドの謝礼 | 論文の方法の記述 |
+| 実験 1 は 114 人を集め、5 人を除いて 109 人（欠けた試行 1、平均の反応時間が 500 ms 未満 1、時間切れが試行の 25% を超えた 2、いつも 1 番目の選択肢を選ばなかった 1）。女性 82、男性 25、答えない 1、欠け 1 | 論文の方法の記述 |
+| 実験 1 は 51 語（あいまいさの低い語）と、分析しないあいまいさの高い語 52 を、2 つのブロックで出した。試行の順はブロックの中で人ごとに無作為、4 つの選択肢の並びは全員で同じ | 論文の方法の記述 |
+| 実験 1 の問題選び: 頻度の高い語と重なる 2 語を除き、項目と合計の相関が 0.1 未満の 3 語、Rasch の当てはめ（当て推量 0.25 に固定）で infit・outfit が 0.6〜1.4 の外の 15 語、2PL（当て推量 0.25 に固定）で識別力が 0.7 未満の 1 語を除いて 30 語にした（R の mirt） | 論文の方法と結果の記述 |
+| 実験 2: Prolific で年齢層ごとに集めた英国の 18〜79 歳、英国英語を第一言語とする単一言語の人で、同じ除外の条件と Prolific の承認率 80% 以上。謝礼は同じ | 論文の方法の記述 |
+| 実験 2 は 121 人（女性 83、男性 38、18〜29 歳が 21 人、ほかの年齢層が 20 人ずつ）。年齢や第一言語の答えが Prolific の記録と合わない 2 人を除いて補った。事前に登録した除外の条件（欠けたデータ、調べたと答えた、注意の確かめの 2 つ以上の誤り）で除いた人はいない | 論文の方法の記述 |
+| 実験 2 は 30 語に、やさしい注意の確かめの 5 語（Big など）を等間隔に入れ、全員に同じ順で出した。選択肢は横に並べ、同じ位置の正解が 3 回続かないようにし、残り 4 秒から時間を見せ、進み具合の棒を加えた | 論文の方法の記述 |
+| Interdiction の近い意味の語は、あいまいさのため実験 2 で Sanction から Ban に変えた | 論文の方法の記述 |
+| 採点は正しい選択を 1、それ以外を 0 とし、正答の割合を指標にした。実験 2 の正答の分析では、反応時間が 500 ms 未満の 3 試行を除いた | 論文の方法と結果の記述 |
+| 内的一貫性（KR-20）は、実験 1 で 0.87、実験 2 で 0.82 | 論文の結果の記述 |
+| 倫理審査は UCL Research Ethics Committee（EP/2017/009）。実験 1 の参加者は同意の書式で参加を確かめた | 論文の倫理の記述 |
+| 著者は、課題を主に研究の道具として作り、一般向けのウェブアプリとしては作っていないと書いている | 論文の考察の記述 |
+
+記載なし（どれも推定や記憶で埋めていません）:
+
+- 注視点の長さ（下の「ファイルの形から決めたこと」でファイルから決めた）。
+- 教示の文、練習の試行の有無、課題の途中の正誤の知らせ。
+- 実験 2 の端末の制限（実験 1 と同じとされる変更点の一覧には入っていない）。
+- 年齢の平均と標準偏差。
+
+### ファイルの形から決めたこと
+
+OSF の 2 つの試行のファイルの形と、行の数だけを確かめて決めました（2026-12-15）。
+
+| 定数 | 決め方 | ファイルか論文で分かったこと | 値 |
+| --- | --- | --- | --- |
+| `ITEMS.TARGETS` | 実験 2 の 30 語を、実験 2 の出した順に並べる | 実験 2 の 121 人の全員が、注意の確かめの 5 語を含む 35 語を同じ順で受けている | 30 語（下の定数） |
+| `ITEMS.EXP1_MISSING` | 2 つの実験で選択肢が違う語の実験 1 の答えは、違う問題への答えとして欠測にする | Interdiction だけが違う（実験 1 は Sanction、実験 2 は Ban）。ほかの 29 語は 4 つの選択肢とその並びが同じ | Interdiction |
+| `PROCEDURE.OPTION_ORDER` | ファイルで語ごとの選択肢の並びが 1 つなら、その並びのまま出す | どちらのファイルでも、どの語の選択肢の並びも 1 つ | `fixed` |
+| `PROCEDURE.FIXATION_MS` | 実験 2 の注視点の記録の長さ | 実験 2 の注視点の行は 2,000 ms（4,230 行。100 ms 単位で丸めると 2,100 と 2,200 が 4 行）。実験 1 は 500 ms | 2000 |
+| `SCORE.TIMEOUT` | 時間切れの記録を論文どおり誤りにする | 時間切れは `timelimit_screen` の行で記録され、どの人のどの語も、答えの行か時間切れの行のちょうど 1 つを持つ | 0 |
+| `PROCEDURE.FLAG_*` | 論文の除外のうち、1 回の受検で判断できるものをアプリの印にする | 実験 1 の「時間切れが 25% を超える」と「平均の反応時間が 500 ms 未満」が当たる。「1 番目の選択肢を選ばない」は位置を固定した課題に特有なので当てない | 0.25、500 |
+| `PRACTICE.TARGETS` | 練習は採点しない注意の確かめの語から作り、本番の 30 語を使わない | 注意の確かめの 5 語はやさしい語の組（論文） | Big、Woman |
+
+ほかに、ファイルの形で確かめたことです。
+
+- **2 つのファイル**: コンマ区切り、引用符つきの CSV です。人の id（Gorilla の参加者の id）、試行の番号、画面と区域の名前、反応時間、答え、正誤、時間切れ、見出しの語、4 つの選択肢を持ちます。実験 1 は `Ambiguity`、実験 2 は正解の列 `answer` を持ちます。年齢や性別などの人ごとの属性はありません（別のファイルにあり、使っていません）。
+- **数**: 実験 1 は 109 人、実験 2 は 121 人です（G1）。実験 1 のあいまいさの低い語の試行は 5,559 で時間切れは 53、実験 2 の試行は 4,235 で時間切れは 36 で、論文と一致します（G2）。
+- **人ごとの行**: 抜き出しは 1 人 1 行で、標本の番号と 30 語の正誤だけです。行は並べ替え、元の id と順を残しません。元のファイルには人ごとの属性がないので、`docs/reference/datasets/README.md` の「置かない属性があるときの抜き出し」は当たりません。一意に結び付けられる割合は測りません（下の「ds-012 の置き方」）。
+
+**ds-012 の置き方**: 元のファイルは小さく、CC BY 4.0 で再配布できます。所有者の決定（Q3）で、モデルが使う正誤の行列だけを置きます。`docs/reference/datasets/README.md` の「再配布できる大きな元ファイルからの抜き出し」に、所有者がモデルの使う値だけを置くと決めたときを足しました。
+
+### 値を求める前に見えていたこと
+
+- 論文の本文（標本、手順、問題選び、内的一貫性、年齢層ごとの正答の割合の表、論文の 2PL の識別力と難しさの範囲）。
+- Gc の候補を確かめたとき（下の「Gc の候補の確認（#13）」）に見たもの: OSF の `Exp2_Words_All_Info.csv` の論文の 2PL の値（b は −1.74〜3.00、a は 0.89〜38.02）、実験 2 の 30 語の合計点（平均 19.65、標準偏差 5.17、範囲 8〜30、満点 2 人）と KR-20（0.817）。
+- 抜き出しのツールが書いた値: 人数、時間切れの数、欠測のセルの数（`sample-totals.json`）、実験 2 の KR-20 を小数 2 桁に丸めた値（G4）。
+- そのため、ここでいう事前の登録は「NORYTHIA の項目パラメータ、信頼性、適合の統計量を一つも計算する前に決めた」もので、「得点を見ずに決めた」ものではありません。
+- 定数の多くは、心的回転課題の値を、この課題の定数として持ち直したものです。このデータで新しく決めたのは、ファイルの固定、30 語と注意の確かめの語、欠測にする語、得点の定義、ゲート、2 群のモデル、合計点からの EAP、シード（`SEEDS.SEED`）と salt、ブートストラップの確認の合わない設計、基準の id、手順と練習の定数です。得点の値から決めた定数はありません。
+
+### 方法
+
+- **データ**: ds-012 の `words-responses.csv` の 230 行（H1 で標本ごとに 109 と 121 に固定する）。30 の列は語ごとの正誤で、実験 1 の Interdiction は欠測です。
+- **得点**（`SCORE`）: 正しい選択は 1、ほかの選択と時間切れは 0 です。500 ms より速い試行も記録どおりに採点します。
+- **モデル**: 当て推量を `MODEL.GUESSING` に固定した 3PL（当て推量より上の 2PL。論文と同じ形）です。語ごとに識別力 a と難しさ b を持ち、P(正) = c + (1 − c)·logistic(a(θ − b)) です。実験 2 を基準の群として θ ~ N(0, 1)、実験 1 は θ ~ N(μ₁, σ₁²) とし、μ₁ と σ₁ も推定します（`MODEL.REFERENCE_SAMPLE`・`MODEL.FREE_SAMPLE`）。欠測のセルは尤度に入れません。
+- **推定**: Bock–Aitkin の EM による周辺事後最頻値で、(ln a, b) に制約を置きません。格子は `MODEL.GRID_MIN` から `MODEL.GRID_MAX` まで `MODEL.GRID_POINTS` 点、事前分布は ln a ~ N(`MODEL.LN_A_PRIOR_MEAN`, `MODEL.LN_A_PRIOR_SD`²)、b ~ N(`MODEL.B_PRIOR_MEAN`, `MODEL.B_PRIOR_SD`²) です。μ₁ と ln σ₁ には事前分布を置かず、M ステップで実験 1 の事後の重みの平均と標準偏差から求めます。始めの値、許容誤差、反復の上限、Hessian の刻み、再出発の数と範囲は `MODEL` のとおりです。
+- **乱数**: すべて `rngFor(SEEDS.SEED, salt)`（`src/core/irt/rng.ts`）から取り、salt はこの課題のものです。再出発は `SEEDS.RESTART` + i、適合のブートストラップは `SEEDS.GOF` + b、基準集団は `SEEDS.NORM` + b、ブートストラップの確認は `SEEDS.CALIBRATION` + r と `SEEDS.POWER` + design + ":" + r です。
+- **分散のない語**（`ZERO_VARIANCE`）: 実データでどれかの語の観測した答えがすべて同じなら止めます（H8）。ブートストラップと確認のデータでは推定し直さず、失敗した推定し直しとして数え、p から外し、失敗の割合に入れます。検出力のデータでは「棄却しない」と数えます。
+- **採点**（`TABLE.SCORING`）: 示す θ は 30 語の合計点からの EAP です。Lord–Wingersky の漸化式で、格子の各点での合計点 0..30 の確率を正確に求め、N(0, 1) の事前分布で合計点ごとの事後平均を求めます。答えのパターンではなく合計点だけで決まるので、得点ごとの値は 31 通りです。時間切れは 0 として合計に入ります。
+- **基準集団**: 項目パラメータを固定し、2 つの標本を合わせた 230 人（`SCALE.NORM_SAMPLES`）に N(μ̂, σ̂²) を `fitMarginal`（`tools/norms/latent.ts`）で当てはめます。実験 1 の Interdiction は欠測のまま尤度に入れません。人を単位にしたブートストラップ（`BOOTSTRAP.NORM_REPLICATIONS` 回、標本ごとに引き直す）で `meanSe`、`sdRelSe`、`corr` を求めます。1 つの基準で、見込み幅は `SCALE.ALLOWANCE`、基準の id は `SCALE.REFERENCE_ID` です。基準は「英国のオンライン標本」で、英国の成人全体ではありません。年齢層には分けません。
+- **補正表と精度**: シミュレーションではなく、正確に求めます。真の θ の節点（`TABLE.THETA_MIN` から `TABLE.THETA_MAX` まで `TABLE.THETA_STEP` 刻み）のそれぞれで、合計点の分布（Lord–Wingersky）から、合計点からの EAP の平均と `TABLE.TAIL`・1 − `TABLE.TAIL` 点を求め、`correctEstimate`（`src/core/irt/correction.ts`）の形の補正表にします。平均は小数 `TABLE.DECIMALS` 桁に丸め、下限は切り下げ、上限は切り上げます。
+- **出題**（`PROCEDURE`）: 30 語を `ITEMS.TARGETS` の順に、`words-items.csv` の選択肢の並びのまま出します。注視点は `PROCEDURE.FIXATION_MS`、制限は `PROCEDURE.DEADLINE_MS` で、残り `PROCEDURE.COUNTDOWN_SHOWN_MS` から時間を見せ、選択肢は横に並べます（狭い画面では折り返してよい）。注意の確かめの語は本番に入れません。
+- **練習**（`PRACTICE`）: 採点しない `PRACTICE.TARGETS` の 2 問で、正しい選択肢を示します。NORYTHIA では時間を区切りません。
+- **印**: 1 回の受検で、時間切れの割合が `PROCEDURE.FLAG_MAX_TIMEOUT_SHARE` を超えるか、答えた試行の反応時間の平均が `PROCEDURE.FLAG_MIN_MEAN_RT_MS` より短ければ印を立てます。採点は変えません。
+- **共有するコード**: `src/core/irt/` の `probability`・`logP`・`logQ`・`makeGrid`・`rngFor`・`correctEstimate`、`tools/norms/latent.ts` の `fitMarginal`、`roundAcceptance`（`src/core/symmetry-span/acceptance.ts`）、`markdownSection`、`gitReader`（`tools/vocabulary/prereg-check.ts` だけ）を使います。対称スパン課題と心的回転課題の GPCM のコード（`estimate.ts`・`fit.ts`・`tables.ts`・`norms.ts`・`tasks.ts` など）は使わず、`tools/vocabulary/` に同じ役目のものを書きます。`src/core/vocabulary/` のファイルは `tools/` と Node のモジュールを import しません。
+- **出力の丸め**: パラメータ、SE、基準集団の値、p 値、信頼性、偏りは小数 `OUTPUT.DECIMALS` 桁にします。受け入れの比べ方は丸めた値で行います。
+- **`--check` の許容差**: パラメータ `CHECK.PARAMETER_TOL`、SE `CHECK.SE_TOL`、基準集団 `CHECK.NORM_TOL`、p 値 `CHECK.P_TOL`、表と状態の値 `CHECK.TABLE_TOL`。ほかは完全に一致すること。
+
+### 事前に決めた条件
+
+値を計算する前に決め、結果を見て変えないことにした条件です。
+
+定数（`tools/vocabulary/rule.ts` と `src/core/vocabulary/acceptance.ts`）:
+
+- `METHOD_VERSION` = vocabulary-3pl-fixed-c-1
+- `SOURCE.ARTICLE_DOI` = 10.5334/joc.391
+- `SOURCE.PROJECT` = https://osf.io/mgsdq/
+- `SOURCE.LICENSE` = CC BY 4.0
+- `SOURCE.RETRIEVED` = 2026-12-15
+- `SOURCE.FILES.exp1.NAME` = Exp1_Data_IncludedParticipants.csv
+- `SOURCE.FILES.exp1.OSF_FILE` = f2rs9
+- `SOURCE.FILES.exp1.BYTES` = 3826449
+- `SOURCE.FILES.exp1.SHA256` = 3800c538d5de3d2bf790f7b877bbce309a37d683ffe3f07adcb4440ead41449f
+- `SOURCE.FILES.exp2.NAME` = Exp2_Data_IncludedParticipants.csv
+- `SOURCE.FILES.exp2.OSF_FILE` = wfvrz
+- `SOURCE.FILES.exp2.BYTES` = 1471461
+- `SOURCE.FILES.exp2.SHA256` = 57812ff1ff17bc736723db1185765bf5a2dc82382297c79004de944f8e0aed5d
+- `DATASET.ID` = ds-012
+- `DATASET.RESPONSES` = words-responses.csv
+- `DATASET.ITEMS` = words-items.csv
+- `DATASET.SAMPLE_TOTALS` = sample-totals.json
+- `DATASET.GATE_RECORD` = gate-record.json
+- `DATASET.PERSONS.1` = 109
+- `DATASET.PERSONS.2` = 121
+- `ITEMS.TARGETS` = Cognizant, Pressurise, Endeavour, Superfluous, Hubris, Promulgate, Collect, Nebulous, Proscribe, Paucity, Ubiquitous, Obdurate, Despondent, Undulate, Tangential, Rescind, Abate, Tippet, Repudiate, Sinter, Proclivity, Vilify, Munificent, Interdiction, Zealot, Modicum, Mercurial, Penurious, Sanguine, Abnegation
+- `ITEMS.ATTENTION` = Big, Small, Sad, Woman, Begin
+- `ITEMS.EXP1_MISSING` = Interdiction
+- `ITEMS.OPTIONS` = 4
+- `SCORE.CORRECT` = 1
+- `SCORE.WRONG` = 0
+- `SCORE.TIMEOUT` = 0
+- `SCORE.FAST_TRIALS` = scored
+- `GATES.EXP1_TRIALS` = 5559
+- `GATES.EXP1_TIMEOUTS` = 53
+- `GATES.EXP2_TRIALS` = 4235
+- `GATES.EXP2_TIMEOUTS` = 36
+- `GATES.EXP2_KR20` = 0.82
+- `GATES.KR20_DECIMALS` = 2
+- `MODEL.GUESSING` = 0.25
+- `MODEL.REFERENCE_SAMPLE` = "2"
+- `MODEL.FREE_SAMPLE` = "1"
+- `MODEL.GRID_MIN` = -6
+- `MODEL.GRID_MAX` = 6
+- `MODEL.GRID_POINTS` = 121
+- `MODEL.LN_A_PRIOR_MEAN` = 0
+- `MODEL.LN_A_PRIOR_SD` = 1
+- `MODEL.B_PRIOR_MEAN` = 0
+- `MODEL.B_PRIOR_SD` = 3
+- `MODEL.START_A` = 1
+- `MODEL.START_B` = 0
+- `MODEL.START_MEAN` = 0
+- `MODEL.START_SD` = 1
+- `MODEL.EM_TOL` = 1e-8
+- `MODEL.EM_MAX_ITER` = 5000
+- `MODEL.GRADIENT_TOL` = 0.0001
+- `MODEL.HESSIAN_STEP` = 0.001
+- `MODEL.RESTARTS` = 20
+- `MODEL.RESTART_LN_A_MIN` = -0.5
+- `MODEL.RESTART_LN_A_MAX` = 0.5
+- `MODEL.RESTART_B_MIN` = -2
+- `MODEL.RESTART_B_MAX` = 2
+- `MODEL.RESTART_TOL` = 0.000001
+- `SEEDS.SEED` = 151215
+- `SEEDS.RESTART` = vocab:restart:
+- `SEEDS.GOF` = vocab:gof:
+- `SEEDS.NORM` = vocab:norm:
+- `SEEDS.CALIBRATION` = vocab:cal:
+- `SEEDS.POWER` = vocab:power:
+- `BOOTSTRAP.GOF_REPLICATIONS` = 1000
+- `BOOTSTRAP.NORM_REPLICATIONS` = 2000
+- `CALIBRATION.DATASETS` = 200
+- `CALIBRATION.REFITS` = 99
+- `CALIBRATION.ALPHA` = 0.05
+- `CALIBRATION.SE_FACTOR` = 3
+- `CALIBRATION.MAX_REJECT_SHARE` = 0.096
+- `CALIBRATION.POWER_DATASETS` = 100
+- `CALIBRATION.POWER_MIN_SHARE` = 0.5
+- `CALIBRATION.POWER_DESIGNS` = A1, A2
+- `CALIBRATION.A1_FACTOR_CORRELATION` = 0.3
+- `CALIBRATION.A2_CHI_SQUARE_DF` = 4
+- `TABLE.SCORING` = summed-score-eap
+- `TABLE.THETA_MIN` = -4
+- `TABLE.THETA_MAX` = 4
+- `TABLE.THETA_STEP` = 0.1
+- `TABLE.TAIL` = 0.025
+- `TABLE.MIN_COVERAGE` = 0.95
+- `TABLE.BIAS_THETA` = -1, 0, 1
+- `TABLE.DECIMALS` = 4
+- `OUTPUT.DECIMALS` = 4
+- `CHECK.PARAMETER_TOL` = 0.000001
+- `CHECK.SE_TOL` = 0.0001
+- `CHECK.NORM_TOL` = 0.0001
+- `CHECK.P_TOL` = 0.002
+- `CHECK.TABLE_TOL` = 0.0001
+- `SCALE.MEAN` = 100
+- `SCALE.SD` = 15
+- `SCALE.ALLOWANCE` = 0
+- `SCALE.REFERENCE_ID` = uk-online-sample
+- `SCALE.NORM_SAMPLES` = 1, 2
+- `REPORT.A_MIN` = 0.2
+- `REPORT.A_MAX` = 5
+- `REPORT.B_MIN` = -6
+- `REPORT.B_MAX` = 6
+- `ZERO_VARIANCE.REAL` = stop
+- `ZERO_VARIANCE.BOOTSTRAP` = failed-refit
+- `ZERO_VARIANCE.POWER` = not-rejected
+- `PROCEDURE.ITEM_ORDER` = fixed
+- `PROCEDURE.OPTION_ORDER` = fixed
+- `PROCEDURE.FIXATION_MS` = 2000
+- `PROCEDURE.DEADLINE_MS` = 10000
+- `PROCEDURE.COUNTDOWN_SHOWN_MS` = 4000
+- `PROCEDURE.LAYOUT` = horizontal
+- `PROCEDURE.FLAG_MAX_TIMEOUT_SHARE` = 0.25
+- `PROCEDURE.FLAG_MIN_MEAN_RT_MS` = 500
+- `PRACTICE.TARGETS` = Big, Woman
+- `PRACTICE.FEEDBACK` = correct-option
+- `PRACTICE.TIMED` = false
+- `ACCEPTANCE.A1.threshold` = 0.05
+- `ACCEPTANCE.A1.direction` = min
+- `ACCEPTANCE.A2.threshold` = 0.05
+- `ACCEPTANCE.A2.direction` = min
+- `ACCEPTANCE.A3.threshold` = 0.7
+- `ACCEPTANCE.A3.direction` = min
+- `ACCEPTANCE.A4.threshold` = 0.1
+- `ACCEPTANCE.A4.direction` = max
+- `MAX_FAILED_REFIT_SHARE` = 0.01
+- `ACCEPTANCE_DECIMALS` = 4
+
+**抜き出しのゲート**（`node tools/vocabulary/extract.ts`）。ツールが求めて `gate-record.json` に書きます。どれかを外せば、ツールはゲートの記録だけを書き、この変更はマージせず、所有者に戻します。2026-12-15 の実行では、すべて満たしました（ds-012 の `NOTICE.md`）。
+
+| id | 条件 |
+| --- | --- |
+| G1 | 実験 1 と 2 の人数が `DATASET.PERSONS`。どの人も、30 語（実験 2 は注意の確かめの 5 語も）のそれぞれに、答えの行か時間切れの行をちょうど 1 つ持つ |
+| G2 | 実験 1 のあいまいさの低い語の試行と時間切れの数、実験 2 の試行と時間切れの数が `GATES` の値（論文の値） |
+| G3 | どちらのファイルでも、どの語の選択肢の並びも 1 つ。2 つのファイルの並びが、`ITEMS.EXP1_MISSING` の語では違い、ほかの語では同じ。実験 2 の正解が 1 つで、選択肢のどれかと同じ |
+| G4 | 実験 2 の 30 語の KR-20 を小数 `GATES.KR20_DECIMALS` 桁に丸めた値が `GATES.EXP2_KR20`（論文の値） |
+
+**止める条件**（入力が正しくないか、数値の結果が使えないとき）。ツールは何も書かず、0 以外で終わり、どの条件かを示します。代わりの方法に切り替えることも、定数を変えることもしません。
+
+| id | 条件 |
+| --- | --- |
+| H1 | `words-responses.csv` の見出しが `sample` と `ITEMS.TARGETS`、行が並べ替えてあり、標本ごとの行の数が `DATASET.PERSONS`、値が 0 か 1（実験 1 の `ITEMS.EXP1_MISSING` の列だけは空）。`words-items.csv` が `ITEMS.TARGETS` の順の 30 語で、4 つの違う選択肢と、そのどれかと同じ正解を持つ。`sample-totals.json` と `gate-record.json` が回答のファイルと一致し、ゲートがすべて満たされ、記録の `codeHash` が今の抜き出しのツールと同じ |
+| H2 | EM が収束し、勾配の絶対値の最大が `MODEL.GRADIENT_TOL` 以下 |
+| H3 | 推定した σ₁ が正で有限 |
+| H4 | Hessian が負定値 |
+| H5 | `MODEL.RESTARTS` 回の再出発のどれも、報告する最大を `MODEL.RESTART_TOL` より大きく上回らない |
+| H6 | `fitMarginal` が有限の μ̂ と正の σ̂ を返す |
+| H7 | 区間の正確な被覆率が、81 の節点と 80 の中点のすべてで `TABLE.MIN_COVERAGE` 以上（小数 4 桁に丸めて比べる） |
+| H8 | 実データで、どの語の観測した答えにも分散がある |
+
+止まったときは、使えるパラメータも表もないので、「条件を外しても試験的なものとして出す」（Q4）は当てはまりません。結果を記録し、所有者に戻します。
+
+**受け入れの条件**（中身の確認）。外したら課題を試験的なもの（experimental）と示し、外した条件を書いたうえで出します（Q4）。
+
+| id | 条件 | しきい値 |
+| --- | --- | --- |
+| A1 | 30 語の間の 435 の相関（φ 係数。欠測のセルを除いた組ごと、2 つの標本を合わせて）の、観測値とモデルの値の SRMSR。モデルの値は推定した 2 群の分布で混ぜたもの。パラメトリック・ブートストラップ（`BOOTSTRAP.GOF_REPLICATIONS` 回の推定し直し。標本の大きさと欠測の位置はそのまま）で判定 | p ≥ `ACCEPTANCE.A1.threshold`。p = (1 + #{T_b ≥ T_obs}) / (B + 1) |
+| A2 | 合計点（実験 1 は Interdiction を除く 29 語、実験 2 は 30 語）の観測の累積分布とモデルの累積分布の、標本ごとのいちばん大きい差のうち大きいほう（尺度への換算の前提になる潜在の形の確認）。同じブートストラップ | p ≥ `ACCEPTANCE.A2.threshold` |
+| A3 | 示す θ\* の周辺信頼性（正確な値、θ ~ N(0, 1)） | `ACCEPTANCE.A3.threshold` 以上 |
+| A4 | θ ∈ `TABLE.BIAS_THETA` の \|E[θ\*] − θ\| の最大 | `ACCEPTANCE.A4.threshold` 以下 |
+
+- しきい値ちょうどの値は、満たしたものとします。比べるのは小数 `ACCEPTANCE_DECIMALS` 桁に丸めた値です。
+- **推定し直しの失敗**: H2、H3、H4 のどれかを満たさない推定し直しと、分散のない語のあるデータは、p の分母と分子の両方から外します。A1 と A2 は、p がしきい値以上で、かつ失敗の割合が `MAX_FAILED_REFIT_SHARE` 以下のときだけ満たします。
+- **判定は一つの関数**: 4 つの条件の判定は `src/core/vocabulary/acceptance.ts` の `conditionMet` が持ち、ジェネレーターと読み込みの両方がこれを呼びます。しきい値はこの課題の表 `ACCEPTANCE` から取ります。
+- A3 の 0.7 は NORYTHIA が決めた値で、データから導いたものではありません。これまでの課題と同じしきい値で、このデータに合わせていません。
+- A4 は作り方からして満たすはずの条件で、表の誤りを見つけるためのものです。
+
+**ブートストラップそのものの確認**（値を求める段階で手で実行します。定数はここで決めます）:
+
+- **較正**: 当てはめたモデルからデータを `CALIBRATION.DATASETS` 組作り、それぞれを `CALIBRATION.REFITS` 回の推定し直しで判定します。p < `CALIBRATION.ALPHA` の割合が、A1 と A2 のそれぞれで `CALIBRATION.MAX_REJECT_SHARE`（`CALIBRATION.ALPHA` + `CALIBRATION.SE_FACTOR`·√(`CALIBRATION.ALPHA`(1 − `CALIBRATION.ALPHA`)/`CALIBRATION.DATASETS`) を小数 3 桁に丸めた値）以下であること。
+- **検出力**: 合わないように作った 2 つの設計から、それぞれ `CALIBRATION.POWER_DATASETS` 組のデータを作り、同じ回数で判定します。
+  - A1 の設計: `ITEMS.TARGETS` の奇数番目の語と偶数番目の語が、相関 `CALIBRATION.A1_FACTOR_CORRELATION` の 2 つの能力に載ります。
+  - A2 の設計: θ = (k − χ²_k)/√(2k)、k = `CALIBRATION.A2_CHI_SQUARE_DF`。
+  - 対応する条件が、`CALIBRATION.POWER_MIN_SHARE` 以上の割合のデータで p < `CALIBRATION.ALPHA` を出すこと。
+- ここで外れたことは A1・A2 の結果と並べて書き、限界にも書きますが、A1・A2 の判定は変えません。
+
+**報告だけ（条件には入れない）**: 実験 2 だけでの当てはめ、SE つきのパラメータの表、`REPORT` の範囲の外のパラメータ、μ₁ と σ₁、合計点の下の端と上の端の人の割合、θ の区間の端が開く割合、論文の 2PL の値との相関。
+
+**結果を見て変えないもの**: 30 語と注意の確かめの語、欠測にする語、得点の定義、ゲートとその限界、モデルと 2 群の置き方、事前分布、格子、許容誤差、シードと salt、回数、丸め、`--check` の許容差、合計点からの EAP、共有するコードの規則、分散のない語の扱い、上のすべてのしきい値と外したときの扱い、報告だけの定義、表示の上限と下限（図形の課題の `norms.display`）、10 秒の制限、手順と練習の定数。
+
+**変えていないことの確かめ方**:
+
+- `tools/vocabulary/prereg.test.ts` が、`rule.ts`、`acceptance.ts`、ds-012 の `words-responses.csv`・`words-items.csv`・`sample-totals.json`・`gate-record.json`、この「事前に決めた条件」の節（`tools/markdown-section.ts` で取り出す）の SHA-256 を持ち、`npm test` で確かめます。
+- 値を求める段階の最初のコミット（値を一つも計算する前）で、この変更のマージコミットの SHA を持つ `tools/vocabulary/prereg.json`、それと比べる `prereg-check.ts`、`.github/CODEOWNERS` の行、CI の手順を足します。`prereg-check.ts` は固定するファイルと見出しの一覧を自分で持ちます。
+- これは改ざんを見えるようにするもので、防ぐものではありません。
+- 抜き出しは CI では元のファイルと比べません（元のファイルはリポジトリにない）。CI は `dataset.test.ts` で、ファイルの形、`rule.ts` の数、ファイルどうしの一致、ゲートの記録のハッシュと `codeHash` を確かめます。元のファイルとの比べは手元の `node tools/vocabulary/extract.ts <フォルダ> --check` で行い、2026-12-15 に一致を確かめました（ds-012 の `NOTICE.md`）。
+
 ## 呼称の基準の根拠（#10）
 
 [呼称の受け入れ基準](../design/iq-readiness.md) の数値と観点の背景です。どれも `sources.ts` には載せません。ds-007 で求め直した Raven との相関を除き、要確認です。基準の数値は所有者の決定によるもので、下の資料の記述に依るものではありません。
@@ -3272,7 +3551,7 @@ npx vitest run tools/symbol-coding src/core/symbol-coding
 
 ### 測定領域を足す候補（#13）
 
-#13 の条件（利用条件が公開のウェブアプリでの利用と正答の公開を許し、人の回答から推定した項目パラメータが公開されている）に照らして、2026-12-01 に探した結果です（複合スパンの行は 2026-12-04、時間を区切った心的回転の行は 2026-12-08 に足し、符号置換の行は 2026-12-08 に書き直し、Gc（英語）の行は 2026-12-15 に足しました）。取り込んだのは、数列（ds-008）と、複合スパンの対称スパン課題（ds-009）と、時間を区切った心的回転課題（ds-010）と、符号置換課題（ds-011）のデータです。
+#13 の条件（利用条件が公開のウェブアプリでの利用と正答の公開を許し、人の回答から推定した項目パラメータが公開されている）に照らして、2026-12-01 に探した結果です（複合スパンの行は 2026-12-04、時間を区切った心的回転の行は 2026-12-08 に足し、符号置換の行は 2026-12-08 に書き直し、Gc（英語）の行は 2026-12-15 に足しました）。取り込んだのは、数列（ds-008）と、複合スパンの対称スパン課題（ds-009）と、時間を区切った心的回転課題（ds-010）と、符号置換課題（ds-011）と、英語の語彙の課題（ds-012）のデータです。
 
 | 領域 | 候補 | 状態 |
 | --- | --- | --- |
@@ -3284,7 +3563,7 @@ npx vitest run tools/symbol-coding src/core/symbol-coding
 | Gwm（複合スパン） | 対称スパン課題の試行ごとの得点（Wereszczyński et al. 2025、doi:10.1016/j.dib.2025.111923。データは RODBUK、doi:10.57903/UJ/JXOPW3、CC0 1.0。2026-12-04 に追加） | 取り込んだ（ds-009。生データの書庫から本番の試行を抜き出した。オンラインの選んだ 534 人）。項目パラメータは公開されていないので、NORYTHIA の方法で推定する。方法と条件は値を求める前に決めた（「対称スパン課題のパラメータ推定（#13）」） |
 | Gs（符号置換） | NCPT の Digit Symbol Coding のデータ（Jaffe et al. 2022、doi:10.1038/s41597-022-01872-8。データは Zenodo、doi:10.5281/zenodo.7249732、CC BY 4.0。2026-12-08 に追加） | 取り込んだ（ds-011。2 つの `*_df.csv` から、v2 の 311,175 人の符号化した得点と年齢層、両方の版の得点ごとの人数と集計を抜き出した）。1 人に 1 つの得点しかないので、IRT のモデルは使わず、順位にもとづく表と、Morrison et al. (2015) の再検査の相関から移した粗点の誤差で基準を作る。記号は自前で作る。方法と条件は値を求める前に決めた（「符号置換課題の基準の推定（#13）」）。値を求め、A2 と A3 を外したので試験的と判定した（2026-12-09）。試験的な課題として登録した（2026-12-10） |
 | Gc（日本語） | LexJP（Suzukida & Saito 2025）、分類語彙表の単語親密度（WLSP-familiarity）、JALEX（Ota & Mochizuki 2025、doi:10.3389/flang.2024.1506509。データは CC BY-NC 4.0。2026-12-15 に見直した） | 使える候補はない。JALEX は日本語を母語とする成人 1,652 人の試行ごとの語彙判断のデータで、非商用のライセンスは所有者の判断で退ける理由にしない。ただし語がやさしすぎ、得点の違いは非語への答え方が中心で、今の形では使わない（下の「Gc の候補の確認（#13）」）。LexJP と単語親密度も使えない |
-| Gc（英語） | WORDS 英語の語彙テスト（Chen et al. 2024、doi:10.5334/joc.391。データは OSF、https://osf.io/mgsdq 。2026-12-15 に追加） | 確認が要る。データはそろう。利用条件の食い違いは、所有者の判断で取り込みを止める理由にしない。基準の標本が小さい（下の「Gc の候補の確認（#13）」） |
+| Gc（英語） | WORDS 英語の語彙テスト（Chen et al. 2024、doi:10.5334/joc.391。データは OSF、https://osf.io/mgsdq 。2026-12-15 に追加） | 英語の課題として取り込む（所有者の決定、2026-12-15）。データを ds-012 に置き、方法と条件を値を求める前に決めた（上の「語彙の課題のパラメータ推定（#13）」）。利用条件の食い違いは、所有者の判断で取り込みを止める理由にしない。基準の標本が小さい |
 
 探した時点でいちばん有力だったのは数列（ANSIG）で、言語に依存せず、構造から問題を作れます。ただし、事前に決めた条件では精度の下限を満たしませんでした（「数列の課題（#13）」の「基準との照合」）。どの候補も、取り込む前に利用条件と書誌を一次情報で確かめ直します。
 
