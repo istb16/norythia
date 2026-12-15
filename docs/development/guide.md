@@ -85,7 +85,7 @@ npm run test:all       # 単体テスト、長いシミュレーション、実�
 - 長いシミュレーションのテスト（`*.slow.test.ts`、設定は `vitest.slow.config.ts`）は、5,000 本の受検での僅差の検査、補正表の回帰の実行、精度の回帰の下限のように、数の多さそのものが目的のものです。`npm test` には同じコードの小さな実行だけを残しています。
 - 実ブラウザテスト（`*.browser.test.ts(x)`、設定は `vitest.browser.config.ts`）は、初回だけ `npx playwright install chromium` が必要です。対象は、実際のキー入力とフォーカスの移動、図形のレイアウト、`prefers-color-scheme` での配色の切り替え、ブラウザの JavaScript エンジンで動かす出題の規則（固定した 9 本の道筋）のように、jsdom では確かめられないものに限っています。
 - CI（`.github/workflows/ci.yml` の `verify`）は、型チェック、Lint、単体テスト、対称スパン課題と心的回転課題と符号置換課題の事前の登録の固定（`node tools/symmetry-span/prereg-check.ts`、`node tools/mental-rotation/prereg-check.ts`、`node tools/symbol-coding/prereg-check.ts`）、実ブラウザテスト、ビルド、ビルドの確認（`npm run check:build`）を実行します。事前の登録の固定を、そのマージコミットと比べて確かめるので、チェックアウトは履歴をすべて取ります（`fetch-depth: 0`）。
-- めったに変わらないデータを作り直して比べる確認は、CI では毎回実行しません。長いシミュレーションのテスト（`npm run test:slow`）と、補正表（`npm run gen:correction -- --check`）、数列の課題の記録（`npm run sim:series -- --check`）、対称スパン課題と心的回転課題と符号置換課題のデータのファイル（`npm run gen:symmetry-span -- --check`、`npm run gen:mental-rotation -- --check`、`npm run gen:symbol-coding -- --check`）の作り直しによる検査は、`npm run check:data` にまとめてあります。出題の規則、補正表、検証、課題のデータの生成、そのジェネレーターやシミュレーションのコードを変えたときに、手で実行します（手元の 24 コアで数分）。
+- めったに変わらないデータを作り直して比べる確認は、CI では毎回実行しません。長いシミュレーションのテスト（`npm run test:slow`）と、補正表（`npm run gen:correction -- --check`）、数列の課題の記録（`npm run sim:series -- --check`）、対称スパン課題と心的回転課題と符号置換課題と語彙の課題のデータのファイル（`npm run gen:symmetry-span -- --check`、`npm run gen:mental-rotation -- --check`、`npm run gen:symbol-coding -- --check`、`npm run gen:vocabulary -- --check`）の作り直しによる検査は、`npm run check:data` にまとめてあります。出題の規則、補正表、検証、課題のデータの生成、そのジェネレーターやシミュレーションのコードを変えたときに、手で実行します（手元の 24 コアで数分）。
 - 1 ファイルだけ: `npx vitest run src/core/irt/eap.test.ts`
 
 ## 項目データの再生成
@@ -262,6 +262,27 @@ npm run gen:symbol-coding -- --check                        # 作り直して、
 - **固定したハッシュ**: `tools/symbol-coding/golden.test.ts` は、9 つの記号と、`dataVersion` を除いた `scale.v1.json` の基準の内容の 2 つのハッシュを固定しています。手順の定数を足すか変えるときは、`DATA_VERSION` を上げて作り直し、この 2 つが変わらないことを確かめます。画面を作る変更で所有者の 3 つの値（`minStepMs`、`clockToleranceMs`、`conditions.accuracy.min`。`generate.ts` の定数）を足し、`DATA_VERSION` を `2026.12.10-1` に上げました。
 - **CI**: `prereg-check.ts` を毎回実行します。データのファイルの作り直しによる検査（`gen:symbol-coding -- --check`、手元で数秒）は `npm run check:data` に含み、手で実行します。`npm test` の `shipped-data.test.ts` は、書いたファイルが読み込めて記録のハッシュと一致することを確かめます。
 - **作り直す時**: `tools/symbol-coding/` か `src/core/symbol-coding/` の計算のコードを変えたら、`npm run gen:symbol-coding` で作り直し（記録の `codeHash` が変わります）、値が変わったら調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。凍結したファイルと条件は、結果を見て変えません。
+
+## 語彙の課題のパラメータの推定と生成（#13）
+
+英語の語彙の課題の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「語彙の課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題はまだ登録していません（データのファイルの形は [実装設計](../design/implementation-design.md) の「語彙の課題のファイル」）。
+
+```bash
+node tools/vocabulary/prereg-check.ts            # 事前の登録の固定を確かめる（CI）
+npm run gen:vocabulary:estimate                  # tools/vocabulary/estimates.json を書く（推定、SE、再出発、基準集団、A1・A2 のブートストラップ、報告だけの値）
+npm run gen:vocabulary:estimate -- --check       # 求め直して、コミット済みの estimates.json と比べるだけ
+npm run gen:vocabulary                           # public/data/vocabulary/ と tools/vocabulary/generation-record.json を書く（合計点からの正確な補正表、H7、A3・A4、状態）
+npm run gen:vocabulary -- --check                # 作り直して、コミット済みのファイルと比べるだけ（npm run check:data に含む）
+npm run sim:vocabulary:calibration               # ブートストラップそのものの確認を求め、tools/vocabulary/calibration-record.json を書く
+```
+
+- **順番**: `gen:vocabulary:estimate` → `gen:vocabulary` → `sim:vocabulary:calibration`。どのコマンドも、最初に事前の登録の固定を確かめ、外れれば何も求めません。
+- **止める条件**: H1〜H8 のどれかに当たると、条件の id を示して 0 以外で終わり、何も書きません。受け入れの条件 A1〜A4 を外したときは止めず、`status.v1.json` にそのまま書きます。
+- **分散のない語**: 実データでは H8 で止めます。ブートストラップと確認のデータでは、どれかの語に分散がないか、どれかの組の両方に答えた人の中で分散がなければ推定し直さず、失敗した推定し直しとして数えます。
+- **スレッド**: ブートストラップと再出発は `worker_threads` に分けます（`--workers n`、既定は使えるコアの数）。どの仕事も自分の salt の乱数だけを使うので、記録はスレッドの数によりません。
+- **CI**: `prereg-check.ts` を毎回実行します。`npm test` の `estimates.test.ts` は回数を減らした推定でパラメータと基準集団が記録と同じことを、`generate.test.ts` は生成物がコミット済みのファイルと同じことを確かめます。ブートストラップそのものの確認は手で実行し、`calibration-record.test.ts` が記録の定数と `codeHash` を確かめます。
+- **作り直す時**: `tools/vocabulary/` の計算のコードを変えたら、上の順番で作り直し、調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。データのファイルの形か内容を変えたら、`tools/vocabulary/generate.ts` の `DATA_VERSION` を上げます。凍結したファイルと条件は、結果を見て変えません。
+- **実行時間**（手元の 24 コア）: 推定は 150 秒ほど、生成は数秒、確認は約 2 時間 5 分（24 スレッド、2026-12-15）でした。
 
 ## 実施条件の規則の集計
 

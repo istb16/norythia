@@ -648,6 +648,19 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - `status.v1.json` は、A1〜A3 がちょうど一度ずつこの順にあり、しきい値と向きが `src/core/symbol-coding/acceptance.ts` の `ACCEPTANCE` と同じで、`met` が `conditionMet` で求め直した値と同じときだけ通ります。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
 - 記号を変える、基準の内容を変えるときは、2 つのハッシュ（9 つの記号と、`dataVersion` を除いた `scale.v1.json`）を `tools/symbol-coding/golden.test.ts` が固定しているので、テストが失敗します。手順の定数だけを変えるときは、`DATA_VERSION` を上げ、2 つのハッシュは変わりません。
 
+### 語彙の課題のファイル（`public/data/vocabulary/`、#13）
+
+語彙の課題のファイルは、ほかの課題とは別の版（`schemaVersion` 1、`dataVersion` は `tools/vocabulary/generate.ts` の `DATA_VERSION`）を持ちます。どのファイルも `npm run gen:vocabulary`（`tools/vocabulary/generate.ts`）の生成物で、項目パラメータと基準集団の値は `tools/vocabulary/estimates.json`（`npm run gen:vocabulary:estimate`）から取ります。課題はまだ登録しておらず、アプリはこのディレクトリを読み込みません（検証と読み込みは登録の変更で足します）。方法と結果は [調査ノート](../reference/research-notes.md) の「語彙の課題のパラメータ推定（#13）」にあります。
+
+| ファイル | 内容 |
+|---|---|
+| `manifest.json` | `dataVersion`、各ファイル名（`items`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
+| `items.v1.json` | 当て推量 `guessing`、30 語（出す順。見出しの語、4 つの選択肢、正解、`a`、`b`）、練習の 2 問（Big と Woman。選択肢と正解は ds-012 の元の実験 2 のファイルの行から取ったもの）、出どころ（`parameterSource`。ds-012、人数、方法の版、ライセンス、引用、変更の説明） |
+| `model.v1.json` | 測定と手順の定数（格子、採点の方法 `summed-score-eap`、語と選択肢の順、注視点、1 問の制限時間、残り時間を見せ始める時点、選択肢の並べ方、練習の知らせと時間、印のしきい値 `conditions`、所要時間の見込み）。値は `tools/vocabulary/rule.ts` の定数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `generate.ts` の `ESTIMATED_MINUTES` から取り、NORYTHIA が置いた上の見込みで、測っていません |
+| `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`uk-online-sample`。英国のオンライン標本の 230 人。女性と男性の数、年齢の範囲、見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
+| `correction.v1.json` | 正確な補正表（`method.exact: true`、`method.scoring: summed-score-eap`）。合計点 0..30 ごとの EAP `scoreEap` と、真の θ の節点ごとの EAP の平均と下側・上側 2.5% 点。`inputsHash` と `tablesHash` を持ちます |
+| `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数（A1・A2）、判定 `met` |
+
 ### 対称スパン課題のセッションと画面（#13）
 
 **保存の形**（`norythia.session.symmetry-span.v1`。共通の項目に足すもの。`src/core/symmetry-span/definition.ts`、`engine.ts`）:

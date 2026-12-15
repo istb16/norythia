@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.15-1",
+  "type": "theta",
+  "normed": false,
+  "norms": {
+    "status": "estimated",
+    "scores": {
+      "iq": {
+        "mean": 100,
+        "sd": 15
+      }
+    },
+    "display": {
+      "zMin": -3,
+      "zMax": 3
+    },
+    "reference": {
+      "id": "uk-online-sample",
+      "n": 230,
+      "women": 165,
+      "men": 63,
+      "ageMin": 18,
+      "ageMax": 79,
+      "dataset": "ds-012",
+      "allowance": 0,
+      "overall": {
+        "mean": -0.2206,
+        "sd": 1.2319,
+        "meanSe": 0.0855,
+        "sdRelSe": 0.0612,
+        "corr": 0.0393
+      }
+    }
+  }
+}
