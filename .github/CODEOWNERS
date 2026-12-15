@@ -1,5 +1,5 @@
-# The pre-registration locks of the symmetry span, mental rotation and symbol
-# coding tasks (#13), everything that can switch them off, and the workflow that runs them. With required code-owner
+# The pre-registration locks of the symmetry span, mental rotation, symbol
+# coding and vocabulary tasks (#13), everything that can switch them off, and the workflow that runs them. With required code-owner
 # review on main, a change to these needs the owner's approval; without it,
 # the lock is tamper-evident only.
 /.github/CODEOWNERS @istb16
@@ -36,3 +36,11 @@
 /src/core/symbol-coding/table.ts @istb16
 /src/core/symbol-coding/table.test.ts @istb16
 /docs/reference/datasets/ds-011/ @istb16
+/tools/vocabulary/ @istb16
+/src/core/vocabulary/acceptance.ts @istb16
+# Decide whether the status file is accepted (each met equals conditionMet)
+# and whether the task is experimental. Owned from the lock on, before the
+# files exist.
+/src/core/vocabulary/schemas.ts @istb16
+/src/core/vocabulary/schemas.test.ts @istb16
+/docs/reference/datasets/ds-012/ @istb16
