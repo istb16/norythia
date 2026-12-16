@@ -4,8 +4,8 @@ import { canonical as cubeCanonical } from "../../core/mental-rotation/figures.t
 import type { Cube } from "../../core/mental-rotation/projection.ts";
 import { canonical, maskOf } from "../../core/symbol-coding/glyphs.ts";
 import * as v from "valibot";
-import { mrotShippedData, scodeShippedData, shippedData } from "../testing.tsx";
-import { CODING_EXAMPLE, MATRIX_EXAMPLE, ROTATION_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
+import { mrotShippedData, scodeShippedData, shippedData, vocabShippedData } from "../testing.tsx";
+import { CODING_EXAMPLE, MATRIX_EXAMPLE, ROTATION_EXAMPLE, VOCAB_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
 
 const json = (value: unknown) => JSON.stringify(value);
 
@@ -52,6 +52,15 @@ describe("top page examples (#19)", () => {
       expect(shipped.has(canonical(maskOf(segments as never)))).toBe(false);
     }
     expect(CODING_EXAMPLE.key[CODING_EXAMPLE.asked]).toBeDefined();
+  });
+
+  it("the vocabulary example uses no word or option of the task or its practice", () => {
+    const { items } = vocabShippedData();
+    const shipped = new Set([...items.items, ...items.practice].flatMap((w) => [w.target, ...w.options].map((x) => x.toLowerCase())));
+    expect(shipped.size).toBeGreaterThan(100);
+    for (const word of [VOCAB_EXAMPLE.target, ...VOCAB_EXAMPLE.options]) expect(shipped.has(word.toLowerCase()), word).toBe(false);
+    expect(VOCAB_EXAMPLE.options[VOCAB_EXAMPLE.answer]).toBeDefined();
+    expect(new Set(VOCAB_EXAMPLE.options).size).toBe(VOCAB_EXAMPLE.options.length);
   });
 
   it("the span example's pattern is left-right symmetric and its squares are distinct cells", () => {

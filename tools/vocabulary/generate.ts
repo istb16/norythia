@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { fnv1a64 } from "../../src/core/irt/correction.ts";
 import { ACCEPTANCE, conditionMet, MAX_FAILED_REFIT_SHARE } from "../../src/core/vocabulary/acceptance.ts";
+import { vocabInputsHash, vocabTablesHash } from "../../src/core/vocabulary/schemas.ts";
 import { loadDataset } from "./dataset.ts";
 import { readEstimates, round4, toJson, type Estimates } from "./estimates.ts";
 import { assertPrereg } from "./prereg-check.ts";
@@ -13,8 +13,8 @@ import { biasAt, buildTable, checkH7, correctedAll, coverageAt, marginal, midpoi
  * `npm run gen:vocabulary` (#13): from `estimates.json` and ds-012, the
  * summed-score EAP, the exact correction table (H7), the conditions A3 and A4,
  * the status of A1–A4, and the data files under `public/data/vocabulary/`
- * with the record `tools/vocabulary/generation-record.json`. The files are
- * deployed but no screen reads them yet. A hard stop writes nothing.
+ * with the record `tools/vocabulary/generation-record.json`. The app loads and
+ * checks them with `src/core/vocabulary/schemas.ts`. A hard stop writes nothing.
  */
 
 /** Version of this task's data files; bump it when the items, the format or the tables change. */
@@ -76,9 +76,10 @@ export function generate(e: Estimates = readEstimates()): Generated {
   const a3 = round4(m.reliability);
   const a4 = round4(Math.max(...bias.map((b) => Math.abs(b.bias))));
 
-  const inputsHash = fnv1a64(JSON.stringify({ method: METHOD_VERSION, guessing: MODEL.GUESSING, items: e.items.map((i) => [i.target, i.a, i.b]) }));
+  // The app recomputes both hashes with the same functions when it loads the files.
+  const inputsHash = vocabInputsHash(METHOD_VERSION, MODEL.GUESSING, e.items);
   const correctionBody = { theta: table.theta, scoreEap: eap.map(round4), mean: table.mean, lower: table.lower, upper: table.upper };
-  const tablesHash = fnv1a64(JSON.stringify(correctionBody));
+  const tablesHash = vocabTablesHash(correctionBody);
   const head = { schemaVersion: SCHEMA_VERSION, dataVersion: DATA_VERSION };
 
   const itemsFile = {

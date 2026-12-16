@@ -6,12 +6,13 @@ import { OPTION_COUNT } from "../../core/data/schemas.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
+import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { useTestState } from "../AppState.tsx";
 import { CubeFigure } from "../mental-rotation/figures.tsx";
 import shared from "../screen.module.css";
 import { Glyph } from "../symbol-coding/Glyph.tsx";
-import { CODING_EXAMPLE, MATRIX_EXAMPLE, ROTATION_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
+import { CODING_EXAMPLE, MATRIX_EXAMPLE, ROTATION_EXAMPLE, VOCAB_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
 import { FlowSection, PrivacySection, ResultSection } from "./sections.tsx";
 import styles from "./TopGuide.module.css";
 
@@ -24,6 +25,7 @@ const ABILITY_KEYS: Readonly<Record<string, MessageKey>> = {
   [SYMMETRY_SPAN_CORE.id]: "guide.ability.symmetrySpan",
   [MENTAL_ROTATION_CORE.id]: "guide.ability.mentalRotation",
   [SYMBOL_CODING_CORE.id]: "guide.ability.symbolCoding",
+  [VOCABULARY_CORE.id]: "guide.ability.vocabulary",
 };
 
 /** Two panels: answering from knowledge (a book) and finding a rule in a new sequence. */
@@ -220,11 +222,41 @@ function CodingExample() {
   );
 }
 
+function VocabExample() {
+  const t = useT();
+  const { target, options, answer } = VOCAB_EXAMPLE;
+  return (
+    <div className={styles.example} data-guide-example="vocabulary">
+      <p>{t("guide.example.vocabulary.body")}</p>
+      <dl className={styles.vocab}>
+        <dt>{t("guide.example.vocabulary.word")}</dt>
+        <dd className={styles.vocabWord} lang="en">
+          {target}
+        </dd>
+        <dt>{t("guide.example.vocabulary.options")}</dt>
+        <dd>
+          <ul className={styles.vocabOptions}>
+            {options.map((option) => (
+              <li key={option} lang="en">
+                {option}
+              </li>
+            ))}
+          </ul>
+        </dd>
+      </dl>
+      <p>
+        {t("guide.example.vocabulary.answer", { answer: options[answer] ?? "" })}
+      </p>
+    </div>
+  );
+}
+
 const EXAMPLES: Readonly<Record<string, () => JSX.Element | null>> = {
   [MATRIX_CORE.id]: MatrixExample,
   [SYMMETRY_SPAN_CORE.id]: SpanExample,
   [MENTAL_ROTATION_CORE.id]: RotationExample,
   [SYMBOL_CODING_CORE.id]: CodingExample,
+  [VOCABULARY_CORE.id]: VocabExample,
 };
 
 /**

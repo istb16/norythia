@@ -782,7 +782,7 @@ describe("App with tests", () => {
     expect(screen.getAllByText("Short: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
   });
 
-  it("without tests uses the shipped registry: matrix, the symmetry span, mental rotation and symbol coding tasks", async () => {
+  it("without tests uses the shipped registry: matrix, the symmetry span, mental rotation, symbol coding and vocabulary tasks", async () => {
     vi.stubGlobal("fetch", sspanFetch);
     try {
       const { container } = await renderApp();
@@ -791,7 +791,14 @@ describe("App with tests", () => {
         "symmetry-span",
         "mental-rotation",
         "symbol-coding",
+        "vocabulary",
       ]);
+      // The vocabulary card notes, in every language, that it is an English task for native speakers.
+      const vocab = container.querySelector('[data-test-card="vocabulary"]');
+      expect(vocab?.querySelector("[data-vocab-language]")?.textContent).toBe(en["vocab.top.language"]);
+      expect(vocab?.querySelector("[data-experimental]")?.textContent).toBe(en["vocab.top.experimental"]);
+      expect(vocab?.querySelector("[data-vocab-norm-note]")?.textContent).toBe(en["vocab.top.estimate"]);
+      expect(within(vocab as HTMLElement).getByRole("link", { name: en["vocab.top.begin"] }).getAttribute("href")).toBe("/vocabulary/start");
       const scode = container.querySelector('[data-test-card="symbol-coding"]');
       expect(scode?.querySelector("[data-experimental]")?.textContent).toBe(en["scode.top.experimental"]);
       expect(scode?.querySelector("[data-scode-norm-note]")?.textContent).toBe(en["scode.top.estimate"]);

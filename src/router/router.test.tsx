@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { App, AppRoutes } from "../App.tsx";
 import { answer, extendSession, isFinished } from "../core/session/engine.ts";
 import { TESTS } from "../battery/registry.ts";
-import { SITTING_CASES, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, preloadScreens } from "../screens/testing.tsx";
+import { RETIRED_CASES, SITTING_CASES, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, preloadScreens } from "../screens/testing.tsx";
 import { guardRedirect } from "./guards.ts";
 import { Link, RouterProvider, navigate, useRoute } from "./router.tsx";
 
@@ -85,7 +85,7 @@ describe("router", () => {
     expect(screen.getByText("You are about to begin the Short form (24 items).")).toBeTruthy();
   });
 
-  describe.each(SITTING_CASES.map((c) => [c.retired, c] as const))("the retired address %s", (retired, c) => {
+  describe.each(RETIRED_CASES.map((c) => [c.retired, c] as const))("the retired address %s", (retired, c) => {
     it("with no session ends at the top page", () => {
       renderScreen(<AppRoutes />, { path: retired });
       expect(window.location.pathname).toBe("/");

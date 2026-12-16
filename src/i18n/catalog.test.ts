@@ -326,6 +326,7 @@ describe("catalogs", () => {
         "privacy.storage.retake",
         "scode.method.conditions",
         "sspan.method.conditions",
+        "vocab.method.conditions",
       ]);
       for (const key of ["privacy.storage.retake", "privacy.storage.body"] as const) {
         expect(catalog[key].replace(/\{\w+\}/g, ""), `${name}: ${key}`).not.toMatch(/[0-9０-９]/);

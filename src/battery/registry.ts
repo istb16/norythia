@@ -5,6 +5,7 @@ import { MATRIX } from "./matrix.tsx";
 import { MENTAL_ROTATION } from "./mental-rotation.tsx";
 import { SYMBOL_CODING } from "./symbol-coding.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
+import { VOCABULARY } from "./vocabulary.tsx";
 
 /** Paths the frame owns; never guarded. */
 export const FRAME_PATHS = ["/", "/about", "/sources", "/privacy"] as const;
@@ -118,4 +119,4 @@ function checkRoles(test: AnyTestDefinition): void {
 }
 
 /** The registered tests. */
-export const TESTS: readonly AnyTestDefinition[] = buildRegistry([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]);
+export const TESTS: readonly AnyTestDefinition[] = buildRegistry([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING, VOCABULARY]);

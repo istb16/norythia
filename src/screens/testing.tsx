@@ -54,6 +54,10 @@ import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
 import { startSspanSession, withProcessingLimit } from "../core/symmetry-span/engine.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { SSPAN_FILES, playSspan, sspanShippedFiles } from "../core/symmetry-span/testing.ts";
+import { VOCABULARY_CORE } from "../core/vocabulary/definition.ts";
+import { finishPractice as vocabFinishPractice, showWord, startTest, startVocabSession } from "../core/vocabulary/engine.ts";
+import type { VocabData } from "../core/vocabulary/schemas.ts";
+import { VOCAB_FILES, playVocab, vocabShippedFiles } from "../core/vocabulary/testing.ts";
 import { AppStateProvider, type SlotInit } from "./AppState.tsx";
 
 /**
@@ -76,12 +80,15 @@ export const mrotShippedData: () => MrotData = mrotShippedFiles;
 /** The shipped symbol coding files, checked as the loader checks them. */
 export const scodeShippedData: () => ScData = scodeShippedFiles;
 
+/** The shipped vocabulary files, checked as the loader checks them. */
+export const vocabShippedData: () => VocabData = vocabShippedFiles;
+
 /** The shipped files of every test after matrix, by URL path. */
-const LATER_FILES: Readonly<Record<string, unknown>> = { ...SSPAN_FILES, ...MROT_FILES, ...SCODE_FILES };
+const LATER_FILES: Readonly<Record<string, unknown>> = { ...SSPAN_FILES, ...MROT_FILES, ...SCODE_FILES, ...VOCAB_FILES };
 
 /**
  * A `fetch` that serves the shipped files of the symmetry span, mental
- * rotation and symbol coding tasks and fails everything else; stub it in when
+ * rotation, symbol coding and vocabulary tasks and fails everything else; stub it in when
  * the whole app loads with the shipped registry.
  */
 export function sspanFetch(input: RequestInfo | URL): Promise<Response> {
@@ -107,12 +114,18 @@ export function scodeSlot(data: ScData = scodeShippedData(), session: BaseSessio
   return { core: SYMBOL_CODING_CORE, data, initialSession: session, sessionDiscarded: false };
 }
 
+/** The app state slot of the vocabulary task. */
+export function vocabSlot(data: VocabData = vocabShippedData(), session: BaseSession | null = null): SlotInit {
+  return { core: VOCABULARY_CORE, data, initialSession: session, sessionDiscarded: false };
+}
+
 /** The slots of every registered test other than matrix, each with its shipped data and no session. */
 function defaultOthers(tests: readonly AnyTestDefinition[]): SlotInit[] {
   const slots: Readonly<Record<string, () => SlotInit>> = {
     [SYMMETRY_SPAN_CORE.id]: () => sspanSlot(),
     [MENTAL_ROTATION_CORE.id]: () => mrotSlot(),
     [SYMBOL_CODING_CORE.id]: () => scodeSlot(),
+    [VOCABULARY_CORE.id]: () => vocabSlot(),
   };
   return tests.flatMap((test) => {
     const slot = Object.hasOwn(slots, test.core.id) ? slots[test.core.id] : undefined;
@@ -252,8 +265,8 @@ export type SittingCase = {
   readonly practice: string;
   readonly test: string;
   readonly result: string;
-  /** The address of the complete screen, now retired. */
-  readonly retired: string;
+  /** The address of the complete screen, now retired; tests registered after #20 have none. */
+  readonly retired: string | null;
   /** Saves a sitting with an item or block under way at `now` and returns it as render options. */
   readonly running: (now: number) => SessionOptions;
   /** Saves a finished sitting (stored at `now`) and returns it as render options. */
@@ -262,7 +275,7 @@ export type SittingCase = {
 
 const SITTING_SEED = 4242;
 
-/** The slots of the three tests after matrix, with `session` in the slot of `id`. */
+/** The slots of the tests after matrix, with `session` in the slot of `id`. */
 function laterSlots(id: string, session: BaseSession): SessionOptions {
   const own = (core: { readonly id: string }) => (core.id === id ? session : null);
   return {
@@ -271,6 +284,7 @@ function laterSlots(id: string, session: BaseSession): SessionOptions {
       sspanSlot(sspanShippedData(), own(SYMMETRY_SPAN_CORE)),
       mrotSlot(mrotShippedData(), own(MENTAL_ROTATION_CORE)),
       scodeSlot(scodeShippedData(), own(SYMBOL_CODING_CORE)),
+      vocabSlot(vocabShippedData(), own(VOCABULARY_CORE)),
     ],
   };
 }
@@ -280,7 +294,7 @@ function stored<S extends BaseSession>(core: TestCore<S>, session: S, now: numbe
   return laterSlots(core.id, { ...session, updatedAt: now });
 }
 
-/** The four shipped tests, in registry order. */
+/** The five shipped tests, in registry order. */
 export const SITTING_CASES: readonly SittingCase[] = [
   {
     id: MATRIX.core.id,
@@ -341,6 +355,22 @@ export const SITTING_CASES: readonly SittingCase[] = [
       );
     },
   },
+  {
+    id: VOCABULARY_CORE.id,
+    practice: "/vocabulary/practice",
+    test: "/vocabulary/test",
+    result: "/vocabulary/result",
+    retired: null,
+    running: (now) => {
+      const data = vocabShippedData();
+      const ready = vocabFinishPractice(startVocabSession(data.manifest.dataVersion, SITTING_SEED, now));
+      return stored(VOCABULARY_CORE, showWord(startTest(ready), data, now), now);
+    },
+    finished: (now) => {
+      const data = vocabShippedData();
+      return stored(VOCABULARY_CORE, { ...playVocab(data, SITTING_SEED, now - 10 * 60_000), completedDay: utcDay(now) }, now);
+    },
+  },
 ];
 
 export type RenderScreenOptions = {
@@ -373,3 +403,8 @@ export function renderScreen(ui: ReactNode, options: RenderScreenOptions = {}) {
   );
   return { ...render(tree), data };
 }
+
+/** The shipped tests that keep a retired complete address (#20), each with that address. */
+export const RETIRED_CASES: readonly (SittingCase & { readonly retired: string })[] = SITTING_CASES.filter(
+  (c): c is SittingCase & { readonly retired: string } => c.retired !== null,
+);

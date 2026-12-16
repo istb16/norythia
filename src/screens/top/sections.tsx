@@ -8,6 +8,7 @@ import { formLength, maxFormMinutes } from "../../core/session/engine.ts";
 import { iqRange } from "../../core/share/card.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
+import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { useLocale, useT, type FormatVars, type MessageKey, type Translate } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useAppState, useTestState } from "../AppState.tsx";
@@ -16,6 +17,7 @@ import { taskVars as mrotVars } from "../mental-rotation/paths.ts";
 import shared from "../screen.module.css";
 import { taskVars as scodeVars } from "../symbol-coding/paths.ts";
 import { taskVars as sspanVars } from "../symmetry-span/paths.ts";
+import { taskVars as vocabVars } from "../vocabulary/paths.ts";
 import { SAMPLE_EAP } from "./examples.ts";
 import styles from "./TopGuide.module.css";
 
@@ -67,11 +69,17 @@ function useCodingSteps(t: Translate): FlowSteps {
   return stepsOf({ practice: "guide.flow.symbolCoding.practice", test: "guide.flow.symbolCoding.test" }, scodeVars(data), t);
 }
 
+function useVocabSteps(t: Translate): FlowSteps {
+  const { data } = useTestState(VOCABULARY_CORE);
+  return stepsOf({ practice: "guide.flow.vocabulary.practice", test: "guide.flow.vocabulary.test" }, vocabVars(data), t);
+}
+
 const STEPS: Readonly<Record<string, (t: Translate) => FlowSteps>> = {
   [MATRIX_CORE.id]: useMatrixSteps,
   [SYMMETRY_SPAN_CORE.id]: useSpanSteps,
   [MENTAL_ROTATION_CORE.id]: useRotationSteps,
   [SYMBOL_CODING_CORE.id]: useCodingSteps,
+  [VOCABULARY_CORE.id]: useVocabSteps,
 };
 
 /** Practice → test → results for one task, as three steps in a row. */

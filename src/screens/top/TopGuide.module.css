@@ -415,3 +415,44 @@
     transform: rotate(90deg);
   }
 }
+
+/* The vocabulary example: the word above its options, in the task's colours. */
+.vocab {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.vocab dt {
+  font-weight: 600;
+}
+
+.vocab dd {
+  margin: 0;
+}
+
+.vocabWord {
+  justify-self: start;
+  padding: 4px 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  background: var(--item-paper);
+  color: var(--item-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.vocabOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vocabOptions li {
+  padding: 4px 12px;
+  border: var(--rule-width) solid var(--color-control-border);
+  background: var(--item-paper);
+  color: var(--item-ink);
+}
