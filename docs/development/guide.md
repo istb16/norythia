@@ -265,7 +265,7 @@ npm run gen:symbol-coding -- --check                        # 作り直して、
 
 ## 語彙の課題のパラメータの推定と生成（#13）
 
-英語の語彙の課題の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「語彙の課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題はまだ登録していません（データのファイルの形は [実装設計](../design/implementation-design.md) の「語彙の課題のファイル」）。
+英語の語彙の課題の方法と受け入れの条件は、値を一つも求める前に [調査ノート](../reference/research-notes.md) の「語彙の課題のパラメータ推定（#13）」に決めました。推定と生成はその方法のまま行い、結果は同じ節の「結果」にあります。課題は試験的な課題として登録しています（データのファイルの形は [実装設計](../design/implementation-design.md) の「語彙の課題のファイル」、受検の進行と画面は同じ資料の「語彙の課題のセッションと画面」）。アプリは `src/core/vocabulary/schemas.ts` で読み込み、ジェネレーターと同じハッシュの関数で `inputsHash` と `tablesHash` を確かめるので、ハッシュの作り方を変えるときは両方が同じ関数を使ったままにします。
 
 ```bash
 node tools/vocabulary/prereg-check.ts            # 事前の登録の固定を確かめる（CI）
@@ -294,7 +294,7 @@ npm run sim:vocabulary:calibration               # ブートストラップそ�
 
 ## 課題を足す
 
-課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）、対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）、心的回転課題（`mental-rotation`。`src/core/mental-rotation/definition.ts` と `src/battery/mental-rotation.tsx`）、符号置換課題（`symbol-coding`。`src/core/symbol-coding/definition.ts` と `src/battery/symbol-coding.tsx`）です。基準の名前のある推定値を示す課題は、`src/i18n/claims.ts` の `NORM_FAMILIES` に基準の組（id、キーの接頭辞、名前、比べられないことを述べるキー）も足します。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
+課題は `src/battery/registry.ts` のレジストリに登録します。今は図形の課題（`matrix`）、対称スパン課題（`symmetry-span`。手本として `src/core/symmetry-span/definition.ts` と `src/battery/symmetry-span.tsx`）、心的回転課題（`mental-rotation`。`src/core/mental-rotation/definition.ts` と `src/battery/mental-rotation.tsx`）、符号置換課題（`symbol-coding`。`src/core/symbol-coding/definition.ts` と `src/battery/symbol-coding.tsx`）、語彙の課題（`vocabulary`。`src/core/vocabulary/definition.ts` と `src/battery/vocabulary.tsx`）です。基準の名前のある推定値を示す課題は、`src/i18n/claims.ts` の `NORM_FAMILIES` に基準の組（id、キーの接頭辞、名前、比べられないことを述べるキー）も足します。足すときは、次をそろえます。設計は [`implementation-design.md`](../design/implementation-design.md) の「アーキテクチャ」「課題ごとのルートと、途中の課題は一つだけ」「保存するもの」。
 
 1. **純粋な部分**: `TestCore`（`src/core/battery/types.ts`）を作ります。id は `^[a-z][a-z0-9-]{0,31}$` で、予約した区切り（`reservedIds()`）は使えません。`schemaVersion` と `dataVersion` は課題ごとに持ちます。`sessionEntries(base)` では、`base` の項目をそのままの物で入れ、自分の項目を足し、配列と文字列の上限を決めます。`check`、`head`、`keepsProgress`、`elapsed`（1 問ごとの時間なら `step`、全体の時間と全体の上限なら `session`）を書きます。手本は `src/core/session/definition.ts` の `MATRIX_CORE` と、テスト用の `src/core/battery/testing.ts`。
 2. **データ**: `public/data/<id>/manifest.json` とファイルを、自分のジェネレーターで作ります（手で直さない）。読み込みは `fetchJson`（ディレクトリ `/data/<id>/`）、`parse`、`checkVersions` と、`manifestBaseEntries(schemaVersion)`・`versioned(schemaVersion)` で書きます。ほかの課題のファイルや `DATA_VERSION` は変えません。
@@ -303,7 +303,7 @@ npm run sim:vocabulary:calibration               # ブートストラップそ�
 
 保存のキーは `norythia.session.<id>.v1` と `norythia.history.<id>.v1` になり、起動時の削除は登録した課題の規則で確かめます。
 
-テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`、心的回転課題は `mrotSlot`、符号置換課題は `scodeSlot`）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、あとから足した課題すべてのファイルを返す `sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
+テストでは、`renderScreen` が登録したほかの課題のスロットを、出荷したデータとセッションなしで既定で用意します（`src/screens/testing.tsx`。対称スパン課題は `sspanSlot`、心的回転課題は `mrotSlot`、符号置換課題は `scodeSlot`、語彙の課題は `vocabSlot`）。フレームのテストの `SITTING_CASES` は課題ごとの進行中と終えたセッションを持ち、完了の画面をなくしたあとに足した課題は `retired` を `null` にします（前のアドレスの確かめは `RETIRED_CASES` だけを回します）。アプリ全体を読み込むテストは、ほかの課題のファイルを `fetch` で取るので、あとから足した課題すべてのファイルを返す `sspanFetch` を `vi.stubGlobal("fetch", …)` で差し込みます。登録が一つのときの画面を確かめるテストは `MATRIX_ONLY` を渡します。
 
 課題の画面は必要になったときに読み込むので、課題のパスを描画するテストは、ファイルの初めに `beforeAll(() => preloadScreens())`（`src/screens/testing.tsx`。fixture を使うときは `preloadScreens(TWO_TESTS)` も）を置き、画面を先に読み込んでおきます。カタログは、単体テストと実ブラウザテストの `setupFiles`（`src/i18n/testing.ts`）が両方とも読み込んだことにしておきます。読み込みそのものを確かめるテスト（`src/battery/screens.test.tsx`、`src/i18n/index.test.tsx`、`src/boot.test.tsx`、`src/app.lazy.browser.test.tsx`）は、`resetScreens()`・`resetCatalogs()` で空にしてから、読み込みの呼び出しを数えます。読み込みの途中で止まる画面を描画するときは、描画と移動を `await act(async () => …)` で包みます（同期の `act` の中で止まった画面は、届いても描画し直されません）。
 

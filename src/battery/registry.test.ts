@@ -9,12 +9,13 @@ import { MENTAL_ROTATION } from "./mental-rotation.tsx";
 import { TESTS, buildRegistry, reservedIds } from "./registry.ts";
 import { SYMBOL_CODING } from "./symbol-coding.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
+import { VOCABULARY } from "./vocabulary.tsx";
 import { FIXTURE, makeFixture } from "./testing.tsx";
 
 describe("registry", () => {
-  it("ships matrix, the symmetry span, mental rotation and symbol coding tasks, and accepts the fixture beside matrix", () => {
-    expect(TESTS).toEqual([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]);
-    for (const test of [SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING]) {
+  it("ships matrix, the symmetry span, mental rotation, symbol coding and vocabulary tasks, and accepts the fixture beside matrix", () => {
+    expect(TESTS).toEqual([MATRIX, SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING, VOCABULARY]);
+    for (const test of [SYMMETRY_SPAN, MENTAL_ROTATION, SYMBOL_CODING, VOCABULARY]) {
       expect(TEST_ID_PATTERN.test(test.core.id)).toBe(true);
       expect(reservedIds().has(test.core.id)).toBe(false);
       expect(test.paths.every((path) => path.startsWith(`/${test.core.id}/`))).toBe(true);
@@ -27,11 +28,17 @@ describe("registry", () => {
     expect([...SYMBOL_CODING.paths].sort()).toEqual(
       ["/symbol-coding/practice", "/symbol-coding/result", "/symbol-coding/result/details", "/symbol-coding/start", "/symbol-coding/test"].sort(),
     );
+    expect(VOCABULARY.core.id).toBe("vocabulary");
+    expect([...VOCABULARY.paths].sort()).toEqual(
+      ["/vocabulary/practice", "/vocabulary/result", "/vocabulary/result/details", "/vocabulary/start", "/vocabulary/test"].sort(),
+    );
     expect(buildRegistry([MATRIX, FIXTURE])).toEqual([MATRIX, FIXTURE]);
   });
 
-  it("retires the complete screen of every test: each old address leads to the result and is not a route", () => {
-    for (const test of TESTS) {
+  it("retires the complete screen of every test registered before #20: each old address leads to the result and is not a route", () => {
+    // The vocabulary task came after the complete screen was retired, so it has no old address.
+    expect(VOCABULARY.retiredPaths).toBeUndefined();
+    for (const test of TESTS.filter((t) => t !== VOCABULARY)) {
       const base = test === MATRIX ? "" : `/${test.core.id}`;
       expect(test.retiredPaths, test.core.id).toEqual({ [`${base}/complete`]: test.roles.resultPath });
       expect(test.paths, test.core.id).not.toContain(`${base}/complete`);

@@ -86,6 +86,16 @@ export const CODING_EXAMPLE: {
 };
 
 /**
+ * The vocabulary example: an easy English word and four options, none of
+ * them a test or practice word or option.
+ */
+export const VOCAB_EXAMPLE: { readonly target: string; readonly options: readonly string[]; readonly answer: number } = {
+  target: "Rapid",
+  options: ["Heavy", "Quick", "Bitter", "Silent"],
+  answer: 1,
+};
+
+/**
  * A left-right symmetric black-and-white pattern of `size` × `size` for the
  * symmetry span example: a fixed left half mirrored onto the right.
  */

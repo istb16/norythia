@@ -242,10 +242,10 @@ describe("TopScreen hero and guide (#19)", () => {
   }
 
   it("names how many tasks there are and which, from the registry", () => {
-    const four = renderScreen(<TopScreen />, { path: "/" });
-    const points = four.container.querySelector("[data-top-points]");
-    expect(points?.textContent).toContain(format(en["top.point.tests"], { count: 4 }));
-    for (const name of [en["test.matrix.name"], en["test.symmetrySpan.name"], en["test.mentalRotation.name"], en["test.symbolCoding.name"]]) {
+    const five = renderScreen(<TopScreen />, { path: "/" });
+    const points = five.container.querySelector("[data-top-points]");
+    expect(points?.textContent).toContain(format(en["top.point.tests"], { count: 5 }));
+    for (const name of [en["test.matrix.name"], en["test.symmetrySpan.name"], en["test.mentalRotation.name"], en["test.symbolCoding.name"], en["test.vocabulary.name"]]) {
       expect(points?.textContent).toContain(name);
     }
     expect(points?.querySelectorAll("li")).toHaveLength(3);
@@ -265,12 +265,14 @@ describe("TopScreen hero and guide (#19)", () => {
       "symmetry-span",
       "mental-rotation",
       "symbol-coding",
+      "vocabulary",
     ]);
     expect([...root.querySelectorAll("[data-guide-example]")].map((el) => el.getAttribute("data-guide-example"))).toEqual([
       "matrix",
       "symmetry-span",
       "mental-rotation",
       "symbol-coding",
+      "vocabulary",
     ]);
     expect(root.textContent).toContain(en["guide.examples.note"]);
     // The guide's only control is the link to the privacy page.
@@ -308,10 +310,10 @@ describe("TopScreen hero and guide (#19)", () => {
   });
 
   it("draws the span example's grid from the task's data", async () => {
-    const { mrotSlot, scodeSlot, sspanShippedData, sspanSlot } = await import("./testing.tsx");
+    const { mrotSlot, scodeSlot, sspanShippedData, sspanSlot, vocabSlot } = await import("./testing.tsx");
     const data = sspanShippedData();
     const wide = { ...data, model: { ...data.model, grid: { rows: 3, cols: 5 } } };
-    renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(wide), mrotSlot(), scodeSlot()] });
+    renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(wide), mrotSlot(), scodeSlot(), vocabSlot()] });
     const root = await guide();
     const grid = root.querySelector('[data-guide-figure="square"]');
     expect(grid?.getAttribute("viewBox")).toBe("0 0 5 3");
@@ -372,7 +374,7 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
     renderScreen(<TopScreen />, { path: "/" });
     const guide = await guideOf();
     const flows = [...guide.querySelectorAll("[data-guide-flow]")];
-    expect(flows.map((f) => f.getAttribute("data-guide-flow"))).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding"]);
+    expect(flows.map((f) => f.getAttribute("data-guide-flow"))).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
     for (const flow of flows) expect(flow.querySelectorAll("ol > li")).toHaveLength(3);
     expect(guide.textContent).not.toMatch(/\{\w+\}/);
   });
@@ -442,11 +444,11 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
     });
 
     it("with another test in progress: that test's continue, and no figural start", async () => {
-      const { sspanSlot, sspanShippedData, mrotSlot, scodeSlot } = await import("./testing.tsx");
+      const { sspanSlot, sspanShippedData, mrotSlot, scodeSlot, vocabSlot } = await import("./testing.tsx");
       const { startSspanSession } = await import("../core/symmetry-span/engine.ts");
       const span = sspanShippedData();
       const running = startSspanSession(span.manifest.dataVersion, 4242, Date.now());
-      const { container } = renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(span, running), mrotSlot(), scodeSlot()] });
+      const { container } = renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(span, running), mrotSlot(), scodeSlot(), vocabSlot()] });
       const end = await endOf();
       expect(end.querySelector('[data-end-resume="symmetry-span"]')).not.toBeNull();
       expect(hrefs(container).filter((h) => h?.startsWith("/start"))).toEqual([]);

@@ -587,10 +587,58 @@ describe("the symbol coding norm family", () => {
     expect(findCatalogViolations([["scode.details.notComparable", text]])).toEqual([]);
   });
 
-  it("appears in the catalogs in scode keys only", () => {
+  it("appears in the catalogs in scode keys, or in a later family's not-comparable key", () => {
+    const otherNotComparable = NORM_FAMILIES.filter((f) => f !== scode).flatMap((f) => f.juxtapositionKeys);
     for (const [name, catalog] of Object.entries({ ja, en })) {
       for (const [key, text] of Object.entries(catalog)) {
-        if (scode.full.some((p) => text.search(p) >= 0)) expect(key.startsWith("scode."), `${name}: ${key}`).toBe(true);
+        if (scode.full.some((p) => text.search(p) >= 0)) {
+          expect(key.startsWith("scode.") || otherNotComparable.includes(key), `${name}: ${key}`).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe("the vocabulary norm family", () => {
+  const vocab = NORM_FAMILIES[3] as (typeof NORM_FAMILIES)[number];
+  const VOCAB = `推定 IQ（参考値・${vocab.names.ja}基準）`;
+  const EVOCAB = `Estimated IQ (reference only, ${vocab.names.en})`;
+  const SCODE = `推定 IQ（参考値・${(NORM_FAMILIES[2] as (typeof NORM_FAMILIES)[number]).names.ja}基準）`;
+
+  it("holds its own prefix, names and not-comparable key, apart from every other name", () => {
+    expect(vocab).toMatchObject({
+      id: "vocabulary",
+      keyPrefix: "vocab.",
+      names: { ja: "英国のオンライン標本", en: "UK online sample" },
+      juxtapositionKeys: ["vocab.details.notComparable"],
+    });
+    expect(familyOfKey("vocab.share.value")).toBe(vocab);
+    const others = [...Object.values(REFERENCE_NAMES).flatMap((names) => Object.values(names) as string[]),
+      ...NORM_FAMILIES.filter((f) => f !== vocab).flatMap((f) => Object.values(f.names) as string[])];
+    for (const name of Object.values(vocab.names)) expect(others).not.toContain(name);
+  });
+
+  it("accepts its label with an interval in its own keys, and refuses it without one or elsewhere", () => {
+    const jaText = `${VOCAB}: 104（約 95% 区間 92〜116）。`;
+    const enText = `${EVOCAB}: 104 (about 95% interval 92 to 116).`;
+    expect(findCatalogViolations([["vocab.share.value", jaText], ["vocab.share.value", enText]])).toEqual([]);
+    expect(findUnqualifiedTerms(enText)).toEqual([]);
+    expect(findCatalogViolations([["vocab.share.value", `${VOCAB}: 104。`]]).map((v) => v.reason)).toContain("value");
+    expect(findCatalogViolations([["scode.share.value", jaText]]).length).toBeGreaterThan(0);
+    expect(findCatalogViolations([["result.share.value", enText]]).length).toBeGreaterThan(0);
+  });
+
+  it("refuses the symbol coding label beside it outside its not-comparable key", () => {
+    const text = `${VOCAB}は、${SCODE}とは比べられません。`;
+    expect(juxtaposesNorms(text)).toBe(true);
+    expect(findCatalogViolations([["vocab.result.note", text]]).map((v) => v.reason)).toContain("juxtaposed");
+    expect(findCatalogViolations([["vocab.details.notComparable", text]])).toEqual([]);
+  });
+
+  it("appears in the catalogs in vocab keys only", () => {
+    for (const [name, catalog] of Object.entries({ ja, en })) {
+      for (const [key, text] of Object.entries(catalog)) {
+        if (vocab.full.some((p) => text.search(p) >= 0)) expect(key.startsWith("vocab."), `${name}: ${key}`).toBe(true);
       }
     }
   });

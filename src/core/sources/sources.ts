@@ -13,6 +13,8 @@ export const SOURCE_STEPS = [
   "mentalRotationParameters",
   "symbolCodingTask",
   "symbolCodingNorm",
+  "vocabularyTask",
+  "vocabularyParameters",
 ] as const;
 
 export type SourceStep = (typeof SOURCE_STEPS)[number];
@@ -187,6 +189,24 @@ export const SOURCES: readonly SourceEntry[] = [
     venue: "Frontiers in Psychology, 6",
     doi: "10.3389/fpsyg.2015.01652",
     usedFor: ["symbolCodingTask"],
+  },
+  {
+    id: "chen2024",
+    authors: "Chen, P.-H., Hulme, R. C., Blott, L. M., & Rodd, J. M.",
+    year: 2024,
+    title: "The Web-based Open-access Reliable Decision on Synonyms (WORDS) English Vocabulary Test",
+    venue: "Journal of Cognition, 7(1), 64",
+    doi: "10.5334/joc.391",
+    usedFor: ["vocabularyTask", "vocabularyParameters"],
+  },
+  {
+    id: "chen2024data",
+    authors: "Chen, P.-H., Hulme, R. C., Blott, L. M., & Rodd, J. M.",
+    year: 2024,
+    title: "The Web-based Open-access Reliable Decision on Synonyms (WORDS) English Vocabulary Test",
+    venue: "OSF (project)",
+    url: "https://osf.io/mgsdq/",
+    usedFor: ["vocabularyParameters"],
   },
 ];
 

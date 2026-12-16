@@ -32,12 +32,15 @@ export const CHUNK_LIMIT = 500_000;
 /**
  * The most the first load may take, in bytes: the value measured after the
  * split (#74, 479.63 kB with the Japanese catalog) plus about 3% for ordinary
- * growth. Raise it only with a reason recorded in the commit.
+ * growth, raised once when the vocabulary task was registered (#13: its
+ * definition, loader and catalog text brought the first load to 528.44 kB)
+ * to that value plus about 3%. Raise it only with a reason recorded in the
+ * commit.
  */
-export const FIRST_LOAD_BUDGET = 494_000;
+export const FIRST_LOAD_BUDGET = 544_000;
 
 /** Number of tests whose screens load on demand. */
-export const SCREEN_CHUNKS = 4;
+export const SCREEN_CHUNKS = 5;
 
 /** The catalogs that load on demand. */
 export const CATALOG_MODULES = ["src/i18n/messages/ja.ts", "src/i18n/messages/en.ts"] as const;

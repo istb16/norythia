@@ -19,6 +19,8 @@ import {
 } from "./core/symbol-coding/engine.ts";
 import { SYMMETRY_SPAN_CORE } from "./core/symmetry-span/definition.ts";
 import { startSspanSession } from "./core/symmetry-span/engine.ts";
+import { VOCABULARY_CORE } from "./core/vocabulary/definition.ts";
+import { startVocabSession } from "./core/vocabulary/engine.ts";
 import { en } from "./i18n/messages/en.ts";
 import {
   SITTING_CASES,
@@ -32,6 +34,8 @@ import {
   shippedData,
   sspanShippedData,
   sspanSlot,
+  vocabShippedData,
+  vocabSlot,
   type SessionOptions,
 } from "./screens/testing.tsx";
 
@@ -116,7 +120,7 @@ function mrotLastBlock(): SessionOptions {
   const three = playMrot(data, SEED, now - 10 * limit, { blocks: 3 });
   const session = mrotStartBlock({ ...three, updatedAt: now }, data, now - (limit - LEFT_MS));
   saveStoredSession(MENTAL_ROTATION_CORE, session, now);
-  return { others: [sspanSlot(), mrotSlot(data, { ...session, updatedAt: now }), scodeSlot()] };
+  return { others: [sspanSlot(), mrotSlot(data, { ...session, updatedAt: now }), scodeSlot(), vocabSlot()] };
 }
 
 /** The symbol coding block, started so that `LEFT_MS` of it is left. */
@@ -126,7 +130,7 @@ function scodeBlock(): SessionOptions {
   const ready = finishPractice(startScodeSession(data.manifest.dataVersion, SEED, now));
   const session = scodeStartBlock(ready, data.model, now - (scodeLimitMs(data.model) - LEFT_MS));
   saveStoredSession(SYMBOL_CODING_CORE, session, now);
-  return { others: [sspanSlot(), mrotSlot(), scodeSlot(data, { ...session, updatedAt: now })] };
+  return { others: [sspanSlot(), mrotSlot(), scodeSlot(data, { ...session, updatedAt: now }), vocabSlot()] };
 }
 
 const EXPIRING = [
@@ -257,7 +261,7 @@ const PRACTICE: readonly (readonly [string, string, () => SessionOptions])[] = [
       const data = sspanShippedData();
       const session = startSspanSession(data.manifest.dataVersion, SEED, now());
       saveStoredSession(SYMMETRY_SPAN_CORE, session, now());
-      return { others: [sspanSlot(data, session), mrotSlot(), scodeSlot()] };
+      return { others: [sspanSlot(data, session), mrotSlot(), scodeSlot(), vocabSlot()] };
     },
   ],
   [
@@ -267,7 +271,7 @@ const PRACTICE: readonly (readonly [string, string, () => SessionOptions])[] = [
       const data = mrotShippedData();
       const session = startMrotSession(data.manifest.dataVersion, SEED, now());
       saveStoredSession(MENTAL_ROTATION_CORE, session, now());
-      return { others: [sspanSlot(), mrotSlot(data, session), scodeSlot()] };
+      return { others: [sspanSlot(), mrotSlot(data, session), scodeSlot(), vocabSlot()] };
     },
   ],
   [
@@ -277,14 +281,24 @@ const PRACTICE: readonly (readonly [string, string, () => SessionOptions])[] = [
       const data = scodeShippedData();
       const session = startScodeSession(data.manifest.dataVersion, SEED, now());
       saveStoredSession(SYMBOL_CODING_CORE, session, now());
-      return { others: [sspanSlot(), mrotSlot(), scodeSlot(data, session)] };
+      return { others: [sspanSlot(), mrotSlot(), scodeSlot(data, session), vocabSlot()] };
+    },
+  ],
+  [
+    "vocabulary",
+    "/vocabulary/practice",
+    () => {
+      const data = vocabShippedData();
+      const session = startVocabSession(data.manifest.dataVersion, SEED, now());
+      saveStoredSession(VOCABULARY_CORE, session, now());
+      return { others: [sspanSlot(), mrotSlot(), scodeSlot(), vocabSlot(data, session)] };
     },
   ],
 ];
 const TEST = SITTING_CASES.map((c) => [c.id, c.test, () => c.running(now())] as const);
 
 /**
- * The symmetry span and mental rotation screens have no page-level key
+ * The symmetry span, mental rotation and vocabulary screens have no page-level key
  * listener: they answer through their own buttons and cells (some with
  * element-level `onKeyDown`), which the modal dialog makes inert. So
  * `observable()` above can show no change for them whatever the dialog does.

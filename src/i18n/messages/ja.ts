@@ -71,6 +71,7 @@ export const ja = {
   "guide.ability.symmetrySpan": "作業記憶（Gwm）: ほかの判断をしながら、覚えたことを保つ力です。",
   "guide.ability.mentalRotation": "視空間の処理（Gv）: 形を頭の中で回して比べる力です。",
   "guide.ability.symbolCoding": "処理の速さ（Gs）: 簡単な作業を、速く正確に続ける力です。",
+  "guide.ability.vocabulary": "結晶性の能力（Gc）: 覚えた言葉の知識を使う力です。この課題は英語の語彙で、英語を母語とする人向けです。",
   "guide.gf.heading": "流動性推理とは",
   "guide.gf.known.title": "知っていることを使う",
   "guide.gf.known.body": "覚えた言葉や知識を思い出して答える力です（結晶性の能力、Gc）。図形の課題は、これに頼らずに解けるように作っています。",
@@ -102,6 +103,10 @@ export const ja = {
   "guide.example.coding.asked": "出た記号",
   "guide.example.coding.answer": "答えは {digit} です。",
   "guide.example.coding.glyph": "記号 {n}",
+  "guide.example.vocabulary.body": "英語の見出しの語に意味のいちばん近い語を、選択肢から選びます。",
+  "guide.example.vocabulary.word": "見出しの語",
+  "guide.example.vocabulary.options": "選択肢",
+  "guide.example.vocabulary.answer": "答えは {answer} です。",
   "guide.flow.heading": "測定の進み方",
   "guide.flow.body": "どの課題も、練習、本番、結果の順に進みます。",
   "guide.flow.practice": "練習",
@@ -117,6 +122,8 @@ export const ja = {
   "guide.flow.mentalRotation.test": "全 {count} 試行を {parts} つに区切って行います。一つの区切りは {partSeconds} 秒で、時間内に答えた分だけを採点します。",
   "guide.flow.symbolCoding.practice": "{trials} 問。採点せず、時間も区切りません。",
   "guide.flow.symbolCoding.test": "{limitSeconds} 秒。時間内に正しく答えた数が得点になります。",
+  "guide.flow.vocabulary.practice": "{practice} 語。採点せず、時間も区切りません。",
+  "guide.flow.vocabulary.test": "全 {count} 語。各語の制限時間は {deadlineSeconds} 秒で、時間内に正しく選んだ数が得点になります。",
   "guide.flow.result.body": "終えると、すぐに結果の画面に移ります。結果は終了から {resultMinutes} 分、このブラウザに残ります。",
   "guide.result.heading": "結果の見え方",
   "guide.result.body": "図形の推理課題の結果は、θ と、基準の名前を添えた推定値を、それぞれ点と約 95% 区間で示します。",
@@ -142,6 +149,7 @@ export const ja = {
   "test.symmetrySpan.name": "対称スパン課題",
   "test.mentalRotation.name": "心的回転課題",
   "test.symbolCoding.name": "符号置換課題",
+  "test.vocabulary.name": "語彙の課題（英語）",
   "top.resume.heading": "中断した測定があります",
   "top.resume.body":
     "前回の続きから再開するか、破棄して最初からやり直せます。破棄で消えるのは途中の測定だけで、完了日の記録は残ります（保存データの削除で消えます）。",
@@ -191,8 +199,10 @@ export const ja = {
   "sources.usage.mentalRotationParameters": "心的回転課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
   "sources.usage.symbolCodingTask": "符号置換課題の手順と誤差の見積もりにあたり参考にしました。",
   "sources.usage.symbolCodingNorm": "符号置換課題の基準にした集団の表を作るにあたり参考にしました。",
+  "sources.usage.vocabularyTask": "語彙の課題の語と手順にあたり参考にしました。",
+  "sources.usage.vocabularyParameters": "語彙の課題の項目パラメータと基準にした集団の推定にあたり参考にしました。",
   "sources.note":
-    "これらの資料に含まれる画像や文章は転載していません。問題の構造と項目パラメータは、資料の一つとともに公開された MIT ライセンスのデータから導いたもので、図形はすべて NORYTHIA が描画しています。",
+    "これらの資料に含まれる画像は転載していません。図形の課題の問題の構造と項目パラメータは、資料の一つとともに公開された MIT ライセンスのデータから導いたもので、図形はすべて NORYTHIA が描画しています。文章を写しているのは語彙の課題の語と選択肢だけで、CC BY 4.0 で公開された WORDS の語を、出典を示して使っています。",
   "sources.empty": "掲載している資料はまだありません。",
   "sources.doi": "DOI: {doi}",
   "sources.link": "資料のページ",
@@ -998,6 +1008,165 @@ export const ja = {
   "scode.details.band.lowPrecision": "この年齢層の粗点の信頼性は {value} で、条件の {threshold} より低いため、値の精度は低くなります。",
   "scode.details.band.bothOpen":
     "推定 IQ（参考値・英語圏のオンライン標本基準）は、この年齢層の表では一つの値に定まらず、表の端の値 {bound}（区間 {bound}〜{bound}）としてしか示せません。正しく答えた数がこの年齢層の表の端の外にあり、区間の両端がともに同じ端を越えるためです。",
+
+  "sources.vocab.heading": "語彙の課題の計算方法",
+  "sources.vocab.intro":
+    "語彙の課題の結果として表示する「NORYTHIA Gc θ（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
+  "vocab.section.task": "課題",
+  "vocab.section.scoring": "採点",
+  "vocab.section.timeCounts": "制限時間",
+  "vocab.section.model": "回答モデル",
+  "vocab.section.estimation": "能力の推定",
+  "vocab.section.interval": "区間",
+  "vocab.section.conditions": "実施の条件",
+  "vocab.section.reference": "項目パラメータ",
+  "vocab.section.status": "事前に決めた条件の判定",
+  "vocab.section.norms": "推定値（参考値）の求め方",
+  "vocab.section.normsScale": "推定値の尺度と区間",
+  "vocab.section.limits": "仮定と限界",
+  "vocab.method.task":
+    "英語の見出しの語に意味のいちばん近い語を、{options} つの選択肢から選ぶ課題です。英語を母語とする人向けの英語の課題で、語は表示の言語にかかわらず英語のまま示します。語、選択肢、正しい選択肢は WORDS の研究の二つ目の実験のもので、{count} 語を決まった順に、選択肢も決まった並びで出します。各語の前に {fixationSeconds} 秒の注視点を出します。練習は {practice} 語で、採点せず、時間を区切らず、答えたあとに近い意味の語を示します。",
+  "vocab.method.scoring":
+    "どの回答でも次の語に進み、本番では正誤を示しません。得点は正しく選んだ語の数で、時間切れの語は誤りとして数えます。",
+  "vocab.method.timeCounts":
+    "各語の制限時間は {deadlineSeconds} 秒で、残り {countdownSeconds} 秒から残り時間を示します。元の研究と同じ制限時間で、時間内に選ばなかった語は誤りになります。反応時間そのものは採点に使いません。",
+  "vocab.method.model":
+    "回答のモデルには 3PL モデル（ロジスティックモデル）を使い、当て推量は選択肢から無作為に選んで正答する確率の {guessing} に固定します。語ごとに識別力と難しさを持ちます。",
+  "vocab.method.estimation":
+    "θ は、正しく選んだ語の数から求める EAP（事後分布の平均）で推定します。事前分布に標準正規分布 N(0,1) を置き、θ = {gridMin} から {gridMax} までを等間隔の {gridPoints} 点で区切った格子の上で求めます。EAP は事前分布の影響で平均の側に引き寄せられるため、θ = {thetaMin} から {thetaMax} までの点のそれぞれで、正しく選んだ語の数の分布を正確に求めて EAP の平均を求めた表で補正します。シミュレーションは使いません。表の端を越えるときは、端の値に「以下」「以上」を付けて示します。",
+  "vocab.method.interval":
+    "区間も同じ表から作ります。各点で EAP の分布の中央の 95% の範囲を求めておき、回答から求めた EAP がその範囲に入る点を集めて区間とし、端は隣の点まで外側に広げます。約 95% という性質は、項目パラメータとモデルが正しく、中断せずに受けた場合のものです。",
+  "vocab.method.conditions":
+    "この課題は監督のない環境で受けるものです。次のどれかに当たった結果も値はすべて示し、区間を「目安の区間」として注記します。一つ目は、時間切れの語の割合が {maxTimeoutShare} を超えたとき、二つ目は、時間内に答えた語の反応時間の平均が {minMeanRt} ミリ秒より短いときで、どちらも元の研究の除外の条件と同じ値です。三つ目は、語を示している間にページを離れたか再読み込みしたとき、または端末の時計が語を示した時刻より前に戻っていたときです。離れている間に締め切りを過ぎた語は時間切れとして記録します。四つ目は、このブラウザで {retakeDays} 日以内にこの課題を終えた記録があるときに始めたときです。時間はこの端末の時計で測っていて、確かめられていません。辞書などの道具の使用は見分けられません。",
+  "vocab.method.reference":
+    "項目パラメータは、Chen らの WORDS の研究の OSF のデータ（二つの実験の {n} 人）から、値を求める前に決めた方法で NORYTHIA が推定し直したものです。",
+  "vocab.method.status.missed":
+    "値を求める前に決めた条件のうち、{missed}を満たしていないため、試験的な課題として示します。方法と条件は、結果を見てから変えていません。",
+  "vocab.method.status.met": "値を求める前に決めた条件をすべて満たしています。尺度は標準化していません。",
+  "vocab.method.norms":
+    "推定 IQ（参考値・英国のオンライン標本基準）は、θ を基準にした集団の分布の中の位置に換算して表した参考値で、基準の名前を添えて、区間と一緒に示します。",
+  "vocab.method.normsScale":
+    "換算には、基準集団 {normN} 人の θ の分布（平均 {mean}、標準偏差 {sd}）を使い、位置 z を {iqMean} + {iqSd}z で表します。区間は、θ の区間に基準集団の平均と標準偏差の推定の誤差を左右それぞれ合わせて求め、見込み幅は {allowance} です。θ の区間の端が「以下」「以上」のときは、換算した区間の端もそのように示します。z が {zMin} 以下または {zMax} 以上のときは、その境界の値に「以下」「以上」を付けて示します。",
+  "vocab.method.limits":
+    "基準集団は、英国のオンラインの受検で監督なしに受けた、英国英語を第一言語とする {ageMin}〜{ageMax} 歳で、女性が多い標本です。英国の成人全体でも、英語を話す人全体でもなく、見込み幅を置いていないため、区間はこの違いを含みません。年齢層には分けていません。一つ目の実験は語を選ぶのに使われた標本で、それを推定に入れたため、当てはまりが良く見える向きの偏りが入ります。英語を母語としない人の値は、この基準と比べられません。図形の課題、対称スパン課題、心的回転課題、符号置換課題の推定値とは比べられません。",
+  "vocab.conditionName.A1": "語の間の相関の適合",
+  "vocab.conditionName.A2": "得点の合計の分布の適合",
+  "vocab.conditionName.A3": "示す θ の周辺信頼性",
+  "vocab.conditionName.A4": "θ の偏り",
+  "vocab.conditionName.separator": "、",
+  "vocab.condition.A1": "語の間の相関の適合: p 値 {value}（基準は {threshold} 以上）",
+  "vocab.condition.A2": "得点の合計の分布の適合: p 値 {value}（基準は {threshold} 以上）",
+  "vocab.condition.A3": "示す θ の周辺信頼性: {value}（基準は {threshold} 以上）",
+  "vocab.condition.A4": "θ の偏りの最大: {value}（基準は {threshold} 以下）",
+  "vocab.condition.refits": "推定し直しの失敗の割合 {share}（基準は {maxShare} 以下）",
+
+  "vocab.top.what":
+    "英語の語彙の課題です。英語の見出しの語に意味のいちばん近い語を、選択肢から選びます。各語には制限時間があります。",
+  "vocab.top.language": "英語を母語とする人向けの英語の語彙の課題です。語は英語のまま示します。",
+  "vocab.top.begin": "語彙の課題を始める",
+  "vocab.top.length": "本番は {count} 語で、練習を含めて約 {minutes} 分です。",
+  "vocab.top.experimental":
+    "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
+  "vocab.top.estimate":
+    "結果には、θ に加えて、推定 IQ（参考値・英国のオンライン標本基準）を区間と一緒に示します。ほかの課題の推定値とは比べられません。",
+
+  "vocab.start.title": "語彙の課題を始める前に",
+  "vocab.start.notice.what":
+    "英語の見出しの語が出ます。下の {options} つの選択肢から、見出しの語に意味のいちばん近い語を選んでください。",
+  "vocab.start.notice.language":
+    "英語を母語とする人向けの英語の課題で、語は表示の言語にかかわらず英語のまま示します。英語を母語としない人の値は、基準と比べられません。",
+  "vocab.start.notice.time":
+    "練習のあと、本番は {count} 語です。各語の制限時間は {deadlineSeconds} 秒で、残り {countdownSeconds} 秒から残り時間を示します。時間内に選ばなかった語は誤りになります。",
+  "vocab.start.notice.duration": "所要時間は練習を含めて約 {minutes} 分です。",
+  "vocab.start.notice.clock":
+    "本番を始めると、ページを離れたり再読み込みしたりしても語の時間は止まりません。語を示している間に離れると、結果にその旨を添えます。",
+  "vocab.start.consent.unaided": "辞書や翻訳、ほかの人の手助け、AI などの道具を使わずに取り組みます",
+  "vocab.start.begin": "練習へ進む",
+
+  "vocab.practice.title": "練習",
+  "vocab.practice.intro":
+    "本番の前に {practice} 語を練習します。練習は採点せず、時間も区切りません。答えると、意味のいちばん近い語を示します。",
+  "vocab.practice.progress": "{current} / {total}",
+  "vocab.practice.correct": "選んだ語が、意味のいちばん近い語でした。",
+  "vocab.practice.wrong": "意味のいちばん近い語は {answer} でした。",
+  "vocab.practice.next": "次へ",
+  "vocab.practice.done.heading": "練習が終わりました",
+  "vocab.practice.toTestNote":
+    "本番は {count} 語で、各語の制限時間は {deadlineSeconds} 秒です。本番は次の画面のボタンで始めます。始めると、ページを離れても語の時間は止まりません。",
+  "vocab.practice.toTest": "本番へ進む",
+
+  "vocab.trial.instruction": "見出しの語に意味のいちばん近い語を選んでください。",
+  "vocab.trial.options": "選択肢",
+  "vocab.trial.hint": "Tab キーで選択肢を移り、Enter キーかスペースキーで選べます。",
+  "vocab.trial.answer": "意味のいちばん近い語",
+  "vocab.trial.chosen": "選んだ語",
+
+  "vocab.test.heading": "語彙の課題",
+  "vocab.test.ready":
+    "本番は {count} 語です。各語の前に {fixationSeconds} 秒の注視点が出て、各語の制限時間は {deadlineSeconds} 秒です。始めると、ページを離れても語の時間は止まりません。",
+  "vocab.test.begin": "本番を始める",
+  "vocab.test.progress": "{current} 語目（全 {count} 語）",
+  "vocab.test.timeLeft": "残り {seconds} 秒",
+  "vocab.test.fixation": "次の語の前の注視点",
+
+  "vocab.result.scoreLabel": "NORYTHIA Gc θ（暫定）",
+  "vocab.result.note.timeouts": "時間切れの語が多かったため、区間は目安として示しています。",
+  "vocab.result.note.fast": "答えるまでの時間がとても短かったため、区間は目安として示しています。",
+  "vocab.result.note.interrupted":
+    "語を示している間にページを離れたか、時計のずれがあったため、区間は目安として示しています。",
+  "vocab.result.count": "正しく選んだ語: {count} 語のうち {score} 語（時間切れ {timeouts} 語）",
+  "vocab.result.referenceNote":
+    "θ は、英国のオンラインの受検の記録から NORYTHIA が推定し直した項目パラメータで求めています。尺度は標準化していません。",
+  "vocab.result.language": "英語を母語とする人向けの英語の課題です。英語を母語としない人の値は、基準と比べられません。",
+  "vocab.result.selfTimed": "時間はこの端末の時計で測っていて、確かめられていません。",
+  "vocab.result.norm.heading": "英国のオンライン標本（{ageMin}〜{ageMax} 歳）を基準にした推定値（参考値）",
+  "vocab.result.iq": "推定 IQ（参考値・英国のオンライン標本基準）",
+  "vocab.result.norm.limits":
+    "基準は、英国のオンラインの受検で監督なしに受けた、英国英語を第一言語とする {ageMin}〜{ageMax} 歳の {n} 人で、女性が多い標本です。この値は、ほかの課題の推定値とは比べられません。",
+  "vocab.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
+  "vocab.result.experimental.heading": "試験的な課題です",
+  "vocab.result.experimental.body":
+    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
+  "vocab.share.include": "推定 IQ（参考値・英国のオンライン標本基準）を含める",
+  "vocab.share.image.title": "語彙の課題（{count} 語）",
+  "vocab.share.line": "NORYTHIA の英語の語彙の課題に挑戦してみた（{count} 語）。",
+  "vocab.share.lineWithTheta": "NORYTHIA の英語の語彙の課題に挑戦してみた（{count} 語）。Gc θ（暫定）: {theta}",
+  "vocab.share.lineShort": "NORYTHIA の英語の語彙の課題に挑戦してみた。",
+  "vocab.share.lineShortWithTheta": "NORYTHIA 語彙の課題。Gc θ（暫定）: {theta}",
+  "vocab.share.value":
+    "推定 IQ（参考値・英国のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
+  "vocab.share.value.outside":
+    "推定 IQ（参考値・英国のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。",
+  "vocab.share.limits": "語彙の課題の基準は英国のオンライン標本{ageMin}〜{ageMax}歳、監督なし。",
+  "vocab.share.notComparable": "ほかの課題の推定値とは比べられません。",
+  "vocab.share.experimental": "試験的な課題。",
+  "vocab.share.separator": "",
+  "vocab.share.thetaDropped": "推定値を含めると文字数の上限を超えるため、θ の値は外しています。",
+
+  "vocab.details.theta.body":
+    "θ は、項目パラメータの尺度上での推定値です。正しく選んだ語の数から求めた推定値（EAP）を、正確に求めた表で補正しています。θ そのものは他の人との比較ではありません。",
+  "vocab.details.interval.body":
+    "区間は推定の不確かさを表します。語の数が少なく、正しく選んだ語の数からしか求めないため、区間は広めになり、値の低いところでは下の端が表の端を越えることがあります。",
+  "vocab.details.timeouts":
+    "{count} 語のうち {timeouts} 語が時間切れでした（注記するのは割合が {maxShare} を超えるとき）。元の研究は、この割合が高い人を除いているため、この結果の区間は目安として示しています。",
+  "vocab.details.fast":
+    "時間内に答えた語の反応時間の平均は {meanMs} ミリ秒でした（注記するのは {minMs} ミリ秒より短いとき）。元の研究は、平均がこれより短い人を除いているため、この結果の区間は目安として示しています。",
+  "vocab.details.interrupted":
+    "語を示している間にページを離れたか再読み込みした回数は {hidden} 回、時計のずれは {clock} 回でした。区間を求める表は中断のない受検を前提にしているため、この結果の区間は目安として示しています。",
+  "vocab.details.experimental.heading": "試験的な課題であること",
+  "vocab.details.experimental.body":
+    "値を求める前に決めた条件のうち、次のものを満たしていません。方法と条件は、結果を見てから変えていません。",
+  "vocab.details.conditions.body":
+    "この課題は監督のない環境で受けるものです。辞書や翻訳などの道具は、元の研究でも NORYTHIA でも使えてしまい、見分けられません。元の研究も、監督のないオンラインの受検で集めたものです。手助けや道具を使わないという確認が守られたかどうかは確かめられません。",
+  "vocab.details.language":
+    "英語を母語とする人向けの英語の課題です。基準は英国英語を第一言語とする人で、英語を母語としない人の値は、この基準と比べられません。",
+  "vocab.details.selfTimed":
+    "時間はこの端末の時計で測っていて、確かめられていません。各語を示した時刻と締め切りの時刻は、語を示したときに一度だけ保存し、その後は変えません。各語の制限時間は {deadlineSeconds} 秒です。保存データはこのブラウザの中で書き換えられるため、ありえない値は見つけられますが、すべての書き換えは見分けられません。",
+  "vocab.details.norm.heading": "基準にした集団について",
+  "vocab.details.norm.body":
+    "基準は、WORDS の研究の二つの実験の {n} 人で、英国のオンラインの受検で集めた、英国英語を第一言語とする {ageMin}〜{ageMax} 歳です。女性が多く、英国の成人全体を表すものではなく、標準化もしていません。",
+  "vocab.details.notComparable":
+    "推定 IQ（参考値・英国のオンライン標本基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）、対称スパン課題の推定 IQ（参考値・ポーランドの若年成人基準）、心的回転課題の推定 IQ（参考値・ドイツ語圏のオンライン標本基準）、符号置換課題の推定 IQ（参考値・英語圏のオンライン標本基準）とは、課題も基準も違うため比べられません。",
 
   "privacy.title": "プライバシーと利用条件",
   "privacy.local.heading": "処理の場所",

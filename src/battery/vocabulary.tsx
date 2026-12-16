@@ -1,0 +1,63 @@
+import { buttonClass } from "../components/ui/Button.tsx";
+import { VOCABULARY_CORE } from "../core/vocabulary/definition.ts";
+import type { VocabSession } from "../core/vocabulary/engine.ts";
+import { experimental, type VocabData } from "../core/vocabulary/schemas.ts";
+import { useT } from "../i18n/index.ts";
+import { Link } from "../router/router.tsx";
+import { useTestState } from "../screens/AppState.tsx";
+import shared from "../screens/screen.module.css";
+import { taskVars, vocabPaths } from "../screens/vocabulary/paths.ts";
+import type { TestDefinition } from "./context.ts";
+
+/** The start entry: what the task is, who it is for, its length, and the start link. */
+function VocabTopEntry({ idPrefix }: { readonly idPrefix: string }) {
+  const t = useT();
+  const { data } = useTestState(VOCABULARY_CORE);
+  return (
+    <>
+      <p>{t("vocab.top.what")}</p>
+      <p data-vocab-language>{t("vocab.top.language")}</p>
+      <div className={shared.actions}>
+        <Link to={vocabPaths.start} className={buttonClass()} aria-describedby={`${idPrefix}-form-standard`}>
+          {t("vocab.top.begin")}
+        </Link>
+      </div>
+      <p id={`${idPrefix}-form-standard`} className={shared.muted}>
+        {t("vocab.top.length", taskVars(data))}
+      </p>
+    </>
+  );
+}
+
+/** The experimental notice and the note on the named estimate. */
+function VocabTopNote() {
+  const t = useT();
+  const { data } = useTestState(VOCABULARY_CORE);
+  return (
+    <>
+      {experimental(data.status) && (
+        <p className={shared.notice} data-experimental>
+          {t("vocab.top.experimental")}
+        </p>
+      )}
+      {data.scale.norms && <p data-vocab-norm-note>{t("vocab.top.estimate")}</p>}
+    </>
+  );
+}
+
+/** The English vocabulary task (#13): every address under `/vocabulary`. */
+export const VOCABULARY: TestDefinition<VocabSession, VocabData> = {
+  core: VOCABULARY_CORE,
+  name: (t) => t("test.vocabulary.name"),
+  paths: Object.values(vocabPaths),
+  loadScreens: () => import("./vocabulary.screens.tsx").then((module) => module.screens),
+  roles: {
+    startPaths: [vocabPaths.start],
+    testPath: vocabPaths.test,
+    resultPath: vocabPaths.result,
+    consentPaths: [vocabPaths.practice, vocabPaths.test],
+    finishedPaths: [vocabPaths.result, vocabPaths.details],
+  },
+  TopEntry: VocabTopEntry,
+  TopNote: VocabTopNote,
+};

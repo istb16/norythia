@@ -110,10 +110,10 @@ describe("startup boundary", () => {
     expect(staticValueImports(source)).toEqual(["./a.ts", "./d.ts", "./side.css", "./f.ts", "./h.ts"]);
   });
 
-  it("has four screens modules, each listing screen components", () => {
+  it("has five screens modules, each listing screen components", () => {
     const { modules, screens } = lazyScreens();
-    expect(modules).toHaveLength(4);
-    expect(screens.size).toBeGreaterThanOrEqual(4 * 5);
+    expect(modules).toHaveLength(5);
+    expect(screens.size).toBeGreaterThanOrEqual(5 * 5);
   });
 
   it("the entry reaches no test screen, catalog or result code statically", () => {

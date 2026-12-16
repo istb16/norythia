@@ -12,6 +12,8 @@ import { SCODE_ID } from "../core/symbol-coding/definition.ts";
 import type { ScData } from "../core/symbol-coding/schemas.ts";
 import { SSPAN_ID } from "../core/symmetry-span/definition.ts";
 import type { SspanData } from "../core/symmetry-span/schemas.ts";
+import { VOCAB_ID } from "../core/vocabulary/definition.ts";
+import type { VocabData } from "../core/vocabulary/schemas.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
 import { useAppState, useTestStates } from "./AppState.tsx";
 import { formatDecimal } from "./format.ts";
@@ -20,6 +22,7 @@ import shared from "./screen.module.css";
 import styles from "./SourcesScreen.module.css";
 import { scodeBodyKey, scodeMethodVars, scodeSections, type ScodeMethodSection } from "./symbol-coding/method.ts";
 import { sspanBodyKey, sspanMethodVars, sspanSections, type SspanMethodSection } from "./symmetry-span/method.ts";
+import { vocabBodyKey, vocabMethodVars, vocabSections, type VocabMethodSection } from "./vocabulary/method.ts";
 
 /** The method sections in display order, with the source step each one cites. */
 const METHOD_SECTIONS = [
@@ -295,6 +298,48 @@ function ScodeMethod({ data, sources }: { readonly data: ScData; readonly source
   );
 }
 
+/** The source step each vocabulary method section cites. */
+const VOCAB_SECTION_STEPS: Partial<Record<VocabMethodSection, SourceStep>> = {
+  task: "vocabularyTask",
+  timeCounts: "vocabularyTask",
+  conditions: "vocabularyTask",
+  reference: "vocabularyParameters",
+  norms: "vocabularyParameters",
+};
+
+/** How the vocabulary task's scores are computed; shown only when the task is registered. */
+function VocabMethod({ data, sources }: { readonly data: VocabData; readonly sources: readonly SourceEntry[] }) {
+  const t = useT();
+  const vars = vocabMethodVars(t, data);
+  return (
+    <section className={shared.section} aria-labelledby="sources-vocab" data-method-group={VOCAB_ID}>
+      <h2 id="sources-vocab" className={shared.sectionTitle}>
+        {t("sources.vocab.heading")}
+      </h2>
+      <p>{t("sources.vocab.intro")}</p>
+      {vocabSections(data).map((section) => {
+        const heading: MessageKey = `vocab.section.${section}`;
+        const step = VOCAB_SECTION_STEPS[section];
+        const related = step === undefined ? [] : sourcesForStep(step, sources);
+        return (
+          <section key={section} className={styles.method} aria-labelledby={`vocab-method-${section}`} data-vocab-method={section}>
+            <h3 id={`vocab-method-${section}`} className={styles.methodTitle}>
+              {t(heading)}
+            </h3>
+            <p>{t(vocabBodyKey(section, data), vars)}</p>
+            {section === "reference" && <p data-vocab-attribution>{data.items.parameterSource.attribution}</p>}
+            {related.length > 0 && (
+              <p className={shared.muted}>
+                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
+              </p>
+            )}
+          </section>
+        );
+      })}
+    </section>
+  );
+}
+
 export type SourcesScreenProps = {
   /** The listed materials; the shipped list unless a test passes a fixture. */
   readonly sources?: readonly SourceEntry[];
@@ -308,6 +353,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const sspan = states.find((state) => state.id === SSPAN_ID);
   const mrot = states.find((state) => state.id === MROT_ID);
   const scode = states.find((state) => state.id === SCODE_ID);
+  const vocab = states.find((state) => state.id === VOCAB_ID);
   const vars = methodVars(data);
   const norms = data.scale.norms;
   const hasNorms = norms !== null;
@@ -365,6 +411,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
       {sspan && <SspanMethod data={sspan.data as SspanData} sources={sources} />}
       {mrot && <MrotMethod data={mrot.data as MrotData} sources={sources} />}
       {scode && <ScodeMethod data={scode.data as ScData} sources={sources} />}
+      {vocab && <VocabMethod data={vocab.data as VocabData} sources={sources} />}
     </Page>
   );
 }

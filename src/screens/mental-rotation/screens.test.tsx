@@ -18,13 +18,15 @@ import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { startScodeSession } from "../../core/symbol-coding/engine.ts";
+import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
+import { startVocabSession } from "../../core/vocabulary/engine.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { format, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
 import { formatDecimal, formatPercent, formatScoreBound } from "../format.ts";
 import { SourcesScreen } from "../SourcesScreen.tsx";
-import { mrotShippedData, mrotSlot, renderScreen, scodeShippedData, sspanSlot, preloadScreens } from "../testing.tsx";
+import { mrotShippedData, mrotSlot, renderScreen, scodeShippedData, sspanSlot, preloadScreens, vocabShippedData } from "../testing.tsx";
 import { mrotPaths } from "./paths.ts";
 import { MrotDetailsScreen } from "./MrotDetailsScreen.tsx";
 import { MrotPracticeScreen } from "./MrotPracticeScreen.tsx";
@@ -616,19 +618,20 @@ describe("sources", () => {
 
 describe("registry and storage", () => {
   it("is registered with its own routes, roles and keys", () => {
-    expect(TESTS.map((test) => test.core.id)).toEqual(["matrix", "symmetry-span", MROT_ID, "symbol-coding"]);
+    expect(TESTS.map((test) => test.core.id)).toEqual(["matrix", "symmetry-span", MROT_ID, "symbol-coding", "vocabulary"]);
     expect(MENTAL_ROTATION.roles.consentPaths).toEqual([mrotPaths.practice, mrotPaths.test]);
     expect(KEY).toBe("norythia.session.mental-rotation.v1");
     expect(historyKey(MROT_ID)).toBe("norythia.history.mental-rotation.v1");
   });
 
-  it("the startup purge keeps the nine keys of the registered tests and the language", () => {
+  it("the startup purge keeps the eleven keys of the registered tests and the language", () => {
     const cores = TESTS.map((test) => test.core);
     const fresh = startMrotSession(data.manifest.dataVersion, SEED, NOW);
     for (const core of cores) recordCompletionOf(core, utcDay(NOW), core.forms[0] as string, NOW);
     saveStoredSession(MENTAL_ROTATION_CORE, fresh, NOW);
     saveStoredSession(SYMMETRY_SPAN_CORE, { ...fresh, form: "standard" } as never, NOW);
     saveStoredSession(SYMBOL_CODING_CORE, startScodeSession(scodeShippedData().manifest.dataVersion, SEED, NOW), NOW);
+    saveStoredSession(VOCABULARY_CORE, startVocabSession(vocabShippedData().manifest.dataVersion, SEED, NOW), NOW);
     localStorage.setItem("norythia.session.v1", localStorage.getItem(KEY) ?? "");
     localStorage.setItem("norythia.prefs.v1", JSON.stringify({ locale: "ja" }));
     localStorage.setItem("norythia.unknown", "x");
@@ -640,11 +643,13 @@ describe("registry and storage", () => {
         "norythia.history.symbol-coding.v1",
         "norythia.history.symmetry-span.v1",
         "norythia.history.v1",
+        "norythia.history.vocabulary.v1",
         "norythia.prefs.v1",
         "norythia.session.mental-rotation.v1",
         "norythia.session.symbol-coding.v1",
         "norythia.session.symmetry-span.v1",
         "norythia.session.v1",
+        "norythia.session.vocabulary.v1",
       ].sort(),
     );
   });

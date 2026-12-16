@@ -65,6 +65,7 @@ export const en: Record<MessageKey, string> = {
   "guide.ability.symmetrySpan": "Working memory (Gwm): keeping things in mind while making other judgements.",
   "guide.ability.mentalRotation": "Visual-spatial processing (Gv): turning shapes in your mind and comparing them.",
   "guide.ability.symbolCoding": "Processing speed (Gs): keeping up a simple task quickly and accurately.",
+  "guide.ability.vocabulary": "Crystallized ability (Gc): using the knowledge of words you have learned. This task uses English vocabulary and is meant for native speakers of English.",
   "guide.gf.heading": "What fluid reasoning is",
   "guide.gf.known.title": "Using what you know",
   "guide.gf.known.body": "Recalling words and facts you have learned (crystallized ability, Gc). The figural reasoning tasks are made so that they do not rely on it.",
@@ -96,6 +97,10 @@ export const en: Record<MessageKey, string> = {
   "guide.example.coding.asked": "Symbol shown",
   "guide.example.coding.answer": "The answer is {digit}.",
   "guide.example.coding.glyph": "Symbol {n}",
+  "guide.example.vocabulary.body": "Choose, among the options, the word closest in meaning to an English target word.",
+  "guide.example.vocabulary.word": "Target word",
+  "guide.example.vocabulary.options": "Options",
+  "guide.example.vocabulary.answer": "The answer is {answer}.",
   "guide.flow.heading": "How a session goes",
   "guide.flow.body": "Every task goes from practice to the test to the results.",
   "guide.flow.practice": "Practice",
@@ -111,6 +116,8 @@ export const en: Record<MessageKey, string> = {
   "guide.flow.mentalRotation.test": "{count} trials in {parts} timed parts of {partSeconds} seconds each. Only answers given in time are scored.",
   "guide.flow.symbolCoding.practice": "{trials} items. Not scored and not timed.",
   "guide.flow.symbolCoding.test": "{limitSeconds} seconds. The score is the number of correct answers given in time.",
+  "guide.flow.vocabulary.practice": "{practice} words. Not scored and not timed.",
+  "guide.flow.vocabulary.test": "{count} words. Each word has a time limit of {deadlineSeconds} seconds; the score is the number of words answered correctly in time.",
   "guide.flow.result.body": "When you finish, the results page opens right away. The result stays in this browser for {resultMinutes} minutes after you finish.",
   "guide.result.heading": "How results are shown",
   "guide.result.body": "The figural reasoning result shows θ and an estimate named with its reference, each as a point with an approximate 95% interval.",
@@ -136,6 +143,7 @@ export const en: Record<MessageKey, string> = {
   "test.symmetrySpan.name": "Symmetry span task",
   "test.mentalRotation.name": "Mental rotation task",
   "test.symbolCoding.name": "Symbol coding task",
+  "test.vocabulary.name": "Vocabulary task (English)",
   "top.resume.heading": "You have an unfinished session",
   "top.resume.body":
     "You can continue where you left off, or discard it and start over. Discarding removes only the unfinished test; the completion date record stays (deleting saved data removes it).",
@@ -187,8 +195,10 @@ export const en: Record<MessageKey, string> = {
     "Referenced when estimating the item parameters and the reference population of the mental rotation task.",
   "sources.usage.symbolCodingTask": "Referenced for the procedure and the error estimate of the symbol coding task.",
   "sources.usage.symbolCodingNorm": "Referenced when building the reference population table of the symbol coding task.",
+  "sources.usage.vocabularyTask": "Referenced for the words and the procedure of the vocabulary task.",
+  "sources.usage.vocabularyParameters": "Referenced when estimating the item parameters and the reference population of the vocabulary task.",
   "sources.note":
-    "No images or text from these materials are reproduced. The item structures and parameters are derived from the MIT-licensed dataset published with one of them, and every figure is drawn by NORYTHIA.",
+    "No images from these materials are reproduced. The item structures and parameters of the figural reasoning tasks are derived from the MIT-licensed dataset published with one of them, and every figure is drawn by NORYTHIA. The only text reproduced is the words and choices of the vocabulary task: the WORDS words, published under CC BY 4.0, used with attribution.",
   "sources.empty": "No materials are listed yet.",
   "sources.doi": "DOI: {doi}",
   "sources.link": "Publisher page",
@@ -1010,6 +1020,165 @@ export const en: Record<MessageKey, string> = {
     "The reliability of the raw score in this age band is {value}, below the condition's {threshold}, so the value is less precise.",
   "scode.details.band.bothOpen":
     "The Estimated IQ (reference only, English-speaking online sample) does not resolve to a single value with this age band's table and can only be shown as the end value {bound} (interval {bound} to {bound}): the number of correct answers lies beyond one end of the band's table, and both ends of the interval go beyond the same end.",
+
+  "sources.vocab.heading": "How the vocabulary task is scored",
+  "sources.vocab.intro":
+    "How the vocabulary task's result, \"NORYTHIA Gc θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
+  "vocab.section.task": "Task",
+  "vocab.section.scoring": "Scoring",
+  "vocab.section.timeCounts": "Time limit",
+  "vocab.section.model": "Response model",
+  "vocab.section.estimation": "Ability estimation",
+  "vocab.section.interval": "Interval",
+  "vocab.section.conditions": "Administration conditions",
+  "vocab.section.reference": "Item parameters",
+  "vocab.section.status": "Pre-registered conditions",
+  "vocab.section.norms": "How the estimate (reference only) is derived",
+  "vocab.section.normsScale": "Scale and interval of the estimate",
+  "vocab.section.limits": "Assumptions and limits",
+  "vocab.method.task":
+    "You choose, among {options} options, the word closest in meaning to an English target word. It is an English task for native speakers of English, and the words stay in English whatever the display language. The words, options and correct options are those of the second experiment of the WORDS study: {count} words in a fixed order, each with its options in a fixed order. A fixation cross of {fixationSeconds} seconds comes before each word. Practice has {practice} words; it is not scored or timed, and shows the closest word after each answer.",
+  "vocab.method.scoring":
+    "Every answer moves on to the next word, and the test does not show right or wrong. The score is the number of words answered correctly; a word that times out counts as wrong.",
+  "vocab.method.timeCounts":
+    "Each word has a time limit of {deadlineSeconds} seconds, and the time left is shown from {countdownSeconds} seconds before the end. The limit is the source study's, and a word not answered within it counts as wrong. Response times themselves are not scored.",
+  "vocab.method.model":
+    "Responses are modelled with the 3PL (logistic) model, with the guessing value fixed at {guessing}, the chance of picking the correct option at random. Each word has its own discrimination and difficulty.",
+  "vocab.method.estimation":
+    "θ is estimated as the EAP (the posterior mean) of the number of words answered correctly, with a standard normal prior N(0,1), on a grid of {gridPoints} equally spaced points from θ = {gridMin} to {gridMax}. The prior pulls the EAP toward the mean, so it is corrected with a table of the mean EAP at each point from θ = {thetaMin} to {thetaMax}, computed from the exact distribution of the number correct; no simulation is used. Beyond the ends of the table the end value is shown with \"or below\" or \"or above\".",
+  "vocab.method.interval":
+    "The interval comes from the same table. At each point the middle 95% of the EAP's distribution is found; the interval collects the points whose range contains the EAP from your answers, with each end moved out to the next point. The about-95% property holds when the item parameters and the model are right and the test was taken without interruption.",
+  "vocab.method.conditions":
+    "This task is taken without supervision. A result that meets any of the following still shows every value, with the interval marked as indicative and a note. First, a share of timed-out words above {maxTimeoutShare}; second, a mean response time of the words answered in time below {minMeanRt} ms. Both are the figures of the source study's exclusion rules. Third, a word during which the page was left or reloaded, or the device clock read earlier than the time the word was shown; a word whose deadline passed while you were away is recorded as timed out. Fourth, a test started while this browser held a record of finishing this task within the last {retakeDays} days. Time is measured by this device's clock and is not verified. The use of a dictionary or other aids cannot be detected.",
+  "vocab.method.reference":
+    "The item parameters were re-estimated by NORYTHIA, with a method fixed before any value was computed, from the OSF data of the WORDS study by Chen and colleagues (two experiments, {n} people).",
+  "vocab.method.status.missed":
+    "Of the conditions fixed before any value was computed, these are not met: {missed}. The task is therefore shown as experimental. The method and the conditions were not changed after the results were seen.",
+  "vocab.method.status.met": "Every condition fixed before any value was computed is met. The scale is not standardized.",
+  "vocab.method.norms":
+    "The Estimated IQ (reference only, UK online sample) expresses θ as a position in the distribution of the reference population. It is shown with the name of the reference population and with an interval.",
+  "vocab.method.normsScale":
+    "The conversion uses the θ distribution of the {normN} people of the reference population (mean {mean}, standard deviation {sd}) and expresses the position z as {iqMean} + {iqSd}z. The interval combines, on each side, the θ interval with the estimation error of the population's mean and standard deviation; the allowance is {allowance}. When an end of the θ interval is \"or below\" or \"or above\", so is the converted end. When z is at or below {zMin} or at or above {zMax}, that bound's value is shown with \"or below\" or \"or above\".",
+  "vocab.method.limits":
+    "The reference population is people aged {ageMin} to {ageMax} in the UK with British English as their first language, mostly women, tested online without supervision. It is not UK adults in general, nor English speakers in general, and with no allowance the interval does not cover that difference. It is not split by age. The first experiment was the sample used to choose the words, and including it in the estimation biases the fit toward looking good. The values of people whose first language is not English are not comparable with this reference. The value is not comparable with the estimates of the figural reasoning tasks, the symmetry span task, the mental rotation task or the symbol coding task.",
+  "vocab.conditionName.A1": "fit of the correlations between words",
+  "vocab.conditionName.A2": "fit of the distribution of the summed score",
+  "vocab.conditionName.A3": "marginal reliability of the shown θ",
+  "vocab.conditionName.A4": "bias of θ",
+  "vocab.conditionName.separator": ", ",
+  "vocab.condition.A1": "Fit of the correlations between words: p-value {value} (needed: at least {threshold})",
+  "vocab.condition.A2": "Fit of the distribution of the summed score: p-value {value} (needed: at least {threshold})",
+  "vocab.condition.A3": "Marginal reliability of the shown θ: {value} (needed: at least {threshold})",
+  "vocab.condition.A4": "Largest bias of θ: {value} (needed: at most {threshold})",
+  "vocab.condition.refits": "share of failed refits {share} (needed: at most {maxShare})",
+
+  "vocab.top.what":
+    "An English vocabulary task. You choose, among the options, the word closest in meaning to an English target word. Each word has a time limit.",
+  "vocab.top.language": "An English vocabulary task for native speakers of English. The words are shown in English.",
+  "vocab.top.begin": "Begin the vocabulary task",
+  "vocab.top.length": "The test has {count} words and takes about {minutes} minutes including practice.",
+  "vocab.top.experimental":
+    "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
+  "vocab.top.estimate":
+    "Besides θ, the result shows the Estimated IQ (reference only, UK online sample) with an interval. It is not comparable with the estimates of the other tasks.",
+
+  "vocab.start.title": "Before you begin the vocabulary task",
+  "vocab.start.notice.what":
+    "An English target word appears. Among the {options} options below it, choose the word closest in meaning to the target word.",
+  "vocab.start.notice.language":
+    "It is an English task for native speakers of English, and the words stay in English whatever the display language. The values of people whose first language is not English are not comparable with the reference.",
+  "vocab.start.notice.time":
+    "After practice, the test has {count} words. Each word has a time limit of {deadlineSeconds} seconds, and the time left is shown from {countdownSeconds} seconds before the end. A word not answered in time counts as wrong.",
+  "vocab.start.notice.duration": "It takes about {minutes} minutes including practice.",
+  "vocab.start.notice.clock":
+    "Once the test has started, a word's time keeps running if you leave or reload the page. If you leave while a word is shown, the result says so.",
+  "vocab.start.consent.unaided": "I will work without a dictionary, translation, help from other people or tools such as AI",
+  "vocab.start.begin": "Go to practice",
+
+  "vocab.practice.title": "Practice",
+  "vocab.practice.intro":
+    "Before the test you practise {practice} words. Practice is not scored or timed. After each answer, the closest word is shown.",
+  "vocab.practice.progress": "{current} / {total}",
+  "vocab.practice.correct": "The word you chose is the closest in meaning.",
+  "vocab.practice.wrong": "The word closest in meaning is {answer}.",
+  "vocab.practice.next": "Next",
+  "vocab.practice.done.heading": "Practice is over",
+  "vocab.practice.toTestNote":
+    "The test has {count} words, each with a time limit of {deadlineSeconds} seconds. You start the test with a button on the next screen. Once started, a word's time keeps running if you leave the page.",
+  "vocab.practice.toTest": "Go to the test",
+
+  "vocab.trial.instruction": "Choose the word closest in meaning to the target word.",
+  "vocab.trial.options": "Options",
+  "vocab.trial.hint": "Move between the options with Tab and choose with Enter or Space.",
+  "vocab.trial.answer": "Closest in meaning",
+  "vocab.trial.chosen": "Your choice",
+
+  "vocab.test.heading": "Vocabulary task",
+  "vocab.test.ready":
+    "The test has {count} words. A fixation cross of {fixationSeconds} seconds comes before each word, and each word has a time limit of {deadlineSeconds} seconds. Once started, a word's time keeps running if you leave the page.",
+  "vocab.test.begin": "Begin the test",
+  "vocab.test.progress": "Word {current} of {count}",
+  "vocab.test.timeLeft": "{seconds} seconds left",
+  "vocab.test.fixation": "Fixation cross before the next word",
+
+  "vocab.result.scoreLabel": "NORYTHIA Gc θ (provisional)",
+  "vocab.result.note.timeouts": "Many words timed out, so the interval is shown as indicative.",
+  "vocab.result.note.fast": "The answers came very quickly, so the interval is shown as indicative.",
+  "vocab.result.note.interrupted":
+    "The page was left while a word was shown, or the clock disagreed, so the interval is shown as indicative.",
+  "vocab.result.count": "Words answered correctly: {score} of {count} ({timeouts} timed out)",
+  "vocab.result.referenceNote":
+    "θ is computed with item parameters that NORYTHIA re-estimated from the records of online sessions in the UK. The scale is not standardized.",
+  "vocab.result.language": "This is an English task for native speakers of English. The values of people whose first language is not English are not comparable with the reference.",
+  "vocab.result.selfTimed": "Time is measured by this device's clock and is not verified.",
+  "vocab.result.norm.heading": "Estimates (reference only) relative to a UK online sample (ages {ageMin} to {ageMax})",
+  "vocab.result.iq": "Estimated IQ (reference only, UK online sample)",
+  "vocab.result.norm.limits":
+    "The reference is {n} people aged {ageMin} to {ageMax} in the UK with British English as their first language, mostly women, tested online without supervision. This value is not comparable with the estimates of the other tasks.",
+  "vocab.result.norm.note": "The values shown are estimates and are not guaranteed. They were not measured with an intelligence test.",
+  "vocab.result.experimental.heading": "This task is experimental",
+  "vocab.result.experimental.body":
+    "This task does not meet the following conditions fixed before any value was computed, so it is shown as experimental.",
+  "vocab.share.include": "Include the Estimated IQ (reference only, UK online sample)",
+  "vocab.share.image.title": "Vocabulary task ({count} words)",
+  "vocab.share.line": "I tried the NORYTHIA English vocabulary task ({count} words).",
+  "vocab.share.lineWithTheta": "I tried the NORYTHIA English vocabulary task ({count} words). Gc θ (provisional): {theta}",
+  "vocab.share.lineShort": "I tried the NORYTHIA English vocabulary task.",
+  "vocab.share.lineShortWithTheta": "NORYTHIA vocabulary task. Gc θ (provisional): {theta}",
+  "vocab.share.value":
+    "Estimated IQ (reference only, UK online sample): {iq} (about 95% interval {lo} to {hi}).",
+  "vocab.share.value.outside":
+    "Estimated IQ (reference only, UK online sample): {iq} (indicative interval {lo} to {hi}).",
+  "vocab.share.limits": "Vocabulary task reference: UK online sample, ages {ageMin} to {ageMax}, unsupervised.",
+  "vocab.share.notComparable": "Not comparable with other tasks' estimates.",
+  "vocab.share.experimental": "Experimental task.",
+  "vocab.share.separator": " ",
+  "vocab.share.thetaDropped": "With the estimate included the post would exceed the length limit, so the θ value was left out.",
+
+  "vocab.details.theta.body":
+    "θ is an estimate on the scale of the item parameters. The estimate (EAP) from the number of words answered correctly is corrected with an exactly computed table. θ itself is not a comparison with other people.",
+  "vocab.details.interval.body":
+    "The interval shows the uncertainty of the estimate. With few words, and only the number correct to go on, the interval is fairly wide, and at low values its lower end can go beyond the end of the table.",
+  "vocab.details.timeouts":
+    "{timeouts} of {count} words timed out (a note is added when the share is above {maxShare}). The source study excluded people with a share this high, so the interval of this result is shown as indicative.",
+  "vocab.details.fast":
+    "The mean response time of the words answered in time was {meanMs} ms (a note is added below {minMs} ms). The source study excluded people with a mean this short, so the interval of this result is shown as indicative.",
+  "vocab.details.interrupted":
+    "The page was left or reloaded {hidden} times while a word was shown, and the clock disagreed {clock} times. The table behind the interval assumes an uninterrupted test, so the interval of this result is shown as indicative.",
+  "vocab.details.experimental.heading": "Why this task is experimental",
+  "vocab.details.experimental.body":
+    "These conditions fixed before any value was computed are not met. The method and the conditions were not changed after the results were seen.",
+  "vocab.details.conditions.body":
+    "This task is taken without supervision. A dictionary, translation or other aids could be used both in the source study and in NORYTHIA, and cannot be detected. The source study was also collected in unsupervised online sessions. Whether the confirmation of working without help or aids was kept cannot be checked.",
+  "vocab.details.language":
+    "This is an English task for native speakers of English. The reference is people with British English as their first language, and the values of people whose first language is not English are not comparable with it.",
+  "vocab.details.selfTimed":
+    "Time is measured by this device's clock and is not verified. The time each word was shown and its deadline are saved once when the word is shown and never change. Each word has a time limit of {deadlineSeconds} seconds. Saved data can be edited inside this browser, so impossible values can be found, but not every edit can be detected.",
+  "vocab.details.norm.heading": "About the reference population",
+  "vocab.details.norm.body":
+    "The reference is the {n} people of the two experiments of the WORDS study, aged {ageMin} to {ageMax}, collected in online sessions in the UK, with British English as their first language. Most are women; it does not represent UK adults in general, and it is not standardized.",
+  "vocab.details.notComparable":
+    "The Estimated IQ (reference only, UK online sample) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks, the Estimated IQ (reference only, Polish young adults) of the symmetry span task, the Estimated IQ (reference only, German-speaking online sample) of the mental rotation task, or the Estimated IQ (reference only, English-speaking online sample) of the symbol coding task: both the task and the reference differ.",
 
   "privacy.title": "Privacy and terms",
   "privacy.local.heading": "Where processing happens",

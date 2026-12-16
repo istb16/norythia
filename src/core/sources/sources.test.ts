@@ -67,7 +67,7 @@ describe("sources", () => {
   });
 
   it("lists by URL only the materials without a DOI that were checked on the publisher's site", () => {
-    expect(SOURCES.filter((s) => s.doi === undefined).map((s) => s.id)).toEqual(["census2022", "itcatp2022"]);
+    expect(SOURCES.filter((s) => s.doi === undefined).map((s) => s.id)).toEqual(["census2022", "itcatp2022", "chen2024data"]);
   });
 
   it("has the norms step with the calibration, CPS and PIAAC sources", () => {
@@ -169,6 +169,31 @@ describe("sources", () => {
     });
     expect(sourcesForStep("symbolCodingTask").map((s) => s.id)).toEqual(["jaffe2022", "morrison2015"]);
     expect(sourcesForStep("symbolCodingNorm").map((s) => s.id)).toEqual(["jaffe2022", "jaffe2022data"]);
+  });
+
+  it("lists the vocabulary article and the OSF project with the recorded details", () => {
+    // The article as recorded from Crossref (docs/reference/research-notes.md, 文献の確認記録, 2026-12-15).
+    expect(SOURCES.find((s) => s.id === "chen2024")).toEqual({
+      id: "chen2024",
+      authors: "Chen, P.-H., Hulme, R. C., Blott, L. M., & Rodd, J. M.",
+      year: 2024,
+      title: "The Web-based Open-access Reliable Decision on Synonyms (WORDS) English Vocabulary Test",
+      venue: "Journal of Cognition, 7(1), 64",
+      doi: "10.5334/joc.391",
+      usedFor: ["vocabularyTask", "vocabularyParameters"],
+    });
+    // No DOI resolves for the OSF project: checked against its page and record on OSF (research-notes.md).
+    expect(SOURCES.find((s) => s.id === "chen2024data")).toEqual({
+      id: "chen2024data",
+      authors: "Chen, P.-H., Hulme, R. C., Blott, L. M., & Rodd, J. M.",
+      year: 2024,
+      title: "The Web-based Open-access Reliable Decision on Synonyms (WORDS) English Vocabulary Test",
+      venue: "OSF (project)",
+      url: "https://osf.io/mgsdq/",
+      usedFor: ["vocabularyParameters"],
+    });
+    expect(sourcesForStep("vocabularyTask").map((s) => s.id)).toEqual(["chen2024"]);
+    expect(sourcesForStep("vocabularyParameters").map((s) => s.id)).toEqual(["chen2024", "chen2024data"]);
   });
 
   it("has no item-selection step or source", () => {
