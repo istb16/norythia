@@ -13,7 +13,7 @@ export type SspanNorms = NonNullable<SspanScale["norms"]>;
  * the figural task's files and types stay untouched; `norms.test.ts` checks
  * parity. The allowance is 0, so no sensitivity values exist.
  */
-export function normedIq(estimate: CorrectedEstimate, norms: SspanNorms): NormedScore & { readonly z: number } {
+export function normedIq(estimate: CorrectedEstimate, norms: SspanNorms): NormedScore & { readonly z: number; readonly zLo: number; readonly zHi: number } {
   const group = norms.reference.overall;
   const theta = estimate.theta.value;
   const z = (theta - group.mean) / group.sd;
@@ -33,5 +33,5 @@ export function normedIq(estimate: CorrectedEstimate, norms: SspanNorms): Normed
     if (value <= zMin) return { value: Math.round(mean + sd * zMin), bound: "atOrBelow" };
     return { value: Math.round(mean + sd * value), bound: null };
   };
-  return { z, value: score(z), lo: score(zLo), hi: score(zHi) };
+  return { z, zLo, zHi, value: score(z), lo: score(zLo), hi: score(zHi) };
 }

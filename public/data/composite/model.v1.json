@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "dataVersion": "2026.12.17-1",
+  "components": ["matrix", "symmetry-span", "symbol-coding"],
+  "rho": 0.4,
+  "rhoRange": [0.3, 0.5],
+  "tau": 0.33
+}
