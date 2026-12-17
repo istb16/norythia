@@ -46,7 +46,7 @@ export function SspanDetailsScreen() {
         <h2 id="sspan-details-interval" className={shared.sectionTitle}>
           {t("details.interval.heading")}
         </h2>
-        <p>{t("sspan.details.interval.body", taskVars(data))}</p>
+        <p>{t("sspan.details.interval.body", taskVars(data, session.form))}</p>
         {sspanNotes(result).map((note) => {
           if (note === "processing") {
             return (

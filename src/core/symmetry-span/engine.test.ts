@@ -1,6 +1,7 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 import { sessionSchemaOf } from "../battery/schema.ts";
+import { correctEstimate } from "../irt/correction.ts";
 import { estimateNormed } from "../norms/norms.ts";
 import type { Norms } from "../data/schemas.ts";
 import { interruptedFlag, isOutsideClaim, processingFlag, sspanNotes } from "./conditions.ts";
@@ -285,6 +286,37 @@ describe("result", () => {
     expect(r.retake).toBe(true);
     const restarted = restartTimes(playSspan(data, SEED, NOW, PERFECT, 1), data, 1);
     expect(computeSspanResult(restarted, data).interrupted).toEqual({ restarts: 1, forfeited: 0, fires: true });
+  });
+});
+
+describe("short form (#18)", () => {
+  it("takes each set size twice in ascending order, so the largest set size stays in", () => {
+    expect(trialCount(data, "short")).toBe(8);
+    expect(setSizesFor(data, SEED, "short")).toEqual([2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(startSspanSession(data.manifest.dataVersion, SEED, NOW, false, "short").form).toBe("short");
+  });
+
+  it("finishes after its trials, passes check, and is corrected with its own table", () => {
+    const short = playSspan(data, SEED, NOW, PERFECT, Infinity, 3000, "short");
+    expect(short.status).toBe("finished");
+    expect(short.trials).toHaveLength(8);
+    expect(checkSspanSession(short, data)).toBe(true);
+    const result = computeSspanResult(short, data);
+    const expected = correctEstimate(result.eap, data.correction.forms.short, data.correction.theta);
+    expect(result.corrected).toEqual(expected);
+    expect(result.corrected).not.toEqual(correctEstimate(result.eap, data.correction.forms.standard, data.correction.theta));
+  });
+
+  it("is not the standard form: a short sitting stored as standard, or one trial too many, fails check", () => {
+    const short = playSspan(data, SEED, NOW, PERFECT, Infinity, 3000, "short");
+    expect(checkSspanSession({ ...short, form: "standard" }, data)).toBe(false);
+    const standard = playSspan(data, SEED, NOW, PERFECT, 9);
+    expect(checkSspanSession({ ...standard, form: "short" }, data)).toBe(false);
+  });
+
+  it("the stored form passes the session schema", () => {
+    const short = playSspan(data, SEED, NOW, PERFECT, 3, 3000, "short");
+    expect(v.safeParse(sessionSchemaOf(SYMMETRY_SPAN_CORE), short).success).toBe(true);
   });
 });
 

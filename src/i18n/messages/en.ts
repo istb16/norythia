@@ -42,6 +42,8 @@ export const en: Record<MessageKey, string> = {
 
   "form.standard.name": "Standard",
   "form.short.name": "Short",
+  "task.form.taken": "Form taken: {version}",
+  "task.start.short": "This is the Short form. With a shorter test, the result's interval is wider than the Standard form's.",
 
   "top.title": "NORYTHIA",
   "top.catch": "How do you reason through the unfamiliar?",
@@ -528,6 +530,7 @@ export const en: Record<MessageKey, string> = {
   "sources.sspan.intro":
     "How the symmetry span task's result, \"NORYTHIA Gwm θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
   "sspan.section.task": "Task",
+  "sspan.section.short": "Short form",
   "sspan.section.scoring": "Scoring",
   "sspan.section.model": "Response model",
   "sspan.section.estimation": "Ability estimation",
@@ -541,6 +544,8 @@ export const en: Record<MessageKey, string> = {
   "sspan.section.limits": "Assumptions and limits",
   "sspan.method.task":
     "You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether a {size} × {size} black-and-white pattern shown before each square is symmetrical left to right. The number of squares to remember (the set size) is {minSize} to {maxSize}, with {occurrences} trials of each size; the {count} trials are given in {order}. Each square is shown for {squareMs} ms, followed by {gapMs} ms before the next pattern. NORYTHIA generates the patterns from each sitting's seed and does not use the original task's images. Practice has three parts (squares only, judgments only, both) and is not scored.",
+  "sspan.method.short":
+    "The Short form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It shows each set size in {shortOccurrences} trials, {shortCount} trials in all, in {shortOrder}. θ is estimated with the same item parameters and corrected with an exact table built from the Short form's trials alone. With fewer trials, the interval is wider than the Standard form's.",
   "sspan.method.order.fixed": "a fixed order ({list})",
   "sspan.method.order.blocked": "rounds that hold each size once, in a random order within each round for each sitting",
   "sspan.method.order.shuffled": "a random order for each sitting",
@@ -584,13 +589,14 @@ export const en: Record<MessageKey, string> = {
     "A working memory task. You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether black-and-white patterns shown in between are symmetrical left to right.",
   "sspan.top.begin": "Begin the symmetry span task",
   "sspan.top.length":
-    "The test has {count} trials and takes about {minutes} minutes including practice.",
+    "{version}: the test has {count} trials and takes about {minutes} minutes including practice.",
   "sspan.top.experimental":
     "This task is experimental: it does not meet some of the precision conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "sspan.top.estimate":
     "Besides θ, the result shows the Estimated IQ (reference only, Polish young adults) with an interval. It is not comparable with the estimates of the figural reasoning tasks.",
 
   "sspan.start.title": "Before you begin the symmetry span task",
+  "sspan.start.titleShort": "Before you begin the symmetry span task (Short form)",
   "sspan.start.notice.what":
     "You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in the order they appear. Before each square a {size} × {size} black-and-white pattern appears, and you judge whether it is symmetrical left to right. At the end you choose the squares' positions in the grid, in order.",
   "sspan.start.notice.vision":

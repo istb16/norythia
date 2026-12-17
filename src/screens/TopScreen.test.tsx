@@ -39,7 +39,8 @@ function entryPart(container: HTMLElement): HTMLElement {
 /** The one element of `found` outside the end entry. */
 function inEntry(found: HTMLElement[]): HTMLElement {
   // The end entry and the modes (#18) repeat the figural task's starts.
-  const own = found.filter((el) => el.closest("[data-top-end], [data-top-mode]") === null);
+  // Other tasks' cards have short forms too (#18): only the figural task's card counts here.
+  const own = found.filter((el) => el.closest("[data-top-end], [data-top-mode]") === null && (el.closest("[data-test-card]")?.getAttribute("data-test-card") ?? "matrix") === "matrix");
   expect(own).toHaveLength(1);
   return own[0] as HTMLElement;
 }
@@ -473,7 +474,7 @@ describe("TopScreen modes (#18)", () => {
     expect(first).toBe(mode);
     const combined = within(mode.querySelector("[data-top-mode-combined]") as HTMLElement);
     expect(combined.getByRole("link", { name: en["top.mode.combined.start"] }).getAttribute("href")).toBe("/combined");
-    expect(combined.getByText(en["combined.minutes"].replace("{minutes}", "27"))).toBeTruthy();
+    expect(combined.getByText(en["combined.minutes"].replace("{minutes}", "24"))).toBeTruthy();
     const certain = within(mode.querySelector("[data-top-mode-certain]") as HTMLElement);
     expect(certain.getByRole("link", { name: en["top.start"] }).getAttribute("href")).toBe("/start");
     expect(certain.getByRole("link", { name: en["top.startShort"] }).getAttribute("href")).toBe("/start/short");

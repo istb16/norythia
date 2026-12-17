@@ -102,6 +102,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/battery` | 課題を続けて受ける画面（進み具合と、全部を終えたあとのまとめ。#18） | なし |
 | `/combined` | まとめモード（合成する課題を続けて受け、全部を終えたら合成したおおよその値を示す。#18） | なし |
 | `/symmetry-span/start` | 対称スパン課題の開始前の確認 | 下の「課題ごとのルート」 |
+| `/symmetry-span/start/short` | 対称スパン課題の短縮版の開始前の確認（#18） | 同上 |
 | `/symmetry-span/practice` | 対称スパン課題の練習（四角だけ、判断だけ、両方）。本番の試行が動いたあとは本番へ | 同意済み |
 | `/symmetry-span/test` | 対称スパン課題の本番。判断の制限時間がまだなければ練習へ | 同意済み |
 | `/symmetry-span/result` | 対称スパン課題の結果 | 終了したセッションがある |
@@ -371,7 +372,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 **対称スパン課題の計算方法（#13）**: 対称スパン課題が登録されているときだけ、第 2 部の後ろに別の見出し（`sources.sspan.heading`）で節の組を置きます（`src/screens/symmetry-span/method.ts`）。図形の課題の節は変えません。
 
-- 節は `task`、`scoring`、`model`、`estimation`、`interval`、`deadline`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` の順で、見出しは `sspan.section.*`、本文は `sspan.method.*` です。`status` は、満たさない条件があれば `sspan.method.status.missed`（条件の名前 `sspan.conditionName.*` を並べる）、すべて満たせば `sspan.method.status.met` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
+- 節は `task`、`short`（短縮版。事前の登録の外で足した版だと述べる。#18）、`scoring`、`model`、`estimation`、`interval`、`deadline`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` の順で、見出しは `sspan.section.*`、本文は `sspan.method.*` です。`status` は、満たさない条件があれば `sspan.method.status.missed`（条件の名前 `sspan.conditionName.*` を並べる）、すべて満たせば `sspan.method.status.met` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
 - 数値はすべて対称スパン課題のファイルから埋めます（格子、セットの大きさ、出現の数、出題の順、時間、求積の格子、補正表の節点の両端、制限時間の式と範囲、処理の印のしきい値、推定し直しの人数、基準集団の人数・平均・標準偏差・年齢・見込み幅、表示の範囲）。やり直しの上限 `{maxAttempt}` はコードの定数 `MAX_ATTEMPT`（保存の上限で、測定の値ではない）、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `N(0,1)`、`95`、`n − 1` の固定表記だけで、カタログのテストが確かめます。
 - `task` の節には `symmetrySpanTask`、`reference` と `norms` の節には `symmetrySpanParameters` の資料を添えます。`reference` の節には `items.v1.json` の `parameterSource.attribution` をそのまま示します。
 
@@ -643,9 +644,9 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 |---|---|
 | `manifest.json` | `dataVersion`、各ファイル名（`items`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
 | `items.v1.json` | セットの大きさ 2〜5 ごとの GPCM のパラメータ（`k`、元の得点 0..k からモデルのカテゴリへの対応 `categoryOf`、`a`、閾値 `b`）と、出どころ（`parameterSource`。ds-009、オンラインの実施、人数、方法の版、ライセンス、引用、変更の説明） |
-| `model.v1.json` | 測定と手順の定数（格子、出現の数、出題の順、四角の重なり、飛ばす応答、格子とパターンの定数、時間、練習、所要時間の見込み、制限時間の式と収める範囲、処理の印のしきい値）。値は `tools/symmetry-span/rule.ts` の定数から書きます |
+| `model.v1.json` | 測定と手順の定数（格子、出現の数、出題の順、四角の重なり、飛ばす応答、格子とパターンの定数、時間、練習、所要時間の見込み、制限時間の式と収める範囲、処理の印のしきい値、短縮版の出現の数・出題の順・所要時間の見込み `short`）。値は `tools/symmetry-span/rule.ts` の定数（`short` は `generate.ts` の `SHORT`。事前の登録の外、#18）から書きます |
 | `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`pl-young-adults`。オンラインの実施で選んだ人。見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
-| `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、下側・上側 2.5% 点。12 試行の 1 つの形式） |
+| `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、下側・上側 2.5% 点。12 試行の通常版 `standard` と、8 試行の短縮版 `short`（#18）） |
 | `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数、判定 `met` |
 
 - 検証は `src/core/symmetry-span/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkSymmetrySpanFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、補正表の `inputsHash`（項目、格子、出現の数、節点、裾の割合、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
@@ -720,7 +721,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 | 項目 | 内容 |
 |---|---|
-| `form` | `"standard"` だけ |
+| `form` | `"standard"`（12 試行）か `"short"`（短縮版の 8 試行、#18）。始めたときに決め、そのあと変えない。試行の数、出題の順、補正表は版のもの（`formModel`・`formLength`） |
 | `processingLimitMs` | 判断の制限時間（ミリ秒の整数）。判断だけの練習の終わりに一度だけ決め、そのあと変えない。決まるまでは `null` で、そのあいだは試行を `ready` から進められない |
 | `trials` | 終えた試行の並び。各試行は `index`、`attempt`、`forfeited`、`setSize`、`recalled`（位置ごとのマス。飛ばした位置は −1）、`score`、`processing`（`correct`・`timedOut`・`total`） |
 | `current` | 今の試行の `index`、`attempt`、`phase`（`ready`・`presenting`・`recall`）。終えたら `null` |

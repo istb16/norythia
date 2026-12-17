@@ -56,7 +56,8 @@ export function SspanTestScreen() {
   const seed = session?.seed;
   const index = current?.index;
   const attempt = current?.attempt;
-  const sizes = useMemo(() => (seed === undefined ? [] : setSizesFor(data, seed)), [data, seed]);
+  const form = session?.form ?? "standard";
+  const sizes = useMemo(() => (seed === undefined ? [] : setSizesFor(data, seed, form)), [data, seed, form]);
   const content = useMemo(() => {
     if (seed === undefined || index === undefined || attempt === undefined) return null;
     const setSize = sizes[index];
@@ -69,7 +70,7 @@ export function SspanTestScreen() {
   if (!current || !content) return null;
 
   const limitMs = session.processingLimitMs;
-  const total = trialCount(data);
+  const total = trialCount(data, session.form);
   const number = current.index + 1;
   const mine = started !== null && started === key;
   // A later attempt waiting to begin was restarted, here on mount or in another tab.

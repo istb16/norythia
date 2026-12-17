@@ -16,6 +16,8 @@ export interface TestRoles<S extends BaseSession = BaseSession> {
   readonly consentPaths: readonly string[];
   /** Paths that need a finished session. */
   readonly finishedPaths: readonly string[];
+  /** The start path of the test's short form (#18), offered in the combined mode; absent when it has none. */
+  readonly shortStartPath?: string;
   /** True when an unfinished session continues a finished one, so its finished paths go on in the test. */
   readonly continuing?: (session: S) => boolean;
 }

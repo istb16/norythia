@@ -4,7 +4,7 @@ import { interruptedFlag, processingFlag, type InterruptedFlag, type ProcessingF
 import { serialScore, trialContent, trialOrder } from "./content.ts";
 import { eapFromScores, makeTotalsEap, type TotalsEap } from "./eap.ts";
 import type { SetSizeItem } from "./gpcm.ts";
-import { formLength, SSPAN_SCHEMA_VERSION, type SspanData, type SspanModel } from "./schemas.ts";
+import { formLength, SSPAN_SCHEMA_VERSION, type SspanData, type SspanForm, type SspanModel } from "./schemas.ts";
 
 /**
  * The sitting of the symmetry span task (#13): pure functions over the
@@ -13,8 +13,7 @@ import { formLength, SSPAN_SCHEMA_VERSION, type SspanData, type SspanModel } fro
  * docs/design/administration-conditions.md.
  */
 
-export const SSPAN_FORMS = ["standard"] as const;
-export type SspanForm = (typeof SSPAN_FORMS)[number];
+export { SSPAN_FORMS, type SspanForm } from "./schemas.ts";
 
 /** The phases of a trial attempt, in the order they are reached. */
 export const SSPAN_PHASES = ["ready", "presenting", "recall"] as const;
@@ -67,35 +66,42 @@ export interface SspanSession extends BaseSession {
   current: SspanCurrent | null;
 }
 
-type ModelPart = Pick<SspanModel, "trialOrder" | "fixedOrder" | "occurrencesPerSetSize" | "grid" | "squaresDistinct" | "pattern">;
+type ModelPart = Pick<SspanModel, "trialOrder" | "fixedOrder" | "occurrencesPerSetSize" | "grid" | "squaresDistinct" | "pattern" | "short">;
 type DataPart = { readonly items: SspanData["items"]; readonly model: ModelPart };
 
-/** The trials of the form. */
-export function trialCount(data: Pick<SspanData, "items" | "model">): number {
-  return formLength(data.items, data.model);
+/** The model as `form` orders its trials: the short form's occurrences and fixed order for "short". */
+function orderModel(model: ModelPart, form: SspanForm): ModelPart {
+  if (form === "standard") return model;
+  const { occurrencesPerSetSize, fixedOrder } = model.short;
+  return { ...model, occurrencesPerSetSize, fixedOrder };
 }
 
-/** The set size of every trial of a sitting with this seed. */
-export function setSizesFor(data: DataPart, seed: number): number[] {
-  return trialOrder(data.items, data.model, seed);
+/** The trials of the form. */
+export function trialCount(data: Pick<SspanData, "items" | "model">, form: SspanForm = "standard"): number {
+  return formLength(data.items, data.model, form);
+}
+
+/** The set size of every trial of a sitting of `form` with this seed. */
+export function setSizesFor(data: DataPart, seed: number, form: SspanForm = "standard"): number[] {
+  return trialOrder(data.items, orderModel(data.model, form), seed);
 }
 
 /** The cells to recall in attempt `attempt` of trial `index`. */
-export function targetsFor(data: DataPart, seed: number, index: number, attempt: number): number[] {
-  const setSize = setSizesFor(data, seed)[index];
+export function targetsFor(data: DataPart, seed: number, index: number, attempt: number, form: SspanForm = "standard"): number[] {
+  const setSize = setSizesFor(data, seed, form)[index];
   if (setSize === undefined) throw new RangeError(`trial ${index} is outside the form`);
   return [...trialContent(data.model, seed, index, attempt, setSize).squares];
 }
 
-/** A new sitting: the first trial, attempt 0, ready; no processing limit yet. */
-export function startSspanSession(dataVersion: string, seed: number, now: number, retake = false): SspanSession {
+/** A new sitting of `form`: the first trial, attempt 0, ready; no processing limit yet. */
+export function startSspanSession(dataVersion: string, seed: number, now: number, retake = false, form: SspanForm = "standard"): SspanSession {
   return {
     schemaVersion: SSPAN_SCHEMA_VERSION,
     dataVersion,
     seed,
     consent: true,
     status: "in-progress",
-    form: "standard",
+    form,
     updatedAt: now,
     processingLimitMs: null,
     trials: [],
@@ -168,7 +174,7 @@ export function completeTrial(
 ): SspanSession {
   const current = session.current;
   if (current === null) return session;
-  const targets = targetsFor(data, session.seed, current.index, current.attempt);
+  const targets = targetsFor(data, session.seed, current.index, current.attempt, session.form);
   const trial: SspanTrial = {
     index: current.index,
     attempt: current.attempt,
@@ -178,7 +184,7 @@ export function completeTrial(
     score: serialScore(targets, recalled),
     processing: { correct: processing.correct, timedOut: processing.timedOut, total: targets.length },
   };
-  return advance(session, trial, formLength(data.items, data.model));
+  return advance(session, trial, formLength(data.items, data.model, session.form));
 }
 
 /**
@@ -190,7 +196,7 @@ export function restartTrial(session: SspanSession, data: DataPart): SspanSessio
   const current = session.current;
   if (current === null) return session;
   if (current.attempt < MAX_ATTEMPT) return { ...session, current: { index: current.index, attempt: current.attempt + 1, phase: "ready" } };
-  const setSize = setSizesFor(data, session.seed)[current.index] ?? 0;
+  const setSize = setSizesFor(data, session.seed, session.form)[current.index] ?? 0;
   const trial: SspanTrial = {
     index: current.index,
     attempt: current.attempt,
@@ -200,7 +206,7 @@ export function restartTrial(session: SspanSession, data: DataPart): SspanSessio
     score: 0,
     processing: { correct: 0, timedOut: setSize, total: setSize },
   };
-  return advance(session, trial, formLength(data.items, data.model));
+  return advance(session, trial, formLength(data.items, data.model, session.form));
 }
 
 /** The number of restarts of the sitting: every stored attempt number added up. */
@@ -211,7 +217,14 @@ export function restartCount(session: Pick<SspanSession, "trials" | "current">):
 const isInt = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
 
 /** True when a completed trial is consistent with the data and the seed. */
-function trialOk(trial: SspanTrial, position: number, setSize: number, data: DataPart & { readonly model: ModelPart & Pick<SspanModel, "allowBlank" | "recallRepeats"> }, seed: number): boolean {
+function trialOk(
+  trial: SspanTrial,
+  position: number,
+  setSize: number,
+  data: DataPart & { readonly model: ModelPart & Pick<SspanModel, "allowBlank" | "recallRepeats"> },
+  seed: number,
+  form: SspanForm,
+): boolean {
   const cells = data.model.grid.rows * data.model.grid.cols;
   if (trial.index !== position || trial.setSize !== setSize || !isInt(trial.attempt, 0, MAX_ATTEMPT)) return false;
   const p = trial.processing;
@@ -223,7 +236,7 @@ function trialOk(trial: SspanTrial, position: number, setSize: number, data: Dat
   if (!trial.recalled.every((c) => isInt(c, data.model.allowBlank ? BLANK : 0, cells - 1))) return false;
   const chosen = trial.recalled.filter((c) => c !== BLANK);
   if (!data.model.recallRepeats && new Set(chosen).size !== chosen.length) return false;
-  return trial.score === serialScore(targetsFor(data, seed, position, trial.attempt), trial.recalled);
+  return trial.score === serialScore(targetsFor(data, seed, position, trial.attempt, form), trial.recalled);
 }
 
 /**
@@ -237,14 +250,14 @@ function trialOk(trial: SspanTrial, position: number, setSize: number, data: Dat
  * Whether a judgment was late cannot be replayed, so only its range is checked.
  */
 export function checkSspanSession(session: SspanSession, data: SspanData): boolean {
-  const total = formLength(data.items, data.model);
+  const total = formLength(data.items, data.model, session.form);
   const { minMs, maxMs } = data.model.processingLimit;
-  if (session.form !== "standard" || session.trials.length > total) return false;
+  if ((session.form !== "standard" && session.form !== "short") || session.trials.length > total) return false;
   const limit = session.processingLimitMs;
   if (limit !== null && !isInt(limit, minMs, maxMs)) return false;
   if (limit === null && (session.trials.length > 0 || (session.current !== null && session.current.phase !== "ready"))) return false;
-  const sizes = setSizesFor(data, session.seed);
-  if (!session.trials.every((t, i) => trialOk(t, i, sizes[i] ?? -1, data, session.seed))) return false;
+  const sizes = setSizesFor(data, session.seed, session.form);
+  if (!session.trials.every((t, i) => trialOk(t, i, sizes[i] ?? -1, data, session.seed, session.form))) return false;
   if (session.status === "finished") return session.trials.length === total && session.current === null;
   const c = session.current;
   return c !== null && session.trials.length < total && c.index === session.trials.length && isInt(c.attempt, 0, MAX_ATTEMPT);
@@ -320,11 +333,11 @@ function engineFor(data: Pick<SspanData, "items" | "model">): TotalsEap {
 export function computeSspanResult(session: SspanSession, data: SspanData): SspanResult {
   const items: readonly SetSizeItem[] = data.items.setSizes;
   const eap = eapFromScores(items, session.trials, data.model.quadrature, engineFor(data));
-  const complete = session.trials.length === formLength(data.items, data.model) && Number.isFinite(eap);
+  const complete = session.trials.length === formLength(data.items, data.model, session.form) && Number.isFinite(eap);
   const forfeited = session.trials.filter((t) => t.forfeited).length;
   return {
     eap,
-    corrected: complete ? correctEstimate(eap, data.correction.forms.standard, data.correction.theta) : null,
+    corrected: complete ? correctEstimate(eap, data.correction.forms[session.form], data.correction.theta) : null,
     processing: processingFlag(session.trials, data.model.conditions.processing.minAccuracy),
     interrupted: interruptedFlag(restartCount(session), forfeited),
     retake: session.retake,
