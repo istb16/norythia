@@ -96,29 +96,41 @@ export type NormFamily = {
   readonly juxtapositionKeys: readonly string[];
 };
 
-function normFamily(id: string, keyPrefix: string, names: NormFamily["names"], juxtapositionKeys: readonly string[]): NormFamily {
-  return {
-    id,
-    keyPrefix,
-    names,
-    full: [
-      new RegExp(`推定 IQ（参考値・${names.ja}基準）`, "g"),
-      new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${escapeName(names.en)}\\)`, "g"),
-    ],
-    juxtapositionKeys,
-  };
+function normFamily(
+  id: string,
+  keyPrefix: string,
+  names: NormFamily["names"],
+  juxtapositionKeys: readonly string[],
+  full: readonly RegExp[] = [
+    new RegExp(`推定 IQ（参考値・${names.ja}基準）`, "g"),
+    new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${escapeName(names.en)}\\)`, "g"),
+  ],
+): NormFamily {
+  return { id, keyPrefix, names, full, juxtapositionKeys };
 }
+
+/**
+ * The approximate composite of the combined mode (#18, owner's decision
+ * 2026-12-17): its name is not a reference population, so its labels are its
+ * own, and the Japanese display also has its deviation-style label.
+ */
+const COMPOSITE_NAMES = { ja: "課題を合成したおおよその値", en: "approximate composite of the tasks" } as const;
 
 function escapeName(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The norm families: the symmetry span task's first, then the mental rotation task's, the symbol coding task's and the vocabulary task's. */
+/** The norm families: the symmetry span task's first, then the mental rotation task's, the symbol coding task's, the vocabulary task's and the composite's (#18). */
 export const NORM_FAMILIES: readonly NormFamily[] = [
   normFamily("symmetry-span", "sspan.", { ja: "ポーランドの若年成人", en: "Polish young adults" }, ["sspan.details.notComparable"]),
   normFamily("mental-rotation", "mrot.", { ja: "ドイツ語圏のオンライン標本", en: "German-speaking online sample" }, ["mrot.details.notComparable"]),
   normFamily("symbol-coding", "scode.", { ja: "英語圏のオンライン標本", en: "English-speaking online sample" }, ["scode.details.notComparable"]),
   normFamily("vocabulary", "vocab.", { ja: "英国のオンライン標本", en: "UK online sample" }, ["vocab.details.notComparable"]),
+  normFamily("composite", "composite.", COMPOSITE_NAMES, ["composite.assumptions"], [
+    new RegExp(`推定 IQ（参考値・${COMPOSITE_NAMES.ja}）`, "g"),
+    new RegExp(`推定偏差値（参考値・${COMPOSITE_NAMES.ja}）`, "g"),
+    new RegExp(`\\b[Ee]stimated IQ \\(reference only, ${COMPOSITE_NAMES.en}\\)`, "g"),
+  ]),
 ];
 
 const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;

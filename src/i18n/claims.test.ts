@@ -643,3 +643,27 @@ describe("the vocabulary norm family", () => {
     }
   });
 });
+
+describe("the composite family (#18)", () => {
+  const composite = NORM_FAMILIES[4] as (typeof NORM_FAMILIES)[number];
+  const IQ = `推定 IQ（参考値・${composite.names.ja}）`;
+  const DEV = `推定偏差値（参考値・${composite.names.ja}）`;
+  const EIQ = `Estimated IQ (reference only, ${composite.names.en})`;
+
+  it("holds its own prefix and names, apart from every reference name", () => {
+    expect(composite).toMatchObject({ id: "composite", keyPrefix: "composite.", juxtapositionKeys: ["composite.assumptions"] });
+    expect(familyOfKey("composite.value")).toBe(composite);
+    const others = [...Object.values(REFERENCE_NAMES).flatMap((names) => Object.values(names) as string[]),
+      ...NORM_FAMILIES.filter((f) => f !== composite).flatMap((f) => Object.values(f.names) as string[])];
+    for (const name of Object.values(composite.names)) expect(others).not.toContain(name);
+  });
+
+  it("accepts its labels with an interval in its own keys, and refuses them without one or elsewhere", () => {
+    const jaText = `${IQ}: 104（約 95% 区間 88〜120）。${DEV}: 53（約 95% 区間 42〜63）。`;
+    const enText = `${EIQ}: 104 (about 95% interval 88 to 120).`;
+    expect(findCatalogViolations([["composite.value", jaText], ["composite.value", enText]])).toEqual([]);
+    expect(findCatalogViolations([["composite.value", `${IQ}: 104。`]]).map((v) => v.reason)).toContain("value");
+    expect(findCatalogViolations([["result.share.value", jaText]]).length).toBeGreaterThan(0);
+    expect(findCatalogViolations([["scode.share.value", enText]]).length).toBeGreaterThan(0);
+  });
+});

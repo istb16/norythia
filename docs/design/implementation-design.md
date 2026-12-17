@@ -691,6 +691,17 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `correction.v1.json` | 正確な補正表（`method.exact: true`、`method.scoring: summed-score-eap`）。合計点 0..30 ごとの EAP `scoreEap` と、真の θ の節点ごとの EAP の平均と下側・上側 2.5% 点。`inputsHash` と `tablesHash` を持ちます |
 | `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数（A1・A2）、判定 `met` |
 
+### まとめモードの合成のファイル（`public/data/composite/`、#18）
+
+まとめモードの合成（所有者の決定、2026-12-17）の仮定を置くファイルで、手書きです。課題とは別の版（`schemaVersion` 1）を持ち、アプリは `src/core/composite/schemas.ts` で検証して読み込みます（`loadCompositeData`）。仮定の値と、そう決めた理由と限界は [調査ノート](../reference/research-notes.md) の「まとめモードの合成の仮定（#18）」にあります。
+
+| ファイル | 内容 |
+|---|---|
+| `manifest.json` | `dataVersion`、ファイル名（`model`）、`provisional: true` |
+| `model.v1.json` | 合成する課題 `components`（`matrix`・`symmetry-span`・`symbol-coding`）、課題どうしの相関の仮定 `rho` とその感度の範囲 `rhoRange`、基準集団のずれの仮定 `tau`（基準の標準偏差の単位） |
+
+計算（`src/core/composite/compute.ts`）は、各課題の基準の中での位置 z と 95% 区間（`components.ts` が各課題の推定値から作る）から、合成の位置 Z = Σz / √D（D = k + k(k − 1)ρ）と誤差 √(Σ(SE² + τ²) / D) を求めます。区間は ρ を範囲の両端と仮定の値にしたときの外側をとり、課題の区間の端が開いていれば合成のその側も開きます。表示の尺度と上限・下限は図形の課題の `scale.v1.json` のものを使います。
+
 ### 対称スパン課題のセッションと画面（#13）
 
 **保存の形**（`norythia.session.symmetry-span.v1`。共通の項目に足すもの。`src/core/symmetry-span/definition.ts`、`engine.ts`）:
@@ -1211,6 +1222,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | | `tools/symbol-coding/golden.test.ts`、`shipped-data.test.ts`、`lock-order.test.ts`、`prereg-check.test.ts` | 2 つの固定したハッシュ、書いたファイルが読み込めて記録のハッシュと一致し判定が A2・A3 を外した試験的なものであること、事前の登録の固定が外れたとき生成が何かを求めたり書いたりする前に止まること、固定の確かめ（凍結した 11 のファイルと「事前に決めた条件」） |
 | | `core/symbol-coding/clock.test.ts`、`content.test.ts`、`engine.test.ts`、`load.test.ts`、`norms.test.ts` | 時計の写しが心的回転課題の関数と同じ結果になること、内容のシードからの再現と固定（同じ数字が続かないこと、練習の並べ替え）、キーの読み取り（上の段とテンキー、全角、変換中、修飾キー、繰り返し）、通しの受検、締め切りの前後（制限時間 − 1、ちょうど、+ 1）、上限で受け付けないこと、確認が拒むもの（年齢の項目、`atMs` の順、締め切りのずれ、数の上限、入力の種類）、5 つの印とその境界、`keepsProgress`、出荷したファイルの読み込みと版の食い違い、全体と年齢層の読み（開いた端、両端が開いた区間、選べない年齢層） |
 | | `screens/symbol-coding/screens.test.tsx` | 2 つの確認と静かな環境の文と注記、文言の値がデータから埋まること、練習（キー、変換中、全角、画面のボタン、半角入力の案内）、記号が SVG の `line` で `style` の属性を持たないこと、本番（始まりの時刻を一度だけ書く、再読み込みで中断を一度数え時計は止まらない、隠れたとき、時計を戻したとき、上限、保存の失敗）、結果（z と推定値と区間、試験的な課題、印の注記と目安の区間）、詳細（年齢層の選択と行、選べない年齢層、目安の区間、画面を開き直すと選択が消えること、両端が開いた行と精度の低い年齢層、年齢層が保存・URL・`history.state` に入らないこと）、共有の文（最長の場合、印を一つずつ、推定値なし）、`/sources` の 4 つ目の組、レジストリ |
+| | `core/composite/compute.test.ts`、`load.test.ts` | まとめモードの合成（#18）: 出荷したファイルが通り版がそろうこと、範囲の外の ρ・重複・知らない項目の拒否、相関のある和の式、τ の足し方、区間からの誤差、ρ の範囲の外側の区間、開いた端、両側に開いた値、表示の上限、各課題の推定値からの z、読み込みと版の食い違い |
 | | `core/vocabulary/schemas.test.ts`、`engine.test.ts`、`clock.test.ts`、`load.test.ts`、`norms.test.ts`、`share.test.ts` | 語彙の課題（#13）: 出荷したファイルが通り A1〜A3 を外した試験的なものであること、条件を一つずつ外した合成の判定、`met`・しきい値・版・正解・重複・`inputsHash`・`tablesHash`・表の単調さ・表示の上限の拒否、受検の進行（注視点の前後、締め切りちょうどの選択は時間切れ、示していない語への選択）、確認が拒むもの、`vocabKeepsProgress`、4 つの印とその境界、補正、時計（逆戻り、大きいほう）、読み込みと版の食い違い、`normedIq` が `estimateNormed` と一致すること、投稿文の短くする順 |
 | | `tools/vocabulary/imports.test.ts`、`generate.test.ts` | `src/core/vocabulary/` が `tools/`・Node のモジュール・ほかの課題の `src/core/` を読み込まないこと（凍結した `acceptance.ts` の丸めの関数だけは例外）、アプリが写した定数が `rule.ts` と一致すること |
 | | `screens/vocabulary/screens.test.tsx` | 2 つの確認と英語の課題の注記（日本語の表示でも）、文言の値がデータから埋まること、再受検の印、練習（意味のいちばん近い語の文字、答えたあとは選択肢が反応しないこと、終わりだけを保存）、本番（ボタンで始める、注視点のあとに語の時刻を一度だけ書く、選択と時間の記録、終わりの数秒だけの残り時間、締め切りでの時間切れ、最後の語で結果へ、再読み込みで中断を一度数え時間は止まらない、離れている間に締め切りを過ぎた語、隠れるたびに数え語の間は数えない、時計を戻すと一度だけ数え時間どおりに終わる、保存の失敗）、結果（θ と推定値と区間、数、言語の注記、試験的な課題、印の注記と目安の区間、`norms` が `null` のとき）、詳細（印の値、比べられないこと）、共有の文が両言語で上限に収まること、`/sources` の 5 つ目の組、レジストリ |
