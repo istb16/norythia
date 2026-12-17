@@ -6,7 +6,7 @@ import { recentCompletionOf } from "../../core/battery/store.ts";
 import { newSeed } from "../../core/session/engine.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { startVocabSession } from "../../core/vocabulary/engine.ts";
-import { experimental } from "../../core/vocabulary/schemas.ts";
+import { experimental, type VocabForm } from "../../core/vocabulary/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
@@ -29,24 +29,31 @@ const NOTICES = [
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
-export function VocabStartScreen() {
+export type VocabStartScreenProps = { readonly form?: VocabForm };
+
+export function VocabStartScreen({ form = "standard" }: VocabStartScreenProps) {
   const t = useT();
   const { data, beginSession } = useTestState(VOCABULARY_CORE);
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(VOCABULARY_CORE, Date.now()) !== null);
   const ready = CONSENTS.every(([c]) => checked[c]);
-  const vars = taskVars(data);
+  const vars = taskVars(data, form);
 
   function begin() {
     if (!ready) return;
-    beginSession(startVocabSession(data.manifest.dataVersion, newSeed(), Date.now()));
+    beginSession(startVocabSession(data.manifest.dataVersion, newSeed(), Date.now(), false, form));
     navigate(vocabPaths.practice);
   }
 
   return (
-    <Page title={t("vocab.start.title")}>
+    <Page title={t(form === "short" ? "vocab.start.titleShort" : "vocab.start.title")}>
       <p>{t("start.intro")}</p>
+      {form === "short" && (
+        <p className={shared.notice} data-form-short>
+          {t("task.start.short")}
+        </p>
+      )}
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("vocab.top.experimental")}
@@ -91,4 +98,9 @@ export function VocabStartScreen() {
       </div>
     </Page>
   );
+}
+
+/** The start of the short form (#18). */
+export function VocabStartShortScreen() {
+  return <VocabStartScreen form="short" />;
 }

@@ -119,6 +119,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/symbol-coding/result` | 符号置換課題の結果 | 終了したセッションがある |
 | `/symbol-coding/result/details` | 符号置換課題の結果の詳しい説明（年齢層を選ぶ欄を含む） | 同上 |
 | `/vocabulary/start` | 語彙の課題の開始前の確認（2 つの確認、静かな環境の文、英語を母語とする人向けの英語の課題であることの注記） | 下の「課題ごとのルート」 |
+| `/vocabulary/start/short` | 語彙の課題の短縮版の開始前の確認（#18） | 同上 |
 | `/vocabulary/practice` | 語彙の課題の練習（採点せず、時間を区切らず、答えたあとに意味のいちばん近い語を文字で示す）。本番を始めたあとは本番へ | 同意済み |
 | `/vocabulary/test` | 語彙の課題の本番。ボタンで始め、語ごとに注視点のあと語を示し、終わりの数秒だけ残り時間を示す。練習の途中なら練習へ | 同意済み |
 | `/vocabulary/result` | 語彙の課題の結果 | 終了したセッションがある |
@@ -420,7 +421,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 **語彙の課題の計算方法（#13）**: 語彙の課題が登録されているときだけ、符号置換課題の組の後ろに 5 つ目の組を別の見出し（`sources.vocab.heading`、`data-method-group="vocabulary"`）で置きます（`src/screens/vocabulary/method.ts`）。ほかの課題の節は変えません。
 
-- 節の順は心的回転課題と同じ `task`、`scoring`、`timeCounts`、`model`、`estimation`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` で、見出しは `vocab.section.*` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
+- 節の順は心的回転課題と同じ `task`、`short`（短縮版。事前の登録の外で足した版だと述べる。#18）、`scoring`、`timeCounts`、`model`、`estimation`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` で、見出しは `vocab.section.*` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
 - 内容は、英語の見出しの語と選択肢、英語を母語とする人向けの英語の課題であること、決まった順と注視点と練習（`task`）、どの回答でも進み時間切れは誤りに数えること（`scoring`）、語ごとの制限時間と残り時間を見せ始める時点（`timeCounts`）、当て推量を固定した 3PL（`model`）、合計点からの EAP と正確な表による補正（`estimation`・`interval`）、4 つの印（`conditions`）、推定し直した項目パラメータの出どころ（`reference`。`parameterSource.attribution` をそのまま示す）、基準集団の限界と比べられないこと（`limits`）です。
 - 数値はすべて語彙の課題のファイルから埋めます（語・選択肢・練習の数と当て推量は `items.v1.json`、制限時間・注視点・残り時間の時点・格子・印のしきい値・所要時間は `model.v1.json`、節点の両端は `correction.v1.json`、基準集団の値は `scale.v1.json`）。`{retakeDays}` は `RETAKE_DAYS` です。
 - `task`・`timeCounts`・`conditions` の節には `vocabularyTask`、`reference`・`norms` の節には `vocabularyParameters` の資料を添えます。
@@ -700,9 +701,9 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 |---|---|
 | `manifest.json` | `dataVersion`、各ファイル名（`items`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
 | `items.v1.json` | 当て推量 `guessing`、30 語（出す順。見出しの語、4 つの選択肢、正解、`a`、`b`）、練習の 2 問（Big と Woman。選択肢と正解は ds-012 の元の実験 2 のファイルの行から取ったもの）、出どころ（`parameterSource`。ds-012、人数、方法の版、ライセンス、引用、変更の説明） |
-| `model.v1.json` | 測定と手順の定数（格子、採点の方法 `summed-score-eap`、語と選択肢の順、注視点、1 問の制限時間、残り時間を見せ始める時点、選択肢の並べ方、練習の知らせと時間、印のしきい値 `conditions`、所要時間の見込み）。値は `tools/vocabulary/rule.ts` の定数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `generate.ts` の `ESTIMATED_MINUTES` から取り、NORYTHIA が置いた上の見込みで、測っていません |
+| `model.v1.json` | 測定と手順の定数（格子、採点の方法 `summed-score-eap`、語と選択肢の順、注視点、1 問の制限時間、残り時間を見せ始める時点、選択肢の並べ方、練習の知らせと時間、印のしきい値 `conditions`、所要時間の見込み）。値は `tools/vocabulary/rule.ts` の定数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `generate.ts` の `ESTIMATED_MINUTES` から取り、NORYTHIA が置いた上の見込みで、測っていません。短縮版の語の位置と所要時間の見込み `short`（語の位置は `src/core/vocabulary/schemas.ts` の `VOCAB_SHORT_INDEXES`、所要時間は `generate.ts` の `SHORT_ESTIMATED_MINUTES`。事前の登録の外、#18） |
 | `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`uk-online-sample`。英国のオンライン標本の 230 人。女性と男性の数、年齢の範囲、見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
-| `correction.v1.json` | 正確な補正表（`method.exact: true`、`method.scoring: summed-score-eap`）。合計点 0..30 ごとの EAP `scoreEap` と、真の θ の節点ごとの EAP の平均と下側・上側 2.5% 点。`inputsHash` と `tablesHash` を持ちます |
+| `correction.v1.json` | 正確な補正表（`method.exact: true`、`method.scoring: summed-score-eap`）。版ごとの `forms`（30 語の通常版 `standard` と、奇数番目の 15 語の短縮版 `short`。#18）に、語の数 `items`、合計点 0..語の数 ごとの EAP `scoreEap` と、真の θ の節点ごとの EAP の平均と下側・上側 2.5% 点。`inputsHash` と `tablesHash` を持ちます |
 | `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数（A1・A2）、判定 `met` |
 
 ### まとめモードの合成のファイル（`public/data/composite/`、#18）
@@ -797,7 +798,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 | 項目 | 内容 |
 |---|---|
-| `form` | `"standard"` だけ |
+| `form` | `"standard"`（30 語）か `"short"`（短縮版の奇数番目の 15 語、#18）。始めたときに決め、そのあと変えない。`responses` と `shown.index` は版の語の並び（`formWords`）での位置で、合計点からの EAP と補正表は版のもの |
 | `phase` | `practice`・`ready`・`running`・`finished` の順に進む。`finished` のときだけ `status` も `finished` |
 | `responses` | 記録した語ごとの選択 `choice`（選択肢の位置 0〜3、時間切れは `null`）と反応時間 `rtMs`（整数。時間切れは制限時間）。30 件まで |
 | `shown` | 示している語。示していないときは `null`。示したときに `index`・`startedAt`・`deadlineAt` を一度だけ書く（`deadlineAt` は常に `startedAt` + 制限時間） |

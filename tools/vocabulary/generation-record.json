@@ -1,5 +1,5 @@
 {
-  "dataVersion": "2026.12.15-1",
+  "dataVersion": "2026.12.17-1",
   "methodVersion": "vocabulary-3pl-fixed-c-1",
   "estimates": "e94fc8d2873dfc83499733ab5ad4c13915316cf5f6b8dd9330c06812b1b38582",
   "scoreEap": [
@@ -315,6 +315,18 @@
       2.32524859
     ]
   },
+  "short": {
+    "items": 15,
+    "coverage": {
+      "worstTheta": -2.95,
+      "worst": 0.9587
+    },
+    "reliability": 0.23843,
+    "maxAbsBias": 0.195914,
+    "open": {
+      "either": 0.3636
+    }
+  },
   "conditions": [
     {
       "id": "A1",
@@ -339,11 +351,11 @@
   ],
   "experimental": true,
   "outputs": {
-    "manifest.json": "a2d6c3333b224c20cd5c9ea117edf1c468d41a7ae950a8535ef48a660b6136a1",
-    "items.v1.json": "c3988176b660c695b1edb5f93a68bc6e53cb5a733bb887e2faf854a071035c83",
-    "model.v1.json": "72031db07467fd91089ea455ea629da98ae7ef8ca0a2a1b2c5ec28a7622ec932",
-    "scale.v1.json": "7db18e6debc003cc4cc5e3f0114c78611808d2013c34681ba5a243c9c79e4872",
-    "correction.v1.json": "bea0938d4d96b700c6936272585f28ea703d1ad1287dc8f18c1e26a42d045301",
-    "status.v1.json": "8b3162d3ffde06246d159d9ccdec2ce83e319b1c0cd03df2a9a52e022f476766"
+    "manifest.json": "dfd0b28ecb40147d3dd31f4f124bb24a2e95ee24dabb183d1052e86fa2644f4a",
+    "items.v1.json": "4e5db8d46980c332faca89f38463beaf6f0239274803a1d0f76fa69db81e23d0",
+    "model.v1.json": "931f3cae933c17cb7b4f7cddb516f593e7aa404711c6de842fea74f3bc421a15",
+    "scale.v1.json": "b8247c5c3e84de6a9817558e5de545b41a2699bd9a500d3a9a14377d06f66af4",
+    "correction.v1.json": "d0a930b11cc08a2a1b0cd44ee464b88efbe3911d57abd637cb47f5b64c8cc8c0",
+    "status.v1.json": "c6325319fb9218b929d65ddde0d07a3cabd9420141266edea86a10325aba3028"
   }
 }

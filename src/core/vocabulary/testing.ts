@@ -5,7 +5,7 @@ import modelJson from "../../../public/data/vocabulary/model.v1.json";
 import scaleJson from "../../../public/data/vocabulary/scale.v1.json";
 import statusJson from "../../../public/data/vocabulary/status.v1.json";
 import { choose, finishPractice, showWord, startTest, startVocabSession, timeOut, type VocabSession } from "./engine.ts";
-import { answerIndex, checkVocabularyFiles, type VocabData, type VocabQuestion } from "./schemas.ts";
+import { answerIndex, checkVocabularyFiles, formWords, type VocabData, type VocabForm, type VocabQuestion } from "./schemas.ts";
 
 /** The shipped files by their URL path, as the loader requests them. */
 export const VOCAB_FILES: Readonly<Record<string, unknown>> = {
@@ -54,16 +54,17 @@ export function playVocab(
   data: VocabData,
   seed: number,
   now: number,
-  options: { readonly play?: WordPlay; readonly rtMs?: number; readonly words?: number } = {},
+  options: { readonly play?: WordPlay; readonly rtMs?: number; readonly words?: number; readonly form?: VocabForm } = {},
 ): VocabSession {
-  const { play = CORRECT, rtMs = 2000, words = Infinity } = options;
-  let session = startTest(finishPractice(startVocabSession(data.manifest.dataVersion, seed, now)));
+  const { play = CORRECT, rtMs = 2000, words = Infinity, form = "standard" } = options;
+  let session = startTest(finishPractice(startVocabSession(data.manifest.dataVersion, seed, now, false, form)));
   let at = now;
-  const count = Math.min(words, data.items.items.length);
+  const list = formWords(data.items, form);
+  const count = Math.min(words, list.length);
   for (let i = 0; i < count; i++) {
     at += data.model.fixationMs;
     session = showWord(session, data, at);
-    const choice = play(data.items.items[i] as VocabQuestion, i);
+    const choice = play(list[i] as VocabQuestion, i);
     if (choice === null) {
       session = timeOut(session, data);
       at += data.model.deadlineMs;

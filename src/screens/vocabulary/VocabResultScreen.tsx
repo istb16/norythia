@@ -90,6 +90,9 @@ export function VocabResultScreen() {
         <p className={shared.muted} data-count>
           {t("vocab.result.count", { score: result.score, count: result.total, timeouts: result.timeouts.timeouts })}
         </p>
+        <p className={shared.muted} data-form={session.form}>
+          {t("task.form.taken", { version: t(`form.${session.form}.name`) })}
+        </p>
         <p className={shared.muted}>{t("vocab.result.referenceNote")}</p>
         <p className={shared.muted} data-language>
           {t("vocab.result.language")}

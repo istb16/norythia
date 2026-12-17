@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.15-1",
+  "dataVersion": "2026.12.17-1",
   "quadrature": {
     "min": -6,
     "max": 6,
@@ -21,5 +21,25 @@
     "maxTimeoutShare": 0.25,
     "minMeanRtMs": 500
   },
-  "estimatedMinutes": 8
+  "estimatedMinutes": 8,
+  "short": {
+    "indexes": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28
+    ],
+    "estimatedMinutes": 4
+  }
 }

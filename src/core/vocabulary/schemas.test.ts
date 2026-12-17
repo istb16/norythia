@@ -55,7 +55,9 @@ describe("vocabulary data files", () => {
     const data = checkVocabularyFiles(files());
     expect(data.items.items).toHaveLength(30);
     expect(data.items.practice.map((p) => p.target)).toEqual(["Big", "Woman"]);
-    expect(data.correction.scoreEap).toHaveLength(31);
+    expect(data.correction.forms.standard.scoreEap).toHaveLength(31);
+    expect(data.correction.forms.short.scoreEap).toHaveLength(16);
+    expect(data.model.short.indexes).toEqual([0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28]);
     expect(experimental(data.status)).toBe(true);
     expect(missedConditions(data.status)).toEqual(["A1", "A2", "A3"]);
     for (const word of data.items.items) expect(word.options[answerIndex(word)]).toBe(word.answer);
@@ -134,19 +136,33 @@ describe("vocabulary data files", () => {
 
   it("rejects tables that were edited, fall, or do not reach the display bounds", () => {
     rejects((f) => {
-      f.correction.mean[10] += 0.0001;
+      f.correction.forms.standard.mean[10] += 0.0001;
     }, /tablesHash/);
     rejects((f) => {
-      f.correction.scoreEap[5] = f.correction.scoreEap[4];
+      f.correction.forms.standard.scoreEap[5] = f.correction.forms.standard.scoreEap[4];
       rehashAll(f);
     }, /scoreEap must be strictly increasing/);
     rejects((f) => {
-      f.correction.upper[0] = f.correction.mean[0] - 1;
+      f.correction.forms.standard.upper[0] = f.correction.forms.standard.mean[0] - 1;
       rehashAll(f);
     }, /lower ≤ mean ≤ upper|non-decreasing/);
     rejects((f) => {
       f.scale.norms.display.zMax = 10;
     }, /display bounds/);
+    // The short form (#18): a table for its 15 words, and the model names them.
+    rejects((f) => {
+      f.correction.forms.short.mean[10] += 0.0001;
+    }, /tablesHash/);
+    rejects((f) => {
+      f.correction.forms.short.scoreEap.push(9);
+      rehashAll(f);
+    }, /correction/);
+    rejects((f) => {
+      delete f.correction.forms.short;
+    }, /correction/);
+    rejects((f) => {
+      f.model.short.indexes = [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29];
+    }, /short.indexes must be the short form's words/);
   });
 
   it("rejects a model whose countdown or response-time threshold lies outside the deadline", () => {
