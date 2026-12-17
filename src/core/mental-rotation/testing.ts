@@ -7,7 +7,7 @@ import scaleJson from "../../../public/data/mental-rotation/scale.v1.json";
 import statusJson from "../../../public/data/mental-rotation/status.v1.json";
 import { blockContent, type BlockContent, type TrialContent } from "./content.ts";
 import { blockLimitMs, confirmTrial, endBlock, startBlock, startMrotSession, toggleAlternative, type MrotSession } from "./engine.ts";
-import { checkMentalRotationFiles, type MrotData } from "./schemas.ts";
+import { checkMentalRotationFiles, type MrotData, type MrotForm } from "./schemas.ts";
 
 /** The shipped files by their URL path, as the loader requests them. */
 export const MROT_FILES: Readonly<Record<string, unknown>> = {
@@ -52,15 +52,15 @@ export function playMrot(
   data: MrotData,
   seed: number,
   now: number,
-  options: { readonly play?: TrialPlay; readonly trials?: number; readonly stepMs?: number; readonly blocks?: number } = {},
+  options: { readonly play?: TrialPlay; readonly trials?: number; readonly stepMs?: number; readonly blocks?: number; readonly form?: MrotForm } = {},
 ): MrotSession {
-  const { play = PERFECT, trials = Infinity, stepMs = 1000, blocks = 4 } = options;
+  const { play = PERFECT, trials = Infinity, stepMs = 1000, blocks = 4, form = "standard" } = options;
   const limit = blockLimitMs(data.model);
-  let session: MrotSession = { ...startMrotSession(data.manifest.dataVersion, seed, now), updatedAt: now + 10 * limit };
+  let session: MrotSession = { ...startMrotSession(data.manifest.dataVersion, seed, now, false, form), updatedAt: now + 10 * limit };
   for (let b = 0; b < blocks && session.current !== null; b++) {
     const startAt = now + b * (limit + 1000);
     session = startBlock(session, data, startAt);
-    const content = blockContent(data, seed, b);
+    const content = blockContent(data, seed, b, form);
     for (let i = 0; i < Math.min(trials, content.trials.length); i++) {
       const elapsed = (i + 1) * stepMs;
       if (elapsed >= limit) break;

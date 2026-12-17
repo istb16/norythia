@@ -5,7 +5,7 @@ import { Checkbox } from "../../components/ui/Checkbox.tsx";
 import { isOutsideClaim, mrotNotes } from "../../core/mental-rotation/conditions.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
-import { experimental } from "../../core/mental-rotation/schemas.ts";
+import { experimental, formBlocks } from "../../core/mental-rotation/schemas.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
@@ -42,7 +42,7 @@ export function MrotResultScreen() {
   const iq = iqOf(data, corrected);
   const count = result.reached.total;
   const score = Object.values(result.scores).reduce((s, x) => s + x, 0);
-  const max = data.items.blocks.reduce((s, b) => s + b.trials * b.creditPerTrial, 0);
+  const max = formBlocks(data.items, session.form).reduce((s, b) => s + b.trials * b.creditPerTrial, 0);
 
   const shareOptions = { count, includeTheta, includeEstimate, outside, experimental: isExperimental };
   const share = shareFor(t, data, corrected, shareOptions);
@@ -91,6 +91,9 @@ export function MrotResultScreen() {
         ))}
         <p className={shared.muted} data-selections>
           {t("mrot.result.selections", { score, max, reached: result.reached.trials, count })}
+        </p>
+        <p className={shared.muted} data-form={session.form}>
+          {t("task.form.taken", { version: t(`form.${session.form}.name`) })}
         </p>
         <p className={shared.muted}>{t("mrot.result.referenceNote")}</p>
         <p className={shared.muted} data-self-timed>

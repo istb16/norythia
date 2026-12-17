@@ -721,6 +721,7 @@ export const en: Record<MessageKey, string> = {
   "sources.mrot.intro":
     "How the mental rotation task's result, \"NORYTHIA Gv θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
   "mrot.section.task": "Task",
+  "mrot.section.short": "Short form",
   "mrot.section.scoring": "Scoring",
   "mrot.section.timeCounts": "Time limit",
   "mrot.section.model": "Response model",
@@ -734,6 +735,10 @@ export const en: Record<MessageKey, string> = {
   "mrot.section.limits": "Assumptions and limits",
   "mrot.method.task":
     "You choose, among the alternatives, the turned copies of a model figure. The figures are made of {cubes} joined cubes; NORYTHIA's generator made the {figures} figures used, and they turn about the vertical axis. Half of the alternatives are the model figure turned; the rest are its mirror image turned. Each combination of the number of alternatives ({alternativesSmall} or {alternativesLarge}) and their arrangement (mixed, or in left-right pairs) is one block: {blocks} blocks and {count} trials in all. The block order, the figures and the angles are drawn from each sitting's seed with the frequencies recorded in the source study. Practice has {practice} trials; it is not scored or timed, and shows right and wrong.",
+  "mrot.method.short":
+    "The Short form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It has {shortBlockCount} blocks, {shortBlockNames}, and {shortCount} trials in all. The block order, figures and angles are drawn by the Standard form's rules, keeping only the Short form's blocks. θ is estimated with the same item parameters and corrected with an exact table (with the figure margin) built from the Short form's blocks alone. With fewer trials, the interval is wider than the Standard form's.",
+  "mrot.method.short.block": "the mixed block with {alternatives} alternatives",
+  "mrot.method.short.separator": " and ",
   "mrot.method.scoring":
     "A trial's score is the number of selected alternatives that are correct. A trial with {alternativesSmall} alternatives earns at most {correctSmall} point, a trial with {alternativesLarge} alternatives at most {correctLarge}; you cannot select more alternatives than are correct. A block's score is the sum over its trials, at most {blockMax} in every block. With {alternativesLarge} alternatives the source study credits a trial only when every choice is right; NORYTHIA counts the correct choices, and the reference population was rescored the same way.",
   "mrot.method.timeCounts":
@@ -772,13 +777,14 @@ export const en: Record<MessageKey, string> = {
     "A visuospatial task. You pick the turned copies of a figure and tell them apart from its mirror image. It runs in timed blocks, and speed counts.",
   "mrot.top.begin": "Begin the mental rotation task",
   "mrot.top.length":
-    "The test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice.",
+    "{version}: the test has {blocks} blocks and {count} trials and takes about {minutes} minutes including practice.",
   "mrot.top.experimental":
     "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "mrot.top.estimate":
     "Besides θ, the result shows the Estimated IQ (reference only, German-speaking online sample) with an interval. It is not comparable with the estimates of the other tasks.",
 
   "mrot.start.title": "Before you begin the mental rotation task",
+  "mrot.start.titleShort": "Before you begin the mental rotation task (Short form)",
   "mrot.start.notice.what":
     "A model figure made of joined cubes appears on the left. Among the alternatives on the right, choose the ones that are the model figure turned. The others are its mirror image turned, which cannot be turned to match the model.",
   "mrot.start.notice.vision":

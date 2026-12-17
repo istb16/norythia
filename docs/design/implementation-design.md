@@ -108,6 +108,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/symmetry-span/result` | 対称スパン課題の結果 | 終了したセッションがある |
 | `/symmetry-span/result/details` | 対称スパン課題の結果の詳しい説明 | 同上 |
 | `/mental-rotation/start` | 心的回転課題の開始前の確認（2 つの確認、静かな環境の文、端末で値が変わることの説明） | 下の「課題ごとのルート」 |
+| `/mental-rotation/start/short` | 心的回転課題の短縮版の開始前の確認（#18） | 同上 |
 | `/mental-rotation/practice` | 心的回転課題の練習（採点せず、時間を区切らず、正誤を文字で示す）。ブロックを始めたあとは本番へ | 同意済み |
 | `/mental-rotation/test` | 心的回転課題の本番。ブロックごとにボタンで始め、残り時間を `<progress>` で示す | 同意済み |
 | `/mental-rotation/result` | 心的回転課題の結果 | 終了したセッションがある |
@@ -393,7 +394,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `mrot.method.normsScale` | 尺度の式、区間に含めるもの、表示の範囲 |
 | `mrot.method.limits` | 基準集団の限界、標本全体の値を使う外れ値の手続きを当てられないこと、端末で値が変わること、ほかの課題の推定値と比べられないこと |
 
-- 節の順は `task`、`scoring`、`timeCounts`、`model`、`estimation`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` で、見出しは `mrot.section.*` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
+- 節の順は `task`、`short`（短縮版。事前の登録の外で足した版だと述べる。#18）、`scoring`、`timeCounts`、`model`、`estimation`、`interval`、`conditions`、`reference`、`status`、`norms`、`normsScale`、`limits` で、見出しは `mrot.section.*` です。`norms` が `null` のときは `norms`・`normsScale`・`limits` を出しません。
 - 数値はすべて心的回転課題のファイルから埋めます（立方体と図の数は `figures.v1.json`、選択肢の数・試行の数・ブロックの数は `items.v1.json`、制限時間・練習・格子・印のしきい値・時間の許容は `model.v1.json`、節点の両端と図の見込み幅は `correction.v1.json`、基準集団の値は `scale.v1.json`）。ブロックの得点の上限 `{blockMax}` はコードの定数 `BLOCK_MAX`、`{retakeDays}` は `RETAKE_DAYS` です。数値を直に書くのは `N(0,1)` と `95` の固定表記だけで、カタログのテストが確かめます。
 - `task` と `timeCounts` の節には `mentalRotationTask`、`reference` と `norms` の節には `mentalRotationParameters` の資料を添えます。`reference` の節には `items.v1.json` の `parameterSource.attribution` をそのまま示します。
 
@@ -662,9 +663,9 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `manifest.json` | `dataVersion`、各ファイル名（`items`・`figures`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
 | `items.v1.json` | 4 つのブロック（`2-mixed`・`2-paired`・`8-mixed`・`8-paired`）ごとの GPCM のパラメータ（選択肢の数、並べ方、試行の数、1 試行の満点、ブロックの得点 0..24 からモデルのカテゴリへの対応 `categoryOf`、`a`、閾値 `b`）と、出どころ（`parameterSource`。ds-010、人数、方法の版、ライセンス、引用、変更の説明） |
 | `figures.v1.json` | NORYTHIA の生成器で作った 12 の図（`f01`〜`f12`。10 個の立方体の整数の座標）と、生成器の版と salt。描画は `src/core/mental-rotation/projection.ts` がこの座標から行い、画像は持ちません |
-| `model.v1.json` | 測定と手順の定数（格子、ブロックの制限時間、集計のセルの最小の人数、ブロックの順と角度の度数（`design-summary.json` から。`minCell` 人に満たずにまとめたものは引かない）、図の使い方、回答の確定、回転の軸、配置、練習、所要時間の見込み、印のしきい値）。値は `tools/mental-rotation/rule.ts` の定数と `design-summary.json` の度数から書きます。所要時間の見込み（`estimatedMinutes`）だけは `tools/mental-rotation/generate.ts` の `ESTIMATED_MINUTES`（論文の 15〜20 分の上の端）から取り、凍結したファイルではないので事前の登録の固定の外にあります。画面の時間の許容 `minStepMs`（続けて記録した二つの試行の最短の間隔、300 ミリ秒）と `clockToleranceMs`（端末の時計とページの時計のずれの許容、2,000 ミリ秒）も、`generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS` から取ります。この二つは NORYTHIA が決めた値で、データに基づいてはいません |
+| `model.v1.json` | 測定と手順の定数（格子、ブロックの制限時間、集計のセルの最小の人数、ブロックの順と角度の度数（`design-summary.json` から。`minCell` 人に満たずにまとめたものは引かない）、図の使い方、回答の確定、回転の軸、配置、練習、所要時間の見込み、印のしきい値、短縮版のブロックと所要時間の見込み `short`）。値は `tools/mental-rotation/rule.ts` の定数と `design-summary.json` の度数から書きます。短縮版のブロックは `src/core/mental-rotation/schemas.ts` の `MROT_SHORT_BLOCKS`、所要時間の見込みは `generate.ts` の `SHORT_ESTIMATED_MINUTES`（事前の登録の外、#18）です。所要時間の見込み（`estimatedMinutes`）だけは `tools/mental-rotation/generate.ts` の `ESTIMATED_MINUTES`（論文の 15〜20 分の上の端）から取り、凍結したファイルではないので事前の登録の固定の外にあります。画面の時間の許容 `minStepMs`（続けて記録した二つの試行の最短の間隔、300 ミリ秒）と `clockToleranceMs`（端末の時計とページの時計のずれの許容、2,000 ミリ秒）も、`generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS` から取ります。この二つは NORYTHIA が決めた値で、データに基づいてはいません |
 | `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`de-online-sample`。ドイツ語圏のオンライン標本で選んだ人。女性と男性の数、年齢の範囲。見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
-| `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、図の見込み幅 `method.figureMargin.sdTheta` で混ぜた下側・上側 2.5% 点。60 試行の 1 つの形式） |
+| `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、図の見込み幅 `method.figureMargin.sdTheta` で混ぜた下側・上側 2.5% 点。4 ブロック 60 試行の通常版 `standard` と、2 ブロックの短縮版 `short`（#18）） |
 | `status.v1.json` | 受け入れの条件 A1〜A4 の値、しきい値、向き、推定し直しの数、判定 `met` |
 
 - 検証は `src/core/mental-rotation/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkMentalRotationFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、表の形式の試行の数がブロックの試行の和と同じこと、補正表の `inputsHash`（項目、格子、節点、裾の割合、図の見込み幅、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、曲線が下がらないこと、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
@@ -744,7 +745,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 | 項目 | 内容 |
 |---|---|
-| `form` | `"standard"` だけ |
+| `form` | `"standard"`（4 ブロック）か `"short"`（短縮版の `2-mixed`・`8-mixed` の 2 ブロック、#18）。始めたときに決め、そのあと変えない。ブロックの順は通常版の順から短縮版のブロックだけを残したもので、EAP と補正表は版のもの（`formBlocks`・`formLength`） |
 | `blocks` | 始めたブロックの並び（4 つまで）。各ブロックは `index`（位置）、`id`（シードの順でのブロックの種類）、`startedAt`・`deadlineAt`（始めたときに一度だけ書く。`deadlineAt` は常に `startedAt` + 制限時間）、`hidden`・`clock`（中断と時計のずれを数えた回数。上限 99）、`trials`（記録した試行ごとの選択のビット列 `selected` と、ブロックの始まりからの時間 `atMs`）、`open`（答えている途中の試行の選択。選んでいなければ `null`） |
 | `current` | 今のブロックの `block` と `phase`（`ready`・`running`）。終えたら `null` |
 

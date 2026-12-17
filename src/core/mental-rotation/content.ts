@@ -1,6 +1,6 @@
 import { rngFor, shuffled } from "../irt/rng.ts";
 import type { Rng } from "../irt/types.ts";
-import type { MrotData, MrotModel } from "./schemas.ts";
+import { formBlockIds, type MrotData, type MrotForm, type MrotModel } from "./schemas.ts";
 import { BLOCK_IDS, type BlockId } from "./totals.ts";
 
 /**
@@ -89,11 +89,12 @@ function weightedDistinct<T extends { readonly count: number }>(rng: Rng, list: 
   return out;
 }
 
-/** The block order of a sitting with this seed. */
-export function blockOrder(data: Pick<ContentData, "model">, seed: number): BlockId[] {
+/** The block order of a sitting of `form` with this seed: the seed's order of every block, kept to the form's blocks. */
+export function blockOrder(data: Pick<ContentData, "model">, seed: number, form: MrotForm = "standard"): BlockId[] {
   const orders = data.model.orderScheme.orders;
   const at = weighted(rngFor(seed, "order"), orders.map((o) => o.count));
-  return [...(orders[at] as (typeof orders)[number]).order];
+  const ids = formBlockIds(form);
+  return (orders[at] as (typeof orders)[number]).order.filter((id) => ids.includes(id));
 }
 
 /** The block of the items file with this id. */
@@ -172,9 +173,9 @@ function targetSet(rng: Rng, scheme: MrotModel["angleScheme"][BlockId]): number[
   return (sets[weighted(rng, sets.map((s) => s.count))] as Frequencies[number]).key.split(",").map(Number);
 }
 
-/** The content of block position `position` (0..3) of a sitting with this seed. */
-export function blockContent(data: ContentData, seed: number, position: number): BlockContent {
-  const id = blockOrder(data, seed)[position];
+/** The content of block position `position` (0..3, or 0..1 in the short form) of a sitting of `form` with this seed. */
+export function blockContent(data: ContentData, seed: number, position: number, form: MrotForm = "standard"): BlockContent {
+  const id = blockOrder(data, seed, form)[position];
   if (id === undefined) throw new RangeError(`block ${position} is outside the form`);
   const spec = blockSpec(data, id);
   const rng = rngFor(seed, `block:${position}`);
@@ -195,9 +196,9 @@ export function blockContent(data: ContentData, seed: number, position: number):
   return { id, alternatives: spec.alternatives, type: spec.type, trials };
 }
 
-/** Every block of a sitting with this seed, in order. */
-export function sittingContent(data: ContentData, seed: number): BlockContent[] {
-  return BLOCK_IDS.map((_, position) => blockContent(data, seed, position));
+/** Every block of a sitting of `form` with this seed, in order. */
+export function sittingContent(data: ContentData, seed: number, form: MrotForm = "standard"): BlockContent[] {
+  return formBlockIds(form).map((_, position) => blockContent(data, seed, position, form));
 }
 
 /** The practice: one trial per block condition, in a shuffled order, each with a figure drawn uniformly. */

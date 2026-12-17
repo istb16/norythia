@@ -1,9 +1,9 @@
 {
-  "dataVersion": "2026.12.08-2",
+  "dataVersion": "2026.12.17-1",
   "methodVersion": "mental-rotation-gpcm-1",
   "estimatesInputsHash": "0351f2b0876cf28055bcae4d063c3b17d77cc474e7397eec78b74e8cf2436c5d",
-  "inputsHash": "b55132a2691d1556",
-  "tablesHash": "320bba6e54a16955",
+  "inputsHash": "9df29c46ed0ae3ae",
+  "tablesHash": "c153d72c5e7387c4",
   "vectors": 123462,
   "figureMargin": {
     "sdTheta": 0.1186,
@@ -728,6 +728,14 @@
     "noMarginMinCoverage": 0.958589,
     "noMarginAt": 2.45,
     "maxEap": 2.389119
+  },
+  "short": {
+    "vectors": 361,
+    "minCoverage": 0.957654,
+    "at": 1.45,
+    "reliability": 0.456064,
+    "maxAbsBias": 0.12445,
+    "openEither": 0.118663
   },
   "experimental": true,
   "missed": [

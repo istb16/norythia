@@ -22,7 +22,7 @@ describe("registry", () => {
     }
     expect(MENTAL_ROTATION.core.id).toBe("mental-rotation");
     expect([...MENTAL_ROTATION.paths].sort()).toEqual(
-      ["/mental-rotation/practice", "/mental-rotation/result", "/mental-rotation/result/details", "/mental-rotation/start", "/mental-rotation/test"].sort(),
+      ["/mental-rotation/practice", "/mental-rotation/result", "/mental-rotation/result/details", "/mental-rotation/start", "/mental-rotation/start/short", "/mental-rotation/test"].sort(),
     );
     expect(SYMBOL_CODING.core.id).toBe("symbol-coding");
     expect([...SYMBOL_CODING.paths].sort()).toEqual(
