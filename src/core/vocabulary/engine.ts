@@ -1,7 +1,7 @@
 import type { BaseSession } from "../battery/types.ts";
 import { correctEstimate, type CorrectedEstimate } from "../irt/correction.ts";
 import { fastFlag, interruptedFlag, timeoutFlag, type FastFlag, type InterruptedFlag, type TimeoutFlag } from "./conditions.ts";
-import { answerIndex, VOCAB_SCHEMA_VERSION, type VocabData, type VocabModel } from "./schemas.ts";
+import { answerIndex, formWords, VOCAB_SCHEMA_VERSION, type VocabData, type VocabForm, type VocabModel } from "./schemas.ts";
 
 /**
  * The sitting of the English vocabulary task (#13): pure functions over the
@@ -17,8 +17,7 @@ import { answerIndex, VOCAB_SCHEMA_VERSION, type VocabData, type VocabModel } fr
  * functions are deterministic.
  */
 
-export const VOCAB_FORMS = ["standard"] as const;
-export type VocabForm = (typeof VOCAB_FORMS)[number];
+export { VOCAB_FORMS, type VocabForm } from "./schemas.ts";
 
 /** The phases of a sitting, in the order they are reached. */
 export const VOCAB_PHASES = ["practice", "ready", "running", "finished"] as const;
@@ -58,20 +57,20 @@ type ModelPart = Pick<VocabModel, "deadlineMs">;
 /** What the session functions read of the data: the words' options and the deadline. */
 type DataPart = { readonly model: ModelPart; readonly items: { readonly items: readonly { readonly options: readonly string[] }[] } };
 
-/** The number of words of the form. */
-export function wordCount(data: Pick<DataPart, "items">): number {
-  return data.items.items.length;
+/** The number of words of `form`. */
+export function wordCount(data: Pick<DataPart, "items">, form: VocabForm = "standard"): number {
+  return formWords(data.items, form).length;
 }
 
-/** A new sitting, at practice. */
-export function startVocabSession(dataVersion: string, seed: number, now: number, retake = false): VocabSession {
+/** A new sitting of `form`, at practice. */
+export function startVocabSession(dataVersion: string, seed: number, now: number, retake = false, form: VocabForm = "standard"): VocabSession {
   return {
     schemaVersion: VOCAB_SCHEMA_VERSION,
     dataVersion,
     seed,
     consent: true,
     status: "in-progress",
-    form: "standard",
+    form,
     phase: "practice",
     updatedAt: now,
     responses: [],
@@ -95,14 +94,14 @@ export function startTest(session: VocabSession): VocabSession {
 
 /** Shows the next word at `now` (after its fixation): only while running with no word shown. `startedAt` is `now` rounded down; both times are never written again. */
 export function showWord(session: VocabSession, data: DataPart, now: number): VocabSession {
-  if (session.phase !== "running" || session.shown !== null || session.responses.length >= wordCount(data)) return session;
+  if (session.phase !== "running" || session.shown !== null || session.responses.length >= wordCount(data, session.form)) return session;
   const startedAt = Math.floor(now);
   return { ...session, shown: { index: session.responses.length, startedAt, deadlineAt: startedAt + data.model.deadlineMs } };
 }
 
 function record(session: VocabSession, data: DataPart, response: VocabResponse): VocabSession {
   const responses = [...session.responses, response];
-  const done = responses.length >= wordCount(data);
+  const done = responses.length >= wordCount(data, session.form);
   return { ...session, responses, shown: null, ...(done ? { phase: "finished" as const, status: "finished" as const } : {}) };
 }
 
@@ -124,7 +123,7 @@ export function timeOut(session: VocabSession, data: DataPart): VocabSession {
 export function choose(session: VocabSession, data: DataPart, choice: number, elapsedMs: number): VocabSession {
   const shown = session.shown;
   if (session.phase !== "running" || shown === null || !(elapsedMs >= 0)) return session;
-  const word = data.items.items[shown.index];
+  const word = formWords(data.items, session.form)[shown.index];
   if (!word || !Number.isInteger(choice) || choice < 0 || choice >= word.options.length) return session;
   if (elapsedMs >= data.model.deadlineMs) return timeOut(session, data);
   return record(session, data, { choice, rtMs: Math.floor(elapsedMs) });
@@ -170,11 +169,11 @@ export function responseOk(response: VocabResponse, options: number, model: Mode
  * (`responseOk`).
  */
 export function checkVocabSession(session: VocabSession, data: DataPart): boolean {
-  if (session.form !== "standard" || !Number.isSafeInteger(session.seed) || session.seed < 0) return false;
+  if ((session.form !== "standard" && session.form !== "short") || !Number.isSafeInteger(session.seed) || session.seed < 0) return false;
   if (!VOCAB_PHASES.includes(session.phase)) return false;
   if ((session.status === "finished") !== (session.phase === "finished")) return false;
   if (!isInt(session.hidden, 0, MAX_EVENT_COUNT) || !isInt(session.clock, 0, MAX_EVENT_COUNT)) return false;
-  const words = data.items.items;
+  const words = formWords(data.items, session.form);
   const n = session.responses.length;
   if (!vocabStarted(session)) return n === 0 && session.shown === null;
   if (session.phase === "finished" ? n !== words.length || session.shown !== null : n >= words.length) return false;
@@ -254,11 +253,12 @@ export interface VocabResult {
   readonly retake: boolean;
 }
 
-/** The number of correct choices. */
-export function correctCount(responses: readonly Pick<VocabResponse, "choice">[], data: Pick<VocabData, "items">): number {
+/** The number of correct choices, the responses being to `form`'s words in order. */
+export function correctCount(responses: readonly Pick<VocabResponse, "choice">[], data: Pick<VocabData, "items">, form: VocabForm = "standard"): number {
+  const words = formWords(data.items, form);
   let n = 0;
   responses.forEach((r, i) => {
-    const word = data.items.items[i];
+    const word = words[i];
     if (word && r.choice !== null && r.choice === answerIndex(word)) n++;
   });
   return n;
@@ -266,16 +266,17 @@ export function correctCount(responses: readonly Pick<VocabResponse, "choice">[]
 
 /** Recomputes the result from the stored responses; the flags and the score are never stored. */
 export function computeVocabResult(session: VocabSession, data: Pick<VocabData, "items" | "model" | "correction">): VocabResult {
-  const score = correctCount(session.responses, data);
-  const total = data.items.items.length;
-  const eap = data.correction.scoreEap[score] ?? NaN;
+  const score = correctCount(session.responses, data, session.form);
+  const total = wordCount(data, session.form);
+  const table = data.correction.forms[session.form];
+  const eap = table.scoreEap[score] ?? NaN;
   const finished = session.status === "finished" && Number.isFinite(eap);
   const answered = session.responses.filter((r) => r.choice !== null).map((r) => r.rtMs);
   return {
     score,
     total,
     eap,
-    corrected: finished ? correctEstimate(eap, data.correction, data.correction.theta) : null,
+    corrected: finished ? correctEstimate(eap, table, data.correction.theta) : null,
     timeouts: timeoutFlag(session.responses.length - answered.length, total, data.model.conditions.maxTimeoutShare),
     fast: fastFlag(answered, data.model.conditions.minMeanRtMs),
     interrupted: interruptedFlag(session.hidden, session.clock),

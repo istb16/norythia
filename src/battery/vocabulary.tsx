@@ -1,7 +1,7 @@
 import { buttonClass } from "../components/ui/Button.tsx";
 import { VOCABULARY_CORE } from "../core/vocabulary/definition.ts";
 import type { VocabSession } from "../core/vocabulary/engine.ts";
-import { experimental, type VocabData } from "../core/vocabulary/schemas.ts";
+import { experimental, VOCAB_FORMS, type VocabData } from "../core/vocabulary/schemas.ts";
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
@@ -21,10 +21,15 @@ function VocabTopEntry({ idPrefix }: { readonly idPrefix: string }) {
         <Link to={vocabPaths.start} className={buttonClass()} aria-describedby={`${idPrefix}-form-standard`}>
           {t("vocab.top.begin")}
         </Link>
+        <Link to={vocabPaths.startShort} className={buttonClass("secondary")} aria-describedby={`${idPrefix}-form-short`}>
+          {t("top.startShort")}
+        </Link>
       </div>
-      <p id={`${idPrefix}-form-standard`} className={shared.muted}>
-        {t("vocab.top.length", taskVars(data))}
-      </p>
+      {VOCAB_FORMS.map((form) => (
+        <p key={form} id={`${idPrefix}-form-${form}`} className={shared.muted}>
+          {t("vocab.top.length", { ...taskVars(data, form), version: t(`form.${form}.name`) })}
+        </p>
+      ))}
     </>
   );
 }
@@ -52,9 +57,10 @@ export const VOCABULARY: TestDefinition<VocabSession, VocabData> = {
   paths: Object.values(vocabPaths),
   loadScreens: () => import("./vocabulary.screens.tsx").then((module) => module.screens),
   loadSummary: () => import("./vocabulary.screens.tsx").then((module) => module.Summary),
-  runMinutes: (data) => [data.model.estimatedMinutes, data.model.estimatedMinutes],
+  runMinutes: (data) => [data.model.short.estimatedMinutes, data.model.estimatedMinutes],
   roles: {
-    startPaths: [vocabPaths.start],
+    startPaths: [vocabPaths.start, vocabPaths.startShort],
+    shortStartPath: vocabPaths.startShort,
     testPath: vocabPaths.test,
     resultPath: vocabPaths.result,
     consentPaths: [vocabPaths.practice, vocabPaths.test],

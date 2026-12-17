@@ -1,5 +1,5 @@
 import { RETAKE_DAYS } from "../../config.ts";
-import { missedConditions, type VocabData } from "../../core/vocabulary/schemas.ts";
+import { formWords, missedConditions, type VocabData } from "../../core/vocabulary/schemas.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatPercent } from "../format.ts";
 import { taskVars } from "./paths.ts";
@@ -7,6 +7,7 @@ import { taskVars } from "./paths.ts";
 /** The method sections of the vocabulary task in display order; the last three need norms. */
 export const VOCAB_METHOD_SECTIONS = [
   "task",
+  "short",
   "scoring",
   "timeCounts",
   "model",
@@ -58,6 +59,7 @@ export function vocabMethodVars(t: Translate, data: VocabData): FormatVars {
     retakeDays: RETAKE_DAYS,
     n: items.parameterSource.n,
     missed,
+    shortCount: formWords(items, "short").length,
   };
   const norms = data.scale.norms;
   if (!norms) return base;

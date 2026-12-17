@@ -8,11 +8,12 @@ import { vocabPaths } from "../screens/vocabulary/paths.ts";
 import { VocabDetailsScreen } from "../screens/vocabulary/VocabDetailsScreen.tsx";
 import { VocabPracticeScreen } from "../screens/vocabulary/VocabPracticeScreen.tsx";
 import { VocabResultScreen } from "../screens/vocabulary/VocabResultScreen.tsx";
-import { VocabStartScreen } from "../screens/vocabulary/VocabStartScreen.tsx";
+import { VocabStartScreen, VocabStartShortScreen } from "../screens/vocabulary/VocabStartScreen.tsx";
 import { VocabTestScreen } from "../screens/vocabulary/VocabTestScreen.tsx";
 
 export const screens: Readonly<Record<(typeof vocabPaths)[keyof typeof vocabPaths], ComponentType>> = {
   [vocabPaths.start]: VocabStartScreen,
+  [vocabPaths.startShort]: VocabStartShortScreen,
   [vocabPaths.practice]: VocabPracticeScreen,
   [vocabPaths.test]: VocabTestScreen,
   [vocabPaths.result]: VocabResultScreen,

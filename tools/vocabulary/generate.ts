@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ACCEPTANCE, conditionMet, MAX_FAILED_REFIT_SHARE } from "../../src/core/vocabulary/acceptance.ts";
-import { vocabInputsHash, vocabTablesHash } from "../../src/core/vocabulary/schemas.ts";
+import { formWords, VOCAB_SHORT_INDEXES, vocabInputsHash, vocabTablesHash } from "../../src/core/vocabulary/schemas.ts";
 import { loadDataset } from "./dataset.ts";
 import { readEstimates, round4, toJson, type Estimates } from "./estimates.ts";
 import { assertPrereg } from "./prereg-check.ts";
@@ -18,7 +18,7 @@ import { biasAt, buildTable, checkH7, correctedAll, coverageAt, marginal, midpoi
  */
 
 /** Version of this task's data files; bump it when the items, the format or the tables change. */
-export const DATA_VERSION = "2026.12.15-1";
+export const DATA_VERSION = "2026.12.17-1";
 export const SCHEMA_VERSION = 1;
 
 export const OUT_DIR = new URL("../../public/data/vocabulary/", import.meta.url);
@@ -34,6 +34,13 @@ export const FILE_NAMES = {
 
 /** 30 trials of at most 2 s + 10 s, with the instructions and practice: an upper bound, not measured. */
 export const ESTIMATED_MINUTES = 8;
+
+/**
+ * The design estimate of the short form's minutes (#18, owner's decision
+ * 2026-12-17): the odd-numbered 15 words (`VOCAB_SHORT_INDEXES`), added after
+ * the pre-registration and outside it. Nothing was measured.
+ */
+export const SHORT_ESTIMATED_MINUTES = 4;
 
 /**
  * The two practice items, as experiment 2 presented them (OSF file
@@ -78,7 +85,22 @@ export function generate(e: Estimates = readEstimates()): Generated {
 
   // The app recomputes both hashes with the same functions when it loads the files.
   const inputsHash = vocabInputsHash(METHOD_VERSION, MODEL.GUESSING, e.items);
-  const correctionBody = { theta: table.theta, scoreEap: eap.map(round4), mean: table.mean, lower: table.lower, upper: table.upper };
+  // The short form (#18): the same table rule over its words, reported only (not a condition).
+  const shortItems = formWords({ items }, "short");
+  const shortEap = scoreEap(shortItems);
+  const shortTable = buildTable(shortItems, shortEap).table;
+  const shortCorrected = correctedAll(shortEap, shortTable);
+  const shortRows = [...nodes, ...midpoints(nodes)].map((theta) => ({ theta, coverage: coverageAt(shortItems, shortCorrected, theta) }));
+  const shortWorst = shortRows.reduce((a, b) => (b.coverage < a.coverage ? b : a));
+  const shortM = marginal(shortItems, shortCorrected);
+  const shortBias = TABLE.BIAS_THETA.map((theta) => ({ theta, bias: biasAt(shortItems, shortCorrected, theta) }));
+  const correctionBody = {
+    theta: table.theta,
+    forms: {
+      standard: { items: items.length, scoreEap: eap.map(round4), mean: table.mean, lower: table.lower, upper: table.upper },
+      short: { items: shortItems.length, scoreEap: shortEap.map(round4), mean: shortTable.mean, lower: shortTable.lower, upper: shortTable.upper },
+    },
+  };
   const tablesHash = vocabTablesHash(correctionBody);
   const head = { schemaVersion: SCHEMA_VERSION, dataVersion: DATA_VERSION };
 
@@ -102,6 +124,7 @@ export function generate(e: Estimates = readEstimates()): Generated {
     practice: { feedback: PRACTICE.FEEDBACK, timed: PRACTICE.TIMED },
     conditions: { maxTimeoutShare: PROCEDURE.FLAG_MAX_TIMEOUT_SHARE, minMeanRtMs: PROCEDURE.FLAG_MIN_MEAN_RT_MS },
     estimatedMinutes: ESTIMATED_MINUTES,
+    short: { indexes: [...VOCAB_SHORT_INDEXES], estimatedMinutes: SHORT_ESTIMATED_MINUTES },
   };
   const scaleFile = {
     ...head,
@@ -160,6 +183,13 @@ export function generate(e: Estimates = readEstimates()): Generated {
     open: { lower: round4(m.openLower), upper: round4(m.openUpper), either: round4(m.openEither) },
     scoreEnds: { floor: round4(m.floor), ceiling: round4(m.ceiling) },
     rawTable: { mean: raw.mean.map((v) => Number(v.toFixed(8))), lower: raw.lower.map((v) => Number(v.toFixed(8))), upper: raw.upper.map((v) => Number(v.toFixed(8))) },
+    short: {
+      items: shortItems.length,
+      coverage: { worstTheta: shortWorst.theta, worst: round4(shortWorst.coverage) },
+      reliability: Number(shortM.reliability.toFixed(6)),
+      maxAbsBias: Number(Math.max(...shortBias.map((b) => Math.abs(b.bias))).toFixed(6)),
+      open: { either: round4(shortM.openEither) },
+    },
     conditions: conditions.map((c) => ({ id: c.id, value: c.value, met: c.met })),
     experimental: conditions.some((c) => !c.met),
     outputs: Object.fromEntries(Object.entries(files).map(([name, text]) => [name, sha256(text)])),

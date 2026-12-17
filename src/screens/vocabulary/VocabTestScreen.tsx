@@ -8,6 +8,7 @@ import { useT } from "../../i18n/index.ts";
 import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
+import { formWords } from "../../core/vocabulary/schemas.ts";
 import { taskVars, vocabPaths } from "./paths.ts";
 import styles from "./vocabulary.module.css";
 import { WordView } from "./WordView.tsx";
@@ -174,12 +175,13 @@ export function VocabTestScreen() {
     if (latest) save(startTest(latest));
   }
 
-  const count = data.items.items.length;
+  const words = formWords(data.items, session.form);
+  const count = words.length;
   let body;
   if (session.phase === "ready") {
     body = (
       <section className={shared.section} data-ready>
-        <p>{t("vocab.test.ready", taskVars(data))}</p>
+        <p>{t("vocab.test.ready", taskVars(data, session.form))}</p>
         <div className={shared.actions}>
           <Button onClick={begin}>{t("vocab.test.begin")}</Button>
         </div>
@@ -187,7 +189,7 @@ export function VocabTestScreen() {
     );
   } else {
     const shown = session.shown;
-    const word = shown ? data.items.items[shown.index] : undefined;
+    const word = shown ? words[shown.index] : undefined;
     const left = Math.max(0, limit - elapsed);
     const current = Math.min(count, session.responses.length + 1);
     body = (

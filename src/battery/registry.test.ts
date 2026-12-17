@@ -30,7 +30,7 @@ describe("registry", () => {
     );
     expect(VOCABULARY.core.id).toBe("vocabulary");
     expect([...VOCABULARY.paths].sort()).toEqual(
-      ["/vocabulary/practice", "/vocabulary/result", "/vocabulary/result/details", "/vocabulary/start", "/vocabulary/test"].sort(),
+      ["/vocabulary/practice", "/vocabulary/result", "/vocabulary/result/details", "/vocabulary/start", "/vocabulary/start/short", "/vocabulary/test"].sort(),
     );
     expect(buildRegistry([MATRIX, FIXTURE])).toEqual([MATRIX, FIXTURE]);
   });

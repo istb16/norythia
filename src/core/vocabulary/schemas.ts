@@ -26,6 +26,29 @@ export const VOCAB_GUESSING = 0.25;
 export const VOCAB_ITEM_COUNT = 30;
 /** Options per item. */
 export const VOCAB_OPTION_COUNT = 4;
+
+/** The forms: the pre-registered one and the short one added outside the pre-registration (#18). */
+export const VOCAB_FORMS = ["standard", "short"] as const;
+export type VocabForm = (typeof VOCAB_FORMS)[number];
+
+/**
+ * The short form's words (#18, owner's decision 2026-12-17): the odd-numbered
+ * words of the fixed order (the 1st, 3rd, …, 29th), as 0-based positions,
+ * outside the pre-registration. Keeping every other word keeps the spread of
+ * difficulty of the fixed order. The model file names them; the schema holds
+ * it to this list.
+ */
+export const VOCAB_SHORT_INDEXES: readonly number[] = Object.freeze(Array.from({ length: VOCAB_ITEM_COUNT / 2 }, (_, k) => 2 * k));
+
+/** The positions in the fixed order of the words `form` takes. */
+export function formIndexes(form: VocabForm): readonly number[] {
+  return form === "short" ? VOCAB_SHORT_INDEXES : Array.from({ length: VOCAB_ITEM_COUNT }, (_, i) => i);
+}
+
+/** The words `form` takes, in the fixed order. */
+export function formWords<T>(items: { readonly items: readonly T[] }, form: VocabForm = "standard"): T[] {
+  return form === "short" ? VOCAB_SHORT_INDEXES.flatMap((i) => (items.items[i] === undefined ? [] : [items.items[i] as T])) : [...items.items];
+}
 /** rule.ts `PRACTICE.TARGETS.length`. */
 export const VOCAB_PRACTICE_COUNT = 2;
 
@@ -118,6 +141,14 @@ export const VocabModelSchema = v.pipe(
       minMeanRtMs: PositiveInteger,
     }),
     estimatedMinutes: PositiveInteger,
+    /** The short form (#18): its words' positions and the design estimate of its minutes. */
+    short: v.strictObject({
+      indexes: v.pipe(
+        v.array(v.number()),
+        v.check((list) => list.join() === VOCAB_SHORT_INDEXES.join(), "short.indexes must be the short form's words"),
+      ),
+      estimatedMinutes: PositiveInteger,
+    }),
   }),
   v.check((m) => m.countdownShownMs <= m.deadlineMs, "countdownShownMs must not exceed deadlineMs"),
   v.check((m) => m.conditions.minMeanRtMs < m.deadlineMs, "conditions.minMeanRtMs must be below deadlineMs"),
@@ -175,6 +206,23 @@ const Curve = v.pipe(
   v.check((list) => (list[0] ?? 0) < (list[list.length - 1] ?? 0), "a curve's first value must be below its last"),
 );
 
+/** One form's table: its words, the summed-score EAP for each score 0..words, and the three curves. */
+const FormTable = (words: number) =>
+  v.pipe(
+    v.strictObject({
+      items: v.literal(words),
+      scoreEap: v.pipe(
+        v.array(Finite),
+        v.length(words + 1),
+        v.check((list) => list.every((x, i) => i === 0 || (list[i - 1] ?? x) < x), "scoreEap must be strictly increasing"),
+      ),
+      mean: Curve,
+      lower: Curve,
+      upper: Curve,
+    }),
+    v.check((f) => f.mean.every((m, k) => (f.lower[k] ?? NaN) <= m && m <= (f.upper[k] ?? NaN)), "lower ≤ mean ≤ upper must hold at every node"),
+  );
+
 export const VocabCorrectionSchema = v.pipe(
   v.strictObject({
     ...Versioned,
@@ -190,18 +238,14 @@ export const VocabCorrectionSchema = v.pipe(
       v.minLength(2),
       v.check((list) => list.every((x, i) => i === 0 || (list[i - 1] ?? x) < x), "theta must be strictly increasing"),
     ),
-    scoreEap: v.pipe(
-      v.array(Finite),
-      v.length(VOCAB_ITEM_COUNT + 1),
-      v.check((list) => list.every((x, i) => i === 0 || (list[i - 1] ?? x) < x), "scoreEap must be strictly increasing"),
-    ),
-    mean: Curve,
-    lower: Curve,
-    upper: Curve,
+    forms: v.strictObject({ standard: FormTable(VOCAB_ITEM_COUNT), short: FormTable(VOCAB_SHORT_INDEXES.length) }),
   }),
-  v.check((c) => c.mean.length === c.theta.length && c.lower.length === c.theta.length && c.upper.length === c.theta.length, "every curve must have one value per theta node"),
-  v.check((c) => c.mean.every((m, k) => (c.lower[k] ?? NaN) <= m && m <= (c.upper[k] ?? NaN)), "lower ≤ mean ≤ upper must hold at every node"),
+  v.check(
+    (c) => VOCAB_FORMS.every((form) => [c.forms[form].mean, c.forms[form].lower, c.forms[form].upper].every((curve) => curve.length === c.theta.length)),
+    "every curve must have one value per theta node",
+  ),
 );
+export type VocabFormTable = VocabCorrection["forms"]["standard"];
 export type VocabCorrection = v.InferOutput<typeof VocabCorrectionSchema>;
 
 // Status
@@ -257,12 +301,16 @@ export function missedConditions(status: Pick<VocabStatus, "conditions">): Condi
  * it with this function, so the two cannot disagree.
  */
 export function vocabInputsHash(method: string, guessing: number, items: readonly { readonly target: string; readonly a: number; readonly b: number }[]): string {
-  return fnv1a64(JSON.stringify({ method, guessing, items: items.map((i) => [i.target, i.a, i.b]) }));
+  return fnv1a64(JSON.stringify({ method, guessing, items: items.map((i) => [i.target, i.a, i.b]), short: VOCAB_SHORT_INDEXES }));
 }
 
-/** Hash of the tables themselves: the nodes, the summed-score EAP and the three curves. */
-export function vocabTablesHash(tables: Pick<VocabCorrection, "theta" | "scoreEap" | "mean" | "lower" | "upper">): string {
-  return fnv1a64(JSON.stringify({ theta: tables.theta, scoreEap: tables.scoreEap, mean: tables.mean, lower: tables.lower, upper: tables.upper }));
+/** Hash of the tables themselves: the nodes and, for each form, the summed-score EAP and the three curves. */
+export function vocabTablesHash(tables: Pick<VocabCorrection, "theta" | "forms">): string {
+  const forms = VOCAB_FORMS.map((form) => {
+    const f = tables.forms[form];
+    return [form, f.items, f.scoreEap, f.mean, f.lower, f.upper];
+  });
+  return fnv1a64(JSON.stringify({ version: 2, theta: tables.theta, forms }));
 }
 
 // Across files

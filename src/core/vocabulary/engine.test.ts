@@ -1,4 +1,6 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import { sessionSchemaOf } from "../battery/schema.ts";
 import { correctEstimate } from "../irt/correction.ts";
 import {
   checkVocabSession,
@@ -17,7 +19,8 @@ import {
   vocabStepId,
   type VocabSession,
 } from "./engine.ts";
-import { answerIndex } from "./schemas.ts";
+import { VOCABULARY_CORE } from "./definition.ts";
+import { answerIndex, formWords } from "./schemas.ts";
 import { CORRECT, firstRight, playVocab, vocabShippedFiles, WRONG } from "./testing.ts";
 
 const data = vocabShippedFiles();
@@ -144,8 +147,9 @@ describe("result", () => {
       const result = computeVocabResult(playVocab(data, SEED, NOW, { play: firstRight(n) }), data);
       expect(result.score).toBe(n);
       expect(result.total).toBe(30);
-      expect(result.eap).toBe(data.correction.scoreEap[n]);
-      expect(result.corrected).toEqual(correctEstimate(data.correction.scoreEap[n] as number, data.correction, data.correction.theta));
+      const table = data.correction.forms.standard;
+      expect(result.eap).toBe(table.scoreEap[n]);
+      expect(result.corrected).toEqual(correctEstimate(table.scoreEap[n] as number, table, data.correction.theta));
     }
   });
 
@@ -185,5 +189,45 @@ describe("result", () => {
 
   it("keeps every answer index on the word's own options", () => {
     for (const word of data.items.items) expect(answerIndex(word)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("short form (#18)", () => {
+  it("takes the odd-numbered words of the fixed order, in that order", () => {
+    const short = formWords(data.items, "short");
+    expect(short).toHaveLength(15);
+    expect(short.map((w) => w.target)).toEqual(data.items.items.filter((_, i) => i % 2 === 0).map((w) => w.target));
+    expect(startVocabSession(data.manifest.dataVersion, SEED, NOW, false, "short").form).toBe("short");
+  });
+
+  it("finishes after its 15 words, passes check, and maps its own summed score through its own table", () => {
+    const short = playVocab(data, SEED, NOW, { form: "short", play: firstRight(9) });
+    expect(short.status).toBe("finished");
+    expect(short.responses).toHaveLength(15);
+    expect(checkVocabSession(short, data)).toBe(true);
+    const result = computeVocabResult(short, data);
+    const table = data.correction.forms.short;
+    expect(result.score).toBe(9);
+    expect(result.total).toBe(15);
+    expect(result.eap).toBe(table.scoreEap[9]);
+    expect(result.corrected).toEqual(correctEstimate(table.scoreEap[9] as number, table, data.correction.theta));
+  });
+
+  it("scores each response against the short form's word, not the word at that position of the standard form", () => {
+    // The second short word is the third word of the fixed order.
+    const short = playVocab(data, SEED, NOW, { form: "short", play: (word, i) => (i === 1 ? answerIndex(word) : null) });
+    expect(computeVocabResult(short, data).score).toBe(1);
+  });
+
+  it("is not the standard form: a short sitting stored as standard, or a standard one stored as short, fails check", () => {
+    const short = playVocab(data, SEED, NOW, { form: "short" });
+    expect(checkVocabSession({ ...short, form: "standard" }, data)).toBe(false);
+    const standard = playVocab(data, SEED, NOW);
+    expect(checkVocabSession({ ...standard, form: "short" }, data)).toBe(false);
+  });
+
+  it("the stored form passes the session schema", () => {
+    const short = playVocab(data, SEED, NOW, { form: "short", words: 3 });
+    expect(v.safeParse(sessionSchemaOf(VOCABULARY_CORE), short).success).toBe(true);
   });
 });

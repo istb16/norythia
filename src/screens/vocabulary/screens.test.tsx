@@ -113,6 +113,32 @@ describe("start", () => {
   });
 });
 
+describe("short form (#18)", () => {
+  it("its start says it is the short form with its word count, and begins a short sitting", () => {
+    renderAt(vocabPaths.startShort, null);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["vocab.start.titleShort"]);
+    expect(document.querySelector("[data-form-short]")?.textContent).toBe(en["task.start.short"]);
+    expect(taskVars(data, "short")).toMatchObject({ count: 15, minutes: data.model.short.estimatedMinutes });
+    for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
+    click(en["vocab.start.begin"]);
+    expect(window.location.pathname).toBe(vocabPaths.practice);
+    expect(stored()?.form).toBe("short");
+  });
+
+  it("the test shows the short form's second word after the first, and the result names the form", () => {
+    const running = startTest(finishPractice(startVocabSession(data.manifest.dataVersion, SEED, NOW, false, "short")));
+    const second = showWord({ ...running, responses: [{ choice: 0, rtMs: 1000 }] }, data, NOW);
+    const { unmount } = renderAt(vocabPaths.test, second);
+    expect(screen.getByText(word(2).target)).toBeTruthy();
+    unmount();
+    localStorage.clear();
+    const finished = { ...playVocab(data, SEED, NOW, { form: "short" }), completedDay: utcDay(NOW) };
+    const result = renderAt(vocabPaths.result, finished);
+    expect(result.container.querySelector('[data-form="short"]')?.textContent).toBe(format(en["task.form.taken"], { version: en["form.short.name"] }));
+    expect(VOCABULARY.roles.shortStartPath).toBe(vocabPaths.startShort);
+  });
+});
+
 describe("practice", () => {
   it("shows the closest word after each answer, untimed, and stores only the end of practice", () => {
     renderAt(vocabPaths.practice, startVocabSession(data.manifest.dataVersion, SEED, NOW));

@@ -1083,6 +1083,7 @@ export const ja = {
   "sources.vocab.intro":
     "語彙の課題の結果として表示する「NORYTHIA Gc θ（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
   "vocab.section.task": "課題",
+  "vocab.section.short": "短縮版",
   "vocab.section.scoring": "採点",
   "vocab.section.timeCounts": "制限時間",
   "vocab.section.model": "回答モデル",
@@ -1096,6 +1097,8 @@ export const ja = {
   "vocab.section.limits": "仮定と限界",
   "vocab.method.task":
     "英語の見出しの語に意味のいちばん近い語を、{options} つの選択肢から選ぶ課題です。英語を母語とする人向けの英語の課題で、語は表示の言語にかかわらず英語のまま示します。語、選択肢、正しい選択肢は WORDS の研究の二つ目の実験のもので、{count} 語を決まった順に、選択肢も決まった並びで出します。各語の前に {fixationSeconds} 秒の注視点を出します。練習は {practice} 語で、採点せず、時間を区切らず、答えたあとに近い意味の語を示します。",
+  "vocab.method.short":
+    "短縮版は、事前の登録のあとに足した版で、値を求める前に決めた方法と条件の外にあります。決まった順の {count} 語のうち奇数番目の {shortCount} 語を、同じ順で出します。難しさの幅を保つためです。同じ項目パラメータで、短縮版の語の合計点からの EAP と、短縮版の語だけで作った正確な補正表を使います。語が少ないため、区間は通常版より広くなります。",
   "vocab.method.scoring":
     "どの回答でも次の語に進み、本番では正誤を示しません。得点は正しく選んだ語の数で、時間切れの語は誤りとして数えます。",
   "vocab.method.timeCounts":
@@ -1134,13 +1137,14 @@ export const ja = {
     "英語の語彙の課題です。英語の見出しの語に意味のいちばん近い語を、選択肢から選びます。各語には制限時間があります。",
   "vocab.top.language": "英語を母語とする人向けの英語の語彙の課題です。語は英語のまま示します。",
   "vocab.top.begin": "語彙の課題を始める",
-  "vocab.top.length": "本番は {count} 語で、練習を含めて約 {minutes} 分です。",
+  "vocab.top.length": "{version}: 本番は {count} 語で、練習を含めて約 {minutes} 分です。",
   "vocab.top.experimental":
     "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
   "vocab.top.estimate":
     "結果には、θ に加えて、推定 IQ（参考値・英国のオンライン標本基準）を区間と一緒に示します。ほかの課題の推定値とは比べられません。",
 
   "vocab.start.title": "語彙の課題を始める前に",
+  "vocab.start.titleShort": "語彙の課題（短縮版）を始める前に",
   "vocab.start.notice.what":
     "英語の見出しの語が出ます。下の {options} つの選択肢から、見出しの語に意味のいちばん近い語を選んでください。",
   "vocab.start.notice.language":

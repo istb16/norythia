@@ -1095,6 +1095,7 @@ export const en: Record<MessageKey, string> = {
   "sources.vocab.intro":
     "How the vocabulary task's result, \"NORYTHIA Gc θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
   "vocab.section.task": "Task",
+  "vocab.section.short": "Short form",
   "vocab.section.scoring": "Scoring",
   "vocab.section.timeCounts": "Time limit",
   "vocab.section.model": "Response model",
@@ -1108,6 +1109,8 @@ export const en: Record<MessageKey, string> = {
   "vocab.section.limits": "Assumptions and limits",
   "vocab.method.task":
     "You choose, among {options} options, the word closest in meaning to an English target word. It is an English task for native speakers of English, and the words stay in English whatever the display language. The words, options and correct options are those of the second experiment of the WORDS study: {count} words in a fixed order, each with its options in a fixed order. A fixation cross of {fixationSeconds} seconds comes before each word. Practice has {practice} words; it is not scored or timed, and shows the closest word after each answer.",
+  "vocab.method.short":
+    "The Short form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It gives the odd-numbered {shortCount} of the {count} words in the fixed order, in the same order, to keep the spread of difficulty. It uses the same item parameters, the summed-score EAP over the Short form's words, and an exact table built from those words alone. With fewer words, the interval is wider than the Standard form's.",
   "vocab.method.scoring":
     "Every answer moves on to the next word, and the test does not show right or wrong. The score is the number of words answered correctly; a word that times out counts as wrong.",
   "vocab.method.timeCounts":
@@ -1146,13 +1149,14 @@ export const en: Record<MessageKey, string> = {
     "An English vocabulary task. You choose, among the options, the word closest in meaning to an English target word. Each word has a time limit.",
   "vocab.top.language": "An English vocabulary task for native speakers of English. The words are shown in English.",
   "vocab.top.begin": "Begin the vocabulary task",
-  "vocab.top.length": "The test has {count} words and takes about {minutes} minutes including practice.",
+  "vocab.top.length": "{version}: the test has {count} words and takes about {minutes} minutes including practice.",
   "vocab.top.experimental":
     "This task is experimental: it does not meet some of the conditions fixed before any value was computed. The result screen lists the conditions it does not meet.",
   "vocab.top.estimate":
     "Besides θ, the result shows the Estimated IQ (reference only, UK online sample) with an interval. It is not comparable with the estimates of the other tasks.",
 
   "vocab.start.title": "Before you begin the vocabulary task",
+  "vocab.start.titleShort": "Before you begin the vocabulary task (Short form)",
   "vocab.start.notice.what":
     "An English target word appears. Among the {options} options below it, choose the word closest in meaning to the target word.",
   "vocab.start.notice.language":
