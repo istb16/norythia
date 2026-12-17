@@ -1,6 +1,6 @@
 import { RETAKE_DAYS } from "../../config.ts";
 import { MAX_ATTEMPT } from "../../core/symmetry-span/engine.ts";
-import { missedConditions, type SspanData } from "../../core/symmetry-span/schemas.ts";
+import { formLength, formModel, missedConditions, type SspanData } from "../../core/symmetry-span/schemas.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatPercent } from "../format.ts";
 import { taskVars } from "./paths.ts";
@@ -8,6 +8,7 @@ import { taskVars } from "./paths.ts";
 /** The method sections of the symmetry span task in display order; the last three need norms. */
 export const SSPAN_METHOD_SECTIONS = [
   "task",
+  "short",
   "scoring",
   "model",
   "estimation",
@@ -52,12 +53,20 @@ export function sspanMethodVars(t: Translate, data: SspanData): FormatVars {
     model.trialOrder === "fixed"
       ? t("sspan.method.order.fixed", { list: (model.fixedOrder ?? []).join(", ") })
       : t(`sspan.method.order.${model.trialOrder}`);
+  const short = formModel(model, "short");
+  const shortOrder =
+    model.trialOrder === "fixed"
+      ? t("sspan.method.order.fixed", { list: (short.fixedOrder ?? []).join(", ") })
+      : t(`sspan.method.order.${model.trialOrder}`);
   const missed = missedConditions(status)
     .map((id) => t(`sspan.conditionName.${id}`))
     .join(t("sspan.conditionName.separator"));
   const base: FormatVars = {
     ...taskVars(data),
     order,
+    shortOrder,
+    shortCount: formLength(items, model, "short"),
+    shortOccurrences: short.occurrencesPerSetSize,
     squareMs: model.timing.squareMs,
     gapMs: model.timing.gapMs,
     gridMin: model.quadrature.min,

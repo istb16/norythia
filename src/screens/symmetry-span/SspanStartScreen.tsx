@@ -6,7 +6,7 @@ import { recentCompletionOf } from "../../core/battery/store.ts";
 import { newSeed } from "../../core/session/engine.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { startSspanSession } from "../../core/symmetry-span/engine.ts";
-import { experimental } from "../../core/symmetry-span/schemas.ts";
+import { experimental, type SspanForm } from "../../core/symmetry-span/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
@@ -31,24 +31,31 @@ const NOTICES = [
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
-export function SspanStartScreen() {
+export type SspanStartScreenProps = { readonly form?: SspanForm };
+
+export function SspanStartScreen({ form = "standard" }: SspanStartScreenProps) {
   const t = useT();
   const { data, beginSession } = useTestState(SYMMETRY_SPAN_CORE);
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(SYMMETRY_SPAN_CORE, Date.now()) !== null);
   const ready = CONSENTS.every(([c]) => checked[c]);
-  const vars = taskVars(data);
+  const vars = taskVars(data, form);
 
   function begin() {
     if (!ready) return;
-    beginSession(startSspanSession(data.manifest.dataVersion, newSeed(), Date.now()));
+    beginSession(startSspanSession(data.manifest.dataVersion, newSeed(), Date.now(), false, form));
     navigate(sspanPaths.practice);
   }
 
   return (
-    <Page title={t("sspan.start.title")}>
+    <Page title={t(form === "short" ? "sspan.start.titleShort" : "sspan.start.title")}>
       <p>{t("start.intro")}</p>
+      {form === "short" && (
+        <p className={shared.notice} data-form-short>
+          {t("task.start.short")}
+        </p>
+      )}
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("sspan.top.experimental")}
@@ -91,4 +98,9 @@ export function SspanStartScreen() {
       </div>
     </Page>
   );
+}
+
+/** The start of the short form (#18). */
+export function SspanStartShortScreen() {
+  return <SspanStartScreen form="short" />;
 }

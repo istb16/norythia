@@ -21,6 +21,10 @@ export const SSPAN_SCHEMA_VERSION = 1;
 /** Version of the exact-table rule; part of `inputsHash`. */
 export const SSPAN_TABLE_RULE_VERSION = "symmetry-span-exact-1";
 
+/** The forms: the pre-registered one and the short one added outside the pre-registration (#18). */
+export const SSPAN_FORMS = ["standard", "short"] as const;
+export type SspanForm = (typeof SSPAN_FORMS)[number];
+
 const Versioned = versioned(SSPAN_SCHEMA_VERSION);
 const Finite = v.pipe(v.number(), v.finite());
 const Positive = v.pipe(v.number(), v.finite(), v.gtValue(0));
@@ -139,6 +143,16 @@ export const SspanModelSchema = v.pipe(
       feedback: v.literal("practice"),
     }),
     estimatedMinutes: PositiveInteger,
+    /**
+     * The short form (#18, owner's decision 2026-12-17): fewer trials of the
+     * same set sizes, outside the pre-registration. Scored with the same items
+     * and its own exact table.
+     */
+    short: v.strictObject({
+      occurrencesPerSetSize: PositiveInteger,
+      fixedOrder: v.optional(v.pipe(v.array(PositiveInteger), v.minLength(1))),
+      estimatedMinutes: PositiveInteger,
+    }),
     processingLimit: v.pipe(
       v.strictObject({
         sdMultiplier: Positive,
@@ -157,6 +171,16 @@ export const SspanModelSchema = v.pipe(
   v.check(
     (m) => m.fixedOrder === undefined || [...occurrences(m.fixedOrder).values()].every((count) => count === m.occurrencesPerSetSize),
     "fixedOrder must hold each set size occurrencesPerSetSize times",
+  ),
+  v.check((m) => m.short.occurrencesPerSetSize < m.occurrencesPerSetSize, "the short form must have fewer occurrences per set size"),
+  v.check((m) => (m.trialOrder === "fixed") === (m.short.fixedOrder !== undefined), "short.fixedOrder must be present exactly when trialOrder is fixed"),
+  v.check(
+    (m) => m.short.fixedOrder === undefined || [...occurrences(m.short.fixedOrder).values()].every((count) => count === m.short.occurrencesPerSetSize),
+    "short.fixedOrder must hold each set size short.occurrencesPerSetSize times",
+  ),
+  v.check(
+    (m) => m.short.fixedOrder === undefined || m.fixedOrder === undefined || distinct(m.short.fixedOrder).join() === distinct(m.fixedOrder).join(),
+    "short.fixedOrder must hold the same set sizes as fixedOrder",
   ),
   v.check(
     (m) => !m.squaresDistinct || [...(m.fixedOrder ?? []), ...m.practice.squareSetSizes, m.practice.combinedSetSize].every((k) => k <= m.grid.rows * m.grid.cols),
@@ -220,9 +244,12 @@ export const SspanCorrectionSchema = v.pipe(
       v.minLength(2),
       v.check((list) => list.every((x, i) => i === 0 || (list[i - 1] ?? x) < x), "theta must be strictly increasing"),
     ),
-    forms: v.strictObject({ standard: CorrectionFormSchema }),
+    forms: v.strictObject({ standard: CorrectionFormSchema, short: CorrectionFormSchema }),
   }),
-  v.check((c) => c.forms.standard.mean.length === c.theta.length, "every curve must have one value per theta node"),
+  v.check(
+    (c) => SSPAN_FORMS.every((form) => c.forms[form].mean.length === c.theta.length),
+    "every curve must have one value per theta node",
+  ),
 );
 export type SspanCorrection = v.InferOutput<typeof SspanCorrectionSchema>;
 
@@ -271,21 +298,32 @@ export function missedConditions(status: Pick<SspanStatus, "conditions">): Condi
   return status.conditions.filter((c) => !c.met).map((c) => c.id);
 }
 
-/** The trials of the form: each set size of the items `occurrencesPerSetSize` times. */
-export function formLength(items: Pick<SspanItems, "setSizes">, model: Pick<SspanModel, "occurrencesPerSetSize">): number {
-  return items.setSizes.length * model.occurrencesPerSetSize;
+type FormParts = Pick<SspanModel, "occurrencesPerSetSize" | "fixedOrder" | "estimatedMinutes" | "short">;
+
+/** The model as `form` uses it: the short form's occurrences, fixed order and minutes in place of the standard's. */
+export function formModel<M extends FormParts>(model: M, form: SspanForm): M {
+  if (form === "standard") return model;
+  const { occurrencesPerSetSize, fixedOrder, estimatedMinutes } = model.short;
+  return { ...model, occurrencesPerSetSize, fixedOrder, estimatedMinutes };
+}
+
+/** The trials of the form: each set size of the items `occurrencesPerSetSize` times (the short form's for "short"). */
+export function formLength(items: Pick<SspanItems, "setSizes">, model: Pick<SspanModel, "occurrencesPerSetSize"> & Partial<Pick<SspanModel, "short">>, form: SspanForm = "standard"): number {
+  const occurrences = form === "short" && model.short ? model.short.occurrencesPerSetSize : model.occurrencesPerSetSize;
+  return items.setSizes.length * occurrences;
 }
 
 // Hashes
 
 /** Hash of everything the exact tables depend on. */
-export function sspanInputsHash(items: Pick<SspanItems, "setSizes">, model: Pick<SspanModel, "quadrature" | "occurrencesPerSetSize">, nodes: { min: number; max: number; step: number }, tail: number): string {
+export function sspanInputsHash(items: Pick<SspanItems, "setSizes">, model: Pick<SspanModel, "quadrature" | "occurrencesPerSetSize" | "short">, nodes: { min: number; max: number; step: number }, tail: number): string {
   return fnv1a64(
     JSON.stringify([
       "symmetry-span-correction-inputs-v1",
       items.setSizes.map((s) => [s.k, s.categoryOf, s.a, s.b]),
       [model.quadrature.min, model.quadrature.max, model.quadrature.points],
       model.occurrencesPerSetSize,
+      model.short.occurrencesPerSetSize,
       [nodes.min, nodes.max, nodes.step],
       tail,
       SSPAN_TABLE_RULE_VERSION,
@@ -295,8 +333,11 @@ export function sspanInputsHash(items: Pick<SspanItems, "setSizes">, model: Pick
 
 /** Hash of the tables themselves. */
 export function sspanTablesHash(file: Pick<SspanCorrection, "method" | "theta" | "forms">): string {
-  const f = file.forms.standard;
-  return fnv1a64(JSON.stringify(["symmetry-span-correction-tables-v1", file.method.tail, file.theta, [f.items, f.mean, f.lower, f.upper]]));
+  const forms = SSPAN_FORMS.map((form) => {
+    const f = file.forms[form];
+    return [f.items, f.mean, f.lower, f.upper];
+  });
+  return fnv1a64(JSON.stringify(["symmetry-span-correction-tables-v2", file.method.tail, file.theta, forms]));
 }
 
 /** The node grid of the tables recovered from the file, for `sspanInputsHash`. */
@@ -360,9 +401,11 @@ export function checkSymmetrySpanFiles(files: SspanFiles): SspanData {
   if (model.squaresDistinct && tooLarge.length > 0) {
     throw new Error(`items: with distinct squares, set size ${tooLarge.join(", ")} does not fit in the ${cells} cells of the grid`);
   }
-  const trials = formLength(items, model);
-  if (correction.forms.standard.items !== trials) {
-    throw new Error(`correction: the form has ${correction.forms.standard.items} trials, not ${trials} (${sizes.length} set sizes × occurrencesPerSetSize ${model.occurrencesPerSetSize})`);
+  for (const form of SSPAN_FORMS) {
+    const trials = formLength(items, model, form);
+    if (correction.forms[form].items !== trials) {
+      throw new Error(`correction: the ${form} form has ${correction.forms[form].items} trials, not ${trials}`);
+    }
   }
   const inputs = sspanInputsHash(items, model, nodeSpec(correction.theta), correction.method.tail);
   if (inputs !== correction.method.inputsHash) throw new Error("correction: inputsHash does not match the items and model");

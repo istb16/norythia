@@ -90,6 +90,9 @@ export function SspanResultScreen() {
         <p className={shared.muted} data-squares>
           {t("sspan.result.squares", { score: result.squares.score, total: result.squares.total, count })}
         </p>
+        <p className={shared.muted} data-form={session.form}>
+          {t("task.form.taken", { version: t(`form.${session.form}.name`) })}
+        </p>
         <p className={shared.muted}>{t("sspan.result.referenceNote")}</p>
       </section>
 

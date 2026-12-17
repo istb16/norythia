@@ -12,7 +12,7 @@ import type { SspanData } from "../../core/symmetry-span/schemas.ts";
 import { PERFECT, playSspan, restartTimes } from "../../core/symmetry-span/testing.ts";
 import { format } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
-import { renderScreen, sspanShippedData, sspanSlot, preloadScreens } from "../testing.tsx";
+import { renderScreen, savedSession, shippedData, sspanShippedData, sspanSlot, preloadScreens } from "../testing.tsx";
 import { RETAKE_DAYS } from "../../config.ts";
 import { MAX_WEIGHTED_LENGTH, buildIntentUrl } from "../../core/share/share.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
@@ -110,6 +110,38 @@ describe("start", () => {
     click(en["sspan.start.begin"]);
     expect(window.location.pathname).toBe(sspanPaths.practice);
     expect(stored()?.processingLimitMs).toBeNull();
+  });
+});
+
+describe("short form (#18)", () => {
+  it("its start says it is the short form with its trial count, and begins a short sitting", () => {
+    renderAt(sspanPaths.startShort, null);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["sspan.start.titleShort"]);
+    expect(document.querySelector("[data-form-short]")?.textContent).toBe(en["task.start.short"]);
+    expect(document.body.textContent).toContain(format(en["sspan.start.notice.trials"], { count: 8, minSize: 2, maxSize: 5 }));
+    for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
+    click(en["sspan.start.begin"]);
+    expect(window.location.pathname).toBe(sspanPaths.practice);
+    expect(stored()?.form).toBe("short");
+  });
+
+  it("the test screen counts the short form's trials, and the result names the form", () => {
+    const short = playSspan(data, SEED, NOW, PERFECT, 2, 3000, "short");
+    const { container, unmount } = renderAt(sspanPaths.test, short);
+    expect(container.textContent).toContain("8");
+    expect(container.textContent).not.toMatch(/\b12\b/);
+    unmount();
+    localStorage.clear();
+    const done = { ...playSspan(data, SEED, NOW, PERFECT, Infinity, 3000, "short"), completedDay: 0 };
+    const result = renderAt(sspanPaths.result, done);
+    expect(result.container.querySelector('[data-form="short"]')?.textContent).toBe(format(en["task.form.taken"], { version: en["form.short.name"] }));
+  });
+
+  it("the start of the short form is refused while another test is in progress, like the standard start", () => {
+    expect(SSPAN_FORMS).toEqual(["standard", "short"]);
+    renderScreen(<AppRoutes />, { path: sspanPaths.startShort, session: savedSession(shippedData(), 3), others: [sspanSlot(data, null)] });
+    expect(window.location.pathname).not.toBe(sspanPaths.startShort);
+    expect(screen.queryByRole("heading", { level: 1, name: en["sspan.start.titleShort"] })).toBeNull();
   });
 });
 

@@ -53,7 +53,9 @@ function rehashAll(f: Record<keyof SspanFiles, Mutable>): void {
 function narrow(f: Record<keyof SspanFiles, Mutable>, from: number, to: number): void {
   const c = f.correction;
   c.theta = c.theta.slice(from, to + 1);
-  for (const key of ["mean", "lower", "upper"]) c.forms.standard[key] = c.forms.standard[key].slice(from, to + 1);
+  for (const form of ["standard", "short"]) {
+    for (const key of ["mean", "lower", "upper"]) c.forms[form][key] = c.forms[form][key].slice(from, to + 1);
+  }
   rehashAll(f);
 }
 
@@ -85,9 +87,13 @@ describe("symmetry span data files", () => {
     rejects((f) => (f.model.conditions.processing.minAccuracy = 0.49), /^model: Invalid value: Expected >=0\.5 but received 0\.49$/);
     rejects((f) => (f.model.trialOrder = "random"), /^model: Invalid type: Expected \("fixed" \| "blocked" \| "shuffled"\) but received "random"$/);
     rejects((f) => delete f.model.fixedOrder, /^model: fixedOrder must be present exactly when trialOrder is fixed$/);
-    rejects((f) => (f.model.trialOrder = "blocked"), /^model: fixedOrder must be present exactly when trialOrder is fixed$/);
+    rejects((f) => (f.model.trialOrder = "blocked"), /^model: fixedOrder must be present exactly when trialOrder is fixed; short\.fixedOrder must be present exactly when trialOrder is fixed$/);
     rejects((f) => (f.model.fixedOrder = [2, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5]), /^model: fixedOrder must hold each set size occurrencesPerSetSize times$/);
-    rejects((f) => (f.model.fixedOrder = []), /^model: Invalid length: Expected >=1 but received 0$/);
+    rejects((f) => (f.model.fixedOrder = []), /^model: Invalid length: Expected >=1 but received 0(;|$)/);
+    // The short form (#18): fewer occurrences, its own fixed order of the same set sizes.
+    rejects((f) => (f.model.short.occurrencesPerSetSize = 3), /^model: the short form must have fewer occurrences per set size(;|$)/);
+    rejects((f) => (f.model.short.fixedOrder = [2, 2, 3, 3, 4, 4, 5]), /^model: short\.fixedOrder must hold each set size short\.occurrencesPerSetSize times$/);
+    rejects((f) => (f.model.short.fixedOrder = [2, 2, 3, 3, 4, 4, 6, 6]), /^model: short\.fixedOrder must hold the same set sizes as fixedOrder$/);
     rejects((f) => (f.model.occurrencesPerSetSize = 4), /^model: fixedOrder must hold each set size occurrencesPerSetSize times$/);
     rejects((f) => (f.model.occurrencesPerSetSize = 0), /^model: Invalid value: Expected >=1 but received 0/);
     rejects((f) => (f.model.processingLimit.sdMultiplier = 0), /^model: Invalid value: Expected >0 but received 0$/);
@@ -148,12 +154,14 @@ describe("symmetry span data files", () => {
     accepts((f) => {
       f.model.trialOrder = "shuffled";
       delete f.model.fixedOrder;
+      delete f.model.short.fixedOrder;
     });
     // Without a fixed order, the items' set sizes must still fit in the grid when squares are distinct.
     for (const order of ["blocked", "shuffled"]) {
       rejects((f) => {
         f.model.trialOrder = order;
         delete f.model.fixedOrder;
+        delete f.model.short.fixedOrder;
         f.model.grid = { rows: 2, cols: 2 };
       }, /^items: with distinct squares, set size 5 does not fit in the 4 cells of the grid$/);
     }
@@ -161,7 +169,7 @@ describe("symmetry span data files", () => {
     rejects((f) => {
       f.model.occurrencesPerSetSize = 4;
       f.model.fixedOrder = [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5];
-    }, /^correction: the form has 12 trials, not 16 \(4 set sizes × occurrencesPerSetSize 4\)$/);
+    }, /^correction: the standard form has 12 trials, not 16$/);
     // The same, with a table of 16 trials: only the inputs hash (which holds the occurrences) stops it.
     rejects((f) => {
       f.model.occurrencesPerSetSize = 4;
@@ -170,7 +178,10 @@ describe("symmetry span data files", () => {
       rehash(f.correction);
     }, /^correction: inputsHash does not match the items and model$/);
     // The fixed order and the items must hold the same set sizes.
-    rejects((f) => (f.model.fixedOrder = f.model.fixedOrder.map((k: number) => (k === 5 ? 6 : k))), /^model: fixedOrder holds set sizes 2, 3, 4, 6, the items 2, 3, 4, 5$/);
+    rejects((f) => {
+      f.model.fixedOrder = f.model.fixedOrder.map((k: number) => (k === 5 ? 6 : k));
+      f.model.short.fixedOrder = f.model.short.fixedOrder.map((k: number) => (k === 5 ? 6 : k));
+    }, /^model: fixedOrder holds set sizes 2, 3, 4, 6, the items 2, 3, 4, 5$/);
     rejects((f) => {
       const s = f.items.setSizes[3];
       s.k = 6;
@@ -212,7 +223,12 @@ describe("symmetry span data files", () => {
     rejects((f) => {
       f.correction.forms.standard.items = 11;
       rehash(f.correction);
-    }, /^correction: the form has 11 trials, not 12 \(4 set sizes × occurrencesPerSetSize 3\)$/);
+    }, /^correction: the standard form has 11 trials, not 12$/);
+    rejects((f) => {
+      f.correction.forms.short.items = 7;
+      rehash(f.correction);
+    }, /^correction: the short form has 7 trials, not 8$/);
+    rejects((f) => (f.correction.forms.short.upper[40] += 0.001), /^correction: tablesHash does not match the tables$/);
     rejects((f) => (f.correction.forms.standard.upper[40] += 0.001), /^correction: tablesHash does not match the tables$/);
     rejects((f) => (f.items.setSizes[3].a += 0.0001), /^correction: inputsHash does not match the items and model$/);
     rejects((f) => {

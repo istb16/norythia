@@ -48,6 +48,8 @@ export const ja = {
 
   "form.standard.name": "通常版",
   "form.short.name": "短縮版",
+  "task.form.taken": "受けた版: {version}",
+  "task.start.short": "短縮版です。本番が短いぶん、結果の区間は通常版より広くなります。",
 
   "top.title": "NORYTHIA",
   "top.catch": "初めて見る問題に、どう向き合うか。",
@@ -525,6 +527,7 @@ export const ja = {
   "sources.sspan.intro":
     "対称スパン課題の結果として表示する「NORYTHIA Gwm θ（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
   "sspan.section.task": "課題",
+  "sspan.section.short": "短縮版",
   "sspan.section.scoring": "採点",
   "sspan.section.model": "回答モデル",
   "sspan.section.estimation": "能力の推定",
@@ -538,6 +541,8 @@ export const ja = {
   "sspan.section.limits": "仮定と限界",
   "sspan.method.task":
     "{rows} × {cols} のマスに出る四角の位置を、出た順に覚えながら、四角の前に出る {size} × {size} の白黒の模様が左右対称かを判断する課題です。覚える四角の数（セットの大きさ）は {minSize}〜{maxSize} で、大きさごとに {occurrences} 試行、全 {count} 試行を、{order}で出します。四角は {squareMs} ミリ秒ずつ示し、次の模様までの間は {gapMs} ミリ秒です。模様は NORYTHIA が測定ごとのシードから作り、元の課題の画像は使いません。練習は、四角だけ、判断だけ、両方の三つの部分で、採点しません。",
+  "sspan.method.short":
+    "短縮版は、事前の登録のあとに足した版で、値を求める前に決めた方法と条件の外にあります。同じ大きさを {shortOccurrences} 試行ずつ、全 {shortCount} 試行を、{shortOrder}で出します。同じ項目パラメータで θ を求め、短縮版の試行だけで作った正確な補正表で補正します。試行が少ないため、区間は通常版より広くなります。",
   "sspan.method.order.fixed": "{list} の決まった順番",
   "sspan.method.order.blocked": "大きさをひとそろいずつ、そろいの中では測定ごとに無作為な順番",
   "sspan.method.order.shuffled": "測定ごとに無作為な順番",
@@ -580,13 +585,14 @@ export const ja = {
   "sspan.top.what":
     "作業記憶の課題です。{rows} × {cols} のマスに一つずつ出る四角の位置を、出た順に覚えながら、間に出る白黒の模様が左右対称かを判断します。",
   "sspan.top.begin": "対称スパン課題を始める",
-  "sspan.top.length": "本番は全 {count} 試行で、練習を含めて約 {minutes} 分です。",
+  "sspan.top.length": "{version}: 本番は全 {count} 試行で、練習を含めて約 {minutes} 分です。",
   "sspan.top.experimental":
     "この課題は試験的なものです。値を求める前に決めた精度の条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
   "sspan.top.estimate":
     "結果には、θ に加えて、推定 IQ（参考値・ポーランドの若年成人基準）を区間と一緒に示します。図形の課題の推定値とは比べられません。",
 
   "sspan.start.title": "対称スパン課題を始める前に",
+  "sspan.start.titleShort": "対称スパン課題（短縮版）を始める前に",
   "sspan.start.notice.what":
     "{rows} × {cols} のマスに一つずつ出る四角の位置を、出た順に覚えます。四角の前には {size} × {size} の白黒の模様が出るので、左右対称かどうかを判断します。最後に、四角の位置を出た順にマスで選びます。",
   "sspan.start.notice.vision":

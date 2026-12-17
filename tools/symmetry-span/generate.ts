@@ -33,7 +33,7 @@ import { biasAt, buildTable, correctedAll, coverageAt, enumerate, marginal, midp
  */
 
 /** Version of this task's data files; bump it when the items, the format or the content generator change. */
-export const DATA_VERSION = "2026.12.05-1";
+export const DATA_VERSION = "2026.12.17-1";
 
 export const OUT_DIR = new URL("../../public/data/symmetry-span/", import.meta.url);
 export const RECORD_URL = new URL("./generation-record.json", import.meta.url);
@@ -49,6 +49,18 @@ export const FILE_NAMES: SspanManifest["files"] = {
 
 /** NORYTHIA's design estimate of the sitting's length (nothing was measured). */
 export const ESTIMATED_MINUTES = 10;
+
+/**
+ * The short form (#18, owner's decision 2026-12-17), added after the
+ * pre-registration and outside it: each set size twice, in ascending order,
+ * so the largest set size stays in. The same items, a table of its own.
+ * Fixed before its table was computed; the minutes are a design estimate.
+ */
+export const SHORT = Object.freeze({
+  OCCURRENCES_PER_SET_SIZE: 2,
+  FIXED_ORDER: Object.freeze([2, 2, 3, 3, 4, 4, 5, 5]),
+  ESTIMATED_MINUTES: 7,
+});
 
 export const QUADRATURE = Object.freeze({ min: MODEL.GRID_MIN, max: MODEL.GRID_MAX, points: MODEL.GRID_POINTS });
 
@@ -90,6 +102,7 @@ export function buildModel(): SspanModel {
       feedback: PRACTICE.FEEDBACK as "practice",
     },
     estimatedMinutes: ESTIMATED_MINUTES,
+    short: { occurrencesPerSetSize: SHORT.OCCURRENCES_PER_SET_SIZE, fixedOrder: [...SHORT.FIXED_ORDER], estimatedMinutes: SHORT.ESTIMATED_MINUTES },
     processingLimit: {
       sdMultiplier: PROCEDURE.PROCESSING_LIMIT.SD_MULTIPLIER,
       sdKind: PROCEDURE.PROCESSING_LIMIT.SD as "sample",
@@ -157,6 +170,8 @@ export interface GenerationRecord {
   a4: { bias: { theta: number; bias: number }[]; maxAbsBias: number };
   /** Report only: shares of open interval ends under θ ~ N(0, 1), and the largest EAP (every trial at the top category). */
   report: { openLower: number; openUpper: number; openEither: number; maxEap: number };
+  /** Report only (#18): the short form's exact table, outside the pre-registration and its conditions. */
+  short: { vectors: number; minCoverage: number; at: number; reliability: number; maxAbsBias: number; openEither: number };
   experimental: boolean;
   missed: string[];
 }
@@ -196,12 +211,24 @@ export function generate(options: GenerateOptions = {}): Generated {
   const bias = TABLE.BIAS_THETA.map((theta) => ({ theta, bias: biasAt(en, corrected, theta) }));
   const maxAbsBias = Math.max(...bias.map((b) => Math.abs(b.bias)));
 
+  // The short form: the same checks, reported only.
+  const shortEn = enumerate(items.setSizes, QUADRATURE, model.short.occurrencesPerSetSize);
+  const shortTable = buildTable(shortEn, nodes, TABLE.TAIL).table;
+  const shortCorrected = correctedAll(shortEn, shortTable);
+  const shortRows = [...nodes, ...midpoints(nodes)].map((theta) => ({ theta, coverage: coverageAt(shortEn, shortCorrected, theta) }));
+  const shortWorst = shortRows.reduce((a, b) => (b.coverage < a.coverage ? b : a));
+  const shortMarginal = marginal(shortEn, shortCorrected, QUADRATURE);
+  const shortBias = Math.max(...TABLE.BIAS_THETA.map((theta) => Math.abs(biasAt(shortEn, shortCorrected, theta))));
+
   const correctionBase = {
     schemaVersion: SSPAN_SCHEMA_VERSION as 1,
     dataVersion: DATA_VERSION,
     method: { exact: true as const, tail: TABLE.TAIL, inputsHash: sspanInputsHash(items, model, { min: TABLE.THETA_MIN, max: TABLE.THETA_MAX, step: TABLE.THETA_STEP }, TABLE.TAIL), tablesHash: "" },
     theta: table.theta,
-    forms: { standard: { items: formLength(items, model), mean: table.mean, lower: table.lower, upper: table.upper } },
+    forms: {
+      standard: { items: formLength(items, model), mean: table.mean, lower: table.lower, upper: table.upper },
+      short: { items: formLength(items, model, "short"), mean: shortTable.mean, lower: shortTable.lower, upper: shortTable.upper },
+    },
   };
   const correction: SspanCorrection = { ...correctionBase, method: { ...correctionBase.method, tablesHash: sspanTablesHash(correctionBase) } };
 
@@ -237,6 +264,14 @@ export function generate(options: GenerateOptions = {}): Generated {
     a3: { reliability: round6(m.reliability) },
     a4: { bias: bias.map((b) => ({ theta: b.theta, bias: round6(b.bias) })), maxAbsBias: round6(maxAbsBias) },
     report: { openLower: round6(m.openLower), openUpper: round6(m.openUpper), openEither: round6(m.openEither), maxEap: round6(en.eap[en.eap.length - 1] as number) },
+    short: {
+      vectors: shortEn.eap.length,
+      minCoverage: round6(shortWorst.coverage),
+      at: shortWorst.theta,
+      reliability: round6(shortMarginal.reliability),
+      maxAbsBias: round6(shortBias),
+      openEither: round6(shortMarginal.openEither),
+    },
     experimental: experimental(status),
     missed: status.conditions.filter((c) => !c.met).map((c) => c.id),
   };
@@ -319,5 +354,6 @@ export function runGenerate(options: RunGenerateOptions = {}): number {
   log(`vectors ${r.vectors}; H7 min coverage ${r.h7.minCoverage} at θ ${r.h7.at}`);
   for (const c of built.files.status.conditions) log(`${c.id}: ${c.value} (${c.direction} ${c.threshold}) → ${c.met ? "met" : "missed"}`);
   log(`open interval end under N(0, 1): lower ${r.report.openLower}, upper ${r.report.openUpper}; experimental ${r.experimental}`);
+  log(`short form: vectors ${r.short.vectors}; min coverage ${r.short.minCoverage} at θ ${r.short.at}; reliability ${r.short.reliability}; max |bias| ${r.short.maxAbsBias}`);
   return 0;
 }

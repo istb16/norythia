@@ -120,7 +120,9 @@ function StartLinks({ test, idPrefix, plan }: { readonly test: AnyTestDefinition
       </div>
     );
   }
-  const [start] = test.roles.startPaths;
+  // The combined mode takes each task's short form where it has one (#18).
+  const [first] = test.roles.startPaths;
+  const start = plan === "combined" ? (test.roles.shortStartPath ?? first) : first;
   return (
     <div className={shared.actions}>
       <Link to={start ?? "/"} className={buttonClass()}>

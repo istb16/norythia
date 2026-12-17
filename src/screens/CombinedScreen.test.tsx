@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { SYMMETRY_SPAN } from "../battery/symmetry-span.tsx";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import manifestJson from "../../public/data/composite/manifest.json";
 import modelJson from "../../public/data/composite/model.v1.json";
@@ -85,11 +86,20 @@ describe("the combined mode (#18)", () => {
   it("before it begins: its three tasks' time, and a start that records the combined plan", () => {
     render(<CombinedScreen />);
     expect(screen.getByRole("heading", { level: 1, name: en["combined.title"] })).toBeTruthy();
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["combined.minutes"].replace("{minutes}", "27"));
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["combined.minutes"].replace("{minutes}", "24"));
     act(() => fireEvent.click(screen.getByRole("button", { name: en["run.start"] })));
     expect(readRun()).toMatchObject({ plan: "combined", tests: {} });
     const rows = [...document.querySelectorAll("[data-run-row]")].map((row) => row.getAttribute("data-run-row"));
     expect(rows).toEqual(["matrix", "symmetry-span", "symbol-coding"]);
+  });
+
+  it("leads to the short form of a task that has one (#18)", () => {
+    const { matrix } = finishedThree();
+    saveRun(combinedRun({ matrix }));
+    render(<CombinedScreen />, { sessions: { matrix } });
+    const row = within(document.querySelector('[data-run-row="symmetry-span"]') as HTMLElement);
+    expect(row.getByRole("link", { name: en["run.step.start"] }).getAttribute("href")).toBe(SYMMETRY_SPAN.roles.shortStartPath);
+    expect(SYMMETRY_SPAN.roles.shortStartPath).toBe("/symmetry-span/start/short");
   });
 
   it("offers only the short form of the figural task", () => {

@@ -1,7 +1,7 @@
 import { buttonClass } from "../components/ui/Button.tsx";
 import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
 import type { SspanSession } from "../core/symmetry-span/engine.ts";
-import { experimental, type SspanData } from "../core/symmetry-span/schemas.ts";
+import { experimental, formModel, SSPAN_FORMS, type SspanData } from "../core/symmetry-span/schemas.ts";
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
@@ -13,18 +13,22 @@ import type { TestDefinition } from "./context.ts";
 function SspanTopEntry({ idPrefix }: { readonly idPrefix: string }) {
   const t = useT();
   const { data } = useTestState(SYMMETRY_SPAN_CORE);
-  const vars = taskVars(data);
   return (
     <>
-      <p>{t("sspan.top.what", vars)}</p>
+      <p>{t("sspan.top.what", taskVars(data))}</p>
       <div className={shared.actions}>
         <Link to={sspanPaths.start} className={buttonClass()} aria-describedby={`${idPrefix}-form-standard`}>
           {t("sspan.top.begin")}
         </Link>
+        <Link to={sspanPaths.startShort} className={buttonClass("secondary")} aria-describedby={`${idPrefix}-form-short`}>
+          {t("top.startShort")}
+        </Link>
       </div>
-      <p id={`${idPrefix}-form-standard`} className={shared.muted}>
-        {t("sspan.top.length", vars)}
-      </p>
+      {SSPAN_FORMS.map((form) => (
+        <p key={form} id={`${idPrefix}-form-${form}`} className={shared.muted}>
+          {t("sspan.top.length", { ...taskVars(data, form), version: t(`form.${form}.name`) })}
+        </p>
+      ))}
     </>
   );
 }
@@ -53,9 +57,10 @@ export const SYMMETRY_SPAN: TestDefinition<SspanSession, SspanData> = {
   retiredPaths: sspanRetiredPaths,
   loadScreens: () => import("./symmetry-span.screens.tsx").then((module) => module.screens),
   loadSummary: () => import("./symmetry-span.screens.tsx").then((module) => module.Summary),
-  runMinutes: (data) => [data.model.estimatedMinutes, data.model.estimatedMinutes],
+  runMinutes: (data) => [formModel(data.model, "short").estimatedMinutes, data.model.estimatedMinutes],
   roles: {
-    startPaths: [sspanPaths.start],
+    startPaths: [sspanPaths.start, sspanPaths.startShort],
+    shortStartPath: sspanPaths.startShort,
     testPath: sspanPaths.test,
     resultPath: sspanPaths.result,
     consentPaths: [sspanPaths.practice, sspanPaths.test],

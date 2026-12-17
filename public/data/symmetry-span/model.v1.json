@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.05-1",
+  "dataVersion": "2026.12.17-1",
   "quadrature": {
     "min": -6,
     "max": 6,
@@ -57,6 +57,20 @@
     "feedback": "practice"
   },
   "estimatedMinutes": 10,
+  "short": {
+    "occurrencesPerSetSize": 2,
+    "fixedOrder": [
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5
+    ],
+    "estimatedMinutes": 7
+  },
   "processingLimit": {
     "sdMultiplier": 2.5,
     "sdKind": "sample",

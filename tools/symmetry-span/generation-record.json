@@ -1,9 +1,9 @@
 {
-  "dataVersion": "2026.12.05-1",
+  "dataVersion": "2026.12.17-1",
   "methodVersion": "symmetry-span-gpcm-1",
   "estimatesInputsHash": "a6d367ff96350650178c3f72f79a6d6af1d373dea205a3b5b44e9bfc5ba0948d",
-  "inputsHash": "a757fc4fc9eb4449",
-  "tablesHash": "2d3e255df89b4dd2",
+  "inputsHash": "1038761800195a5b",
+  "tablesHash": "a88528fc25701ad2",
   "vectors": 8320,
   "h7": {
     "minCoverage": 0.958504,
@@ -683,6 +683,14 @@
     "openUpper": 0.159281,
     "openEither": 0.165226,
     "maxEap": 1.494695
+  },
+  "short": {
+    "vectors": 2079,
+    "minCoverage": 0.957237,
+    "at": -3.55,
+    "reliability": -0.190672,
+    "maxAbsBias": 0.39648,
+    "openEither": 0.233863
   },
   "experimental": true,
   "missed": [
