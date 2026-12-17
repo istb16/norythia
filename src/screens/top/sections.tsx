@@ -1,4 +1,4 @@
-import { useTests, type AnyTestDefinition } from "../../battery/context.ts";
+import { useVisibleTests, type AnyTestDefinition } from "../../battery/context.ts";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
 import { correctEstimate } from "../../core/irt/correction.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
@@ -115,7 +115,7 @@ function TaskFlow({ test, useTaskSteps }: { readonly test: AnyTestDefinition; re
 
 export function FlowSection() {
   const t = useT();
-  const tests = useTests();
+  const tests = useVisibleTests();
   return (
     <section className={shared.section} aria-labelledby="guide-flow">
       <h2 id="guide-flow" className={shared.sectionTitle}>

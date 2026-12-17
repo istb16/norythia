@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { TestsContext, useTests, type AnyTestDefinition } from "./battery/context.ts";
+import { shownIn, TestsContext, useTests, useVisibleTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { ScreenFallback, TestRoute } from "./battery/screens.tsx";
@@ -14,7 +14,7 @@ import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
 import type { Session } from "./core/session/engine.ts";
 import { loadSession } from "./core/session/storage.ts";
 import type { CatalogLoader } from "./i18n/catalogs.ts";
-import { I18nProvider, useT, type Locale } from "./i18n/index.ts";
+import { I18nProvider, useLocale, useT, type Locale } from "./i18n/index.ts";
 import { testRedirect } from "./router/guards.ts";
 import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
@@ -22,6 +22,7 @@ import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } f
 import runStyles from "./screens/BatteryScreen.module.css";
 import shared from "./screens/screen.module.css";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
+import { LocaleOnlyScreen } from "./screens/LocaleOnlyScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
 import { PrivacyScreen } from "./screens/PrivacyScreen.tsx";
 import { ScreenLoadErrorScreen } from "./screens/ScreenLoadErrorScreen.tsx";
@@ -69,10 +70,13 @@ export function AppRoutes({ onReload }: AppRoutesProps = {}) {
   const { path } = useRoute();
   const tests = useTests();
   const states = useTestStates();
+  const [locale] = useLocale();
   // A retired address goes where it now leads, whose guard then decides; it loads nothing itself.
   const retiredTo = retiredTarget(tests, path);
   if (retiredTo !== null) return <Redirect to={retiredTo} />;
   const owner = tests.find((test) => test.paths.includes(path));
+  // A test not shown in the display language loads nothing and offers the language it is shown in.
+  if (owner && !shownIn(owner, locale)) return <LocaleOnlyScreen key={path} locales={owner.locales ?? []} />;
   if (owner) {
     const own = states.find((s) => s.id === owner.core.id);
     const redirect = testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false);
@@ -127,7 +131,7 @@ function isSitting(
 export function RunNext() {
   const t = useT();
   const { path } = useRoute();
-  const tests = useTests();
+  const tests = useVisibleTests();
   const states = useTestStates();
   const { run } = useRun();
   if (run === null) return null;
