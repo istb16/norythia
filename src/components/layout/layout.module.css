@@ -63,6 +63,17 @@
   gap: 4px;
 }
 
+.headerEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.headerStart {
+  padding-inline: 20px;
+}
+
 .localeButton {
   min-height: var(--touch-target);
   min-width: var(--touch-target);

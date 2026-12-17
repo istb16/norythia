@@ -50,7 +50,7 @@ function VocabTopNote() {
   );
 }
 
-/** The English vocabulary task (#13): every address under `/vocabulary`. */
+/** The English vocabulary task (#13): every address under `/vocabulary`, shown in the English display only. */
 export const VOCABULARY: TestDefinition<VocabSession, VocabData> = {
   core: VOCABULARY_CORE,
   name: (t) => t("test.vocabulary.name"),
@@ -68,4 +68,6 @@ export const VOCABULARY: TestDefinition<VocabSession, VocabData> = {
   },
   TopEntry: VocabTopEntry,
   TopNote: VocabTopNote,
+  // An English task for native speakers of English: shown in the English display only (owner's decision, 2026-12-17).
+  locales: ["en"],
 };

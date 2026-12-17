@@ -132,16 +132,18 @@ describe("plans (#18)", () => {
     expect(RUN_PATHS).toEqual({ all: "/battery", combined: "/combined" });
   });
 
-  it("the combined plan takes the composite's tasks only, in registry order", () => {
+  it("the combined plan takes the composite's tasks only, in registry order (all five since 2026-12-17)", () => {
     const ids = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"];
-    expect(planIds("combined", ids)).toEqual(["matrix", "symmetry-span", "symbol-coding"]);
+    expect(planIds("combined", ids)).toEqual(ids);
+    expect(planIds("combined", ["vocabulary", "later-task", "matrix"])).toEqual(["vocabulary", "matrix"]);
     expect(planIds("all", ids)).toEqual(ids);
-    expect(planTakes("combined", "vocabulary")).toBe(false);
+    expect(planTakes("combined", "vocabulary")).toBe(true);
+    expect(planTakes("combined", "later-task")).toBe(false);
   });
 
   it("the next test of a combined run skips the tests it does not take", () => {
     const run = newRun(1, "combined");
-    expect(nextInRun(run, [{ id: "vocabulary", session: null }, { id: "matrix", session: null }])).toBe("matrix");
-    expect(nextInRun(run, [{ id: "vocabulary", session: null }])).toBeNull();
+    expect(nextInRun(run, [{ id: "later-task", session: null }, { id: "matrix", session: null }])).toBe("matrix");
+    expect(nextInRun(run, [{ id: "later-task", session: null }])).toBeNull();
   });
 });

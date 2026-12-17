@@ -42,10 +42,12 @@ function footerNav() {
 describe("app flow", () => {
   it("end to end", async () => {
     const data = renderApp("/");
-    expect(await screen.findByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
 
-    // Top → start (the figural task's mode, first on the page, #18)
-    fireEvent.click(within(document.querySelector("[data-top-mode-certain]") as HTMLElement).getByRole("link", { name: "Begin" }));
+    // Top → each task on its own (#18) → the figural task's start
+    fireEvent.click(main().getByRole("link", { name: new RegExp(en["std.more.tasks.title"]) }));
+    await screen.findByRole("heading", { level: 1, name: en["std.tasks.title"] });
+    fireEvent.click(within(document.querySelector('[data-test-card="matrix"]') as HTMLElement).getByRole("link", { name: "Begin" }));
     expect(window.location.pathname).toBe("/start");
     const begin = main().getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
     expect(main().getAllByRole("checkbox")).toHaveLength(2);
@@ -123,7 +125,7 @@ describe("app flow", () => {
 
     fireEvent.click(screen.getByRole("link", { name: en["header.home"] }));
     expect(window.location.pathname).toBe("/");
-    expect(main().getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+    expect(main().getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
     expect(main().queryByRole("link", { name: en["top.result.view"] })).toBeNull();
     expect(main().queryByRole("heading", { name: en["top.result.heading"] })).toBeNull();
     expect(main().queryByRole("heading", { name: en["top.resume.heading"] })).toBeNull();
@@ -228,7 +230,7 @@ describe("app flow", () => {
       await screen.findByRole("heading", { level: 1, name: en["loadError.title"] });
       expect(main().getAllByRole("button", { name: en["loadError.retry"] })).toHaveLength(1);
       expect(main().getAllByRole("button", { name: en["common.deleteData"] })).toHaveLength(1);
-      expect(screen.queryByRole("heading", { level: 1, name: "NORYTHIA" })).toBeNull();
+      expect(screen.queryByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeNull();
       fireEvent.click(main().getByRole("button", { name: en["common.deleteData"] }));
       fireEvent.click(main().getByRole("button", { name: en["common.deleteConfirm.confirm"] }));
       expect(Object.keys(localStorage).filter((k) => k.startsWith("norythia."))).toEqual([]);
@@ -238,10 +240,12 @@ describe("app flow", () => {
 
   it("short form, then continuing to the whole form", async () => {
     const data = renderApp("/");
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] });
 
-    // The first of the two entries (the end entry repeats it, #19).
-    fireEvent.click(main().getAllByRole("link", { name: en["top.startShort"] })[0] as HTMLElement);
+    // The figural task's card on the tasks page (#18).
+    fireEvent.click(main().getByRole("link", { name: new RegExp(en["std.more.tasks.title"]) }));
+    await screen.findByRole("heading", { level: 1, name: en["std.tasks.title"] });
+    fireEvent.click(within(document.querySelector('[data-test-card="matrix"]') as HTMLElement).getByRole("link", { name: en["top.startShort"] }));
     expect(window.location.pathname).toBe("/start/short");
     expect(main().getAllByRole("checkbox")).toHaveLength(2);
     for (const label of [
@@ -297,7 +301,7 @@ describe("app flow", () => {
     purgeExpired(Date.now());
     expect(localStorage.getItem(SESSION_KEY)).not.toBeNull();
     renderApp("/");
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] });
     expect(main().getByText(en["notice.sessionDiscarded"])).toBeTruthy();
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
   });
@@ -340,7 +344,7 @@ describe("app flow", () => {
     const sourcesHeading = { level: 1, name: "Sources and method" } as const;
 
     renderApp("/");
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] });
     fireEvent.click(footerNav().getByRole("link", { name: "Sources and method" }));
     expect(window.location.pathname).toBe("/sources");
     expect(main().getByRole("heading", sourcesHeading)).toBeTruthy();

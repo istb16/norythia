@@ -58,6 +58,15 @@ export const REFERENCE_NAMES = {
 const NAME_JA = `(?:${REFERENCE_NAMES.ja.jp}|${REFERENCE_NAMES.ja.us}|\\{reference\\})`;
 const NAME_EN = `(?:${REFERENCE_NAMES.en.jp}|${REFERENCE_NAMES.en.us}|\\{reference\\})`;
 
+/**
+ * The name of the standard mode (#18, owner's decision 2026-12-17): the
+ * service's way of taking every task with the composite is called the
+ * estimated IQ test. Masked in every scope like the goal phrases, and like
+ * them never next to a value. It names the estimate it shows and makes no
+ * claim of standardization or of a clinical use.
+ */
+export const PRODUCT_NAMES: readonly RegExp[] = [/推定IQテスト/g, /\bEstimated IQ Test\b/g];
+
 /** Formula phrases: masked in every scope and exempt from the value guard. None yet. */
 export const FORMULA_PHRASES: readonly RegExp[] = [];
 
@@ -71,7 +80,7 @@ export const ALLOWED_PHRASES = {
   /** General scope only. */
   short: [/推定 IQ（参考値）/g, /推定偏差値（参考値）/g, /\b[Ee]stimated IQ \(reference only\)/g],
   /** Every scope. */
-  goal: [/IQ テストを目指/g, /\baims? to become an IQ test\b/g],
+  goal: [/IQ テストを目指/g, /\baims? to become an IQ test\b/g, ...PRODUCT_NAMES],
   formula: FORMULA_PHRASES,
 } as const;
 
@@ -135,8 +144,24 @@ export const NORM_FAMILIES: readonly NormFamily[] = [
 
 const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;
 
+/**
+ * The standard mode's plain texts (#18, owner's decision 2026-12-17): on the
+ * top page and in the standard mode (`std.*` keys) the estimates are named
+ * with the short labels alone, without a reference population's name; the
+ * names, assumptions and limits stay on the detailed pages. Kept out of
+ * `NORM_FAMILIES`, so the documents never take these labels as full ones.
+ */
+export const STANDARD_FAMILY: NormFamily = {
+  id: "standard",
+  keyPrefix: "std.",
+  names: { ja: "標準モード", en: "standard mode" },
+  full: [/推定 IQ/g, /推定偏差値/g, /\b[Ee]stimated IQ\b/g],
+  juxtapositionKeys: [],
+};
+
 /** The family whose prefix a catalog key has, or null. */
 export function familyOfKey(key: string): NormFamily | null {
+  if (key.startsWith(STANDARD_FAMILY.keyPrefix)) return STANDARD_FAMILY;
   return NORM_FAMILIES.find((f) => key.startsWith(f.keyPrefix)) ?? null;
 }
 

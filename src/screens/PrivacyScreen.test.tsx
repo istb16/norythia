@@ -94,7 +94,7 @@ describe("PrivacyScreen", () => {
 
     act(() => navigate("/result"));
     expect(window.location.pathname).toBe("/");
-    expect(screen.getByRole("heading", { level: 1, name: en["top.title"] })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
     expect(screen.queryByText(en["top.result.heading"])).toBeNull();
     expect(screen.queryByText(en["top.resume.heading"])).toBeNull();
   });
@@ -109,7 +109,7 @@ describe("PrivacyScreen", () => {
     act(() => navigate("/test"));
     expect(window.location.pathname).toBe("/start");
     act(() => navigate("/"));
-    expect(screen.getByRole("heading", { level: 1, name: en["top.title"] })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
     expect(screen.queryByText(en["top.resume.heading"])).toBeNull();
   });
 });

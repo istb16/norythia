@@ -1,5 +1,6 @@
 import { LOCALES, useLocale, useLocaleSwitch, useT } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
+import { buttonClass } from "../ui/Button.tsx";
 import styles from "./layout.module.css";
 
 export type HeaderProps = {
@@ -21,20 +22,26 @@ export function Header({ sitting = false }: HeaderProps) {
             <Link to="/" className={styles.home} aria-label={t("header.home")}>
               {t("app.name")}
             </Link>
-            <div role="group" aria-label={t("header.locale.label")} className={styles.locale}>
-              {LOCALES.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  className={styles.localeButton}
-                  aria-pressed={locale === option}
-                  aria-busy={pendingLocale === option ? true : undefined}
-                  lang={option}
-                  onClick={() => setLocale(option)}
-                >
-                  {t(`header.locale.${option}`)}
-                </button>
-              ))}
+            <div className={styles.headerEnd}>
+              {/* The estimated IQ test is the way to take it (#18): its start is on every page outside a sitting. */}
+              <Link to="/combined" className={`${buttonClass()} ${styles.headerStart}`} data-header-start>
+                {t("std.header.start")}
+              </Link>
+              <div role="group" aria-label={t("header.locale.label")} className={styles.locale}>
+                {LOCALES.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className={styles.localeButton}
+                    aria-pressed={locale === option}
+                    aria-busy={pendingLocale === option ? true : undefined}
+                    lang={option}
+                    onClick={() => setLocale(option)}
+                  >
+                    {t(`header.locale.${option}`)}
+                  </button>
+                ))}
+              </div>
             </div>
           </>
         )}

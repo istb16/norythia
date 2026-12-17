@@ -16,31 +16,25 @@ import { format, type Locale } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { useAppState } from "./AppState.tsx";
+import { GuideScreen } from "./GuideScreen.tsx";
+import { TasksScreen } from "./TasksScreen.tsx";
 import { TopScreen } from "./TopScreen.tsx";
 import { HISTORY_KEY, SESSION_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
 import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData } from "./testing.tsx";
 
-// The guide and end entry load on demand and then render at once. Load them
-// first, so every test sees them whatever ran before it.
+// The guide loads on demand and then renders at once. Load it first, so
+// every test sees it whatever ran before it.
 beforeAll(async () => {
-  renderScreen(<TopScreen />);
-  await waitFor(() => expect(document.querySelector("[data-top-end]")).not.toBeNull());
+  renderScreen(<GuideScreen />);
+  await waitFor(() => expect(document.querySelector("[data-top-guide]")).not.toBeNull());
   cleanup();
 });
 beforeEach(() => localStorage.clear());
 
-/** The page without the guide and the end entry, which repeat the entry's text and links. */
-function entryPart(container: HTMLElement): HTMLElement {
-  const copy = container.cloneNode(true) as HTMLElement;
-  for (const el of copy.querySelectorAll("[data-top-guide], [data-top-end]")) el.remove();
-  return copy;
-}
-
-/** The one element of `found` outside the end entry. */
+/** The one element of `found` in the figural task's card. */
 function inEntry(found: HTMLElement[]): HTMLElement {
-  // The end entry and the modes (#18) repeat the figural task's starts.
   // Other tasks' cards have short forms too (#18): only the figural task's card counts here.
-  const own = found.filter((el) => el.closest("[data-top-end], [data-top-mode]") === null && (el.closest("[data-test-card]")?.getAttribute("data-test-card") ?? "matrix") === "matrix");
+  const own = found.filter((el) => (el.closest("[data-test-card]")?.getAttribute("data-test-card") ?? "matrix") === "matrix");
   expect(own).toHaveLength(1);
   return own[0] as HTMLElement;
 }
@@ -54,15 +48,15 @@ function withNorms(norms: Norms | null): LoadedData {
 }
 
 function noteText(locale: Locale, norms: Norms | null): string | null {
-  const { container } = renderScreen(<TopScreen />, { path: "/", data: withNorms(norms), locale });
+  const { container } = renderScreen(<TasksScreen />, { path: "/tasks", data: withNorms(norms), locale });
   const text = container.querySelector("[data-norm-note]")?.textContent ?? null;
   cleanup();
   return text;
 }
 
-describe("TopScreen entries", () => {
+describe("TasksScreen entries (#18)", () => {
   it("offers both versions with counts and minutes from the data", () => {
-    renderScreen(<TopScreen />, { path: "/" });
+    renderScreen(<TasksScreen />, { path: "/tasks" });
     const standard = inEntry(screen.getAllByRole("link", { name: en["top.start"] }));
     const short = inEntry(screen.getAllByRole("link", { name: en["top.startShort"] }));
     expect(standard.getAttribute("href")).toBe("/start");
@@ -77,31 +71,11 @@ describe("TopScreen entries", () => {
   it("follows a modified shortItems", () => {
     const data = shippedData();
     const two = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
-    renderScreen(<TopScreen />, { path: "/", data: two, locale: "ja" });
+    renderScreen(<TasksScreen />, { path: "/tasks", data: two, locale: "ja" });
     expect(inEntry(screen.getAllByText("短縮版: 全 16 問、回答時間は最大 8 分"))).toBeTruthy();
     expect(inEntry(screen.getAllByText("通常版: 全 64 問、回答時間は最大 32 分"))).toBeTruthy();
   });
 
-  it("shows the expired-result notice when the flag is set", () => {
-    vi.useFakeTimers({ now: Date.UTC(2026, 11, 1, 12) });
-    try {
-      const data = shippedData();
-      const short = finishedSession(data, 5, "short");
-      renderScreen(
-        <>
-          <ExtendButton />
-          <TopScreen />
-        </>,
-        { path: "/", data, session: short },
-      );
-      expect(screen.queryByText(en["notice.resultExpired"])).toBeNull();
-      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
-      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
-      expect(screen.getByRole("status").textContent).toBe(en["notice.resultExpired"]);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe("TopScreen discard", () => {
@@ -114,33 +88,10 @@ describe("TopScreen discard", () => {
     // The one-test layout, where the discard button stands alone.
     renderScreen(<TopScreen />, { path: "/", data, session, tests: MATRIX_ONLY });
     expect(screen.getByText(en["top.resume.body"])).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: en["top.resume.discard"] }));
+    fireEvent.click(screen.getByRole("button", { name: `${en["top.resume.discard"]} ${en["test.matrix.name"]}` }));
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
     expect(localStorage.getItem(HISTORY_KEY)).toBe(record);
     expect(screen.queryByText(en["top.resume.body"])).toBeNull();
-  });
-});
-
-describe("TopScreen privacy statement", () => {
-  it("states once above the guide that nothing is sent to a server, with no retention or delete copy", () => {
-    const data = shippedData();
-    for (const session of [null, finishedSession(data)]) {
-      const label = session ? "finished" : "none";
-      const { container } = renderScreen(<TopScreen />, { path: "/", data, session });
-      expect(screen.getAllByText(en["top.intro"]), label).toHaveLength(1);
-      // The guide's privacy section says where data goes and for how long; it has its own tests.
-      const entry = entryPart(container);
-      expect(entry.textContent?.match(/server/g), label).toHaveLength(1);
-      expect(entry.textContent, label).not.toMatch(/delete|24 hours|1 hour|shared device/i);
-      expect(screen.queryByRole("button", { name: en["common.deleteData"] }), label).toBeNull();
-      cleanup();
-      localStorage.clear();
-
-      const ja = renderScreen(<TopScreen />, { path: "/", data, session, locale: "ja" });
-      expect(entryPart(ja.container).textContent?.match(/サーバー/g), label).toHaveLength(1);
-      cleanup();
-      localStorage.clear();
-    }
   });
 });
 
@@ -154,9 +105,9 @@ function ExtendButton() {
   );
 }
 
-describe("TopScreen norm note", () => {
+describe("TasksScreen norm note", () => {
   it("is shown with a link to /sources when the scale has norms", () => {
-    const { container } = renderScreen(<TopScreen />, { path: "/", data: withNorms(normsFixture()) });
+    const { container } = renderScreen(<TasksScreen />, { path: "/tasks", data: withNorms(normsFixture()) });
     const note = container.querySelector("[data-norm-note]");
     expect(note?.textContent).toContain(en["norm.top.note"]);
     expect(screen.getByRole("link", { name: en["norm.top.link"] }).getAttribute("href")).toBe("/sources");
@@ -232,35 +183,19 @@ describe("TopScreen norm note", () => {
     for (const locale of ["ja", "en"] as const) {
       expect(noteText(locale, null)).toBeNull();
     }
-    renderScreen(<TopScreen />, { path: "/", data: withNorms(null) });
+    renderScreen(<TasksScreen />, { path: "/tasks", data: withNorms(null) });
     expect(screen.queryByText(en["norm.top.link"])).toBeNull();
   });
 });
 
-describe("TopScreen hero and guide (#19)", () => {
+describe("GuideScreen (#19, moved off the top page in #18)", () => {
   /** The guide, once its chunk has loaded. */
   async function guide(): Promise<HTMLElement> {
     return (await screen.findByRole("heading", { level: 2, name: en["guide.abilities.heading"] })).closest("[data-top-guide]") as HTMLElement;
   }
 
-  it("names how many tasks there are and which, from the registry", () => {
-    const five = renderScreen(<TopScreen />, { path: "/" });
-    const points = five.container.querySelector("[data-top-points]");
-    expect(points?.textContent).toContain(format(en["top.point.tests"], { count: 5 }));
-    for (const name of [en["test.matrix.name"], en["test.symmetrySpan.name"], en["test.mentalRotation.name"], en["test.symbolCoding.name"], en["test.vocabulary.name"]]) {
-      expect(points?.textContent).toContain(name);
-    }
-    expect(points?.querySelectorAll("li")).toHaveLength(3);
-    cleanup();
-
-    const one = renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY, locale: "ja" });
-    const jaPoints = one.container.querySelector("[data-top-points]")?.textContent ?? "";
-    expect(jaPoints).toContain(format(ja["top.point.tests"], { count: 1 }));
-    expect(jaPoints).not.toContain(ja["test.symmetrySpan.name"]);
-  });
-
   it("loads the guide with an ability line and an example for each registered test", async () => {
-    renderScreen(<TopScreen />, { path: "/" });
+    renderScreen(<GuideScreen />, { path: "/guide" });
     const root = await guide();
     expect([...root.querySelectorAll("[data-ability]")].map((li) => li.getAttribute("data-ability"))).toEqual([
       "matrix",
@@ -282,7 +217,7 @@ describe("TopScreen hero and guide (#19)", () => {
   });
 
   it("with the matrix test alone: its ability, the fluid reasoning panels and its example only", async () => {
-    renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY });
+    renderScreen(<GuideScreen />, { path: "/guide", tests: MATRIX_ONLY });
     const root = await guide();
     expect(root.querySelectorAll("[data-ability]")).toHaveLength(1);
     expect(root.querySelector('[data-guide-figure="gf"]')).not.toBeNull();
@@ -291,7 +226,7 @@ describe("TopScreen hero and guide (#19)", () => {
 
   it("gives every figure an accessible name, and hides only decorative drawings", async () => {
     for (const locale of ["en", "ja"] as const) {
-      renderScreen(<TopScreen />, { path: "/", locale });
+      renderScreen(<GuideScreen />, { path: "/guide", locale });
       const root = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.abilities.heading"] }).then((h) => h.closest("[data-top-guide]") as HTMLElement);
       const figures = [...root.querySelectorAll("[data-guide-figure]")];
       expect(figures.map((f) => f.getAttribute("data-guide-figure")).sort()).toEqual(["gf", "matrix", "pattern", "recall", "sample-iq", "sample-theta", "square"]);
@@ -315,7 +250,7 @@ describe("TopScreen hero and guide (#19)", () => {
     const { mrotSlot, scodeSlot, sspanShippedData, sspanSlot, vocabSlot } = await import("./testing.tsx");
     const data = sspanShippedData();
     const wide = { ...data, model: { ...data.model, grid: { rows: 3, cols: 5 } } };
-    renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(wide), mrotSlot(), scodeSlot(), vocabSlot()] });
+    renderScreen(<GuideScreen />, { path: "/guide", others: [sspanSlot(wide), mrotSlot(), scodeSlot(), vocabSlot()] });
     const root = await guide();
     const grid = root.querySelector('[data-guide-figure="square"]');
     expect(grid?.getAttribute("viewBox")).toBe("0 0 5 3");
@@ -324,7 +259,7 @@ describe("TopScreen hero and guide (#19)", () => {
 
   it("passes the wording checks as one block per language", async () => {
     for (const locale of ["en", "ja"] as const) {
-      renderScreen(<TopScreen />, { path: "/", locale });
+      renderScreen(<GuideScreen />, { path: "/guide", locale });
       const root = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.abilities.heading"] }).then((h) => h.closest("[data-top-guide]") as HTMLElement);
       // One block per paragraph, list item and sample row, as the result screen's lines are checked.
       const blocks = [...root.querySelectorAll("p, li, figcaption, [data-guide-sample] > div")].map((el) => el.textContent ?? "");
@@ -336,7 +271,7 @@ describe("TopScreen hero and guide (#19)", () => {
   });
 });
 
-describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
+describe("GuideScreen flow, results sample and privacy (#19)", () => {
   async function guideOf(locale: Locale = "en"): Promise<HTMLElement> {
     const heading = await screen.findByRole("heading", { level: 2, name: CATALOG[locale]["guide.flow.heading"] });
     return heading.closest("[data-top-guide]") as HTMLElement;
@@ -353,7 +288,7 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
       [data, data.practice.items.length, data.model.timing.itemSeconds, data.model.timing.warningSeconds, data.model.cat.shortItems],
       [changed, 1, 40, 30, 16],
     ] as const) {
-      renderScreen(<TopScreen />, { path: "/", data: d });
+      renderScreen(<GuideScreen />, { path: "/guide", data: d });
       const flow = (await guideOf()).querySelector('[data-guide-flow="matrix"]')?.textContent ?? "";
       expect(flow).toContain(format(en["guide.flow.matrix.practice"], { count: practice }));
       expect(flow).toContain(
@@ -373,7 +308,7 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
   });
 
   it("gives each registered test a flow of practice, test and results", async () => {
-    renderScreen(<TopScreen />, { path: "/" });
+    renderScreen(<GuideScreen />, { path: "/guide" });
     const guide = await guideOf();
     const flows = [...guide.querySelectorAll("[data-guide-flow]")];
     expect(flows.map((f) => f.getAttribute("data-guide-flow"))).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
@@ -382,7 +317,7 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
   });
 
   it("states the retention periods from the settings, and links to /privacy", async () => {
-    renderScreen(<TopScreen />, { path: "/", locale: "ja" });
+    renderScreen(<GuideScreen />, { path: "/guide", locale: "ja" });
     const guide = await guideOf("ja");
     expect(guide.textContent).toContain(format(ja["guide.privacy.periods"], { sessionHours: SESSION_TTL_MS / 3_600_000, resultMinutes: RESULT_TTL_MS / 60_000 }));
     expect(guide.querySelector('a[href="/privacy"]')?.textContent).toBe(ja["start.notice.privacyLink"]);
@@ -393,7 +328,7 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
 
   it("draws the results sample from the shipped correction table and norms, marked as a sample", async () => {
     const data = shippedData();
-    renderScreen(<TopScreen />, { path: "/", locale: "ja", data });
+    renderScreen(<GuideScreen />, { path: "/guide", locale: "ja", data });
     const sample = (await guideOf("ja")).querySelector("[data-guide-sample]") as HTMLElement;
     const estimate = correctEstimate(SAMPLE_EAP, data.correction.forms.standard, data.correction.theta);
     const norms = data.scale.norms as Norms;
@@ -409,87 +344,115 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
   });
 
   it("shows only the θ sample when the scale has no norms", async () => {
-    renderScreen(<TopScreen />, { path: "/", data: withNorms(null) });
+    renderScreen(<GuideScreen />, { path: "/guide", data: withNorms(null) });
     const guide = await guideOf();
     expect(guide.querySelector('[data-guide-figure="sample-theta"]')).not.toBeNull();
     expect(guide.querySelector('[data-guide-figure="sample-iq"]')).toBeNull();
   });
 
-  describe("end entry", () => {
-    async function endOf(): Promise<HTMLElement> {
-      return (await screen.findByRole("heading", { level: 2, name: en["top.end.heading"] })).closest("[data-top-end]") as HTMLElement;
+});
+
+describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
+  const hrefs = (root: ParentNode) => [...root.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+
+  it("leads with the estimated IQ test's start, its tasks and time, and two links on", () => {
+    const { container } = renderScreen(<TopScreen />, { path: "/" });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["std.hero.title"]);
+    const hero = container.querySelector("[data-top-hero]") as HTMLElement;
+    expect(within(hero).getByRole("link", { name: en["std.hero.start"] }).getAttribute("href")).toBe("/combined");
+    // Every task's short form: 12 + 7 + 10 + 5 + 4 minutes in the English display.
+    expect(hero.querySelector("[data-top-meta]")?.textContent).toBe(format(en["std.hero.meta"], { count: 5, minutes: 38 }));
+    expect([...container.querySelectorAll("[data-top-task]")].map((li) => li.getAttribute("data-top-task"))).toEqual([
+      "matrix",
+      "symmetry-span",
+      "mental-rotation",
+      "symbol-coding",
+      "vocabulary",
+    ]);
+    expect(container.querySelectorAll("[data-top-points] li")).toHaveLength(3);
+    expect(hrefs(container.querySelector("[data-top-more]") as HTMLElement)).toEqual(["/guide", "/tasks"]);
+    // No task card and no start of a single task here: they are on /tasks.
+    expect(container.querySelector("[data-test-card]")).toBeNull();
+    expect(hrefs(container).filter((h) => h?.includes("start"))).toEqual([]);
+  });
+
+  it("keeps the words few: no reference name, no number of a value, and the wording checks pass", () => {
+    for (const locale of ["en", "ja"] as const) {
+      const { container } = renderScreen(<TopScreen />, { path: "/", locale });
+      const text = container.textContent ?? "";
+      for (const name of [...Object.values(REFERENCE_NAMES.ja), ...Object.values(REFERENCE_NAMES.en)]) expect(text, locale).not.toContain(name);
+      expect(text, locale).not.toMatch(/偏差値|deviation score/);
+      const blocks = [...container.querySelectorAll("h1, h2, p, li, a")].map((el) => el.textContent ?? "");
+      expect(findCatalogViolations(blocks.map((b) => ["std.block", b] as const)), locale).toEqual([]);
+      cleanup();
     }
-    const hrefs = (root: ParentNode, selector = "a") => [...root.querySelectorAll(selector)].map((a) => a.getAttribute("href"));
+  });
 
-    it("no session: two links to /start and /start/short, with the method and the references", async () => {
-      const { container } = renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY });
-      const end = await endOf();
-      expect(hrefs(container).filter((h) => h === "/start")).toHaveLength(2);
-      expect(hrefs(container).filter((h) => h === "/start/short")).toHaveLength(2);
-      expect(hrefs(end)).toEqual(["/start", "/start/short", "/about", "/sources"]);
-      const ids = [...container.querySelectorAll("[id]")].map((el) => el.id);
-      expect(new Set(ids).size).toBe(ids.length);
-    });
+  it("in the Japanese display leaves the English vocabulary task out: four tasks, no name", () => {
+    const { container } = renderScreen(<TopScreen />, { path: "/", locale: "ja" });
+    expect(container.querySelector("[data-top-meta]")?.textContent).toBe(format(ja["std.hero.meta"], { count: 4, minutes: 34 }));
+    expect(container.querySelector('[data-top-task="vocabulary"]')).toBeNull();
+    expect(container.textContent).not.toContain(ja["test.vocabulary.name"]);
+  });
 
-    it("in progress: no link to /start anywhere, and continue and discard in both places", async () => {
+  it("while a test is in progress: no start, and that test's continue and discard", () => {
+    const { container } = renderScreen(<TopScreen />, { path: "/", session: savedSession(shippedData(), 3) });
+    expect(container.querySelector("[data-top-start]")).toBeNull();
+    expect(screen.getByText(en["std.hero.busy"])).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${en["top.resume.continue"]} ${en["test.matrix.name"]}` })).toBeTruthy();
+    expect(hrefs(container).filter((h) => h?.includes("start"))).toEqual([]);
+  });
+
+  it("shows the expired-result notice when the flag is set", () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 1, 12) });
+    try {
       const data = shippedData();
-      const { container } = renderScreen(<TopScreen />, { path: "/", data, session: savedSession(data), tests: MATRIX_ONLY });
-      const end = await endOf();
-      expect(hrefs(container).filter((h) => h?.startsWith("/start"))).toEqual([]);
-      expect(screen.getAllByRole("button", { name: new RegExp(`^${en["top.resume.continue"]}`) })).toHaveLength(2);
-      expect(screen.getAllByRole("button", { name: new RegExp(`^${en["top.resume.discard"]}`) })).toHaveLength(2);
-      const name = within(end).getByRole("button", { name: `${en["top.resume.continue"]} ${en["test.matrix.name"]}` });
-      expect(name).toBeTruthy();
-      fireEvent.click(within(end).getByRole("button", { name: `${en["top.resume.discard"]} ${en["test.matrix.name"]}` }));
-      expect(localStorage.getItem(SESSION_KEY)).toBeNull();
-      expect(hrefs(container).filter((h) => h === "/start")).toHaveLength(2);
-    });
-
-    it("with another test in progress: that test's continue, and no figural start", async () => {
-      const { sspanSlot, sspanShippedData, mrotSlot, scodeSlot, vocabSlot } = await import("./testing.tsx");
-      const { startSspanSession } = await import("../core/symmetry-span/engine.ts");
-      const span = sspanShippedData();
-      const running = startSspanSession(span.manifest.dataVersion, 4242, Date.now());
-      const { container } = renderScreen(<TopScreen />, { path: "/", others: [sspanSlot(span, running), mrotSlot(), scodeSlot(), vocabSlot()] });
-      const end = await endOf();
-      expect(end.querySelector('[data-end-resume="symmetry-span"]')).not.toBeNull();
-      expect(hrefs(container).filter((h) => h?.startsWith("/start"))).toEqual([]);
-    });
-
-    it("finished: a link to the result in both places", async () => {
-      const data = shippedData();
-      const { container } = renderScreen(<TopScreen />, { path: "/", data, session: finishedSession(data), tests: MATRIX_ONLY });
-      const end = await endOf();
-      expect(hrefs(container).filter((h) => h === "/result")).toHaveLength(2);
-      expect(within(end).getByRole("link", { name: `${en["top.result.view"]} ${en["test.matrix.name"]}` }).getAttribute("href")).toBe("/result");
-    });
+      const short = finishedSession(data, 5, "short");
+      renderScreen(
+        <>
+          <ExtendButton />
+          <TopScreen />
+        </>,
+        { path: "/", data, session: short },
+      );
+      expect(screen.queryByText(en["notice.resultExpired"])).toBeNull();
+      vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
+      fireEvent.click(screen.getByRole("button", { name: "Extend" }));
+      expect(screen.getByRole("status").textContent).toBe(en["notice.resultExpired"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
-describe("TopScreen modes (#18)", () => {
-  it("comes first: the combined mode's start and time, then the figural task's forms", () => {
-    renderScreen(<TopScreen />, { path: "/" });
-    const mode = document.querySelector("[data-top-mode]") as HTMLElement;
-    const first = document.querySelector("[data-top-mode], [data-top-run], [data-test-card]");
-    expect(first).toBe(mode);
-    const combined = within(mode.querySelector("[data-top-mode-combined]") as HTMLElement);
-    expect(combined.getByRole("link", { name: en["top.mode.combined.start"] }).getAttribute("href")).toBe("/combined");
-    expect(combined.getByText(en["combined.minutes"].replace("{minutes}", "24"))).toBeTruthy();
-    const certain = within(mode.querySelector("[data-top-mode-certain]") as HTMLElement);
-    expect(certain.getByRole("link", { name: en["top.start"] }).getAttribute("href")).toBe("/start");
-    expect(certain.getByRole("link", { name: en["top.startShort"] }).getAttribute("href")).toBe("/start/short");
+describe("TasksScreen display languages (#18)", () => {
+  it("leaves the English vocabulary task out of the Japanese display", () => {
+    renderScreen(<TasksScreen />, { path: "/tasks", locale: "ja" });
+    expect(document.querySelector('[data-test-card="vocabulary"]')).toBeNull();
+    expect(document.body.textContent).not.toContain(ja["test.vocabulary.name"]);
   });
 
-  it("offers no start while a test is in progress", () => {
-    renderScreen(<TopScreen />, { path: "/", session: savedSession(shippedData(), 3) });
-    const mode = within(document.querySelector("[data-top-mode]") as HTMLElement);
-    expect(mode.queryByRole("link", { name: en["top.mode.combined.start"] })).toBeNull();
-    expect(mode.queryByRole("link", { name: en["top.start"] })).toBeNull();
-    expect(mode.getAllByText(en["run.top.busy"])).toHaveLength(2);
+  it("shows it in the English display, with taking every task in a row", () => {
+    renderScreen(<TasksScreen />, { path: "/tasks" });
+    expect(document.querySelector('[data-test-card="vocabulary"]')).not.toBeNull();
+    expect(document.querySelector("[data-top-run]")).not.toBeNull();
   });
 
-  it("is absent with the figural task alone", () => {
-    renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY });
-    expect(document.querySelector("[data-top-mode]")).toBeNull();
+  it("with the figural task alone: its own entry, and no run of every task", () => {
+    renderScreen(<TasksScreen />, { path: "/tasks", tests: MATRIX_ONLY });
+    expect(screen.getByRole("link", { name: en["top.start"] }).getAttribute("href")).toBe("/start");
+    expect(document.querySelector("[data-top-run]")).toBeNull();
+  });
+});
+
+describe("GuideScreen display languages (#18)", () => {
+  it("leaves the vocabulary task out of the Japanese display, and shows it in English", async () => {
+    renderScreen(<GuideScreen />, { path: "/guide", locale: "ja" });
+    await waitFor(() => expect(document.querySelector("[data-top-guide]")).not.toBeNull());
+    expect(document.querySelector('[data-ability="vocabulary"]')).toBeNull();
+    cleanup();
+    renderScreen(<GuideScreen />, { path: "/guide" });
+    await waitFor(() => expect(document.querySelector("[data-top-guide]")).not.toBeNull());
+    expect(document.querySelector('[data-ability="vocabulary"]')).not.toBeNull();
   });
 });

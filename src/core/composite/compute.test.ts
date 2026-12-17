@@ -17,7 +17,7 @@ describe("composite data (#18)", () => {
     const manifest = v.parse(CompositeManifestSchema, manifestJson);
     const model = v.parse(CompositeModelSchema, modelJson);
     expect(model.dataVersion).toBe(manifest.dataVersion);
-    expect(model.components).toEqual(["matrix", "symmetry-span", "symbol-coding"]);
+    expect(model.components).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
   });
 
   it("refuses ρ outside its range and repeated components", () => {

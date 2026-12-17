@@ -188,7 +188,7 @@ describe("a failed load", () => {
     });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["screenError.title"]);
     fireEvent.click(screen.getByRole("link", { name: en["screenError.top"] }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("NORYTHIA");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["std.hero.title"]);
     await go("/fixture/start");
     expect(held.loadScreens).toHaveBeenCalledTimes(2);
     await act(async () => {
@@ -295,7 +295,7 @@ describe("what loads a test's screens", () => {
   it("a guard redirect to the top calls no loader", async () => {
     const held = heldTest();
     await show(<AppRoutes />, { path: "/fixture/result", tests: buildRegistry([MATRIX, held.test]), others: [slot(held.core)] });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("NORYTHIA");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["std.hero.title"]);
     expect(held.loadScreens).not.toHaveBeenCalled();
   });
 
@@ -376,7 +376,7 @@ describe("full startup", () => {
       await matrixLoader.mock.results[0]?.value;
     });
     expect(window.location.pathname).toBe("/test");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe("NORYTHIA");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toBe(en["std.hero.title"]);
     expect(matrixLoader).toHaveBeenCalledTimes(1);
     expect(held.loadScreens).not.toHaveBeenCalled();
   });
