@@ -2,7 +2,7 @@ import { Component, Suspense, use, type ComponentType, type ReactNode } from "re
 import { useTests, type AnyTestDefinition } from "../battery/context.ts";
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
-import { nextInRun, stepOf, type Run, type RunStep } from "../core/battery/run.ts";
+import { nextInRun, planIds, planOf, RUN_PATHS, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
 import { MATRIX_CORE } from "../core/session/definition.ts";
 import { formLength, maxFormMinutes } from "../core/session/engine.ts";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
@@ -13,7 +13,7 @@ import shared from "./screen.module.css";
 import styles from "./BatteryScreen.module.css";
 import top from "./TopScreen.module.css";
 import { FORM_ENTRIES } from "./TopScreen.tsx";
-import { RunMinutes } from "./run/RunMinutes.tsx";
+import { RunMinutes, runMinutes } from "./run/RunMinutes.tsx";
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
@@ -27,9 +27,10 @@ const STEP_KEYS = {
 type SlotState = ReturnType<typeof useTestStates>[number];
 type Row = { readonly test: AnyTestDefinition; readonly state: SlotState };
 
-/** Each registered test with its state, in registry order. */
-function rowsOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[]): Row[] {
-  return tests.flatMap((test) => {
+/** Each registered test the plan takes, with its state, in registry order. */
+export function rowsOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[], plan: RunPlan = "all"): Row[] {
+  const ids = planIds(plan, tests.map((test) => test.core.id));
+  return tests.filter((test) => ids.includes(test.core.id)).flatMap((test) => {
     const state = states.find((s) => s.id === test.core.id);
     return state ? [{ test, state }] : [];
   });
@@ -94,14 +95,15 @@ function SummaryLoading() {
   return <p className={shared.muted}>{t("run.summary.loading")}</p>;
 }
 
-/** The start links of the next test: both forms for the figural task, else its one start path. */
-function StartLinks({ test, idPrefix }: { readonly test: AnyTestDefinition; readonly idPrefix: string }) {
+/** The start links of the next test: the figural task's forms (the short one only in the combined mode), else its one start path. */
+function StartLinks({ test, idPrefix, plan }: { readonly test: AnyTestDefinition; readonly idPrefix: string; readonly plan: RunPlan }) {
   const t = useT();
   const { data } = useAppState();
   if (test.core.id === MATRIX_CORE.id) {
+    const entries = plan === "combined" ? FORM_ENTRIES.filter(({ mode }) => mode === "short").map((e) => ({ ...e, variant: "primary" as const })) : FORM_ENTRIES;
     return (
       <div className={top.forms}>
-        {FORM_ENTRIES.map(({ mode, to, label, variant }) => (
+        {entries.map(({ mode, to, label, variant }) => (
           <div key={mode} className={top.form}>
             <Link to={to} className={buttonClass(variant)} aria-describedby={`${idPrefix}-form-${mode}`}>
               {t(label)}
@@ -129,6 +131,7 @@ function StartLinks({ test, idPrefix }: { readonly test: AnyTestDefinition; read
 }
 
 function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; readonly next: boolean; readonly t: Translate }) {
+  const plan = planOf(run);
   const { test, state } = row;
   const id = test.core.id;
   const step = stepOf(run, id, state.session);
@@ -151,7 +154,7 @@ function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; r
         </div>
       )}
       {/* A start replaces nothing: never offered while any test is in progress. */}
-      {next && step === "todo" && !anyInProgress && <StartLinks test={test} idPrefix={`run-${id}`} />}
+      {next && step === "todo" && !anyInProgress && <StartLinks test={test} idPrefix={`run-${id}`} plan={plan} />}
       {next && step === "todo" && anyInProgress && <p className={shared.muted}>{t("run.top.busy")}</p>}
       {step === "finished" &&
         (loadSummary ? (
@@ -171,42 +174,77 @@ function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; r
   );
 }
 
+/** The words of each plan's page. */
+const PLAN_TEXT = {
+  all: { title: "run.title", doneTitle: "run.summary.title", lead: "run.lead", notice: "run.notComparable", other: "run.other.combined" },
+  combined: { title: "combined.title", doneTitle: "combined.summaryTitle", lead: "combined.lead", notice: "combined.note", other: "combined.other.all" },
+} as const satisfies Record<RunPlan, Record<string, MessageKey>>;
+
+export type RunScreenProps = {
+  readonly plan: RunPlan;
+  /** Shown above the rows once every test of the plan is finished (the combined mode's composite). */
+  readonly done?: ReactNode;
+};
+
 /**
  * The run of the tests (#18): before it begins, what it is and how to begin;
  * while it runs, each test's state with the next one's start; once every
- * test is finished, the summary of their values side by side. The values are
- * never added up, averaged or compared.
+ * test is finished, their values side by side. For every test (`/battery`)
+ * the values are never added up, averaged or compared; the combined mode
+ * (`/combined`) takes the composite's tasks and adds `done`. A run of the
+ * other plan is named with its page and can be ended here.
  */
-export function BatteryScreen() {
+export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
   const t = useT();
   const tests = useTests();
   const states = useTestStates();
   const { run, startRun, endRun } = useRun();
-  const rows = rowsOf(tests, states);
-  const next = run ? nextInRun(run, rows.map(({ test, state }) => ({ id: test.core.id, session: state.session }))) : null;
-  const done = run !== null && next === null;
+  const rows = rowsOf(tests, states, plan);
+  const own = run !== null && planOf(run) === plan ? run : null;
+  const next = own ? nextInRun(own, rows.map(({ test, state }) => ({ id: test.core.id, session: state.session }))) : null;
+  const done = own !== null && next === null;
   const anyInProgress = states.some((s) => s.session?.status === "in-progress");
   const count = rows.length;
+  const text = PLAN_TEXT[plan];
 
   return (
-    <Page title={t(done ? "run.summary.title" : "run.title")}>
-      <p className={shared.lead}>{t("run.lead", { count })}</p>
+    <Page title={t(done ? text.doneTitle : text.title)}>
+      <p className={shared.lead}>{t(text.lead, { count })}</p>
       <p className={shared.notice} data-run-not-comparable>
-        {t("run.notComparable")}
+        {t(text.notice)}
       </p>
-      <RunMinutes rows={rows} />
+      {/* The combined mode takes each task's shortest form, so its time is the shortest total. */}
+      {plan === "combined" ? (
+        <p className={shared.muted} data-run-minutes>
+          {t("combined.minutes", { minutes: runMinutes(rows)[0] })}
+        </p>
+      ) : (
+        <RunMinutes rows={rows} />
+      )}
       <p className={shared.muted} data-run-keep>
         {t("run.keep", { sessionHours: SESSION_TTL_MS / MS_PER_HOUR, resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE })}
       </p>
 
-      {run === null ? (
+      {run !== null && own === null ? (
+        <section className={shared.section} data-run-other>
+          <p>{t(text.other)}</p>
+          <div className={shared.actions}>
+            <Link to={RUN_PATHS[planOf(run)]} className={buttonClass()}>
+              {t("run.top.continue")}
+            </Link>
+            <Button variant="secondary" onClick={endRun}>
+              {t("run.end")}
+            </Button>
+          </div>
+        </section>
+      ) : own === null ? (
         <section className={shared.section} data-run-none>
           <p>{t("run.none")}</p>
           {anyInProgress ? (
             <p className={shared.muted}>{t("run.top.busy")}</p>
           ) : (
             <div className={shared.actions}>
-              <Button onClick={startRun}>{t("run.start")}</Button>
+              <Button onClick={() => startRun(plan)}>{t("run.start")}</Button>
             </div>
           )}
         </section>
@@ -217,9 +255,10 @@ export function BatteryScreen() {
               {t("run.done", { count })}
             </p>
           )}
+          {done && doneContent}
           <ol className={styles.rows}>
             {rows.map((row) => (
-              <RunRow key={row.test.core.id} row={row} run={run} next={row.test.core.id === next} t={t} />
+              <RunRow key={row.test.core.id} row={row} run={own} next={row.test.core.id === next} t={t} />
             ))}
           </ol>
           <section className={shared.section}>
@@ -234,4 +273,9 @@ export function BatteryScreen() {
       )}
     </Page>
   );
+}
+
+/** Every registered test in a row (#18). */
+export function BatteryScreen() {
+  return <RunScreen plan="all" />;
 }

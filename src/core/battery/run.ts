@@ -2,6 +2,7 @@ import * as v from "valibot";
 import { RESULT_TTL_MS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
 import { MAX_TEST_ID_LENGTH, TEST_ID_PATTERN } from "./keys.ts";
 import { MAX_STORED_DATA_VERSION_LENGTH } from "./schema.ts";
+import { COMPOSITE_TEST_IDS } from "../composite/schemas.ts";
 import type { BaseSession } from "./types.ts";
 
 /**
@@ -9,7 +10,9 @@ import type { BaseSession } from "./types.ts";
  * `norythia.run.v1`. It holds only when the run began and last moved, when
  * its last test finished, and the seed and data version of the session each
  * test began during the run. No answers, results or times of the tests.
- * The order of the tests is the registry's and is not stored.
+ * The order of the tests is the registry's and is not stored. `plan` is
+ * `"combined"` for the combined mode (the composite's tasks only) and absent
+ * for every registered test.
  */
 export const RUN_KEY = `${STORAGE_PREFIX}run.v1`;
 
@@ -25,8 +28,16 @@ const MemberSchema = v.strictObject({
 
 const TimeSchema = v.pipe(v.number(), v.finite(), v.minValue(0));
 
+/** Which tests a run takes: every registered test, or the combined mode's (#18). */
+export type RunPlan = "all" | "combined";
+
+/** The page of each plan. */
+export const RUN_PATHS = { all: "/battery", combined: "/combined" } as const satisfies Record<RunPlan, string>;
+
 export const RunSchema = v.strictObject({
   schemaVersion: v.literal(1),
+  /** Absent for every registered test. */
+  plan: v.optional(v.literal("combined")),
   startedAt: TimeSchema,
   updatedAt: TimeSchema,
   /** When the last test of the run finished; null while a test is still to take. */
@@ -40,9 +51,25 @@ export const RunSchema = v.strictObject({
 export type Run = v.InferOutput<typeof RunSchema>;
 export type RunMember = v.InferOutput<typeof MemberSchema>;
 
-/** A new run that no test has begun in yet. */
-export function newRun(now: number): Run {
-  return { schemaVersion: 1, startedAt: now, updatedAt: now, finishedAt: null, tests: {} };
+/** A new run of `plan` that no test has begun in yet. */
+export function newRun(now: number, plan: RunPlan = "all"): Run {
+  const run: Run = { schemaVersion: 1, startedAt: now, updatedAt: now, finishedAt: null, tests: {} };
+  return plan === "combined" ? { ...run, plan } : run;
+}
+
+/** The plan of a run. */
+export function planOf(run: Run): RunPlan {
+  return run.plan ?? "all";
+}
+
+/** True when the plan takes test `id`. */
+export function planTakes(plan: RunPlan, id: string): boolean {
+  return plan === "all" || (COMPOSITE_TEST_IDS as readonly string[]).includes(id);
+}
+
+/** The ids of `ids` (registry order) that the plan takes. */
+export function planIds(plan: RunPlan, ids: readonly string[]): string[] {
+  return ids.filter((id) => planTakes(plan, id));
 }
 
 /** The run parsed from a stored string, or null (also over the length cap). */
@@ -104,9 +131,10 @@ export function stepOf(run: Run, id: string, session: BaseSession | null): RunSt
   return session.status === "finished" ? "finished" : "in-progress";
 }
 
-/** The first test, in registry order, the run has not finished; null when all are finished. */
+/** The first test the run takes, in registry order, that it has not finished; null when all are finished. */
 export function nextInRun(run: Run, tests: readonly { readonly id: string; readonly session: BaseSession | null }[]): string | null {
-  return tests.find((test) => stepOf(run, test.id, test.session) !== "finished")?.id ?? null;
+  const plan = planOf(run);
+  return tests.find((test) => planTakes(plan, test.id) && stepOf(run, test.id, test.session) !== "finished")?.id ?? null;
 }
 
 function storage(): Storage {

@@ -44,8 +44,8 @@ describe("app flow", () => {
     const data = renderApp("/");
     expect(await screen.findByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
 
-    // Top → start
-    fireEvent.click(main().getByRole("link", { name: "Begin" }));
+    // Top → start (the figural task's mode, first on the page, #18)
+    fireEvent.click(within(document.querySelector("[data-top-mode-certain]") as HTMLElement).getByRole("link", { name: "Begin" }));
     expect(window.location.pathname).toBe("/start");
     const begin = main().getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
     expect(main().getAllByRole("checkbox")).toHaveLength(2);

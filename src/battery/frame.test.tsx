@@ -519,8 +519,8 @@ function controls(container: HTMLElement): { links: string[]; buttons: string[] 
   const names = (role: "link" | "button") =>
     within(container)
       .queryAllByRole(role)
-      // The guide and the end entry repeat the controls; their own tests cover them.
-      .filter((el) => el.closest("[data-top-guide], [data-top-end]") === null)
+      // The guide, the end entry and the modes (#18) repeat the controls; their own tests cover them.
+      .filter((el) => el.closest("[data-top-guide], [data-top-end], [data-top-mode]") === null)
       .map((el) => computeName(el))
       .sort();
   return { links: names("link"), buttons: names("button") };
@@ -549,13 +549,14 @@ const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...F
 /**
  * The top page without its explanation and end entry (#19): they load on
  * demand, so whether they have arrived depends on what ran before; they have
- * their own tests. The run entry (#18) is left out too, tested on its own.
+ * their own tests. The run entry and the modes (#18) are left out too, tested on their own.
  */
 function withoutGuide(container: HTMLElement): string {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelector("[data-top-guide]")?.remove();
   copy.querySelector("[data-top-end]")?.remove();
   copy.querySelector("[data-top-run]")?.remove();
+  copy.querySelector("[data-top-mode]")?.remove();
   return copy.innerHTML;
 }
 

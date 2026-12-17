@@ -54,7 +54,7 @@ describe("registry", () => {
 
   it("reserves the frame and matrix path segments and the static directories", () => {
     expect([...reservedIds()].sort()).toEqual(
-      ["about", "assets", "battery", "complete", "data", "practice", "privacy", "result", "sources", "start", "test"].sort(),
+      ["about", "assets", "battery", "combined", "complete", "data", "practice", "privacy", "result", "sources", "start", "test"].sort(),
     );
   });
 

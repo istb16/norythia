@@ -9,6 +9,10 @@ import {
   newRun,
   nextInRun,
   parseRun,
+  planIds,
+  planOf,
+  planTakes,
+  RUN_PATHS,
   readRun,
   runExpired,
   saveRun,
@@ -113,5 +117,31 @@ describe("membership", () => {
     expect(nextInRun(two, tests)).toBe("symmetry-span");
     const all = withBegun(two, "symmetry-span", session(5, "in-progress"), NOW);
     expect(nextInRun(all, tests.map((t) => ({ ...t, session: { ...t.session, status: "finished" as const } })))).toBeNull();
+  });
+});
+
+describe("plans (#18)", () => {
+  it("a combined run stores its plan; a run of every test stores none", () => {
+    expect(newRun(1)).not.toHaveProperty("plan");
+    const combined = newRun(1, "combined");
+    expect(combined.plan).toBe("combined");
+    expect(parseRun(JSON.stringify(combined))).toEqual(combined);
+    expect(planOf(combined)).toBe("combined");
+    expect(planOf(newRun(1))).toBe("all");
+    expect(parseRun(JSON.stringify({ ...combined, plan: "other" }))).toBeNull();
+    expect(RUN_PATHS).toEqual({ all: "/battery", combined: "/combined" });
+  });
+
+  it("the combined plan takes the composite's tasks only, in registry order", () => {
+    const ids = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"];
+    expect(planIds("combined", ids)).toEqual(["matrix", "symmetry-span", "symbol-coding"]);
+    expect(planIds("all", ids)).toEqual(ids);
+    expect(planTakes("combined", "vocabulary")).toBe(false);
+  });
+
+  it("the next test of a combined run skips the tests it does not take", () => {
+    const run = newRun(1, "combined");
+    expect(nextInRun(run, [{ id: "vocabulary", session: null }, { id: "matrix", session: null }])).toBe("matrix");
+    expect(nextInRun(run, [{ id: "vocabulary", session: null }])).toBeNull();
   });
 });
