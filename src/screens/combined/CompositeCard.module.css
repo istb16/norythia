@@ -1,0 +1,99 @@
+/* The standard mode's result (#18): the composite large, then each task in a row. */
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-top: 4px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 16px;
+}
+
+.big {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.bigLabel {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.bigNumber {
+  color: var(--color-primary);
+  font-size: clamp(3rem, 14vw, 4.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bigRange {
+  font-variant-numeric: tabular-nums;
+}
+
+.eachHeading {
+  margin: 8px 0 0;
+  font-size: 1.0625rem;
+}
+
+.each {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-top: var(--rule-width) solid var(--color-control-border);
+}
+
+.rowName {
+  flex: 1 1 12rem;
+  font-weight: 600;
+}
+
+.rowValue {
+  flex: 1 1 12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.more {
+  display: grid;
+  gap: 8px;
+}
+
+.more summary {
+  min-height: var(--touch-target);
+  align-content: center;
+  cursor: pointer;
+  color: var(--color-primary);
+}

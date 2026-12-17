@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
+import { en } from "../i18n/messages/en.ts";
 import { answer, extendSession, isFinished } from "../core/session/engine.ts";
 import { TESTS } from "../battery/registry.ts";
 import { RETIRED_CASES, SITTING_CASES, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, preloadScreens } from "../screens/testing.tsx";
@@ -30,7 +31,7 @@ describe("router", () => {
 
     renderScreen(<AppRoutes />, { path: "/result" });
     expect(window.location.pathname).toBe("/");
-    expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
     cleanup();
 
     renderScreen(<AppRoutes />, { path: "/sources" });
@@ -89,7 +90,7 @@ describe("router", () => {
     it("with no session ends at the top page", () => {
       renderScreen(<AppRoutes />, { path: retired });
       expect(window.location.pathname).toBe("/");
-      expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
       expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
     });
 
@@ -102,7 +103,7 @@ describe("router", () => {
     it("with a sitting under way ends at the top page, not the result or NotFound", () => {
       renderScreen(<AppRoutes />, { path: retired, ...c.running(Date.now()) });
       expect(window.location.pathname).toBe("/");
-      expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
       expect(screen.queryByRole("heading", { level: 1, name: "Page not found" })).toBeNull();
     });
 

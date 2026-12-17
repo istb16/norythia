@@ -95,9 +95,9 @@ describe.each(Object.entries(START))("the %s test", (_id, { path, title }) => {
     onlyCatalog("en");
   });
 
-  it("opens from the top page by its start link", async () => {
-    start("/");
-    await headingIs("NORYTHIA");
+  it("opens from the tasks page by its start link (#18)", async () => {
+    start("/tasks");
+    await headingIs(en["std.tasks.title"]);
     const link = root.querySelector<HTMLAnchorElement>(`a[href="${path}"]`);
     expect(link).not.toBeNull();
     link?.click();
@@ -110,7 +110,7 @@ it.each(["/complete", "/symmetry-span/complete", "/mental-rotation/complete", "/
   "a direct load of the retired %s with no session ends on the top page",
   async (path) => {
     start(path);
-    await headingIs("NORYTHIA");
+    await headingIs(en["std.hero.title"]);
     expect(window.location.pathname).toBe("/");
     onlyCatalog("en");
   },
@@ -130,7 +130,7 @@ it("opens a test screen of a stored session on a direct load", async () => {
 
 it("fetches the other catalog once on a language switch", async () => {
   start("/");
-  await headingIs("NORYTHIA");
+  await headingIs(en["std.hero.title"]);
   root.querySelector<HTMLButtonElement>('button[lang="ja"]')?.click();
   await vi.waitFor(() => expect(document.documentElement.lang).toBe("ja"), { timeout: 5000 });
   expect(catalogCalls).toEqual(["en", "ja"]);

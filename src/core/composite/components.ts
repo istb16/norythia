@@ -9,7 +9,7 @@ import type { CompositeComponent } from "./compute.ts";
  * computes them.
  */
 
-/** A θ-based task (the matrix test, the symmetry span task): z and its interval from the normed estimate. */
+/** A θ-based task (the matrix test, the symmetry span, mental rotation and vocabulary tasks): z and its interval from the normed estimate. */
 export function thetaComponent(corrected: CorrectedEstimate, normed: Pick<NormedEstimate, "z" | "zLo" | "zHi">): CompositeComponent {
   return { z: normed.z, lo: normed.zLo, hi: normed.zHi, open: corrected.theta.bound };
 }

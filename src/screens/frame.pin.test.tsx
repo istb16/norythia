@@ -82,7 +82,7 @@ const SCENARIOS: Readonly<Record<string, Scenario>> = {
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: label }));
     });
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: CATALOG[locale]["std.hero.title"] });
     return withoutGuide(container);
   },
   "result standard": async (locale) => {

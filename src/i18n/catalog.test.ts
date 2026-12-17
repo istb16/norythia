@@ -206,6 +206,7 @@ const SENSITIVITY_KEYS = [
 const DEVIATION_KEYS = [
   "norm.result.deviation",
   "composite.deviation",
+  "std.result.deviation",
   "norm.details.what.deviation",
   "norm.details.what.deviationScale",
   "method.normsDeviation",

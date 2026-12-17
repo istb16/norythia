@@ -31,6 +31,8 @@ import { TopScreen } from "./screens/TopScreen.tsx";
 
 // The run pages (#18) load on demand, so the first load of the top page stays within its budget.
 const BatteryScreen = lazy(() => import("./screens/BatteryScreen.tsx").then((module) => ({ default: module.BatteryScreen })));
+const GuideScreen = lazy(() => import("./screens/GuideScreen.tsx").then((module) => ({ default: module.GuideScreen })));
+const TasksScreen = lazy(() => import("./screens/TasksScreen.tsx").then((module) => ({ default: module.TasksScreen })));
 const CombinedScreen = lazy(() => import("./screens/CombinedScreen.tsx").then((module) => ({ default: module.CombinedScreen })));
 
 /** A frame screen that could not be loaded shows the screen error, which offers a reload. */
@@ -54,6 +56,8 @@ const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   "/privacy": PrivacyScreen,
   "/battery": BatteryScreen,
   "/combined": CombinedScreen,
+  "/guide": GuideScreen,
+  "/tasks": TasksScreen,
 };
 
 export type AppRoutesProps = {
@@ -144,7 +148,7 @@ export function RunNext() {
   );
   const nextTest = tests.find((test) => test.core.id === next);
   const plan = planOf(run);
-  const links = plan === "combined" ? (["combined.next.link", "combined.next.summary"] as const) : (["run.next.link", "run.next.summary"] as const);
+  const links = plan === "combined" ? (["std.next.link", "std.next.summary"] as const) : (["run.next.link", "run.next.summary"] as const);
   return (
     <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-next={next ?? "done"}>
       <p>{nextTest ? t("run.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>

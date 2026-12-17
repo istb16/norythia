@@ -1,5 +1,8 @@
 import { Component, Suspense, use, type ComponentType, type ReactNode } from "react";
+import { useVisibleTests } from "../battery/context.ts";
+import { planTakes } from "../core/battery/run.ts";
 import { useT } from "../i18n/index.ts";
+import { Link } from "../router/router.tsx";
 import { RunScreen } from "./BatteryScreen.tsx";
 import shared from "./screen.module.css";
 
@@ -23,7 +26,7 @@ function Card() {
   return <Composite />;
 }
 
-/** A composite that could not be loaded leaves a note; the tasks' values stay below. */
+/** A composite that could not be loaded leaves a note and the way to each task's result. */
 class CardBoundary extends Component<{ readonly children?: ReactNode }, { readonly failed: boolean }> {
   override state = { failed: false };
 
@@ -38,10 +41,20 @@ class CardBoundary extends Component<{ readonly children?: ReactNode }, { readon
 
 function CardFailed() {
   const t = useT();
+  const tests = useVisibleTests().filter((test) => planTakes("combined", test.core.id));
   return (
-    <p className={shared.muted} data-composite-failed>
-      {t("composite.loadFailed")}
-    </p>
+    <section className={shared.section} data-composite-failed>
+      <p className={shared.muted}>{t("composite.loadFailed")}</p>
+      <ul className={shared.list}>
+        {tests.map((test) => (
+          <li key={test.core.id} data-composite-failed-task={test.core.id}>
+            <Link to={test.roles.resultPath} className={shared.textLink}>
+              {test.name(t)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -50,7 +63,7 @@ function CardLoading() {
   return <p className={shared.muted}>{t("composite.loading")}</p>;
 }
 
-/** The combined mode (#18): the composite's tasks in a row, then each value and the approximate composite. */
+/** The standard mode, the estimated IQ test (#18): every task's short form in a row, then the combined result. */
 export function CombinedScreen() {
   return (
     <RunScreen

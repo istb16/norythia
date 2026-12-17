@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, AppRoutes } from "../App.tsx";
@@ -26,7 +26,7 @@ import { useAppState, useTestState, type CommitResult } from "../screens/AppStat
 import { ResultScreen } from "../screens/ResultScreen.tsx";
 import { MATRIX_ONLY, finishedSession, renderScreen, savedSession, shippedData, sspanFetch, sspanShippedData, sspanSlot, preloadScreens } from "../screens/testing.tsx";
 import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
-import { TopScreen } from "../screens/TopScreen.tsx";
+import { TasksScreen } from "../screens/TasksScreen.tsx";
 import { MATRIX } from "./matrix.tsx";
 import { buildRegistry } from "./registry.ts";
 import { FIXTURE, FIXTURE_NAME, TWO_TESTS, makeFixture } from "./testing.tsx";
@@ -34,11 +34,6 @@ import { FIXTURE, FIXTURE_NAME, TWO_TESTS, makeFixture } from "./testing.tsx";
 // Test screens load on demand (#74); load them once so routes render at once.
 beforeAll(async () => {
   await Promise.all([preloadScreens(), preloadScreens(TWO_TESTS)]);
-  // The top page's guide and end entry load on demand and then render at once.
-  // Load them here, so every test sees them whatever ran before it.
-  renderScreen(<TopScreen />, { tests: TWO_TESTS });
-  await waitFor(() => expect(document.querySelector("[data-top-end]")).not.toBeNull());
-  cleanup();
 });
 
 const FIXTURE_KEY = sessionKey(FIXTURE_CORE.id);
@@ -494,13 +489,13 @@ describe("guards with two tests", () => {
 
   it.each(["/fixture/practice", "/fixture/test"])("%s without a session ends at / while matrix is in progress", async (path) => {
     renderTwo(<AppRoutes />, { path, matrix: matrixRunning() });
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] });
     expect(window.location.pathname).toBe("/");
   });
 
   it.each(["/practice", "/test"])("matrix %s without a session ends at / while the fixture is in progress", async (path) => {
     renderTwo(<AppRoutes />, { path, fixture: fixtureRunning() });
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] });
     expect(window.location.pathname).toBe("/");
   });
 
@@ -520,7 +515,7 @@ function controls(container: HTMLElement): { links: string[]; buttons: string[] 
     within(container)
       .queryAllByRole(role)
       // The guide, the end entry and the modes (#18) repeat the controls; their own tests cover them.
-      .filter((el) => el.closest("[data-top-guide], [data-top-end], [data-top-mode]") === null)
+      .filter((el) => el.closest("[data-top-guide], [data-tasks-links]") === null)
       .map((el) => computeName(el))
       .sort();
   return { links: names("link"), buttons: names("button") };
@@ -560,9 +555,9 @@ function withoutGuide(container: HTMLElement): string {
   return copy.innerHTML;
 }
 
-describe("top page with two tests", () => {
+describe("tasks page with two tests (#18: the cards moved off the top page)", () => {
   it("idle: one card per test with its start entries", () => {
-    const { container } = renderTwo(<TopScreen />);
+    const { container } = renderTwo(<TasksScreen />);
     expect(container.querySelectorAll("[data-test-card]")).toHaveLength(2);
     expect(container.querySelector("[data-resume]")).toBeNull();
     expect(controls(container)).toEqual({ links: [...CARD_LINKS].sort(), buttons: [] });
@@ -573,7 +568,7 @@ describe("top page with two tests", () => {
   });
 
   it("matrix finished: its result link named with the test, and both tests' start entries", () => {
-    const { container } = renderTwo(<TopScreen />, { matrix: finishedSession(shippedData(), 1) });
+    const { container } = renderTwo(<TasksScreen />, { matrix: finishedSession(shippedData(), 1) });
     const view = `${en["top.result.view"]} ${en["test.matrix.name"]}`;
     expect(controls(container)).toEqual({ links: [...CARD_LINKS, view].sort(), buttons: [] });
     for (const link of screen.getAllByRole("link", { name: view })) expect(link.getAttribute("href")).toBe("/result");
@@ -582,7 +577,7 @@ describe("top page with two tests", () => {
   });
 
   it("one in progress: only its resume section, named with its test", () => {
-    const { container } = renderTwo(<TopScreen />, {
+    const { container } = renderTwo(<TasksScreen />, {
       matrix: finishedSession(shippedData(), 1),
       fixture: storeFixture(startFixture(41, "standard", NOW)),
     });
@@ -597,7 +592,7 @@ describe("top page with two tests", () => {
   });
 
   it("both in progress: two resume sections, each naming its own test", () => {
-    const { container } = renderTwo(<TopScreen />, {
+    const { container } = renderTwo(<TasksScreen />, {
       matrix: savedSession(shippedData(), 1),
       fixture: storeFixture(startFixture(41, "standard", NOW)),
     });
@@ -616,13 +611,13 @@ describe("top page with two tests", () => {
   });
 
   it("notices: in the test's card, or in a block named with the test while another is in progress", () => {
-    const { container } = renderTwo(<TopScreen />, { fixtureDiscarded: true });
+    const { container } = renderTwo(<TasksScreen />, { fixtureDiscarded: true });
     const card = container.querySelector('[data-test-card="fixture"]');
     expect(card?.querySelector('[role="status"]')?.textContent).toBe(en["notice.sessionDiscarded"]);
     expect(container.querySelector('[data-test-card="matrix"] [role="status"]')).toBeNull();
     cleanup();
 
-    const running = renderTwo(<TopScreen />, { matrix: savedSession(shippedData(), 1), fixtureDiscarded: true });
+    const running = renderTwo(<TasksScreen />, { matrix: savedSession(shippedData(), 1), fixtureDiscarded: true });
     const block = within(running.container).getByRole("heading", { level: 2, name: FIXTURE_NAME }).closest("section");
     expect(block?.querySelector('[role="status"]')?.textContent).toBe(en["notice.sessionDiscarded"]);
     expect(block?.hasAttribute("data-resume")).toBe(false);
@@ -647,7 +642,7 @@ describe("top page with two tests", () => {
     const { container } = renderTwo(
       <>
         <Extend />
-        <TopScreen />
+        <TasksScreen />
       </>,
       { matrix: short },
     );
@@ -662,7 +657,7 @@ describe("top page with two tests", () => {
     ["en", en["test.matrix.name"], "Figural reasoning tasks"],
   ] as const)("names the matrix test from the catalog (%s)", (locale, name, expected) => {
     expect(name).toBe(expected);
-    renderTwo(<TopScreen />, { locale });
+    renderTwo(<TasksScreen />, { locale });
     expect(screen.getByRole("heading", { level: 2, name: expected })).toBeTruthy();
   });
 });
@@ -682,7 +677,7 @@ describe("race: two sessions in progress", () => {
     ] as const) {
       renderTwo(
         <>
-          <TopScreen />
+          <TasksScreen />
         </>,
         { matrix: savedSession(shippedData(), 1), fixture: storeFixture(startFixture(41, "standard", NOW)) },
       );
@@ -700,7 +695,7 @@ describe("race: two sessions in progress", () => {
     recordCompletionOf(FIXTURE_CORE, utcDay(NOW), "sprint", NOW);
     const matrixBytes = localStorage.getItem(SESSION_KEY);
     const records = [localStorage.getItem(HISTORY_KEY), localStorage.getItem(FIXTURE_HISTORY)];
-    renderTwo(<TopScreen />, { matrix, fixture });
+    renderTwo(<TasksScreen />, { matrix, fixture });
     fireEvent.click(resumeButton(`${en["top.resume.discard"]} ${FIXTURE_NAME}`));
     expect(localStorage.getItem(FIXTURE_KEY)).toBeNull();
     expect(localStorage.getItem(SESSION_KEY)).toBe(matrixBytes);
@@ -746,14 +741,15 @@ describe("continuing a finished short form", () => {
 describe("App with tests", () => {
   function mountApp(tests?: typeof TWO_TESTS) {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ locale: "en" }));
-    window.history.replaceState(null, "", "/");
+    // The cards are on the tasks page since the top page leads with the estimated IQ test (#18).
+    window.history.replaceState(null, "", "/tasks");
     const data = shippedData();
     const sixteen = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
     return render(<App loadData={() => Promise.resolve(sixteen)} tests={tests} />);
   }
   async function renderApp(tests?: typeof TWO_TESTS) {
     const view = mountApp(tests);
-    await screen.findByRole("heading", { level: 1, name: "NORYTHIA" });
+    await screen.findByRole("heading", { level: 1, name: en["std.tasks.title"] });
     return view;
   }
 
@@ -779,7 +775,7 @@ describe("App with tests", () => {
     expect(container.querySelector('[data-test-card="matrix"] [role="status"]')).toBeNull();
   });
 
-  it("with matrix alone shows the one-test top page", async () => {
+  it("with matrix alone shows the one-test tasks page", async () => {
     const { container } = await renderApp(MATRIX_ONLY);
     expect(container.querySelector("[data-test-card]")).toBeNull();
     expect(screen.getAllByText("Short: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);

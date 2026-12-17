@@ -1,9 +1,7 @@
-import { lazy, Suspense } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { useVisibleTests, type AnyTestDefinition } from "../battery/context.ts";
 import { defaultReference, showsDeviation } from "../core/norms/norms.ts";
-import { MATRIX_CORE } from "../core/session/definition.ts";
 import { formLength, maxFormMinutes, type SessionMode } from "../core/session/engine.ts";
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
@@ -84,17 +82,17 @@ export function MatrixTopNote() {
 }
 
 type SlotState = ReturnType<typeof useTestStates>[number];
-type Entry = { readonly test: AnyTestDefinition; readonly state: SlotState };
+export type Entry = { readonly test: AnyTestDefinition; readonly state: SlotState };
 
 /** Each registered test with its state, in registry order. */
-function entriesOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[]): Entry[] {
+export function entriesOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[]): Entry[] {
   return tests.flatMap((test) => {
     const state = states.find((s) => s.id === test.core.id);
     return state ? [{ test, state }] : [];
   });
 }
 
-function Notices({ state, t }: { readonly state: SlotState; readonly t: Translate }) {
+export function Notices({ state, t }: { readonly state: SlotState; readonly t: Translate }) {
   return (
     <>
       {state.sessionDiscarded && (
@@ -112,7 +110,7 @@ function Notices({ state, t }: { readonly state: SlotState; readonly t: Translat
 }
 
 /** One registered test: today's top page. */
-function SingleTest({ test, state }: { readonly test: AnyTestDefinition; readonly state: SlotState }) {
+export function SingleTest({ test, state }: { readonly test: AnyTestDefinition; readonly state: SlotState }) {
   const t = useT();
   const inProgress = state.session?.status === "in-progress";
   const finished = state.session?.status === "finished";
@@ -161,7 +159,7 @@ function SingleTest({ test, state }: { readonly test: AnyTestDefinition; readonl
  * are shown; otherwise one card per test. Ids carry the test id, and the
  * continue, discard and view-result controls are named with the test name.
  */
-function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
+export function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
   const t = useT();
   const running = entries.filter(({ state }) => state.session?.status === "in-progress");
   const hasNotices = (state: SlotState) => state.sessionDiscarded || state.resultExpired;
@@ -248,75 +246,8 @@ function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
   );
 }
 
-/**
- * Taking the tests in a row (#18): what it is and the way to the run screen,
- * or the way back while a run is going. A new run is not offered while a test
- * is in progress.
- */
-/**
- * The two ways to take it, first on the page (#18, owner's decision
- * 2026-12-17): the combined mode (the composite's tasks, with the approximate
- * composite) and the figural reasoning task alone. While any test is in
- * progress, no start is offered.
- */
-function ModeEntry({ entries }: { readonly entries: readonly Entry[] }) {
-  const t = useT();
-  const { data } = useAppState();
-  const { run } = useRun();
-  const ids = planIds("combined", entries.map(({ test }) => test.core.id));
-  const combined = entries.filter(({ test }) => ids.includes(test.core.id));
-  const running = entries.some(({ state }) => state.session?.status === "in-progress");
-  const combinedRun = run !== null && planOf(run) === "combined";
-  return (
-    <section className={shared.section} aria-labelledby="top-mode" data-top-mode>
-      <h2 id="top-mode" className={shared.sectionTitle}>
-        {t("top.mode.heading")}
-      </h2>
-      <div className={styles.endBlock} data-top-mode-combined>
-        <h3>{t("top.mode.combined.title")}</h3>
-        <p>{t("composite.top.body")}</p>
-        <p className={shared.muted}>{t("combined.minutes", { minutes: runMinutes(combined)[0] })}</p>
-        {combinedRun ? (
-          <div className={shared.actions}>
-            <Link to={RUN_PATHS.combined} className={buttonClass()}>
-              {t("run.top.continue")}
-            </Link>
-          </div>
-        ) : running ? (
-          <p className={shared.muted}>{t("run.top.busy")}</p>
-        ) : (
-          <div className={shared.actions}>
-            <Link to={RUN_PATHS.combined} className={buttonClass()}>
-              {t("top.mode.combined.start")}
-            </Link>
-          </div>
-        )}
-      </div>
-      <div className={styles.endBlock} data-top-mode-certain>
-        <h3>{t("top.mode.certain.title")}</h3>
-        <p>{t("top.mode.certain.body")}</p>
-        {running ? (
-          <p className={shared.muted}>{t("run.top.busy")}</p>
-        ) : (
-          <div className={styles.forms}>
-            {FORM_ENTRIES.map(({ mode, to, label }) => (
-              <div key={mode} className={styles.form}>
-                <Link to={to} className={buttonClass("secondary")} aria-describedby={`top-mode-form-${mode}`}>
-                  {t(label)}
-                </Link>
-                <p id={`top-mode-form-${mode}`} className={shared.muted}>
-                  {t("top.form.note", { version: t(`form.${mode}.name`), count: formLength(data, mode), maxMinutes: maxFormMinutes(data, mode) })}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
+/** Taking every test in a row (#18): what it is and the way to the run screen, or the way back while a run is going. */
+export function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
   const t = useT();
   const { run, endRun } = useRun();
   const running = entries.some(({ state }) => state.session?.status === "in-progress");
@@ -352,104 +283,8 @@ function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
   );
 }
 
-/**
- * The entry again after the explanation (#19): the figural reasoning test's
- * start, or, while any test is in progress, that test's continue and discard
- * (never a start that would replace it), then the method and the references.
- * Ids carry `top-end`, and the controls are named with the test name.
- */
-function EndEntry({ entries }: { readonly entries: readonly Entry[] }) {
-  const t = useT();
-  const { data } = useAppState();
-  const running = entries.filter(({ state }) => state.session?.status === "in-progress");
-  const matrix = entries.find(({ test }) => test.core.id === MATRIX_CORE.id);
-  if (running.length === 0 && !matrix) return null;
-  return (
-    <section className={shared.section} aria-labelledby="top-end" data-top-end>
-      <h2 id="top-end" className={shared.sectionTitle}>
-        {t("top.end.heading")}
-      </h2>
-      {running.length > 0
-        ? running.map(({ test, state }) => {
-            const id = test.core.id;
-            return (
-              <div key={id} className={styles.endBlock} data-end-resume={id}>
-                <h3 id={`top-end-${id}-name`}>{test.name(t)}</h3>
-                <p>{t("top.end.resume")}</p>
-                <div className={shared.actions}>
-                  <Button
-                    id={`top-end-${id}-continue`}
-                    aria-labelledby={`top-end-${id}-continue top-end-${id}-name`}
-                    onClick={() => navigate(test.roles.testPath)}
-                  >
-                    {t("top.resume.continue")}
-                  </Button>
-                  <Button
-                    id={`top-end-${id}-discard`}
-                    aria-labelledby={`top-end-${id}-discard top-end-${id}-name`}
-                    variant="secondary"
-                    onClick={state.discardSession}
-                  >
-                    {t("top.resume.discard")}
-                  </Button>
-                </div>
-              </div>
-            );
-          })
-        : matrix && (
-            <div className={styles.endBlock} data-end-start={matrix.test.core.id}>
-              <h3 id="top-end-matrix-name">{matrix.test.name(t)}</h3>
-              {matrix.state.session?.status === "finished" && (
-                <div className={shared.actions}>
-                  <Link
-                    id="top-end-result"
-                    to={matrix.test.roles.resultPath}
-                    className={buttonClass("secondary")}
-                    aria-labelledby="top-end-result top-end-matrix-name"
-                  >
-                    {t("top.result.view")}
-                  </Link>
-                </div>
-              )}
-              <div className={styles.forms}>
-                {FORM_ENTRIES.map(({ mode, to, label, variant }) => (
-                  <div key={mode} className={styles.form}>
-                    <Link to={to} className={buttonClass(variant)} aria-describedby={`top-end-form-${mode}`}>
-                      {t(label)}
-                    </Link>
-                    <p id={`top-end-form-${mode}`} className={shared.muted}>
-                      {t("top.form.note", {
-                        version: t(`form.${mode}.name`),
-                        count: formLength(data, mode),
-                        maxMinutes: maxFormMinutes(data, mode),
-                      })}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-      <div className={shared.actions}>
-        <Link to="/about" className={shared.textLink}>
-          {t("top.about")}
-        </Link>
-        <Link to="/sources" className={shared.textLink}>
-          {t("top.end.sources")}
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-/**
- * The explanation below the entries (#19): loaded on demand, as it reaches the
- * task figures (`components/matrix`, the cube and symbol drawings), which stay
- * out of the startup code.
- */
-const TopGuide = lazy(() => import("./top/TopGuide.tsx"));
-
 /** The logo mark: a 3×3 grid of dots whose last cell is an outline, completed by inference. */
-function HeroMark() {
+export function HeroMark() {
   return (
     <svg className={styles.mark} viewBox="0 0 16 16" aria-hidden="true" focusable="false" data-hero-mark>
       {[0, 1, 2].flatMap((row) =>
@@ -465,54 +300,101 @@ function HeroMark() {
   );
 }
 
-/** Three short points: how many tasks, results on the spot, nothing sent. */
-function HeroPoints({ tests }: { readonly tests: readonly AnyTestDefinition[] }) {
-  const t = useT();
-  const points: readonly [MessageKey, string][] = [
-    [
-      "top.point.tests",
-      t("top.point.tests.body", { names: tests.map((test) => test.name(t)).join(t("top.point.separator")) }),
-    ],
-    ["top.point.local", t("top.point.local.body")],
-    ["top.point.private", t("top.point.private.body")],
-  ];
-  return (
-    <ul className={styles.points} data-top-points>
-      {points.map(([key, body]) => (
-        <li key={key} className={styles.point}>
-          <strong>{t(key, { count: tests.length })}</strong>
-          <span>{body}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** The three points under the start: results right away, nothing sent, no sign-up. */
+const POINTS = [
+  ["std.point.quick.title", "std.point.quick.body", "M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13ZM8 4v4l2.5 1.5"],
+  ["std.point.private.title", "std.point.private.body", "M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v6.5h-9Z"],
+  ["std.point.free.title", "std.point.free.body", "M3 8.5l3 3l7-7"],
+] as const satisfies readonly (readonly [MessageKey, MessageKey, string])[];
 
+/**
+ * The top page (#18, owner's decision 2026-12-17): the estimated IQ test is
+ * the way to take it. One start, the time, three points and the tasks by
+ * name, in plain words; the explanation and each task on its own are one
+ * link away. While a test is in progress, its continue and discard come
+ * first and no new start is offered.
+ */
 export function TopScreen() {
   const t = useT();
   const tests = useVisibleTests();
   const entries = entriesOf(tests, useTestStates());
-  const [only] = entries;
+  const { run } = useRun();
+  const ids = planIds("combined", entries.map(({ test }) => test.core.id));
+  const combined = entries.filter(({ test }) => ids.includes(test.core.id));
+  const running = entries.some(({ state }) => state.session?.status === "in-progress");
+  const combinedRun = run !== null && planOf(run) === "combined";
+  const finished = combinedRun && run.finishedAt !== null;
 
   return (
-    <Page title={t("top.title")} documentTitle={t("app.tagline")}>
-      <div className={styles.hero}>
+    <Page title={t("std.hero.title")} documentTitle={t("app.tagline")} className={styles.topPage}>
+      <section className={styles.hero} aria-label={t("std.hero.title")} data-top-hero>
         <HeroMark />
-        <div>
-          <p className={styles.catch}>{t("top.catch")}</p>
-          <p>{t("top.intro")}</p>
+        <p className={styles.catch}>{t("std.hero.catch")}</p>
+        <p className={styles.meta} data-top-meta>
+          {t("std.hero.meta", { count: combined.length, minutes: runMinutes(combined)[0] })}
+        </p>
+        {running && !combinedRun ? (
+          <p className={shared.muted} data-top-busy>
+            {t("std.hero.busy")}
+          </p>
+        ) : (
+          <div className={styles.heroActions}>
+            <Link to={RUN_PATHS.combined} className={`${buttonClass()} ${styles.big}`} data-top-start>
+              {t(finished ? "std.hero.result" : combinedRun ? "std.hero.continue" : "std.hero.start")}
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {running ? (
+        <SeveralTests entries={entries} />
+      ) : (
+        entries.map(({ test, state }) => <Notices key={test.core.id} state={state} t={t} />)
+      )}
+
+      <ul className={styles.points} data-top-points>
+        {POINTS.map(([title, body, path]) => (
+          <li key={title} className={styles.point}>
+            <svg className={styles.pointIcon} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <strong>{t(title)}</strong>
+            <span>{t(body)}</span>
+          </li>
+        ))}
+      </ul>
+
+      <section className={styles.block} aria-labelledby="top-tasks" data-top-tasks>
+        <h2 id="top-tasks" className={shared.sectionTitle}>
+          {t("std.tasks.heading")}
+        </h2>
+        <ol className={styles.taskList}>
+          {combined.map(({ test }, i) => (
+            <li key={test.core.id} className={styles.task} data-top-task={test.core.id}>
+              <span className={styles.taskNumber} aria-hidden="true">
+                {i + 1}
+              </span>
+              {test.name(t)}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className={styles.block} aria-labelledby="top-more" data-top-more>
+        <h2 id="top-more" className={shared.sectionTitle}>
+          {t("std.more.heading")}
+        </h2>
+        <div className={styles.moreGrid}>
+          <Link to="/guide" className={styles.more} data-top-guide>
+            <strong>{t("std.more.guide.title")}</strong>
+            <span>{t("std.more.guide.body")}</span>
+          </Link>
+          <Link to="/tasks" className={styles.more} data-top-each>
+            <strong>{t("std.more.tasks.title")}</strong>
+            <span>{t("std.more.tasks.body")}</span>
+          </Link>
         </div>
-      </div>
-      <HeroPoints tests={tests} />
-      {/* The two modes come first (#18); every test in a row and each test's card stay below them. */}
-      {entries.length > 1 && <ModeEntry entries={entries} />}
-      {entries.length > 1 && <RunEntry entries={entries} />}
-      {entries.length === 1 && only ? <SingleTest test={only.test} state={only.state} /> : <SeveralTests entries={entries} />}
-      {/* The end entry waits with the explanation, so it never sits right below the first entries. */}
-      <Suspense fallback={null}>
-        <TopGuide />
-        <EndEntry entries={entries} />
-      </Suspense>
+      </section>
     </Page>
   );
 }

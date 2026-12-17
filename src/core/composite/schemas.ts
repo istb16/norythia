@@ -14,7 +14,7 @@ import { manifestBaseEntries, ManifestFileName, versioned } from "../data/schema
 export const COMPOSITE_SCHEMA_VERSION = 1;
 
 /** The ids a composite may combine. */
-export const COMPOSITE_TEST_IDS = ["matrix", "symmetry-span", "symbol-coding"] as const;
+export const COMPOSITE_TEST_IDS = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"] as const;
 export type CompositeTestId = (typeof COMPOSITE_TEST_IDS)[number];
 
 const Correlation = v.pipe(v.number(), v.finite(), v.minValue(0), v.maxValue(0.95));

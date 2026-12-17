@@ -7,7 +7,9 @@ import modelJson from "../../public/data/composite/model.v1.json";
 import { RunNext } from "../App.tsx";
 import { newRun, readRun, saveRun, withBegun, type Run } from "../core/battery/run.ts";
 import { utcDay } from "../core/battery/store.ts";
+import { playMrot } from "../core/mental-rotation/testing.ts";
 import { playScode } from "../core/symbol-coding/testing.ts";
+import { playVocab } from "../core/vocabulary/testing.ts";
 import { playSspan } from "../core/symmetry-span/testing.ts";
 import type { BaseSession } from "../core/battery/types.ts";
 import { en } from "../i18n/messages/en.ts";
@@ -17,6 +19,7 @@ import { CombinedScreen } from "./CombinedScreen.tsx";
 import { resetCompositeData } from "./combined/CompositeCard.tsx";
 import {
   finishedSession,
+  mrotShippedData,
   mrotSlot,
   preloadScreens,
   renderScreen,
@@ -25,6 +28,7 @@ import {
   shippedData,
   sspanShippedData,
   sspanSlot,
+  vocabShippedData,
   vocabSlot,
 } from "./testing.tsx";
 import type { Session } from "../core/session/engine.ts";
@@ -52,15 +56,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Finished = { readonly matrix: Session; readonly sspan: BaseSession; readonly scode: BaseSession };
+type Finished = {
+  readonly matrix: Session;
+  readonly sspan: BaseSession;
+  readonly mrot: BaseSession;
+  readonly scode: BaseSession;
+  readonly vocab: BaseSession;
+};
 
-function finishedThree(): Finished {
-  const sspanData = sspanShippedData();
-  const scodeData = scodeShippedData();
+/** Every task finished, each in its short form where it has one (#18). */
+function finishedAll(): Finished {
+  const done = { completedDay: utcDay(NOW), updatedAt: NOW };
   return {
     matrix: finishedSession(shippedData(), 7, "short"),
-    sspan: { ...playSspan(sspanData, 11, NOW - 3_600_000), completedDay: utcDay(NOW), updatedAt: NOW },
-    scode: { ...playScode(scodeData, 13, NOW - 3_600_000, { responses: 50 }), completedDay: utcDay(NOW), updatedAt: NOW },
+    sspan: { ...playSspan(sspanShippedData(), 11, NOW - 3_600_000), ...done },
+    mrot: { ...playMrot(mrotShippedData(), 12, NOW - 3_600_000, { form: "short", blocks: 2 }), ...done },
+    scode: { ...playScode(scodeShippedData(), 13, NOW - 3_600_000, { responses: 50 }), ...done },
+    vocab: { ...playVocab(vocabShippedData(), 14, NOW - 3_600_000, { form: "short" }), ...done },
   };
 }
 
@@ -70,7 +82,12 @@ function render(ui: React.ReactNode, options: { readonly path?: string; readonly
     path: options.path ?? "/combined",
     session: s.matrix ?? null,
     locale: options.locale ?? "en",
-    others: [sspanSlot(sspanShippedData(), s.sspan ?? null), mrotSlot(), scodeSlot(scodeShippedData(), s.scode ?? null), vocabSlot()],
+    others: [
+      sspanSlot(sspanShippedData(), s.sspan ?? null),
+      mrotSlot(mrotShippedData(), s.mrot ?? null),
+      scodeSlot(scodeShippedData(), s.scode ?? null),
+      vocabSlot(vocabShippedData(), s.vocab ?? null),
+    ],
   });
 }
 
@@ -78,23 +95,32 @@ function combinedRun(sessions: Partial<Finished>): Run {
   let run = newRun(NOW - 60_000, "combined");
   if (sessions.matrix) run = withBegun(run, "matrix", sessions.matrix, NOW - 50_000);
   if (sessions.sspan) run = withBegun(run, "symmetry-span", sessions.sspan, NOW - 40_000);
+  if (sessions.mrot) run = withBegun(run, "mental-rotation", sessions.mrot, NOW - 35_000);
   if (sessions.scode) run = withBegun(run, "symbol-coding", sessions.scode, NOW - 30_000);
+  if (sessions.vocab) run = withBegun(run, "vocabulary", sessions.vocab, NOW - 25_000);
   return run;
 }
 
-describe("the combined mode (#18)", () => {
-  it("before it begins: its three tasks' time, and a start that records the combined plan", () => {
+describe("the standard mode, the estimated IQ test (#18)", () => {
+  it("before it begins: every task's short-form time, and a start that records the combined plan", () => {
     render(<CombinedScreen />);
-    expect(screen.getByRole("heading", { level: 1, name: en["combined.title"] })).toBeTruthy();
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["combined.minutes"].replace("{minutes}", "24"));
-    act(() => fireEvent.click(screen.getByRole("button", { name: en["run.start"] })));
+    expect(screen.getByRole("heading", { level: 1, name: en["std.run.title"] })).toBeTruthy();
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["std.run.minutes"].replace("{minutes}", "38"));
+    act(() => fireEvent.click(screen.getByRole("button", { name: en["std.run.start"] })));
     expect(readRun()).toMatchObject({ plan: "combined", tests: {} });
     const rows = [...document.querySelectorAll("[data-run-row]")].map((row) => row.getAttribute("data-run-row"));
-    expect(rows).toEqual(["matrix", "symmetry-span", "symbol-coding"]);
+    expect(rows).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
+  });
+
+  it("in the Japanese display takes the four tasks shown there: 34 minutes, no vocabulary", () => {
+    render(<CombinedScreen />, { locale: "ja" });
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(ja["std.run.minutes"].replace("{minutes}", "34"));
+    expect(document.querySelector('[data-run-row="vocabulary"]')).toBeNull();
+    expect(document.body.textContent).not.toContain(ja["test.vocabulary.name"]);
   });
 
   it("leads to the short form of a task that has one (#18)", () => {
-    const { matrix } = finishedThree();
+    const { matrix } = finishedAll();
     saveRun(combinedRun({ matrix }));
     render(<CombinedScreen />, { sessions: { matrix } });
     const row = within(document.querySelector('[data-run-row="symmetry-span"]') as HTMLElement);
@@ -113,7 +139,7 @@ describe("the combined mode (#18)", () => {
   it("a run of every task is named here instead of rows, and the other way round", () => {
     saveRun(newRun(NOW));
     const { unmount } = render(<CombinedScreen />);
-    expect(screen.getByText(en["combined.other.all"])).toBeTruthy();
+    expect(screen.getByText(en["std.run.other"])).toBeTruthy();
     expect(document.querySelector("[data-run-row]")).toBeNull();
     expect(screen.getByRole("link", { name: en["run.top.continue"] }).getAttribute("href")).toBe("/battery");
     unmount();
@@ -123,48 +149,60 @@ describe("the combined mode (#18)", () => {
     expect(screen.getByRole("link", { name: en["run.top.continue"] }).getAttribute("href")).toBe("/combined");
   });
 
-  it("once the three tasks are finished: the composite with its interval, assumptions and notes", async () => {
-    const sessions = finishedThree();
+  it("once every task is finished: the composite large, with its interval, each task's value and the way to its Standard form", async () => {
+    const sessions = finishedAll();
     saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
     await act(async () => {
       render(<CombinedScreen />, { sessions });
     });
-    expect(screen.getByRole("heading", { level: 1, name: en["combined.summaryTitle"] })).toBeTruthy();
-    const card = await screen.findByRole("region", { name: en["composite.heading"] });
-    expect(within(card).getByText(en["composite.iq"])).toBeTruthy();
-    expect(within(card).queryByText(en["composite.deviation"])).toBeNull();
-    expect(card.querySelector('[data-norm="iq"]')?.textContent).toMatch(/interval/);
-    expect(within(card).getByText(en["composite.experimental"])).toBeTruthy();
-    expect(card.querySelector("[data-composite-assumptions]")?.textContent).toContain("0.4");
+    expect(screen.getByRole("heading", { level: 1, name: en["std.run.doneTitle"] })).toBeTruthy();
+    const card = await screen.findByRole("region", { name: en["std.result.iq"] });
+    const iq = card.querySelector('[data-composite-value="iq"]') as HTMLElement;
+    expect(iq.textContent).toMatch(/About 95% interval|Rough interval/);
+    expect(card.querySelector('[data-composite-value="deviation"]')).toBeNull();
+    // Each task's value and links; the Standard form starts at the task's own start path.
+    const tasks = [...card.querySelectorAll("[data-composite-task]")].map((li) => li.getAttribute("data-composite-task"));
+    expect(tasks).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
+    const sspan = within(card.querySelector('[data-composite-task="symmetry-span"]') as HTMLElement);
+    expect(sspan.getByRole("link", { name: `${en["std.result.standard"]} ${en["test.symmetrySpan.name"]}` }).getAttribute("href")).toBe("/symmetry-span/start");
+    expect(sspan.getByRole("link", { name: `${en["std.result.details"]} ${en["test.symmetrySpan.name"]}` }).getAttribute("href")).toBe("/symmetry-span/result");
+    // The names, assumptions and limits are one step away, in the details.
+    const more = card.querySelector("details") as HTMLElement;
+    expect(within(more).getByText(en["composite.iq"])).toBeTruthy();
+    expect(more.querySelector("[data-composite-assumptions]")?.textContent).toContain("0.4");
+    expect(within(more).getByText(en["composite.experimental"])).toBeTruthy();
   });
 
-  it("the Japanese display adds the deviation-style value", async () => {
-    const sessions = finishedThree();
+  it("the Japanese display adds the deviation-style value, from the four tasks shown there", async () => {
+    const all = finishedAll();
+    const sessions = { matrix: all.matrix, sspan: all.sspan, mrot: all.mrot, scode: all.scode };
     saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
     await act(async () => {
       render(<CombinedScreen />, { sessions, locale: "ja" });
     });
-    const card = await screen.findByRole("region", { name: ja["composite.heading"] });
-    expect(within(card).getByText(ja["composite.deviation"])).toBeTruthy();
+    const card = await screen.findByRole("region", { name: ja["std.result.iq"] });
+    expect(card.querySelector('[data-composite-value="deviation"]')?.textContent).toContain(ja["std.result.deviation"]);
+    expect(card.querySelectorAll("[data-composite-task]")).toHaveLength(4);
   });
 
   it("a composite whose data cannot load leaves a note and the tasks' values", async () => {
     vi.stubGlobal("fetch", () => Promise.resolve(new Response("", { status: 404 })));
-    const sessions = finishedThree();
+    const sessions = finishedAll();
     saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
     await act(async () => {
       render(<CombinedScreen />, { sessions });
     });
     expect(await screen.findByText(en["composite.loadFailed"])).toBeTruthy();
-    expect(document.querySelectorAll("[data-run-row]")).toHaveLength(3);
+    expect(document.querySelectorAll("[data-composite-failed-task]")).toHaveLength(5);
+    expect(document.querySelector("[data-run-row]")).toBeNull();
   });
 
   it("the next-task bar on a result page leads back to the combined mode", () => {
-    const sessions = finishedThree();
+    const sessions = finishedAll();
     saveRun(combinedRun({ matrix: sessions.matrix }));
     render(<RunNext />, { path: "/result", sessions: { matrix: sessions.matrix } });
     const nav = screen.getByRole("navigation", { name: en["run.next.label"] });
     expect(nav.getAttribute("data-run-next")).toBe("symmetry-span");
-    expect(within(nav).getByRole("link", { name: en["combined.next.link"] }).getAttribute("href")).toBe("/combined");
+    expect(within(nav).getByRole("link", { name: en["std.next.link"] }).getAttribute("href")).toBe("/combined");
   });
 });

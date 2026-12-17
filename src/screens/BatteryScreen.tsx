@@ -158,7 +158,17 @@ function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; r
       {/* A start replaces nothing: never offered while any test is in progress. */}
       {next && step === "todo" && !anyInProgress && <StartLinks test={test} idPrefix={`run-${id}`} plan={plan} />}
       {next && step === "todo" && anyInProgress && <p className={shared.muted}>{t("run.top.busy")}</p>}
+      {/* The standard mode lists each task's value with the composite, so its rows stay short (#18). */}
+      {step === "finished" && plan === "combined" && (
+        <p className={shared.actions}>
+          <span className={shared.muted}>{t("std.row.done")}</span>
+          <Link to={test.roles.resultPath} className={shared.textLink}>
+            {t("run.summary.toResult")}
+          </Link>
+        </p>
+      )}
       {step === "finished" &&
+        plan !== "combined" &&
         (loadSummary ? (
           <SummaryBoundary test={test}>
             <Suspense fallback={<SummaryLoading />}>
@@ -179,7 +189,7 @@ function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; r
 /** The words of each plan's page. */
 const PLAN_TEXT = {
   all: { title: "run.title", doneTitle: "run.summary.title", lead: "run.lead", notice: "run.notComparable", other: "run.other.combined" },
-  combined: { title: "combined.title", doneTitle: "combined.summaryTitle", lead: "combined.lead", notice: "combined.note", other: "combined.other.all" },
+  combined: { title: "std.run.title", doneTitle: "std.run.doneTitle", lead: "std.run.lead", notice: "std.run.note", other: "std.run.other" },
 } as const satisfies Record<RunPlan, Record<string, MessageKey>>;
 
 export type RunScreenProps = {
@@ -208,24 +218,30 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
   const anyInProgress = states.some((s) => s.session?.status === "in-progress");
   const count = rows.length;
   const text = PLAN_TEXT[plan];
+  // The standard mode's result stands alone once every task is done (#18): its card lists each task.
+  const resultOnly = plan === "combined" && done;
 
   return (
     <Page title={t(done ? text.doneTitle : text.title)}>
-      <p className={shared.lead}>{t(text.lead, { count })}</p>
-      <p className={shared.notice} data-run-not-comparable>
-        {t(text.notice)}
-      </p>
+      {!resultOnly && <p className={shared.lead}>{t(text.lead, { count })}</p>}
+      {!resultOnly && (
+        <p className={shared.notice} data-run-not-comparable>
+          {t(text.notice)}
+        </p>
+      )}
       {/* The combined mode takes each task's shortest form, so its time is the shortest total. */}
-      {plan === "combined" ? (
+      {resultOnly ? null : plan === "combined" ? (
         <p className={shared.muted} data-run-minutes>
-          {t("combined.minutes", { minutes: runMinutes(rows)[0] })}
+          {t("std.run.minutes", { minutes: runMinutes(rows)[0] })}
         </p>
       ) : (
         <RunMinutes rows={rows} />
       )}
-      <p className={shared.muted} data-run-keep>
-        {t("run.keep", { sessionHours: SESSION_TTL_MS / MS_PER_HOUR, resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE })}
-      </p>
+      {plan !== "combined" && (
+        <p className={shared.muted} data-run-keep>
+          {t("run.keep", { sessionHours: SESSION_TTL_MS / MS_PER_HOUR, resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE })}
+        </p>
+      )}
 
       {run !== null && own === null ? (
         <section className={shared.section} data-run-other>
@@ -241,12 +257,12 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
         </section>
       ) : own === null ? (
         <section className={shared.section} data-run-none>
-          <p>{t("run.none")}</p>
+          {plan !== "combined" && <p>{t("run.none")}</p>}
           {anyInProgress ? (
             <p className={shared.muted}>{t("run.top.busy")}</p>
           ) : (
             <div className={shared.actions}>
-              <Button onClick={() => startRun(plan)}>{t("run.start")}</Button>
+              <Button onClick={() => startRun(plan)}>{t(plan === "combined" ? "std.run.start" : "run.start")}</Button>
             </div>
           )}
         </section>
@@ -254,15 +270,17 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
         <>
           {done && (
             <p role="status" data-run-done>
-              {t("run.done", { count })}
+              {plan === "combined" ? t("std.run.done") : t("run.done", { count })}
             </p>
           )}
           {done && doneContent}
-          <ol className={styles.rows}>
-            {rows.map((row) => (
-              <RunRow key={row.test.core.id} row={row} run={own} next={row.test.core.id === next} t={t} />
-            ))}
-          </ol>
+          {!resultOnly && (
+            <ol className={styles.rows}>
+              {rows.map((row) => (
+                <RunRow key={row.test.core.id} row={row} run={own} next={row.test.core.id === next} t={t} />
+              ))}
+            </ol>
+          )}
           <section className={shared.section}>
             <p className={shared.muted}>{t("run.end.note")}</p>
             <div className={shared.actions}>

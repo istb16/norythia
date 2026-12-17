@@ -218,7 +218,7 @@ describe("deleting during a sitting", () => {
       expect(push).not.toHaveBeenCalled();
       expect(replace.mock.calls.map((call) => call[2])).toEqual(["/"]);
       expect(window.location.pathname).toBe("/");
-      expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
       expect(frameStatus()?.textContent).toBe(en["common.deleted"]);
       expect(dialog()).toBeNull();
       expectFull("/");

@@ -114,7 +114,7 @@ describe("boot", () => {
       first.loads[0]?.load.resolve();
       data.load.resolve();
     });
-    expect(screen.getByRole("heading", { level: 1, name: "NORYTHIA" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
     expect(catalogOf("ja")).toBeUndefined();
 
     // Switch, then boot again: the saved language decides.
@@ -234,7 +234,7 @@ describe("boot", () => {
         loads[0]?.load.resolve();
         data.load.resolve();
       });
-      expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("NORYTHIA");
+      expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(en["std.hero.title"]);
       expect(screen.queryByText(en["screenError.title"])).toBeNull();
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
