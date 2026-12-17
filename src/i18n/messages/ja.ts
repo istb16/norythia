@@ -1262,6 +1262,8 @@ export const ja = {
 
   "notFound.title": "ページが見つかりません",
   "notFound.body": "お探しのページは存在しないか、移動した可能性があります。",
+  "localeOnly.title": "このページは日本語では開けません",
+  "localeOnly.body": "このページは、ほかの表示言語でだけ開けます。表示言語を切り替えると開けます。",
 
   "loadError.title": "データを読み込めませんでした",
   "loadError.body": "問題データを読み込めませんでした。通信状況を確認して、再読み込みしてください。",

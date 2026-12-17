@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from "react";
+import { useVisibleTests } from "../battery/context.ts";
 import { sessionKey } from "../core/battery/keys.ts";
 import {
   RUN_KEY,
@@ -326,6 +327,8 @@ class RunHolder {
   run: Run | null;
   private readonly slots: () => readonly Slot[];
   private readonly changed: () => void;
+  /** The ids of the tests shown in the display language (#18); null until the provider has set them (every test). */
+  private shown: ReadonlySet<string> | null = null;
 
   constructor(slots: () => readonly Slot[], changed: () => void) {
     this.run = loadRun(Date.now());
@@ -356,6 +359,11 @@ class RunHolder {
     this.changed();
   };
 
+  /** Sets the tests shown in the display language; a run is finished once every one of them it takes is. */
+  setShown(ids: ReadonlySet<string>): void {
+    this.shown = ids;
+  }
+
   /** After every key was removed. */
   reset(): void {
     this.run = null;
@@ -377,7 +385,7 @@ class RunHolder {
       // Every test finished in the run: from now the run keeps its results for the result TTL only.
       const plan = planOf(run);
       const all = this.slots()
-        .filter((s) => planTakes(plan, s.core.id))
+        .filter((s) => planTakes(plan, s.core.id) && (this.shown === null || this.shown.has(s.core.id)))
         .every((s) => s.session !== null && s.session.status === "finished" && inRun(run, s.core.id, s.session));
       this.write({ ...run, updatedAt: now, finishedAt: all ? now : null });
     },
@@ -413,6 +421,13 @@ export function AppStateProvider({
     all = [matrix as unknown as Slot, ...rest];
     return { slots: all, runs: holder };
   });
+  // A test not shown in the display language is not waited for to finish a run (#18).
+  const shownKey = useVisibleTests()
+    .map((test) => test.core.id)
+    .join(" ");
+  useEffect(() => {
+    runs.setShown(new Set(shownKey.split(" ")));
+  }, [runs, shownKey]);
   const [deleteAll] = useState(() => () => {
     clearAll();
     runs.reset();

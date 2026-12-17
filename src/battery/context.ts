@@ -1,6 +1,6 @@
-import { createContext, useContext, type ComponentType } from "react";
+import { createContext, useContext, useMemo, type ComponentType } from "react";
 import type { BaseSession, TestCore } from "../core/battery/types.ts";
-import type { Translate } from "../i18n/index.ts";
+import { useLocale, type Locale, type Translate } from "../i18n/index.ts";
 
 /**
  * The paths of a test by role. The frame's guard follows them: start paths
@@ -58,6 +58,12 @@ export interface TestDefinition<S extends BaseSession = BaseSession, D = unknown
   readonly TopEntry: ComponentType<{ readonly idPrefix: string }>;
   /** An optional note shown above the entries. */
   readonly TopNote?: ComponentType;
+  /**
+   * The display languages the test is shown in (#18); every language when
+   * absent. In another language the test is left out of the lists, the runs
+   * and the method page, and its paths say it is offered in these only.
+   */
+  readonly locales?: readonly Locale[];
 }
 
 /** A definition of any session and data type, as the registry holds them. */
@@ -71,4 +77,16 @@ export function useTests(): readonly AnyTestDefinition[] {
   const tests = useContext(TestsContext);
   if (tests === null) throw new Error("useTests must be used inside <TestsContext>");
   return tests;
+}
+
+/** True when `test` is shown in `locale`. */
+export function shownIn(test: AnyTestDefinition, locale: Locale): boolean {
+  return test.locales === undefined || test.locales.includes(locale);
+}
+
+/** The registered tests shown in the display language, in registry order (#18). */
+export function useVisibleTests(): readonly AnyTestDefinition[] {
+  const tests = useTests();
+  const [locale] = useLocale();
+  return useMemo(() => tests.filter((test) => shownIn(test, locale)), [tests, locale]);
 }

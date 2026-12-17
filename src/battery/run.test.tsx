@@ -120,6 +120,29 @@ describe("the run record in the app state", () => {
     expect(readRun()?.finishedAt).toBe(NOW);
   });
 
+  it("in a display language a test is not shown in, leaves it out of the rows and finishes the run without it (#18)", () => {
+    const englishFixture = TWO_TESTS.map((test) => (test.core.id === FIXTURE_CORE.id ? { ...test, locales: ["en"] as const } : test));
+    renderScreen(
+      <>
+        <Probe />
+        <BatteryScreen />
+      </>,
+      {
+        path: "/battery",
+        session: null,
+        tests: englishFixture,
+        others: [{ core: FIXTURE_CORE, data: FIXTURE_DATA, initialSession: null }],
+        locale: "ja",
+      },
+    );
+    click("Start run");
+    expect(document.querySelector(`[data-run-row="${FIXTURE_CORE.id}"]`)).toBeNull();
+    expect(document.querySelector('[data-run-row="matrix"]')).not.toBeNull();
+    click("Begin matrix");
+    click("Finish matrix");
+    expect(readRun()?.finishedAt).toBe(NOW);
+  });
+
   it("does not record anything without a run", () => {
     renderTwo(<Probe />);
     click("Begin fixture");

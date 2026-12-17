@@ -1273,6 +1273,8 @@ export const en: Record<MessageKey, string> = {
 
   "notFound.title": "Page not found",
   "notFound.body": "The page you are looking for does not exist or may have moved.",
+  "localeOnly.title": "This page is not offered in English",
+  "localeOnly.body": "This page is offered in another display language only. Switch the display language to open it.",
 
   "loadError.title": "The data could not be loaded",
   "loadError.body": "The item data could not be loaded. Please check your connection and reload the page.",

@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { useTests } from "../../battery/context.ts";
+import { useVisibleTests } from "../../battery/context.ts";
 import { CellFigure } from "../../components/matrix/CellFigure.tsx";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { OPTION_COUNT } from "../../core/data/schemas.ts";
@@ -265,7 +265,7 @@ const EXAMPLES: Readonly<Record<string, () => JSX.Element | null>> = {
  */
 export default function TopGuide() {
   const t = useT();
-  const tests = useTests();
+  const tests = useVisibleTests();
   const hasMatrix = tests.some((test) => test.core.id === MATRIX_CORE.id);
   return (
     <div className={styles.guide} data-top-guide>

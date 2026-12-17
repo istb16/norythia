@@ -15,6 +15,7 @@ import type { SspanData } from "../core/symmetry-span/schemas.ts";
 import { VOCAB_ID } from "../core/vocabulary/definition.ts";
 import type { VocabData } from "../core/vocabulary/schemas.ts";
 import { useLocale, useT, type FormatVars, type Locale, type MessageKey } from "../i18n/index.ts";
+import { useVisibleTests } from "../battery/context.ts";
 import { useAppState, useTestStates } from "./AppState.tsx";
 import { formatDecimal } from "./format.ts";
 import { mrotBodyKey, mrotMethodVars, mrotSections, type MrotMethodSection } from "./mental-rotation/method.ts";
@@ -349,7 +350,9 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
   const t = useT();
   const [locale] = useLocale();
   const { data } = useAppState();
-  const states = useTestStates();
+  // Only the tests shown in the display language have their method here (#18).
+  const shown = new Set(useVisibleTests().map((test) => test.core.id));
+  const states = useTestStates().filter((state) => shown.has(state.id));
   const sspan = states.find((state) => state.id === SSPAN_ID);
   const mrot = states.find((state) => state.id === MROT_ID);
   const scode = states.find((state) => state.id === SCODE_ID);

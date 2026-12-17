@@ -1,5 +1,5 @@
 import { Component, Suspense, use, type ComponentType, type ReactNode } from "react";
-import { useTests, type AnyTestDefinition } from "../battery/context.ts";
+import { useVisibleTests, type AnyTestDefinition } from "../battery/context.ts";
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { nextInRun, planIds, planOf, RUN_PATHS, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
@@ -198,7 +198,7 @@ export type RunScreenProps = {
  */
 export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
   const t = useT();
-  const tests = useTests();
+  const tests = useVisibleTests();
   const states = useTestStates();
   const { run, startRun, endRun } = useRun();
   const rows = rowsOf(tests, states, plan);

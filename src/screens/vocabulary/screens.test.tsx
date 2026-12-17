@@ -106,10 +106,13 @@ describe("start", () => {
     expect(stored()?.retake).toBe(true);
   });
 
-  it("in Japanese, notes that it is an English task for native speakers and keeps the words in English", () => {
+  it("in Japanese, is not opened: says the page is offered in another language without naming it, and switches to English (#18)", async () => {
     renderAt(vocabPaths.start, null, { locale: "ja" });
-    expect(document.querySelector('[data-notice="vocab.start.notice.language"]')?.textContent).toBe(ja["vocab.start.notice.language"]);
-    expect(ja["vocab.top.language"]).toContain("英語を母語とする人向けの英語の語彙の課題");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(ja["localeOnly.title"]);
+    expect(document.body.textContent).not.toContain(ja["test.vocabulary.name"]);
+    expect(document.querySelector('[data-notice="vocab.start.notice.language"]')).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: ja["header.locale.en"] })));
+    expect(document.querySelector('[data-notice="vocab.start.notice.language"]')?.textContent).toBe(en["vocab.start.notice.language"]);
   });
 });
 
@@ -425,12 +428,19 @@ describe("sources", () => {
     expect(sections).not.toContain("limits");
     expect(container.textContent).not.toMatch(/\{\w+\}/);
   });
+
+  it("in Japanese, leaves out the method but keeps the materials in the list (#18)", () => {
+    const { container } = renderScreen(<SourcesScreen />, { others: [vocabSlot()], locale: "ja" });
+    expect(container.querySelector('[data-method-group="vocabulary"]')).toBeNull();
+    for (const id of ["chen2024", "chen2024data"]) expect(container.querySelector(`[data-source="${id}"]`)).not.toBeNull();
+  });
 });
 
 describe("registry and storage", () => {
   it("is registered with its own routes, roles and keys, and has no retired address", () => {
     expect(VOCABULARY.roles.consentPaths).toEqual([vocabPaths.practice, vocabPaths.test]);
     expect(VOCABULARY.retiredPaths).toBeUndefined();
+    expect(VOCABULARY.locales).toEqual(["en"]);
     expect(KEY).toBe("norythia.session.vocabulary.v1");
     expect(historyKey(VOCAB_ID)).toBe("norythia.history.vocabulary.v1");
   });

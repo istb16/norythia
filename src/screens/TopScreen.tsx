@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
-import { useTests, type AnyTestDefinition } from "../battery/context.ts";
+import { useVisibleTests, type AnyTestDefinition } from "../battery/context.ts";
 import { defaultReference, showsDeviation } from "../core/norms/norms.ts";
 import { MATRIX_CORE } from "../core/session/definition.ts";
 import { formLength, maxFormMinutes, type SessionMode } from "../core/session/engine.ts";
@@ -490,7 +490,7 @@ function HeroPoints({ tests }: { readonly tests: readonly AnyTestDefinition[] })
 
 export function TopScreen() {
   const t = useT();
-  const tests = useTests();
+  const tests = useVisibleTests();
   const entries = entriesOf(tests, useTestStates());
   const [only] = entries;
 

@@ -493,3 +493,22 @@ describe("TopScreen modes (#18)", () => {
     expect(document.querySelector("[data-top-mode]")).toBeNull();
   });
 });
+
+describe("TopScreen display languages (#18)", () => {
+  it("leaves the English vocabulary task out of the Japanese display: no card, no name, not counted", async () => {
+    renderScreen(<TopScreen />, { path: "/", locale: "ja" });
+    await waitFor(() => expect(document.querySelector("[data-top-guide]")).not.toBeNull());
+    expect(document.querySelector('[data-test-card="vocabulary"]')).toBeNull();
+    expect(document.querySelector('[data-ability="vocabulary"]')).toBeNull();
+    expect(document.body.textContent).not.toContain(ja["test.vocabulary.name"]);
+    expect(document.querySelector("[data-top-points]")?.textContent).toContain(format(ja["top.point.tests"], { count: 4 }));
+  });
+
+  it("shows it in the English display", async () => {
+    renderScreen(<TopScreen />, { path: "/" });
+    await waitFor(() => expect(document.querySelector("[data-top-guide]")).not.toBeNull());
+    expect(document.querySelector('[data-test-card="vocabulary"]')).not.toBeNull();
+    expect(document.querySelector('[data-ability="vocabulary"]')).not.toBeNull();
+    expect(document.querySelector("[data-top-points]")?.textContent).toContain(format(en["top.point.tests"], { count: 5 }));
+  });
+});
