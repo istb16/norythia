@@ -38,7 +38,8 @@ function entryPart(container: HTMLElement): HTMLElement {
 
 /** The one element of `found` outside the end entry. */
 function inEntry(found: HTMLElement[]): HTMLElement {
-  const own = found.filter((el) => el.closest("[data-top-end]") === null);
+  // The end entry and the modes (#18) repeat the figural task's starts.
+  const own = found.filter((el) => el.closest("[data-top-end], [data-top-mode]") === null);
   expect(own).toHaveLength(1);
   return own[0] as HTMLElement;
 }
@@ -461,5 +462,33 @@ describe("TopScreen flow, results sample, privacy and end entry (#19)", () => {
       expect(hrefs(container).filter((h) => h === "/result")).toHaveLength(2);
       expect(within(end).getByRole("link", { name: `${en["top.result.view"]} ${en["test.matrix.name"]}` }).getAttribute("href")).toBe("/result");
     });
+  });
+});
+
+describe("TopScreen modes (#18)", () => {
+  it("comes first: the combined mode's start and time, then the figural task's forms", () => {
+    renderScreen(<TopScreen />, { path: "/" });
+    const mode = document.querySelector("[data-top-mode]") as HTMLElement;
+    const first = document.querySelector("[data-top-mode], [data-top-run], [data-test-card]");
+    expect(first).toBe(mode);
+    const combined = within(mode.querySelector("[data-top-mode-combined]") as HTMLElement);
+    expect(combined.getByRole("link", { name: en["top.mode.combined.start"] }).getAttribute("href")).toBe("/combined");
+    expect(combined.getByText(en["combined.minutes"].replace("{minutes}", "27"))).toBeTruthy();
+    const certain = within(mode.querySelector("[data-top-mode-certain]") as HTMLElement);
+    expect(certain.getByRole("link", { name: en["top.start"] }).getAttribute("href")).toBe("/start");
+    expect(certain.getByRole("link", { name: en["top.startShort"] }).getAttribute("href")).toBe("/start/short");
+  });
+
+  it("offers no start while a test is in progress", () => {
+    renderScreen(<TopScreen />, { path: "/", session: savedSession(shippedData(), 3) });
+    const mode = within(document.querySelector("[data-top-mode]") as HTMLElement);
+    expect(mode.queryByRole("link", { name: en["top.mode.combined.start"] })).toBeNull();
+    expect(mode.queryByRole("link", { name: en["top.start"] })).toBeNull();
+    expect(mode.getAllByText(en["run.top.busy"])).toHaveLength(2);
+  });
+
+  it("is absent with the figural task alone", () => {
+    renderScreen(<TopScreen />, { path: "/", tests: MATRIX_ONLY });
+    expect(document.querySelector("[data-top-mode]")).toBeNull();
   });
 });

@@ -8,7 +8,8 @@ import { formLength, maxFormMinutes, type SessionMode } from "../core/session/en
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState, useRun, useTestStates } from "./AppState.tsx";
-import { RunMinutes } from "./run/RunMinutes.tsx";
+import { RunMinutes, runMinutes } from "./run/RunMinutes.tsx";
+import { planIds, planOf, RUN_PATHS } from "../core/battery/run.ts";
 import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
@@ -252,6 +253,69 @@ function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
  * or the way back while a run is going. A new run is not offered while a test
  * is in progress.
  */
+/**
+ * The two ways to take it, first on the page (#18, owner's decision
+ * 2026-12-17): the combined mode (the composite's tasks, with the approximate
+ * composite) and the figural reasoning task alone. While any test is in
+ * progress, no start is offered.
+ */
+function ModeEntry({ entries }: { readonly entries: readonly Entry[] }) {
+  const t = useT();
+  const { data } = useAppState();
+  const { run } = useRun();
+  const ids = planIds("combined", entries.map(({ test }) => test.core.id));
+  const combined = entries.filter(({ test }) => ids.includes(test.core.id));
+  const running = entries.some(({ state }) => state.session?.status === "in-progress");
+  const combinedRun = run !== null && planOf(run) === "combined";
+  return (
+    <section className={shared.section} aria-labelledby="top-mode" data-top-mode>
+      <h2 id="top-mode" className={shared.sectionTitle}>
+        {t("top.mode.heading")}
+      </h2>
+      <div className={styles.endBlock} data-top-mode-combined>
+        <h3>{t("top.mode.combined.title")}</h3>
+        <p>{t("composite.top.body")}</p>
+        <p className={shared.muted}>{t("combined.minutes", { minutes: runMinutes(combined)[0] })}</p>
+        {combinedRun ? (
+          <div className={shared.actions}>
+            <Link to={RUN_PATHS.combined} className={buttonClass()}>
+              {t("run.top.continue")}
+            </Link>
+          </div>
+        ) : running ? (
+          <p className={shared.muted}>{t("run.top.busy")}</p>
+        ) : (
+          <div className={shared.actions}>
+            <Link to={RUN_PATHS.combined} className={buttonClass()}>
+              {t("top.mode.combined.start")}
+            </Link>
+          </div>
+        )}
+      </div>
+      <div className={styles.endBlock} data-top-mode-certain>
+        <h3>{t("top.mode.certain.title")}</h3>
+        <p>{t("top.mode.certain.body")}</p>
+        {running ? (
+          <p className={shared.muted}>{t("run.top.busy")}</p>
+        ) : (
+          <div className={styles.forms}>
+            {FORM_ENTRIES.map(({ mode, to, label }) => (
+              <div key={mode} className={styles.form}>
+                <Link to={to} className={buttonClass("secondary")} aria-describedby={`top-mode-form-${mode}`}>
+                  {t(label)}
+                </Link>
+                <p id={`top-mode-form-${mode}`} className={shared.muted}>
+                  {t("top.form.note", { version: t(`form.${mode}.name`), count: formLength(data, mode), maxMinutes: maxFormMinutes(data, mode) })}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
   const t = useT();
   const { run, endRun } = useRun();
@@ -267,7 +331,7 @@ function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
         <>
           <p>{t("run.top.active")}</p>
           <div className={shared.actions}>
-            <Link to="/battery" className={buttonClass()}>
+            <Link to={RUN_PATHS[planOf(run)]} className={buttonClass()}>
               {t("run.top.continue")}
             </Link>
             <Button variant="secondary" onClick={endRun}>
@@ -440,7 +504,8 @@ export function TopScreen() {
         </div>
       </div>
       <HeroPoints tests={tests} />
-      {/* Taking the tests in a row (#18) comes before the cards, so it is seen without scrolling past them. */}
+      {/* The two modes come first (#18); every test in a row and each test's card stay below them. */}
+      {entries.length > 1 && <ModeEntry entries={entries} />}
       {entries.length > 1 && <RunEntry entries={entries} />}
       {entries.length === 1 && only ? <SingleTest test={only.test} state={only.state} /> : <SeveralTests entries={entries} />}
       {/* The end entry waits with the explanation, so it never sits right below the first entries. */}

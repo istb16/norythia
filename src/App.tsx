@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { TestsContext, useTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
-import { TestRoute } from "./battery/screens.tsx";
+import { ScreenFallback, TestRoute } from "./battery/screens.tsx";
 import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
-import { inRun, nextInRun } from "./core/battery/run.ts";
+import { inRun, nextInRun, planOf, planTakes, RUN_PATHS } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -19,14 +19,31 @@ import { testRedirect } from "./router/guards.ts";
 import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
 import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } from "./screens/AppState.tsx";
-import { BatteryScreen } from "./screens/BatteryScreen.tsx";
 import runStyles from "./screens/BatteryScreen.module.css";
 import shared from "./screens/screen.module.css";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
 import { PrivacyScreen } from "./screens/PrivacyScreen.tsx";
+import { ScreenLoadErrorScreen } from "./screens/ScreenLoadErrorScreen.tsx";
 import { SourcesScreen } from "./screens/SourcesScreen.tsx";
 import { TopScreen } from "./screens/TopScreen.tsx";
+
+// The run pages (#18) load on demand, so the first load of the top page stays within its budget.
+const BatteryScreen = lazy(() => import("./screens/BatteryScreen.tsx").then((module) => ({ default: module.BatteryScreen })));
+const CombinedScreen = lazy(() => import("./screens/CombinedScreen.tsx").then((module) => ({ default: module.CombinedScreen })));
+
+/** A frame screen that could not be loaded shows the screen error, which offers a reload. */
+class FrameScreenBoundary extends Component<{ readonly onReload: () => void; readonly children?: ReactNode }, { readonly failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError(): { readonly failed: boolean } {
+    return { failed: true };
+  }
+
+  override render() {
+    return this.state.failed ? <ScreenLoadErrorScreen onReload={this.props.onReload} /> : this.props.children;
+  }
+}
 
 /** The frame's own screens; never guarded, and never load a test's screens. */
 const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
@@ -35,6 +52,7 @@ const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   "/sources": SourcesScreen,
   "/privacy": PrivacyScreen,
   "/battery": BatteryScreen,
+  "/combined": CombinedScreen,
 };
 
 export type AppRoutesProps = {
@@ -62,7 +80,14 @@ export function AppRoutes({ onReload }: AppRoutesProps = {}) {
     return <TestRoute test={owner} path={path} onReload={onReload} />;
   }
   const Screen = Object.hasOwn(FRAME_ROUTES, path) ? FRAME_ROUTES[path] : undefined;
-  return Screen ? <Screen key={path} /> : <NotFoundScreen key={path} />;
+  if (!Screen) return <NotFoundScreen key={path} />;
+  return (
+    <FrameScreenBoundary key={path} onReload={onReload ?? (() => window.location.reload())}>
+      <Suspense fallback={<ScreenFallback />}>
+        <Screen />
+      </Suspense>
+    </FrameScreenBoundary>
+  );
 }
 
 /** Where a retired address of a registered test now leads, or null. */
@@ -108,17 +133,19 @@ export function RunNext() {
   if (run === null) return null;
   const owner = tests.find((test) => test.roles.resultPath === path);
   const own = owner ? states.find((s) => s.id === owner.core.id) : undefined;
-  if (!owner || own?.session?.status !== "finished" || !inRun(run, owner.core.id, own.session)) return null;
+  if (!owner || own?.session?.status !== "finished" || !planTakes(planOf(run), owner.core.id) || !inRun(run, owner.core.id, own.session)) return null;
   const next = nextInRun(
     run,
     tests.map((test) => ({ id: test.core.id, session: states.find((s) => s.id === test.core.id)?.session ?? null })),
   );
   const nextTest = tests.find((test) => test.core.id === next);
+  const plan = planOf(run);
+  const links = plan === "combined" ? (["combined.next.link", "combined.next.summary"] as const) : (["run.next.link", "run.next.summary"] as const);
   return (
     <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-next={next ?? "done"}>
       <p>{nextTest ? t("run.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
-      <Link to="/battery" className={shared.textLink}>
-        {t(nextTest ? "run.next.link" : "run.next.summary")}
+      <Link to={RUN_PATHS[plan]} className={shared.textLink}>
+        {t(nextTest ? links[0] : links[1])}
       </Link>
     </nav>
   );

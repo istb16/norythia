@@ -34,10 +34,12 @@ export const CHUNK_LIMIT = 500_000;
  * split (#74, 479.63 kB with the Japanese catalog) plus about 3% for ordinary
  * growth, raised once when the vocabulary task was registered (#13: its
  * definition, loader and catalog text brought the first load to 528.44 kB)
- * to that value plus about 3%. Raise it only with a reason recorded in the
- * commit.
+ * to that value plus about 3%, and again when the combined mode became the
+ * main feature (#18: its catalog text brought the first load to 546.20 kB with
+ * the run pages loading on demand) to that value plus about 3%. Raise it only
+ * with a reason recorded in the commit.
  */
-export const FIRST_LOAD_BUDGET = 544_000;
+export const FIRST_LOAD_BUDGET = 562_000;
 
 /** Number of tests whose screens load on demand. */
 export const SCREEN_CHUNKS = 5;

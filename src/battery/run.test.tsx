@@ -46,8 +46,11 @@ function Probe() {
   const { startRun, endRun } = useRun();
   return (
     <>
-      <button type="button" onClick={startRun}>
+      <button type="button" onClick={() => startRun()}>
         Start run
+      </button>
+      <button type="button" onClick={() => startRun("combined")}>
+        Start combined
       </button>
       <button type="button" onClick={endRun}>
         End run
@@ -103,6 +106,18 @@ describe("the run record in the app state", () => {
     expect(readRun()?.tests.matrix?.seed).toBe(7);
     click("Finish matrix");
     expect(readRun()).toMatchObject({ updatedAt: NOW + 60_000, finishedAt: NOW + 60_000 });
+  });
+
+  it("a combined run records only its own tasks, and finishes once they are finished (#18)", () => {
+    renderTwo(<Probe />);
+    click("Start combined");
+    click("Begin fixture");
+    expect(readRun()).toMatchObject({ plan: "combined", tests: {} });
+    click("Finish fixture");
+    click("Begin matrix");
+    expect(readRun()?.tests.matrix?.seed).toBe(7);
+    click("Finish matrix");
+    expect(readRun()?.finishedAt).toBe(NOW);
   });
 
   it("does not record anything without a run", () => {
