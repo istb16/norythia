@@ -45,9 +45,16 @@ describe("registry", () => {
     }
   });
 
+  it("every shipped test gives its summary and its time for the run of the tests (#18)", async () => {
+    for (const test of TESTS) {
+      expect(typeof test.runMinutes, test.core.id).toBe("function");
+      expect(typeof (await test.loadSummary?.()), test.core.id).toBe("function");
+    }
+  });
+
   it("reserves the frame and matrix path segments and the static directories", () => {
     expect([...reservedIds()].sort()).toEqual(
-      ["about", "assets", "complete", "data", "practice", "privacy", "result", "sources", "start", "test"].sort(),
+      ["about", "assets", "battery", "complete", "data", "practice", "privacy", "result", "sources", "start", "test"].sort(),
     );
   });
 

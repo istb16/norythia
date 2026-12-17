@@ -51,6 +51,8 @@ export const VOCABULARY: TestDefinition<VocabSession, VocabData> = {
   name: (t) => t("test.vocabulary.name"),
   paths: Object.values(vocabPaths),
   loadScreens: () => import("./vocabulary.screens.tsx").then((module) => module.screens),
+  loadSummary: () => import("./vocabulary.screens.tsx").then((module) => module.Summary),
+  runMinutes: (data) => [data.model.estimatedMinutes, data.model.estimatedMinutes],
   roles: {
     startPaths: [vocabPaths.start],
     testPath: vocabPaths.test,

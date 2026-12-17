@@ -1,6 +1,19 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from "react";
 import { sessionKey } from "../core/battery/keys.ts";
 import {
+  RUN_KEY,
+  clearRun,
+  inRun,
+  keptByRun,
+  loadRun,
+  newRun,
+  readRun,
+  runExpired,
+  saveRun,
+  withBegun,
+  type Run,
+} from "../core/battery/run.ts";
+import {
   clearAll,
   isExpired,
   loadStoredSession,
@@ -106,6 +119,16 @@ function sameHead(a: ProgressHead, b: ProgressHead | null): boolean {
   );
 }
 
+/** What a slot tells the provider, which keeps the run of the tests (`run.ts`). */
+type SlotHooks = {
+  /** A session of this test began (`begin`). */
+  readonly begun: (slot: Slot, session: BaseSession, now: number) => void;
+  /** A session of this test that was in progress finished (`commit`). */
+  readonly finished: (slot: Slot, session: BaseSession, now: number) => void;
+};
+
+const NO_HOOKS: SlotHooks = { begun: () => {}, finished: () => {} };
+
 /** One test's session, held outside React state so a commit from an unmount cleanup reads it synchronously. */
 class Slot<S extends BaseSession = BaseSession, D = unknown> {
   session: S | null;
@@ -122,6 +145,7 @@ class Slot<S extends BaseSession = BaseSession, D = unknown> {
   readonly data: D;
   private readonly changed: () => void;
   private readonly replaced: () => void;
+  private readonly hooks: SlotHooks;
 
   constructor(
     core: TestCore<S, D>,
@@ -130,8 +154,10 @@ class Slot<S extends BaseSession = BaseSession, D = unknown> {
     discarded: boolean,
     changed: () => void,
     replaced: () => void,
+    hooks: SlotHooks = NO_HOOKS,
   ) {
     this.core = core;
+    this.hooks = hooks;
     this.data = data;
     this.changed = changed;
     this.replaced = replaced;
@@ -167,6 +193,7 @@ class Slot<S extends BaseSession = BaseSession, D = unknown> {
     const saved = saveStoredSession(this.core, started, now);
     this.resultExpired = false;
     this.adopt({ ...started, updatedAt: now }, saved);
+    this.hooks.begun(this as unknown as Slot, started, now);
     return saved;
   };
 
@@ -203,12 +230,15 @@ class Slot<S extends BaseSession = BaseSession, D = unknown> {
     // finished. Re-reading storage removes it there, unless another tab
     // already continued it.
     const reopensExpired =
-      (next.status === "in-progress" && current !== null && current.status === "finished" && isExpired(current, now)) ||
+      (next.status === "in-progress" &&
+        current !== null &&
+        current.status === "finished" &&
+        isExpired(current, now, keptByRun(readRun(), core.id, current, now))) ||
       (stored !== null &&
         stored !== undefined &&
         stored.status === "finished" &&
         sameSession(stored, next) &&
-        isExpired(stored, now) &&
+        isExpired(stored, now, keptByRun(readRun(), core.id, stored, now)) &&
         (next.status !== "finished" ||
           nextHead.form !== stored.head.form ||
           nextHead.responseCount !== stored.head.responseCount));
@@ -249,6 +279,7 @@ class Slot<S extends BaseSession = BaseSession, D = unknown> {
       recordCompletionOf(core, toSave.completedDay, core.head(toSave).form, now);
     }
     this.adopt({ ...toSave, updatedAt: now }, this.persisted || saved, saved);
+    if (finishing) this.hooks.finished(this as unknown as Slot, toSave, now);
     return saved ? "saved" : "failed";
   };
 
@@ -276,12 +307,76 @@ export type SlotInit = {
 type ContextValue = {
   readonly version: number;
   readonly slots: readonly Slot[];
+  readonly runs: RunHolder;
   readonly deleteAll: () => void;
   readonly ageGroupId: string | null;
   readonly setAgeGroupId: (id: string | null) => void;
 };
 
 const AppStateContext = createContext<ContextValue | null>(null);
+
+/**
+ * The run of the tests (`norythia.run.v1`), held outside React state like the
+ * slots, so a slot's hook reads and writes it synchronously.
+ */
+class RunHolder {
+  run: Run | null;
+  private readonly slots: () => readonly Slot[];
+  private readonly changed: () => void;
+
+  constructor(slots: () => readonly Slot[], changed: () => void) {
+    this.run = loadRun(Date.now());
+    this.slots = slots;
+    this.changed = changed;
+  }
+
+  /** The run when it has not ended, re-read from storage (another tab may have moved it). */
+  private current(now: number): Run | null {
+    const stored = readRun();
+    this.run = stored !== null && !runExpired(stored, now) ? stored : null;
+    return this.run;
+  }
+
+  private write(run: Run): void {
+    saveRun(run);
+    this.run = run;
+    this.changed();
+  }
+
+  start = (): void => {
+    this.write(newRun(Date.now()));
+  };
+
+  end = (): void => {
+    clearRun();
+    this.run = null;
+    this.changed();
+  };
+
+  /** After every key was removed. */
+  reset(): void {
+    this.run = null;
+  }
+
+  resync = (): void => {
+    this.current(Date.now());
+    this.changed();
+  };
+
+  readonly hooks: SlotHooks = {
+    begun: (slot, session, now) => {
+      const run = this.current(now);
+      if (run !== null) this.write(withBegun(run, slot.core.id, session, now));
+    },
+    finished: (slot, session, now) => {
+      const run = this.current(now);
+      if (run === null || !inRun(run, slot.core.id, session)) return;
+      // Every test finished in the run: from now the run keeps its results for the result TTL only.
+      const all = this.slots().every((s) => s.session !== null && s.session.status === "finished" && inRun(run, s.core.id, s.session));
+      this.write({ ...run, updatedAt: now, finishedAt: all ? now : null });
+    },
+  };
+}
 
 export type AppStateProviderProps = {
   /** The matrix test's data and saved session. */
@@ -302,15 +397,19 @@ export function AppStateProvider({
 }: AppStateProviderProps) {
   const [ageGroupId, setAgeGroupId] = useState<string | null>(null);
   const [version, bump] = useReducer((n: number) => n + 1, 0);
-  const [slots] = useState<readonly Slot[]>(() => {
-    const matrix = new Slot(MATRIX_CORE, data, initialSession, sessionDiscarded, bump, () => setAgeGroupId(null));
+  const [{ slots, runs }] = useState(() => {
+    let all: readonly Slot[] = [];
+    const holder = new RunHolder(() => all, bump);
+    const matrix = new Slot(MATRIX_CORE, data, initialSession, sessionDiscarded, bump, () => setAgeGroupId(null), holder.hooks);
     const rest = others.map(
-      (o) => new Slot(o.core, o.data, o.initialSession, o.sessionDiscarded ?? false, bump, () => {}),
+      (o) => new Slot(o.core, o.data, o.initialSession, o.sessionDiscarded ?? false, bump, () => {}, holder.hooks),
     );
-    return [matrix as unknown as Slot, ...rest];
+    all = [matrix as unknown as Slot, ...rest];
+    return { slots: all, runs: holder };
   });
   const [deleteAll] = useState(() => () => {
     clearAll();
+    runs.reset();
     for (const slot of slots) slot.reset();
   });
 
@@ -319,12 +418,13 @@ export function AppStateProvider({
       for (const slot of slots) {
         if (event.key === null || event.key === slot.key) slot.resync();
       }
+      if (event.key === null || event.key === RUN_KEY) runs.resync();
     }
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [slots]);
+  }, [slots, runs]);
 
-  const value: ContextValue = { version, slots, deleteAll, ageGroupId, setAgeGroupId };
+  const value: ContextValue = { version, slots, runs, deleteAll, ageGroupId, setAgeGroupId };
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
 
@@ -376,4 +476,18 @@ export function useTestState<S extends BaseSession, D>(core: TestCore<S, D>): Te
 export function useTestStates(): readonly (TestStateValue<BaseSession, unknown> & { readonly id: string })[] {
   const value = useContextValue();
   return value.slots.map((slot) => ({ ...stateOf(value, slot), id: slot.core.id }));
+}
+
+/** The run of the tests (#18): the stored record while it has not ended, and how to start or end it. */
+export type RunState = {
+  readonly run: Run | null;
+  /** Starts a new run, replacing any other; the tests' sessions stay. */
+  readonly startRun: () => void;
+  /** Ends the run (removes its record); the tests' sessions stay, with their own expiry. */
+  readonly endRun: () => void;
+};
+
+export function useRun(): RunState {
+  const value = useContextValue();
+  return { run: value.runs.run, startRun: value.runs.start, endRun: value.runs.end };
 }

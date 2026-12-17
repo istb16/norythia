@@ -7,6 +7,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
+import { inRun, nextInRun } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -15,9 +16,12 @@ import { loadSession } from "./core/session/storage.ts";
 import type { CatalogLoader } from "./i18n/catalogs.ts";
 import { I18nProvider, useT, type Locale } from "./i18n/index.ts";
 import { testRedirect } from "./router/guards.ts";
-import { navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
+import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
-import { AppStateProvider, useAppState, useTestStates, type SlotInit } from "./screens/AppState.tsx";
+import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } from "./screens/AppState.tsx";
+import { BatteryScreen } from "./screens/BatteryScreen.tsx";
+import runStyles from "./screens/BatteryScreen.module.css";
+import shared from "./screens/screen.module.css";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
 import { PrivacyScreen } from "./screens/PrivacyScreen.tsx";
@@ -30,6 +34,7 @@ const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   "/about": AboutScreen,
   "/sources": SourcesScreen,
   "/privacy": PrivacyScreen,
+  "/battery": BatteryScreen,
 };
 
 export type AppRoutesProps = {
@@ -87,6 +92,36 @@ function isSitting(
   if (!owner || !owner.roles.consentPaths.includes(path)) return false;
   const own = states.find((s) => s.id === owner.core.id);
   return testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false) === null;
+}
+
+/**
+ * On the result page of a test finished in the run of the tests (#18): the
+ * way back to the run, naming the next test, or to the summary once every
+ * test is finished. Nothing elsewhere, or outside a run.
+ */
+export function RunNext() {
+  const t = useT();
+  const { path } = useRoute();
+  const tests = useTests();
+  const states = useTestStates();
+  const { run } = useRun();
+  if (run === null) return null;
+  const owner = tests.find((test) => test.roles.resultPath === path);
+  const own = owner ? states.find((s) => s.id === owner.core.id) : undefined;
+  if (!owner || own?.session?.status !== "finished" || !inRun(run, owner.core.id, own.session)) return null;
+  const next = nextInRun(
+    run,
+    tests.map((test) => ({ id: test.core.id, session: states.find((s) => s.id === test.core.id)?.session ?? null })),
+  );
+  const nextTest = tests.find((test) => test.core.id === next);
+  return (
+    <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-next={next ?? "done"}>
+      <p>{nextTest ? t("run.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
+      <Link to="/battery" className={shared.textLink}>
+        {t(nextTest ? "run.next.link" : "run.next.summary")}
+      </Link>
+    </nav>
+  );
 }
 
 export type FrameProps = {
@@ -163,6 +198,7 @@ export function Frame({ children }: FrameProps) {
   );
   return (
     <Shell sitting={sitting} footerAction={action} status={status} dialog={dialog}>
+      <RunNext />
       {children}
     </Shell>
   );
