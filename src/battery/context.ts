@@ -41,6 +41,16 @@ export interface TestDefinition<S extends BaseSession = BaseSession, D = unknown
    * of one); a definition must never import its screens statically.
    */
   readonly loadScreens: () => Promise<TestScreens>;
+  /**
+   * Loads the test's values for the run screen (#18), from the same module as
+   * its screens. Optional: a test without it shows only its state there.
+   */
+  readonly loadSummary?: () => Promise<ComponentType>;
+  /**
+   * The answering time of the test in whole minutes, shortest and longest form,
+   * for the run's total (#18). Optional: a test without it is left out of the total.
+   */
+  readonly runMinutes?: (data: D) => readonly [number, number];
   readonly roles: TestRoles<S>;
   /** The start entries; ids inside start with `idPrefix`. */
   readonly TopEntry: ComponentType<{ readonly idPrefix: string }>;

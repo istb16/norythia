@@ -281,9 +281,15 @@ describe("catalogs", () => {
         name,
       ).toEqual(["result.extend.body"]);
       expect(
-        entries.filter(([, text]) => /\{(?:sessionHours|resultMinutes)\}/.test(text)).map(([key]) => key),
+        entries
+          .filter(([, text]) => /\{(?:sessionHours|resultMinutes)\}/.test(text))
+          .map(([key]) => key)
+          .sort(),
         name,
-      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body"]);
+      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "run.keep"]);
+      // The run of the tests (#18) states its periods from the same placeholders.
+      expect(placeholders(catalog["run.keep"]), name).toEqual(["resultMinutes", "sessionHours"]);
+      expect(catalog["run.keep"].replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);
       // The top page's explanation (#19) states the same periods from the same placeholders.
       expect(placeholders(catalog["guide.privacy.periods"]), name).toEqual(["resultMinutes", "sessionHours"]);
       expect(catalog["guide.flow.result.body"].replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);

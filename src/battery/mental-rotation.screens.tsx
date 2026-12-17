@@ -3,6 +3,7 @@
  * through `MENTAL_ROTATION.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
+import { MrotSummary } from "../screens/mental-rotation/MrotSummary.tsx";
 import { MrotDetailsScreen } from "../screens/mental-rotation/MrotDetailsScreen.tsx";
 import { MrotPracticeScreen } from "../screens/mental-rotation/MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "../screens/mental-rotation/MrotResultScreen.tsx";
@@ -17,3 +18,6 @@ export const screens: Readonly<Record<(typeof mrotPaths)[keyof typeof mrotPaths]
   [mrotPaths.result]: MrotResultScreen,
   [mrotPaths.details]: MrotDetailsScreen,
 };
+
+/** The test's values on the run screen (#18), loaded with its screens. */
+export const Summary: ComponentType = MrotSummary;

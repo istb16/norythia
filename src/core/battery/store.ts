@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import { DAY_MS, RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
+import { RUN_KEY, keptByRun, parseRun, readRun, runExpired, type Run } from "./run.ts";
 import { MAX_TEST_ID_LENGTH, PREFS_KEY, TEST_ID_PATTERN, historyKey, parsePatternKey, sessionKey } from "./keys.ts";
 import {
   EnvelopeSchema,
@@ -61,9 +62,12 @@ export function parseStoredSession<S extends BaseSession>(core: TestCore<S>, raw
 /**
  * An unfinished session expires `SESSION_TTL_MS` after `updatedAt`, a finished
  * one `RESULT_TTL_MS` after. A session stamped in the future is expired.
+ * With `keptByRun`, a finished session is not expired: the run of the
+ * tests it was taken in (`run.ts`) keeps it until the run ends.
  */
-export function isExpired(session: Pick<BaseSession, "status" | "updatedAt">, now: number): boolean {
+export function isExpired(session: Pick<BaseSession, "status" | "updatedAt">, now: number, keptByRun = false): boolean {
   if (session.updatedAt > now) return true;
+  if (keptByRun && session.status === "finished") return false;
   const ttl = session.status === "finished" ? RESULT_TTL_MS : SESSION_TTL_MS;
   return now - session.updatedAt >= ttl;
 }
@@ -108,7 +112,7 @@ export function loadStoredSession<S extends BaseSession, D>(
   const reason: DiscardReason | null =
     session === null
       ? "invalid"
-      : isExpired(session, now)
+      : isExpired(session, now, keptByRun(readRun(), core.id, session, now))
         ? "expired"
         : session.dataVersion === core.dataVersion(data) && core.check(session, data)
           ? null
@@ -202,10 +206,21 @@ export function recordCompletionOf(core: AnyTestCore, day: number, mode: string,
   }
 }
 
-/** True when a session string passes the TTL envelope within the length cap. */
-function sessionEnvelopeKept(raw: string | null, now: number): boolean {
+/** True when the session string of test `id` passes the TTL envelope (or the run keeps it) within the length cap. */
+function sessionEnvelopeKept(raw: string | null, now: number, id: string, run: Run | null): boolean {
   const envelope = raw === null ? null : parseWith(EnvelopeSchema, raw, MAX_STORED_SESSION_LENGTH);
-  return envelope !== null && !isExpired(envelope, now);
+  if (envelope === null) return false;
+  const identity = envelope as { seed?: unknown; dataVersion?: unknown };
+  const kept = keptByRun(
+    run,
+    id,
+    {
+      seed: typeof identity.seed === "number" ? identity.seed : undefined,
+      dataVersion: typeof identity.dataVersion === "string" ? identity.dataVersion : undefined,
+    },
+    now,
+  );
+  return !isExpired(envelope, now, kept);
 }
 
 /**
@@ -213,13 +228,15 @@ function sessionEnvelopeKept(raw: string | null, now: number): boolean {
  * the session TTL and the test's own record schema. A key of the per-test
  * form whose id is valid and not registered is kept within the length caps
  * when it passes the loose check (the TTL envelope, or an integer day inside
- * the retake window), so a newer build's data survives. Any other
- * `norythia.*` key goes.
+ * the retake window), so a newer build's data survives. The run record
+ * (`run.ts`) is kept while it has not ended, and a finished session it
+ * names is kept with it. Any other `norythia.*` key goes.
  */
-function keeps(key: string, raw: string | null, now: number, tests: readonly AnyTestCore[]): boolean {
+function keeps(key: string, raw: string | null, now: number, tests: readonly AnyTestCore[], run: Run | null): boolean {
   if (key === PREFS_KEY) return true;
+  if (key === RUN_KEY) return run !== null;
   for (const core of tests) {
-    if (key === sessionKey(core.id)) return sessionEnvelopeKept(raw, now);
+    if (key === sessionKey(core.id)) return sessionEnvelopeKept(raw, now, core.id, run);
     if (key === historyKey(core.id)) {
       const last = raw === null ? null : parseHistory(core, raw);
       return last !== null && isRecentDay(last.day, now);
@@ -231,7 +248,7 @@ function keeps(key: string, raw: string | null, now: number, tests: readonly Any
   if (id.length > MAX_TEST_ID_LENGTH || !TEST_ID_PATTERN.test(id)) return false;
   // A registered id owns only its own keys (matrix: the legacy ones).
   if (tests.some((core) => core.id === id)) return false;
-  if (kind === "session") return sessionEnvelopeKept(raw, now);
+  if (kind === "session") return sessionEnvelopeKept(raw, now, id, run);
   const last = raw === null ? null : parseWith(LooseHistorySchema, raw, MAX_STORED_HISTORY_LENGTH);
   return last !== null && isRecentDay(last.last.day, now);
 }
@@ -249,9 +266,13 @@ export function purgeStored(now: number, tests: readonly AnyTestCore[]): void {
       const key = store.key(i);
       if (key !== null) keys.push(key);
     }
+    const rawRun = store.getItem(RUN_KEY);
+    const parsedRun = rawRun === null ? null : parseRun(rawRun);
+    // The run is read once, before any key goes: an ended run keeps nothing.
+    const run = parsedRun !== null && !runExpired(parsedRun, now) ? parsedRun : null;
     for (const key of keys) {
       if (!key.startsWith(STORAGE_PREFIX)) continue;
-      if (!keeps(key, store.getItem(key), now, tests)) removeKey(key);
+      if (!keeps(key, store.getItem(key), now, tests, run)) removeKey(key);
     }
   } catch {
     // Storage unavailable: nothing is stored, so nothing needs purging.

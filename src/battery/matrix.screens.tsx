@@ -3,6 +3,7 @@
  * `MATRIX.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
+import { MatrixSummary } from "../screens/MatrixSummary.tsx";
 import { MATRIX_PATHS } from "../router/guards.ts";
 import { PracticeScreen } from "../screens/PracticeScreen.tsx";
 import { ResultDetailsScreen } from "../screens/ResultDetailsScreen.tsx";
@@ -22,3 +23,6 @@ export const screens: Readonly<Record<(typeof MATRIX_PATHS)[keyof typeof MATRIX_
   [MATRIX_PATHS.result]: ResultScreen,
   [MATRIX_PATHS.details]: ResultDetailsScreen,
 };
+
+/** The test's values on the run screen (#18), loaded with its screens. */
+export const Summary: ComponentType = MatrixSummary;

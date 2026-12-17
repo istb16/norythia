@@ -7,13 +7,14 @@ import { MATRIX_CORE } from "../core/session/definition.ts";
 import { formLength, maxFormMinutes, type SessionMode } from "../core/session/engine.ts";
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
-import { useAppState, useTestStates } from "./AppState.tsx";
+import { useAppState, useRun, useTestStates } from "./AppState.tsx";
+import { RunMinutes } from "./run/RunMinutes.tsx";
 import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
 
 /** The two entries: the standard form first and as the primary action. */
-const FORM_ENTRIES: readonly {
+export const FORM_ENTRIES: readonly {
   readonly mode: SessionMode;
   readonly to: string;
   readonly label: MessageKey;
@@ -247,6 +248,47 @@ function SeveralTests({ entries }: { readonly entries: readonly Entry[] }) {
 }
 
 /**
+ * Taking the tests in a row (#18): what it is and the way to the run screen,
+ * or the way back while a run is going. A new run is not offered while a test
+ * is in progress.
+ */
+function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
+  const t = useT();
+  const { run, endRun } = useRun();
+  const running = entries.some(({ state }) => state.session?.status === "in-progress");
+  return (
+    <section className={shared.section} aria-labelledby="top-run" data-top-run>
+      <h2 id="top-run" className={shared.sectionTitle}>
+        {t("run.top.heading", { count: entries.length })}
+      </h2>
+      <p>{t("run.top.body")}</p>
+      <RunMinutes rows={entries} />
+      {run !== null ? (
+        <>
+          <p>{t("run.top.active")}</p>
+          <div className={shared.actions}>
+            <Link to="/battery" className={buttonClass()}>
+              {t("run.top.continue")}
+            </Link>
+            <Button variant="secondary" onClick={endRun}>
+              {t("run.end")}
+            </Button>
+          </div>
+        </>
+      ) : running ? (
+        <p className={shared.muted}>{t("run.top.busy")}</p>
+      ) : (
+        <div className={shared.actions}>
+          <Link to="/battery" className={buttonClass("secondary")}>
+            {t("run.top.start")}
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
  * The entry again after the explanation (#19): the figural reasoning test's
  * start, or, while any test is in progress, that test's continue and discard
  * (never a start that would replace it), then the method and the references.
@@ -398,6 +440,8 @@ export function TopScreen() {
         </div>
       </div>
       <HeroPoints tests={tests} />
+      {/* Taking the tests in a row (#18) comes before the cards, so it is seen without scrolling past them. */}
+      {entries.length > 1 && <RunEntry entries={entries} />}
       {entries.length === 1 && only ? <SingleTest test={only.test} state={only.state} /> : <SeveralTests entries={entries} />}
       {/* The end entry waits with the explanation, so it never sits right below the first entries. */}
       <Suspense fallback={null}>

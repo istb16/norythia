@@ -543,17 +543,19 @@ function uniqueIds(container: HTMLElement): boolean {
 
 const MATRIX_STARTS = [en["top.start"], en["top.startShort"]];
 const FIXTURE_STARTS = ["Start fixture", "Start fixture sprint"];
-const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...FIXTURE_STARTS];
+// The run entry (#18) adds its link while no test is in progress; it has its own tests.
+const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...FIXTURE_STARTS, en["run.top.start"]];
 
 /**
  * The top page without its explanation and end entry (#19): they load on
  * demand, so whether they have arrived depends on what ran before; they have
- * their own tests.
+ * their own tests. The run entry (#18) is left out too, tested on its own.
  */
 function withoutGuide(container: HTMLElement): string {
   const copy = container.cloneNode(true) as HTMLElement;
   copy.querySelector("[data-top-guide]")?.remove();
   copy.querySelector("[data-top-end]")?.remove();
+  copy.querySelector("[data-top-run]")?.remove();
   return copy.innerHTML;
 }
 

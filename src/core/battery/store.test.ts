@@ -4,7 +4,7 @@ import correctionJson from "../../../public/data/correction.v1.json";
 import itemsJson from "../../../public/data/items.v1.json";
 import manifestJson from "../../../public/data/manifest.json";
 import modelJson from "../../../public/data/model.v1.json";
-import { DAY_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../../config.ts";
+import { DAY_MS, RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../../config.ts";
 import type { LoadedData } from "../data/load.ts";
 import { CorrectionFileSchema, ItemsFileSchema, ManifestSchema, ModelSchema } from "../data/schemas.ts";
 import { MATRIX_CORE, MAX_STORED_ITEM_ID_LENGTH, MAX_STORED_RESPONSES } from "../session/definition.ts";
@@ -20,6 +20,7 @@ import {
   saveSession,
 } from "../session/storage.ts";
 import { MATRIX_ID, PREFS_KEY, historyKey, sessionKey } from "./keys.ts";
+import { RUN_KEY, newRun, saveRun, withBegun } from "./run.ts";
 import {
   MAX_STORED_DATA_VERSION_LENGTH,
   MAX_STORED_HISTORY_LENGTH,
@@ -36,7 +37,7 @@ import {
   saveStoredSession,
   type DiscardReason,
 } from "./store.ts";
-import { FIXTURE_CORE, FIXTURE_ID, makeFixtureCore, startFixture } from "./testing.ts";
+import { FIXTURE_CORE, FIXTURE_ID, finishedFixture, makeFixtureCore, startFixture } from "./testing.ts";
 import type { AnyTestCore } from "./types.ts";
 
 const DATA = {
@@ -382,5 +383,40 @@ describe("versions", () => {
     const reasons: DiscardReason[] = [];
     expect(loadStoredSession(FIXTURE_CORE, NOW, FIXTURE_DATA, (r) => reasons.push(r))).toBeNull();
     expect(reasons).toEqual(["invalid"]);
+  });
+});
+
+describe("results kept by the run of the tests (#18)", () => {
+  const finishedAt = NOW - RESULT_TTL_MS - 1000;
+  function storedResult(seed: number): unknown {
+    return { ...finishedFixture(seed, "standard", finishedAt), updatedAt: finishedAt, completedDay: TODAY };
+  }
+
+  it("keeps a result past its own expiry while the run names it, and drops it once the run ends", () => {
+    writeFixture(storedResult(5));
+    saveRun(withBegun(newRun(finishedAt - 1000), FIXTURE_ID, { seed: 5, dataVersion: "fixture-1" }, finishedAt - 1000));
+    purgeStored(NOW, BOTH);
+    expect(store.getItem(FIXTURE_KEY)).not.toBeNull();
+    expect(store.getItem(RUN_KEY)).not.toBeNull();
+    expect(loadStoredSession(FIXTURE_CORE, NOW, FIXTURE_DATA)?.seed).toBe(5);
+
+    const ended = finishedAt - 1000 + SESSION_TTL_MS;
+    purgeStored(ended, BOTH);
+    expect(store.getItem(RUN_KEY)).toBeNull();
+    expect(store.getItem(FIXTURE_KEY)).toBeNull();
+  });
+
+  it("does not keep a result of another seed, nor one in progress past the session TTL", () => {
+    writeFixture(storedResult(6));
+    saveRun(withBegun(newRun(finishedAt), FIXTURE_ID, { seed: 5, dataVersion: "fixture-1" }, finishedAt));
+    const reasons: DiscardReason[] = [];
+    expect(loadStoredSession(FIXTURE_CORE, NOW, FIXTURE_DATA, (r) => reasons.push(r))).toBeNull();
+    expect(reasons).toEqual(["expired"]);
+  });
+
+  it("removes a malformed run record at the startup purge", () => {
+    store.setItem(RUN_KEY, "{oops");
+    purgeStored(NOW, BOTH);
+    expect(store.getItem(RUN_KEY)).toBeNull();
   });
 });
