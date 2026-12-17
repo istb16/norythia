@@ -3,8 +3,8 @@ import { correctEstimate, fnv1a64, type CorrectedEstimate } from "../irt/correct
 import type { TotalsEap } from "../symmetry-span/eap.ts";
 import { accuracyFlag, interruptedFlag, type AccuracyFlag, type InterruptedFlag } from "./conditions.ts";
 import { blockContent, blockOrder, correctCount, selectionCount, trialScore, type BlockContent } from "./content.ts";
-import { MROT_SCHEMA_VERSION, type MrotData, type MrotModel } from "./schemas.ts";
-import { BLOCK_IDS, eapFromBlockScores, makeBlockEap, type BlockId } from "./totals.ts";
+import { formBlockIds, formBlocks, formLength, MROT_SCHEMA_VERSION, type MrotData, type MrotForm, type MrotModel } from "./schemas.ts";
+import { eapFromBlockScores, makeBlockEap, type BlockId } from "./totals.ts";
 
 /**
  * The sitting of the mental rotation task (#13): pure functions over the
@@ -17,8 +17,7 @@ import { BLOCK_IDS, eapFromBlockScores, makeBlockEap, type BlockId } from "./tot
  * functions are deterministic.
  */
 
-export const MROT_FORMS = ["standard"] as const;
-export type MrotForm = (typeof MROT_FORMS)[number];
+export { MROT_FORMS, type MrotForm } from "./schemas.ts";
 
 /** The phases of a block, in the order they are reached. */
 export const MROT_PHASES = ["ready", "running"] as const;
@@ -75,15 +74,15 @@ export function mrotStarted(session: Pick<MrotSession, "blocks">): boolean {
   return session.blocks.length > 0;
 }
 
-/** A new sitting: the first block, ready. */
-export function startMrotSession(dataVersion: string, seed: number, now: number, retake = false): MrotSession {
+/** A new sitting of `form`: the first block, ready. */
+export function startMrotSession(dataVersion: string, seed: number, now: number, retake = false, form: MrotForm = "standard"): MrotSession {
   return {
     schemaVersion: MROT_SCHEMA_VERSION,
     dataVersion,
     seed,
     consent: true,
     status: "in-progress",
-    form: "standard",
+    form,
     updatedAt: now,
     blocks: [],
     current: { block: 0, phase: "ready" },
@@ -109,7 +108,7 @@ const lastAt = (block: Pick<MrotBlockRecord, "trials">): number => block.trials[
 export function startBlock(session: MrotSession, data: ContentPart, now: number): MrotSession {
   const c = session.current;
   if (c === null || c.phase !== "ready" || session.blocks.length !== c.block) return session;
-  const id = blockOrder(data, session.seed)[c.block];
+  const id = blockOrder(data, session.seed, session.form)[c.block];
   if (id === undefined) return session;
   const previous = session.blocks[c.block - 1];
   const startedAt = Math.max(Math.floor(now), previous ? previous.startedAt + lastAt(previous) : -Infinity);
@@ -138,7 +137,7 @@ function advance(session: MrotSession): MrotSession {
   const c = session.current;
   if (c === null || c.phase !== "running") return session;
   const next = c.block + 1;
-  const done = next >= BLOCK_IDS.length;
+  const done = next >= formBlockIds(session.form).length;
   return { ...session, current: done ? null : { block: next, phase: "ready" }, status: done ? "finished" : "in-progress" };
 }
 
@@ -301,13 +300,15 @@ function blockOk(block: MrotBlockRecord, position: number, content: BlockContent
  * never reaches this check.
  */
 export function checkMrotSession(session: MrotSession, data: ContentPart): boolean {
-  if (session.form !== "standard" || session.blocks.length > BLOCK_IDS.length) return false;
+  if (session.form !== "standard" && session.form !== "short") return false;
+  const count = formBlockIds(session.form).length;
+  if (session.blocks.length > count) return false;
   for (const [i, block] of session.blocks.entries()) {
-    if (!blockOk(block, i, blockContent(data, session.seed, i), session.blocks[i - 1], data)) return false;
+    if (!blockOk(block, i, blockContent(data, session.seed, i, session.form), session.blocks[i - 1], data)) return false;
   }
   const c = session.current;
-  if (session.status === "finished") return c === null && session.blocks.length === BLOCK_IDS.length;
-  if (c === null || !isInt(c.block, 0, BLOCK_IDS.length - 1)) return false;
+  if (session.status === "finished") return c === null && session.blocks.length === count;
+  if (c === null || !isInt(c.block, 0, count - 1)) return false;
   return session.blocks.length === (c.phase === "ready" ? c.block : c.block + 1);
 }
 
@@ -385,7 +386,8 @@ export function quickSteps(blocks: readonly Pick<MrotBlockRecord, "trials">[], m
 
 export interface MrotResult {
   /** The block scores by block id (0 for a block not started). */
-  readonly scores: Readonly<Record<BlockId, number>>;
+  /** The raw score of each block the form takes. */
+  readonly scores: Readonly<Partial<Record<BlockId, number>>>;
   /** The EAP before correction. */
   readonly eap: number;
   /** The EAP mapped through the exact table; null unless the sitting is finished. */
@@ -397,25 +399,31 @@ export interface MrotResult {
   readonly reached: { readonly trials: number; readonly total: number };
 }
 
-const engines = new WeakMap<object, TotalsEap>();
+const engines = new WeakMap<object, Map<MrotForm, TotalsEap>>();
 
-function engineFor(data: Pick<MrotData, "items" | "model">): TotalsEap {
-  let engine = engines.get(data.items);
+/** The posterior engine over the blocks `form` takes. */
+function engineFor(data: Pick<MrotData, "items" | "model">, form: MrotForm): TotalsEap {
+  let byForm = engines.get(data.items);
+  if (!byForm) {
+    byForm = new Map();
+    engines.set(data.items, byForm);
+  }
+  let engine = byForm.get(form);
   if (!engine) {
-    engine = makeBlockEap(data.items.blocks, data.model.quadrature);
-    engines.set(data.items, engine);
+    engine = makeBlockEap(formBlocks(data.items, form), data.model.quadrature);
+    byForm.set(form, engine);
   }
   return engine;
 }
 
 /** Recomputes the result from the stored blocks. Never throws for a checked session. */
 export function computeMrotResult(session: MrotSession, data: MrotData): MrotResult {
-  const scores = Object.fromEntries(BLOCK_IDS.map((id) => [id, 0])) as Record<BlockId, number>;
+  const scores: Partial<Record<BlockId, number>> = Object.fromEntries(formBlockIds(session.form).map((id) => [id, 0]));
   let correct = 0;
   let selections = 0;
   let reached = 0;
   session.blocks.forEach((block, i) => {
-    const content = blockContent(data, session.seed, i);
+    const content = blockContent(data, session.seed, i, session.form);
     scores[content.id] = blockScore(block, content);
     const all = [...block.trials.map((t) => t.selected), ...(block.open !== null ? [block.open] : [])];
     all.forEach((bits, j) => {
@@ -426,12 +434,12 @@ export function computeMrotResult(session: MrotSession, data: MrotData): MrotRes
     });
     reached += all.length;
   });
-  const eap = eapFromBlockScores(engineFor(data), data.items.blocks, scores);
+  const eap = eapFromBlockScores(engineFor(data, session.form), formBlocks(data.items, session.form), scores);
   const finished = session.status === "finished" && Number.isFinite(eap);
   return {
     scores,
     eap,
-    corrected: finished ? correctEstimate(eap, data.correction.forms.standard, data.correction.theta) : null,
+    corrected: finished ? correctEstimate(eap, data.correction.forms[session.form], data.correction.theta) : null,
     accuracy: accuracyFlag(correct, selections, data.model.conditions.attemptedAccuracy.min),
     interrupted: interruptedFlag(
       session.blocks.reduce((s, b) => s + b.hidden, 0),
@@ -439,6 +447,6 @@ export function computeMrotResult(session: MrotSession, data: MrotData): MrotRes
       quickSteps(session.blocks, data.model.minStepMs),
     ),
     retake: session.retake,
-    reached: { trials: reached, total: data.items.blocks.reduce((s, b) => s + b.trials, 0) },
+    reached: { trials: reached, total: formLength(data.items, session.form) },
   };
 }

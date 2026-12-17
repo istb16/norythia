@@ -7,7 +7,9 @@ import { allCubesVisible, mirrored, visibleCubes } from "../../src/core/mental-r
 import {
   checkMentalRotationFiles,
   experimental,
+  formBlocks,
   formLength,
+  MROT_SHORT_BLOCKS,
   MROT_REFERENCE_ID,
   MROT_SCHEMA_VERSION,
   mrotInputsHash,
@@ -39,7 +41,7 @@ import { biasAt, buildTable, checkH7, correctedAll, coverageAt, marginal, midpoi
  */
 
 /** Version of this task's data files; bump it when the items, the figures, the format or the content generator change. */
-export const DATA_VERSION = "2026.12.08-2";
+export const DATA_VERSION = "2026.12.17-1";
 
 export const OUT_DIR = new URL("../../public/data/mental-rotation/", import.meta.url);
 export const RECORD_URL = new URL("./generation-record.json", import.meta.url);
@@ -56,6 +58,13 @@ export const FILE_NAMES: MrotManifest["files"] = {
 
 /** The upper end of the article's expected duration (15–20 minutes); nothing was measured by NORYTHIA. */
 export const ESTIMATED_MINUTES = 20;
+
+/**
+ * The design estimate of the short form's minutes (#18, owner's decision
+ * 2026-12-17): two of the four blocks (`MROT_SHORT_BLOCKS`), added after the
+ * pre-registration and outside it. Nothing was measured.
+ */
+export const SHORT_ESTIMATED_MINUTES = 10;
 
 /**
  * The app's timing tolerances (the owner's decision of 2026-12-08; no data
@@ -128,6 +137,7 @@ export function buildModel(checked: Pick<Checked, "designSummary">): MrotModel {
     layout: { target: PROCEDURE.LAYOUT.TARGET as "left", rows2: PROCEDURE.LAYOUT.ROWS_2, rows8: PROCEDURE.LAYOUT.ROWS_8, pairs: PROCEDURE.LAYOUT.PAIRS as "adjacent" },
     practice: { trials: PRACTICE.TRIALS, feedback: PRACTICE.FEEDBACK as "selected-correct", timed: PRACTICE.TIMED },
     estimatedMinutes: ESTIMATED_MINUTES,
+    short: { blocks: [...MROT_SHORT_BLOCKS], estimatedMinutes: SHORT_ESTIMATED_MINUTES },
     minStepMs: MIN_STEP_MS,
     clockToleranceMs: CLOCK_TOLERANCE_MS,
     conditions: { attemptedAccuracy: { min: PROCEDURE.FLAG_MIN_ATTEMPTED_ACCURACY } },
@@ -222,6 +232,8 @@ export interface GenerationRecord {
   };
   /** Report only: shares of open interval ends under θ ~ N(0, 1) and Δ = 0, coverage at Δ = 0, the largest EAP. */
   report: { openLower: number; openUpper: number; openEither: number; noMarginMinCoverage: number; noMarginAt: number; maxEap: number };
+  /** Report only (#18): the short form's exact table, outside the pre-registration and its conditions. */
+  short: { vectors: number; minCoverage: number; at: number; reliability: number; maxAbsBias: number; openEither: number };
   experimental: boolean;
   missed: string[];
 }
@@ -325,6 +337,9 @@ export function generate(options: GenerateOptions = {}): Generated {
   const worst = checkH7([...nodeRows, ...midRows]);
   const m = t.marginal;
   const maxAbsBias = Math.max(...bias.map((b) => Math.abs(b.bias)));
+  // The short form: the same table rule over its blocks, reported only.
+  const st = tablePart(formBlocks(items, "short"), sdTheta);
+  const shortWorst = [...st.nodeRows, ...st.midRows].reduce((a, b) => (b.coverage < a.coverage ? b : a));
 
   const figureMargin = { sdTheta, sourceFigures: MARGIN.SOURCE_FIGURES, ownFigures: MARGIN.OWN_FIGURES, points: MARGIN.POINTS };
   const correctionBase = {
@@ -338,7 +353,10 @@ export function generate(options: GenerateOptions = {}): Generated {
       tablesHash: "",
     },
     theta: table.theta,
-    forms: { standard: { items: formLength(items), mean: table.mean, lower: table.lower, upper: table.upper } },
+    forms: {
+      standard: { items: formLength(items), mean: table.mean, lower: table.lower, upper: table.upper },
+      short: { items: formLength(items, "short"), mean: st.table.mean, lower: st.table.lower, upper: st.table.upper },
+    },
   };
   const correction: MrotCorrection = { ...correctionBase, method: { ...correctionBase.method, tablesHash: mrotTablesHash(correctionBase) } };
 
@@ -380,6 +398,14 @@ export function generate(options: GenerateOptions = {}): Generated {
       noMarginMinCoverage: round6(noMargin.coverage),
       noMarginAt: noMargin.theta,
       maxEap: round6(t.maxEap),
+    },
+    short: {
+      vectors: st.vectors,
+      minCoverage: round6(shortWorst.coverage),
+      at: shortWorst.theta,
+      reliability: round6(st.marginal.reliability),
+      maxAbsBias: round6(Math.max(...st.bias.map((b) => Math.abs(b.bias)))),
+      openEither: round6(st.marginal.openEither),
     },
     experimental: experimental(status),
     missed: status.conditions.filter((c) => !c.met).map((c) => c.id),
@@ -465,6 +491,7 @@ export function runGenerate(options: RunGenerateOptions = {}): number {
   log(`wrote ${Object.keys(built.files).length} files to ${fileURLToPath(outDir)} and ${fileURLToPath(recordUrl)}`);
   log(`vectors ${r.vectors}; σ_Δ ${r.figureMargin.sdTheta}; H7 min coverage ${r.h7.minCoverage} at θ ${r.h7.at}; without the margin ${r.report.noMarginMinCoverage} at θ ${r.report.noMarginAt}`);
   for (const c of built.files.status.conditions) log(`${c.id}: ${c.value} (${c.direction} ${c.threshold}) → ${c.met ? "met" : "missed"}`);
+  log(`short form: vectors ${r.short.vectors}; min coverage ${r.short.minCoverage} at θ ${r.short.at}; reliability ${r.short.reliability}; max |bias| ${r.short.maxAbsBias}`);
   log(`figures: ${r.figures.forms} forms, kept ${r.figures.kept}; open interval end under N(0, 1): lower ${r.report.openLower}, upper ${r.report.openUpper}; experimental ${r.experimental}`);
   return 0;
 }

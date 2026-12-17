@@ -2,7 +2,7 @@ import * as v from "valibot";
 import { CorrectionFormSchema, manifestBaseEntries, ManifestFileName, versioned } from "../data/schemas.ts";
 import { fnv1a64 } from "../irt/correction.ts";
 import { ACCEPTANCE, conditionMet, MAX_FAILED_REFIT_SHARE, type ConditionId } from "./acceptance.ts";
-import { BLOCK_IDS, BLOCK_MAX } from "./totals.ts";
+import { BLOCK_IDS, BLOCK_MAX, type BlockId } from "./totals.ts";
 import { achiral, canonical, connected, reflect } from "./figures.ts";
 import type { Cube } from "./projection.ts";
 
@@ -22,6 +22,22 @@ export const MROT_SCHEMA_VERSION = 1;
 export const MROT_TABLE_RULE_VERSION = "mental-rotation-exact-margin-1";
 
 export const MROT_REFERENCE_ID = "de-online-sample";
+
+/** The forms: the pre-registered one and the short one added outside the pre-registration (#18). */
+export const MROT_FORMS = ["standard", "short"] as const;
+export type MrotForm = (typeof MROT_FORMS)[number];
+
+/**
+ * The short form's blocks (#18, owner's decision 2026-12-17): one block of
+ * two alternatives and one of eight, both of the mixed type, outside the
+ * pre-registration. The model file names them; the schema holds it to this list.
+ */
+export const MROT_SHORT_BLOCKS: readonly BlockId[] = Object.freeze(["2-mixed", "8-mixed"]);
+
+/** The blocks `form` takes, in the item file's order. */
+export function formBlockIds(form: MrotForm): readonly BlockId[] {
+  return form === "short" ? MROT_SHORT_BLOCKS : BLOCK_IDS;
+}
 
 const Versioned = versioned(MROT_SCHEMA_VERSION);
 const Finite = v.pipe(v.number(), v.finite());
@@ -153,6 +169,14 @@ export const MrotModelSchema = v.pipe(
     layout: v.strictObject({ target: v.literal("left"), rows2: Integer(1, 4), rows8: Integer(1, 4), pairs: v.literal("adjacent") }),
     practice: v.strictObject({ trials: PositiveInteger, feedback: v.literal("selected-correct"), timed: v.boolean() }),
     estimatedMinutes: PositiveInteger,
+    /** The short form (#18): its blocks and the design estimate of its minutes. */
+    short: v.strictObject({
+      blocks: v.pipe(
+        v.array(v.picklist(BLOCK_IDS)),
+        v.check((ids) => ids.join() === MROT_SHORT_BLOCKS.join(), "short.blocks must be the short form's blocks"),
+      ),
+      estimatedMinutes: PositiveInteger,
+    }),
     minStepMs: PositiveInteger,
     clockToleranceMs: PositiveInteger,
     conditions: v.strictObject({ attemptedAccuracy: v.strictObject({ min: v.pipe(Finite, v.gtValue(0), v.ltValue(1)) }) }),
@@ -230,9 +254,9 @@ export const MrotCorrectionSchema = v.pipe(
       v.minLength(2),
       v.check((list) => list.every((x, i) => i === 0 || (list[i - 1] ?? x) < x), "theta must be strictly increasing"),
     ),
-    forms: v.strictObject({ standard: CorrectionFormSchema }),
+    forms: v.strictObject({ standard: CorrectionFormSchema, short: CorrectionFormSchema }),
   }),
-  v.check((c) => c.forms.standard.mean.length === c.theta.length, "every curve must have one value per theta node"),
+  v.check((c) => MROT_FORMS.every((form) => c.forms[form].mean.length === c.theta.length), "every curve must have one value per theta node"),
 );
 export type MrotCorrection = v.InferOutput<typeof MrotCorrectionSchema>;
 
@@ -280,9 +304,20 @@ export function missedConditions(status: Pick<MrotStatus, "conditions">): Condit
   return status.conditions.filter((c) => !c.met).map((c) => c.id);
 }
 
-/** The trials of the form: the sum of the blocks' trials. */
-export function formLength(items: Pick<MrotItems, "blocks">): number {
-  return items.blocks.reduce((s, b) => s + b.trials, 0);
+/** The blocks of the item file that `form` takes, in the file's order. */
+export function formBlocks(items: Pick<MrotItems, "blocks">, form: MrotForm = "standard"): MrotItems["blocks"] {
+  const ids = formBlockIds(form);
+  return items.blocks.filter((b) => ids.includes(b.id));
+}
+
+/** The trials of the form: the sum of its blocks' trials. */
+export function formLength(items: Pick<MrotItems, "blocks">, form: MrotForm = "standard"): number {
+  return formBlocks(items, form).reduce((s, b) => s + b.trials, 0);
+}
+
+/** The design estimate of the form's minutes. */
+export function formMinutes(model: Pick<MrotModel, "estimatedMinutes" | "short">, form: MrotForm = "standard"): number {
+  return form === "short" ? model.short.estimatedMinutes : model.estimatedMinutes;
 }
 
 // Hashes
@@ -304,14 +339,18 @@ export function mrotInputsHash(
       tail,
       [margin.sdTheta, margin.sourceFigures, margin.ownFigures, margin.points],
       MROT_TABLE_RULE_VERSION,
+      MROT_SHORT_BLOCKS,
     ]),
   );
 }
 
 /** Hash of the tables themselves. */
 export function mrotTablesHash(file: Pick<MrotCorrection, "method" | "theta" | "forms">): string {
-  const f = file.forms.standard;
-  return fnv1a64(JSON.stringify(["mental-rotation-correction-tables-v1", file.method.tail, file.theta, [f.items, f.mean, f.lower, f.upper]]));
+  const forms = MROT_FORMS.map((form) => {
+    const f = file.forms[form];
+    return [f.items, f.mean, f.lower, f.upper];
+  });
+  return fnv1a64(JSON.stringify(["mental-rotation-correction-tables-v2", file.method.tail, file.theta, forms]));
 }
 
 /** The node grid of the tables recovered from the file. */
@@ -368,8 +407,10 @@ export function checkMentalRotationFiles(files: MrotFiles): MrotData {
     if (data[key].dataVersion !== data.manifest.dataVersion) throw new Error(`${key}: dataVersion ${data[key].dataVersion} differs from the manifest's`);
   }
   const { correction, items, model, scale } = data;
-  const trials = formLength(items);
-  if (correction.forms.standard.items !== trials) throw new Error(`correction: the form has ${correction.forms.standard.items} trials, not ${trials}`);
+  for (const form of MROT_FORMS) {
+    const trials = formLength(items, form);
+    if (correction.forms[form].items !== trials) throw new Error(`correction: the ${form} form has ${correction.forms[form].items} trials, not ${trials}`);
+  }
   const inputs = mrotInputsHash(items, model, nodeSpec(correction.theta), correction.method.tail, correction.method.figureMargin);
   if (inputs !== correction.method.inputsHash) throw new Error("correction: inputsHash does not match the items, model and figure margin");
   if (mrotTablesHash(correction) !== correction.method.tablesHash) throw new Error("correction: tablesHash does not match the tables");

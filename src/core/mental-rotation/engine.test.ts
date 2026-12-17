@@ -1,7 +1,11 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
+import { sessionSchemaOf } from "../battery/schema.ts";
+import { correctEstimate } from "../irt/correction.ts";
 import type { Norms } from "../data/schemas.ts";
 import { estimateNormed } from "../norms/norms.ts";
-import { blockContent, type BlockContent } from "./content.ts";
+import { blockContent, blockOrder, type BlockContent } from "./content.ts";
+import { formLength } from "./schemas.ts";
 import {
   blockElapsed,
   blockLimitMs,
@@ -488,5 +492,39 @@ describe("storage bounds", () => {
     const { session, content } = runningAt(0);
     const next = toggleAlternative(session, data, content, 0, 1000);
     expect(mrotKeepsProgress(session, next)).toBe(true);
+  });
+});
+
+describe("short form (#18)", () => {
+  it("takes the mixed blocks of two and eight alternatives, in the seed's order of all four", () => {
+    for (const seed of [SEED, 1, 2, 3, 99]) {
+      const all = blockOrder(data, seed);
+      expect(blockOrder(data, seed, "short")).toEqual(all.filter((id) => id === "2-mixed" || id === "8-mixed"));
+    }
+    expect(startMrotSession(data.manifest.dataVersion, SEED, NOW, false, "short").form).toBe("short");
+  });
+
+  it("finishes after its two blocks, passes check, and is corrected with its own table", () => {
+    const short = playMrot(data, SEED, NOW, { form: "short" });
+    expect(short.status).toBe("finished");
+    expect(short.blocks).toHaveLength(2);
+    expect(checkMrotSession(short, data)).toBe(true);
+    const result = computeMrotResult(short, data);
+    expect(Object.keys(result.scores).sort()).toEqual(["2-mixed", "8-mixed"]);
+    expect(result.reached.total).toBe(formLength(data.items, "short"));
+    expect(result.corrected).toEqual(correctEstimate(result.eap, data.correction.forms.short, data.correction.theta));
+    expect(result.corrected).not.toEqual(correctEstimate(result.eap, data.correction.forms.standard, data.correction.theta));
+  });
+
+  it("is not the standard form: a short sitting stored as standard, or a standard one stored as short, fails check", () => {
+    const short = playMrot(data, SEED, NOW, { form: "short" });
+    expect(checkMrotSession({ ...short, form: "standard" }, data)).toBe(false);
+    const standard = playMrot(data, SEED, NOW);
+    expect(checkMrotSession({ ...standard, form: "short" }, data)).toBe(false);
+  });
+
+  it("the stored form passes the session schema", () => {
+    const short = playMrot(data, SEED, NOW, { form: "short", blocks: 1 });
+    expect(v.safeParse(sessionSchemaOf(MENTAL_ROTATION_CORE), short).success).toBe(true);
   });
 });

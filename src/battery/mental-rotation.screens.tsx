@@ -7,12 +7,13 @@ import { MrotSummary } from "../screens/mental-rotation/MrotSummary.tsx";
 import { MrotDetailsScreen } from "../screens/mental-rotation/MrotDetailsScreen.tsx";
 import { MrotPracticeScreen } from "../screens/mental-rotation/MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "../screens/mental-rotation/MrotResultScreen.tsx";
-import { MrotStartScreen } from "../screens/mental-rotation/MrotStartScreen.tsx";
+import { MrotStartScreen, MrotStartShortScreen } from "../screens/mental-rotation/MrotStartScreen.tsx";
 import { MrotTestScreen } from "../screens/mental-rotation/MrotTestScreen.tsx";
 import { mrotPaths } from "../screens/mental-rotation/paths.ts";
 
 export const screens: Readonly<Record<(typeof mrotPaths)[keyof typeof mrotPaths], ComponentType>> = {
   [mrotPaths.start]: MrotStartScreen,
+  [mrotPaths.startShort]: MrotStartShortScreen,
   [mrotPaths.practice]: MrotPracticeScreen,
   [mrotPaths.test]: MrotTestScreen,
   [mrotPaths.result]: MrotResultScreen,

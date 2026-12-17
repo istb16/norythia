@@ -5,7 +5,7 @@ import { Checkbox } from "../../components/ui/Checkbox.tsx";
 import { recentCompletionOf } from "../../core/battery/store.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { startMrotSession } from "../../core/mental-rotation/engine.ts";
-import { experimental } from "../../core/mental-rotation/schemas.ts";
+import { experimental, type MrotForm } from "../../core/mental-rotation/schemas.ts";
 import { newSeed } from "../../core/session/engine.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
@@ -30,24 +30,31 @@ const NOTICES = [
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
-export function MrotStartScreen() {
+export type MrotStartScreenProps = { readonly form?: MrotForm };
+
+export function MrotStartScreen({ form = "standard" }: MrotStartScreenProps) {
   const t = useT();
   const { data, beginSession } = useTestState(MENTAL_ROTATION_CORE);
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(MENTAL_ROTATION_CORE, Date.now()) !== null);
   const ready = CONSENTS.every(([c]) => checked[c]);
-  const vars = taskVars(data);
+  const vars = taskVars(data, form);
 
   function begin() {
     if (!ready) return;
-    beginSession(startMrotSession(data.manifest.dataVersion, newSeed(), Date.now()));
+    beginSession(startMrotSession(data.manifest.dataVersion, newSeed(), Date.now(), false, form));
     navigate(mrotPaths.practice);
   }
 
   return (
-    <Page title={t("mrot.start.title")}>
+    <Page title={t(form === "short" ? "mrot.start.titleShort" : "mrot.start.title")}>
       <p>{t("start.intro")}</p>
+      {form === "short" && (
+        <p className={shared.notice} data-form-short>
+          {t("task.start.short")}
+        </p>
+      )}
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("mrot.top.experimental")}
@@ -92,4 +99,9 @@ export function MrotStartScreen() {
       </div>
     </Page>
   );
+}
+
+/** The start of the short form (#18). */
+export function MrotStartShortScreen() {
+  return <MrotStartScreen form="short" />;
 }

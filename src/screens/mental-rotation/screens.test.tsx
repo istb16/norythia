@@ -111,6 +111,37 @@ describe("start", () => {
   });
 });
 
+describe("short form (#18)", () => {
+  it("its start says it is the short form with its block and trial counts, and begins a short sitting", () => {
+    const { container } = renderAt(mrotPaths.startShort, null);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["mrot.start.titleShort"]);
+    expect(container.querySelector("[data-form-short]")?.textContent).toBe(en["task.start.short"]);
+    expect(container.querySelector('[data-notice="mrot.start.notice.blocks"]')?.textContent).toBe(
+      format(en["mrot.start.notice.blocks"], { blocks: 2, count: formLength(data.items, "short"), blockSeconds: LIMIT / 1000 }),
+    );
+    expect(container.querySelector('[data-notice="mrot.start.notice.duration"]')?.textContent).toBe(format(en["mrot.start.notice.duration"], { minutes: data.model.short.estimatedMinutes }));
+    for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
+    click(en["mrot.start.begin"]);
+    expect(window.location.pathname).toBe(mrotPaths.practice);
+    expect(stored()?.form).toBe("short");
+  });
+
+  it("the test screen counts two blocks, and the result names the form with the short form's score range", () => {
+    const begun = startMrotSession(data.manifest.dataVersion, SEED, NOW, false, "short");
+    const { container, unmount } = renderAt(mrotPaths.test, begun);
+    expect(container.textContent).toContain(format(en["mrot.test.progress"], { current: 1, max: 2 }));
+    unmount();
+    localStorage.clear();
+    const finished = { ...playMrot(data, SEED, NOW, { form: "short" }), completedDay: utcDay(NOW) };
+    const result = renderAt(mrotPaths.result, finished);
+    expect(result.container.querySelector('[data-form="short"]')?.textContent).toBe(format(en["task.form.taken"], { version: en["form.short.name"] }));
+    const max = data.items.blocks.filter((b) => b.id === "2-mixed" || b.id === "8-mixed").reduce((sum, b) => sum + b.trials * b.creditPerTrial, 0);
+    expect(result.container.querySelector("[data-selections]")?.textContent).toContain(String(max));
+    expect(MROT_FORMS).toEqual(["standard", "short"]);
+    expect(MENTAL_ROTATION.roles.shortStartPath).toBe(mrotPaths.startShort);
+  });
+});
+
 describe("retake", () => {
   const begin = () => {
     for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));

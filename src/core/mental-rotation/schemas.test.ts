@@ -199,7 +199,7 @@ describe("mental rotation data files", () => {
       f.scale.norms = null;
       const c = f.correction;
       c.theta = c.theta.slice(20, -20);
-      for (const key of ["mean", "lower", "upper"]) c.forms.standard[key] = c.forms.standard[key].slice(20, -20);
+      for (const form of ["standard", "short"]) for (const key of ["mean", "lower", "upper"]) c.forms[form][key] = c.forms[form][key].slice(20, -20);
       rehashAll(f);
     });
   });
@@ -251,7 +251,18 @@ describe("mental rotation data files", () => {
     rejects((f) => {
       f.correction.forms.standard.items = 59;
       rehashAll(f);
-    }, /the form has 59 trials, not 60/);
+    }, /the standard form has 59 trials, not 60/);
+    // The short form (#18): its table has the short form's trials, and the model names its blocks.
+    rejects((f) => {
+      f.correction.forms.short.items += 1;
+      rehashAll(f);
+    }, /the short form has \d+ trials, not \d+/);
+    rejects((f) => {
+      delete f.correction.forms.short;
+    }, /^correction: /);
+    rejects((f) => {
+      f.model.short.blocks = ["2-mixed", "8-paired"];
+    }, /short.blocks must be the short form's blocks/);
     rejects((f) => {
       f.correction.method.tablesHash = "0".repeat(16);
     }, /tablesHash does not match/);
@@ -277,7 +288,7 @@ describe("mental rotation data files", () => {
       const c = f.correction;
       // From θ −2: above μ̂ + zMin·σ̂ of the norm group.
       c.theta = c.theta.slice(20);
-      for (const key of ["mean", "lower", "upper"]) c.forms.standard[key] = c.forms.standard[key].slice(20);
+      for (const form of ["standard", "short"]) for (const key of ["mean", "lower", "upper"]) c.forms[form][key] = c.forms[form][key].slice(20);
       rehashAll(f);
     }, /the nodes do not reach the display bounds/);
   });

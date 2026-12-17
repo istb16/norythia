@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/Button.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
 import { blockContent, correctCount } from "../../core/mental-rotation/content.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
+import { formBlocks } from "../../core/mental-rotation/schemas.ts";
 import {
   blockElapsed,
   blockLimitMs,
@@ -164,16 +165,17 @@ export function MrotTestScreen() {
   const current = session?.current ?? null;
   const seed = session?.seed;
   const position = current?.block;
+  const form = session?.form ?? "standard";
   const content = useMemo(
-    () => (seed === undefined || position === undefined ? null : blockContent(data, seed, position)),
-    [data, seed, position],
+    () => (seed === undefined || position === undefined ? null : blockContent(data, seed, position, form)),
+    [data, seed, position, form],
   );
 
   if (!session) return null;
   if (session.status === "finished" || current === null) return <Redirect to={mrotPaths.result} />;
   if (!content) return null;
 
-  const blocks = data.items.blocks.length;
+  const blocks = formBlocks(data.items, session.form).length;
   const number = current.block + 1;
   const rows = content.alternatives === 2 ? data.model.layout.rows2 : data.model.layout.rows8;
 

@@ -715,6 +715,7 @@ export const ja = {
   "sources.mrot.intro":
     "心的回転課題の結果として表示する「NORYTHIA Gv θ（暫定）」と、基準にした集団の推定値の計算方法を説明します。数値はすべて現在読み込んでいる設定から表示しています。",
   "mrot.section.task": "課題",
+  "mrot.section.short": "短縮版",
   "mrot.section.scoring": "採点",
   "mrot.section.timeCounts": "制限時間",
   "mrot.section.model": "回答モデル",
@@ -728,6 +729,10 @@ export const ja = {
   "mrot.section.limits": "仮定と限界",
   "mrot.method.task":
     "見本の図と同じ図を回転させたものを、選択肢から選ぶ課題です。図は立方体 {cubes} 個をつないだもので、NORYTHIA の生成器で作った {figures} 個を使い、鉛直の軸のまわりに回します。選択肢の半分は見本の図を回転させたもの、残りは鏡に映した図を回転させたものです。選択肢の数（{alternativesSmall} 個か {alternativesLarge} 個）と並べ方（ばらばらか、左右の対）の組ごとに一つのブロックで、{blocks} ブロック、全 {count} 試行です。ブロックの順、図、角度は、元の研究で記録された度数に従って、測定ごとのシードから引きます。練習は {practice} 問で、採点せず、時間を区切らず、正誤を示します。",
+  "mrot.method.short":
+    "短縮版は、事前の登録のあとに足した版で、値を求める前に決めた方法と条件の外にあります。{shortBlockNames}の {shortBlockCount} ブロック、全 {shortCount} 試行です。ブロックの順、図、角度は通常版と同じ規則で引き、短縮版のブロックだけを残します。同じ項目パラメータで θ を求め、短縮版のブロックだけで作った正確な補正表（図の見込み幅を含む）で補正します。試行が少ないため、区間は通常版より広くなります。",
+  "mrot.method.short.block": "選択肢 {alternatives} 個のばらばらのブロック",
+  "mrot.method.short.separator": "と",
   "mrot.method.scoring":
     "試行の得点は、選んだ選択肢のうち正しいものの数です。選択肢が {alternativesSmall} 個の試行は最大 {correctSmall} 点、{alternativesLarge} 個の試行は最大 {correctLarge} 点で、正しい選択肢の数より多くは選べません。ブロックの得点は試行の得点の和で、どのブロックも最大 {blockMax} 点です。選択肢が {alternativesLarge} 個の試行は、元の研究ではすべて正しいときだけ点になりますが、NORYTHIA は正しく選んだ数を得点にし、基準もこの採点で数え直しています。",
   "mrot.method.timeCounts":
@@ -766,13 +771,14 @@ export const ja = {
     "視空間の課題です。見本の図と同じ図を回転させたものを、鏡に映した図と見分けて選びます。時間を区切ったブロックで行い、速さも得点に入ります。",
   "mrot.top.begin": "心的回転課題を始める",
   "mrot.top.length":
-    "本番は {blocks} ブロック、全 {count} 試行で、練習を含めて約 {minutes} 分です。",
+    "{version}: 本番は {blocks} ブロック、全 {count} 試行で、練習を含めて約 {minutes} 分です。",
   "mrot.top.experimental":
     "この課題は試験的なものです。値を求める前に決めた条件の一部を満たしていません。結果の画面で、満たしていない条件を示します。",
   "mrot.top.estimate":
     "結果には、θ に加えて、推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を区間と一緒に示します。ほかの課題の推定値とは比べられません。",
 
   "mrot.start.title": "心的回転課題を始める前に",
+  "mrot.start.titleShort": "心的回転課題（短縮版）を始める前に",
   "mrot.start.notice.what":
     "左に見本の図が出ます。立方体をつないだ図です。右の選択肢のうち、見本の図を回転させたものを選んでください。残りの選択肢は、鏡に映した図を回転させたもので、回転させても見本と重なりません。",
   "mrot.start.notice.vision":

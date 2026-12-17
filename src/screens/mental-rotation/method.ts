@@ -1,6 +1,6 @@
 import { RETAKE_DAYS } from "../../config.ts";
 import { correctCount } from "../../core/mental-rotation/content.ts";
-import { missedConditions, type MrotData } from "../../core/mental-rotation/schemas.ts";
+import { formBlocks, formLength, missedConditions, type MrotData } from "../../core/mental-rotation/schemas.ts";
 import { BLOCK_MAX } from "../../core/mental-rotation/totals.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatPercent } from "../format.ts";
@@ -9,6 +9,7 @@ import { taskVars } from "./paths.ts";
 /** The method sections of the mental rotation task in display order; the last three need norms. */
 export const MROT_METHOD_SECTIONS = [
   "task",
+  "short",
   "scoring",
   "timeCounts",
   "model",
@@ -79,6 +80,11 @@ export function mrotMethodVars(t: Translate, data: MrotData): FormatVars {
     retakeDays: RETAKE_DAYS,
     n: items.parameterSource.n,
     missed,
+    shortBlockCount: formBlocks(items, "short").length,
+    shortCount: formLength(items, "short"),
+    shortBlockNames: formBlocks(items, "short")
+      .map((b) => t("mrot.method.short.block", { alternatives: b.alternatives }))
+      .join(t("mrot.method.short.separator")),
   };
   const norms = data.scale.norms;
   if (!norms) return base;
