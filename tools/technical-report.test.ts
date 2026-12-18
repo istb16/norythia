@@ -47,7 +47,13 @@ const mrot = readMentalRotationEstimates();
 const mrotRecord = json("tools/mental-rotation/generation-record.json") as MentalRotationRecord;
 const mrotCal = json("tools/mental-rotation/calibration-record.json") as MentalRotationCalibration;
 const vocab = readVocabularyEstimates();
-const vocabRecord = json("tools/vocabulary/generation-record.json") as { reliability: number; bias: { theta: number; bias: number }[]; coverage: { worst: number; worstTheta: number } };
+const vocabRecord = json("tools/vocabulary/generation-record.json") as {
+  reliability: number;
+  bias: { theta: number; bias: number }[];
+  coverage: { worst: number; worstTheta: number };
+  short: { reliability: number; coverage: { worst: number; worstTheta: number }; open: { either: number } };
+};
+const composite = json("public/data/composite/model.v1.json") as { components: string[]; rho: number; rhoRange: [number, number]; tau: number };
 const vocabCal = json("tools/vocabulary/calibration-record.json") as {
   calibration: { rejectA1: number; rejectA2: number; maxRejectShare: number };
   power: Record<"A1" | "A2", { rejectA1: number; rejectA2: number }>;
@@ -206,6 +212,7 @@ describe("technical report", () => {
     const VG = "`tools/vocabulary/generation-record.json`";
     const VA = "`ACCEPTANCE`（`src/core/vocabulary/acceptance.ts`）";
     const VC = "`tools/vocabulary/calibration-record.json`";
+    const CM = "`public/data/composite/model.v1.json`";
     const scCondition = (id: "A1" | "A2" | "A3") => {
       const c = scRecord.conditions.find((x) => x.id === id);
       if (!c) throw new Error(`no condition ${id}`);
@@ -321,6 +328,18 @@ describe("technical report", () => {
       ["語彙の課題の誤って外す割合の上限", f(vocabCal.calibration.maxRejectShare, 3), VC],
       ["語彙の課題の適合の検査の検出力（小さいほう）", f(Math.min(vocabCal.power.A1.rejectA1, vocabCal.power.A2.rejectA2), 2), VC],
       ["語彙の課題の検出力の下限", f(VOCAB_CALIBRATION.POWER_MIN_SHARE, 2), "`CALIBRATION`（`tools/vocabulary/rule.ts`）"],
+      ["対称スパン課題の短縮版の θ* の周辺信頼性", u(sspanRecord.short.reliability, 3), SG],
+      ["対称スパン課題の短縮版の固定の θ での被覆率の最小", `${f(sspanRecord.short.minCoverage, 3)}（θ = ${u(sspanRecord.short.at, 2)}）`, SG],
+      ["対称スパン課題の短縮版の区間のどちらかの端が開く割合", f(sspanRecord.short.openEither, 3), SG],
+      ["心的回転課題の短縮版の θ* の周辺信頼性", f(mrotRecord.short.reliability, 3), MG],
+      ["心的回転課題の短縮版の固定の θ での被覆率の最小", `${f(mrotRecord.short.minCoverage, 3)}（θ = ${u(mrotRecord.short.at, 2)}）`, MG],
+      ["心的回転課題の短縮版の区間のどちらかの端が開く割合", f(mrotRecord.short.openEither, 3), MG],
+      ["語彙の課題の短縮版の θ* の周辺信頼性", f(vocabRecord.short.reliability, 3), VG],
+      ["語彙の課題の短縮版の固定の θ での被覆率の最小", `${f(vocabRecord.short.coverage.worst, 3)}（θ = ${u(vocabRecord.short.coverage.worstTheta, 2)}）`, VG],
+      ["語彙の課題の短縮版の区間のどちらかの端が開く割合", f(vocabRecord.short.open.either, 3), VG],
+      ["合成する課題の数", n(composite.components.length), CM],
+      ["合成の課題どうしの相関（仮定）", `${f(composite.rho, 1)}（${f(composite.rhoRange[0], 1)}〜${f(composite.rhoRange[1], 1)}）`, CM],
+      ["合成の基準集団のずれ（仮定、標準偏差の倍数）", f(composite.tau, 2), CM],
     ];
 
     const table = section(report, "## 主な数値");
