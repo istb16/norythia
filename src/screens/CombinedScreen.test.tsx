@@ -178,6 +178,15 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(within(more).getByText(en["composite.iq"])).toBeTruthy();
     expect(more.querySelector("[data-composite-assumptions]")?.textContent).toContain("0.4");
     expect(within(more).getByText(en["composite.experimental"])).toBeTruthy();
+    // Sharing: the post text carries the composite as the card shows it, with the link to X's post screen and the image.
+    const share = within(card.querySelector("[data-composite-share]") as HTMLElement);
+    const text = (share.getByRole("textbox", { name: en["result.share.textLabel"] }) as HTMLTextAreaElement).value;
+    const big = (iq.querySelector("p:nth-of-type(2)") as HTMLElement).textContent ?? "";
+    expect(text.split("\n")[0]).toBe(en["std.share.line"]);
+    expect(text).toContain(`${en["std.result.iq"]} ${big}`);
+    expect(text).toContain(en["std.share.caution"]);
+    expect(share.getByRole("link", { name: new RegExp(en["result.share.open"]) }).getAttribute("href")).toContain("https://x.com/intent/tweet?text=");
+    expect(share.getByRole("button", { name: en["result.share.image.save"] })).toBeTruthy();
   });
 
   it("the Japanese display adds the deviation-style value, from the four tasks shown there", async () => {
