@@ -1,8 +1,9 @@
-import { use, useMemo } from "react";
+import { use, useId, useMemo, useState } from "react";
 import { useVisibleTests, type AnyTestDefinition } from "../../battery/context.ts";
+import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { buttonClass } from "../../components/ui/Button.tsx";
 import { scodeComponent, thetaComponent } from "../../core/composite/components.ts";
-import { compositeOf, type CompositeComponent } from "../../core/composite/compute.ts";
+import { compositeOf, type Composite, type CompositeComponent, type CompositeScale } from "../../core/composite/compute.ts";
 import { loadCompositeData } from "../../core/composite/load.ts";
 import type { CompositeData } from "../../core/composite/schemas.ts";
 import { isOutsideClaim as mrotOutside } from "../../core/mental-rotation/conditions.ts";
@@ -10,6 +11,7 @@ import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
 import { normedIq as mrotIq } from "../../core/mental-rotation/norms.ts";
 import { defaultReference, estimateNormed, type NormedScore } from "../../core/norms/norms.ts";
+import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { computeResult, isOutsideClaim } from "../../core/session/engine.ts";
 import { isOutsideClaim as scodeOutside } from "../../core/symbol-coding/conditions.ts";
@@ -27,8 +29,10 @@ import { useLocale, useT, type Translate } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useAppState, useTestState, useTestStates } from "../AppState.tsx";
 import { formatScoreBound } from "../format.ts";
+import results from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import styles from "./CompositeCard.module.css";
+import { compositeShare } from "./share.ts";
 
 let dataPromise: Promise<CompositeData> | null = null;
 
@@ -220,6 +224,60 @@ export function CompositeCard() {
         <p>{t("composite.formula")}</p>
         <p className={shared.muted}>{t("composite.limits")}</p>
       </details>
+      {!busy && <CompositeShareSection composite={composite} scale={norms} outside={outside} />}
+    </section>
+  );
+}
+
+/**
+ * Sharing the composite (#18): the post text, editable, with its weighted
+ * length and the link to X's post screen, and the image. Both say the
+ * composite in the standard mode's short words; the details stay on the site.
+ * The text follows the value again when the value changes.
+ */
+function CompositeShareSection({ composite, scale, outside }: { readonly composite: Composite; readonly scale: CompositeScale; readonly outside: boolean }) {
+  const t = useT();
+  const [locale] = useLocale();
+  const textId = useId();
+  const counterId = useId();
+  const share = compositeShare(t, locale, composite, scale, outside);
+  const [edited, setEdited] = useState<{ readonly base: string; readonly text: string } | null>(null);
+  const text = edited && edited.base === share.text ? edited.text : share.text;
+  const length = weightedLength(text);
+  const tooLong = length > MAX_WEIGHTED_LENGTH;
+  return (
+    <section className={styles.share} aria-labelledby="composite-share" data-composite-share>
+      <h3 id="composite-share" className={styles.eachHeading}>
+        {t("result.share.heading")}
+      </h3>
+      <label htmlFor={textId} className={results.fieldLabel}>
+        {t("result.share.textLabel")}
+      </label>
+      <textarea
+        id={textId}
+        className={results.textarea}
+        rows={5}
+        value={text}
+        aria-describedby={counterId}
+        onChange={(event) => setEdited({ base: share.text, text: event.currentTarget.value })}
+      />
+      <p id={counterId} className={tooLong ? results.counterOver : results.counter} aria-live="polite">
+        {t("result.share.counter", { count: length, max: MAX_WEIGHTED_LENGTH })}
+        {tooLong && ` ${t("result.share.tooLong")}`}
+      </p>
+      <div className={shared.actions}>
+        {tooLong ? (
+          <button type="button" className={results.shareLink} disabled>
+            {t("result.share.open")}
+          </button>
+        ) : (
+          <a className={results.shareLink} href={buildIntentUrl(text)} target="_blank" rel="noopener noreferrer">
+            {t("result.share.open")}
+            <span className={results.visuallyHidden}> {t("common.newTab")}</span>
+          </a>
+        )}
+      </div>
+      <ShareImage card={share.card} text={text} disabled={tooLong} />
     </section>
   );
 }
