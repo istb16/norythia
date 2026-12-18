@@ -166,6 +166,13 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const sspan = within(card.querySelector('[data-composite-task="symmetry-span"]') as HTMLElement);
     expect(sspan.getByRole("link", { name: `${en["std.result.standard"]} ${en["test.symmetrySpan.name"]}` }).getAttribute("href")).toBe("/symmetry-span/start");
     expect(sspan.getByRole("link", { name: `${en["std.result.details"]} ${en["test.symmetrySpan.name"]}` }).getAttribute("href")).toBe("/symmetry-span/result");
+    // A task with no shorter form was already taken in full: no longer form to offer, only its result.
+    const offered = [...card.querySelectorAll("[data-composite-task]")]
+      .filter((li) => li.querySelector("[data-composite-standard]"))
+      .map((li) => li.getAttribute("data-composite-task"));
+    expect(offered).toEqual(["matrix", "symmetry-span", "mental-rotation", "vocabulary"]);
+    const scode = within(card.querySelector('[data-composite-task="symbol-coding"]') as HTMLElement);
+    expect(scode.getByRole("link", { name: `${en["std.result.details"]} ${en["test.symbolCoding.name"]}` }).getAttribute("href")).toBe("/symbol-coding/result");
     // The names, assumptions and limits are one step away, in the details.
     const more = card.querySelector("details") as HTMLElement;
     expect(within(more).getByText(en["composite.iq"])).toBeTruthy();

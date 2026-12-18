@@ -167,7 +167,8 @@ export function CompositeCard() {
         {combined.map((test, i) => {
           const part = list[i] as Part;
           const id = test.core.id;
-          const [standard] = test.roles.startPaths;
+          // The longer form is offered only where the task has a shorter one: a task with a single form was already taken in full.
+          const [standard, shorter] = test.roles.startPaths;
           return (
             <li key={id} className={styles.row} data-composite-task={id}>
               <span className={styles.rowName} id={`composite-${id}-name`}>
@@ -189,7 +190,7 @@ export function CompositeCard() {
                 >
                   {t("std.result.details")}
                 </Link>
-                {!busy && standard && (
+                {!busy && standard && shorter && (
                   <Link
                     id={`composite-${id}-standard`}
                     to={standard}
