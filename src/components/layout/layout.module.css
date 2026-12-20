@@ -4,6 +4,8 @@
   min-height: 100vh;
   /* The visible height on phones, where the browser bars come and go; the line above is the fallback. */
   min-height: 100dvh;
+  /* The top page's band reaches past the column on both sides (#18); it never widens the page. */
+  overflow-x: clip;
 }
 
 .skipLink {

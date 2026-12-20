@@ -36,6 +36,28 @@ function heading(): HTMLElement {
   return screen.getByRole("heading", { level: 1 });
 }
 
+describe("Page lead", () => {
+  it("keeps the heading and the lead in one block before the rest", () => {
+    renderScreen(
+      <Page title="Title" lead={<p>lead</p>} leadClassName="band">
+        <p>rest</p>
+      </Page>,
+      { path: "/" },
+    );
+    const block = document.querySelector("[data-page-lead]");
+    expect(block?.className).toBe("band");
+    expect(block?.firstElementChild).toBe(heading());
+    expect(block?.textContent).toBe("Titlelead");
+    expect(block?.nextElementSibling?.textContent).toBe("rest");
+  });
+
+  it("draws no block without a lead", () => {
+    renderScreen(<Page title="Title">rest</Page>, { path: "/" });
+    expect(document.querySelector("[data-page-lead]")).toBeNull();
+    expect(heading().parentElement?.textContent).toBe("Titlerest");
+  });
+});
+
 describe("Page focus and scroll", () => {
   it("with a scroll target, the next item focuses the heading without scrolling, then brings the target into view", () => {
     renderScreen(<Stepper withTarget />, { path: "/test" });

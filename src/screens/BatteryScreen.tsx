@@ -14,6 +14,8 @@ import styles from "./BatteryScreen.module.css";
 import top from "./TopScreen.module.css";
 import { FORM_ENTRIES } from "./TopScreen.tsx";
 import { RunMinutes, runMinutes } from "./run/RunMinutes.tsx";
+import { TaskArt } from "./top/TopArt.tsx";
+import { Progress } from "../components/ui/Progress.tsx";
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
@@ -141,9 +143,18 @@ function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; r
   const anyInProgress = state.otherInProgress || state.session?.status === "in-progress";
   return (
     <li className={styles.row} data-run-row={id} data-run-step={step} aria-current={next ? "step" : undefined}>
-      <h2 id={`run-${id}-name`} className={shared.sectionTitle}>
-        {test.name(t)}
-      </h2>
+      {plan === "combined" ? (
+        <div className={styles.rowHead}>
+          <TaskArt id={id} />
+          <h2 id={`run-${id}-name`} className={shared.sectionTitle}>
+            {test.name(t)}
+          </h2>
+        </div>
+      ) : (
+        <h2 id={`run-${id}-name`} className={shared.sectionTitle}>
+          {test.name(t)}
+        </h2>
+      )}
       <p data-run-state>{t(STEP_KEYS[step])}</p>
       {next && (
         <p data-run-next-step>
@@ -220,6 +231,7 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
   const text = PLAN_TEXT[plan];
   // The standard mode's result stands alone once every task is done (#18): its card lists each task.
   const resultOnly = plan === "combined" && done;
+  const finishedCount = own ? rows.filter(({ test, state }) => stepOf(own, test.core.id, state.session) === "finished").length : 0;
 
   return (
     <Page title={t(done ? text.doneTitle : text.title)}>
@@ -258,6 +270,21 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
       ) : own === null ? (
         <section className={shared.section} data-run-none>
           {plan !== "combined" && <p>{t("run.none")}</p>}
+          {plan === "combined" && (
+            <ol className={styles.preview} data-run-preview>
+              {rows.map(({ test }, i) => (
+                <li key={test.core.id} className={styles.previewItem} data-run-preview-task={test.core.id}>
+                  <TaskArt id={test.core.id} />
+                  <span>
+                    <span className={styles.previewNumber} aria-hidden="true">
+                      {i + 1}
+                    </span>{" "}
+                    {test.name(t)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
           {anyInProgress ? (
             <p className={shared.muted}>{t("run.top.busy")}</p>
           ) : (
@@ -274,6 +301,16 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
             </p>
           )}
           {done && doneContent}
+          {plan === "combined" && !resultOnly && (
+            <div data-run-progress>
+              <Progress
+                label={t("std.run.progressLabel")}
+                text={t("std.run.progress", { done: finishedCount, total: count })}
+                value={finishedCount}
+                max={count}
+              />
+            </div>
+          )}
           {!resultOnly && (
             <ol className={styles.rows}>
               {rows.map((row) => (

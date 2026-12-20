@@ -1,0 +1,126 @@
+/*
+ * The top page's pictures (#18). The band's picture is drawn as cards of the
+ * item palette, the same in both themes; the tasks' and the steps' pictures
+ * follow the theme.
+ */
+
+/* The band's picture. */
+.hero {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+
+.hero .card {
+  fill: var(--item-paper);
+}
+
+.hero .inkFill,
+.hero .question {
+  fill: var(--item-ink);
+}
+
+.hero .accentFill {
+  fill: var(--item-accent);
+}
+
+.hero .warmFill {
+  fill: var(--item-warm);
+}
+
+.hero .stroke {
+  stroke: var(--item-ink);
+}
+
+.hero .rule {
+  fill: var(--item-ink);
+  opacity: 0.25;
+}
+
+.hero .open {
+  fill: none;
+  stroke: var(--item-ink);
+}
+
+.question {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* The band's pattern: behind the band's content, across the whole width. */
+.pattern {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -100vmax;
+  width: calc(100% + 200vmax);
+  max-width: none;
+  height: 100%;
+  fill: var(--color-hero-pattern);
+  stroke: var(--color-hero-pattern);
+}
+
+/* The tasks' and the steps' pictures. */
+.task,
+.step {
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 56px;
+}
+
+.task .inkFill,
+.step .inkFill {
+  fill: var(--color-primary);
+}
+
+.task .accentFill,
+.step .accentFill {
+  fill: var(--color-accent);
+}
+
+.task .cell,
+.step .cell {
+  fill: none;
+  stroke: var(--color-control-border);
+  stroke-width: 1.5;
+}
+
+.task .ring {
+  fill: none;
+  stroke: var(--color-control-border);
+}
+
+.task .stroke {
+  stroke: var(--color-text);
+}
+
+.task .open {
+  fill: none;
+  stroke: var(--color-text-muted);
+}
+
+.step .paperFill {
+  fill: var(--color-surface);
+}
+
+.step .rule {
+  fill: var(--color-control-border);
+}
+
+.step .band {
+  fill: var(--color-accent);
+  opacity: 0.3;
+}
+
+.cellNumber {
+  fill: var(--color-surface);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.digit {
+  fill: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}

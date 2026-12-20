@@ -376,6 +376,38 @@ describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
     expect(hrefs(container).filter((h) => h?.includes("start"))).toEqual([]);
   });
 
+  it("draws the band with its pattern and picture, a picture and a line for each task, and three steps with pictures (2026-12-18)", () => {
+    const { container } = renderScreen(<TopScreen />, { path: "/" });
+    // The heading, the start and the picture share the band.
+    const band = container.querySelector("[data-page-lead]") as HTMLElement;
+    expect(band.querySelector("h1")?.textContent).toBe(en["std.hero.title"]);
+    expect(band.querySelector("[data-top-start]")).toBeTruthy();
+    expect(band.querySelector('[data-top-art="hero"]')).toBeTruthy();
+    expect(band.querySelector('[data-top-art="pattern"] pattern')).toBeTruthy();
+    // Each task: its picture, its name and its one line.
+    const lines = { matrix: "std.task.matrix", "symmetry-span": "std.task.symmetrySpan", "mental-rotation": "std.task.mentalRotation", "symbol-coding": "std.task.symbolCoding", vocabulary: "std.task.vocabulary" } as const;
+    for (const [id, key] of Object.entries(lines)) {
+      const card = container.querySelector(`[data-top-task="${id}"]`) as HTMLElement;
+      expect(card.querySelector(`[data-top-art="task-${id}"]`), id).toBeTruthy();
+      expect(card.textContent, id).toContain(en[key]);
+    }
+    // The three steps, in order, each with its picture.
+    const steps = [...container.querySelectorAll("[data-top-step]")];
+    expect(steps.map((s) => s.querySelector("strong")?.textContent)).toEqual([
+      `1 ${en["std.step.start.title"]}`,
+      `2 ${en["std.step.tasks.title"]}`,
+      `3 ${en["std.step.result.title"]}`,
+    ]);
+    steps.forEach((s, i) => expect(s.querySelector(`[data-top-art="step-${i + 1}"]`)).toBeTruthy());
+    // Every picture is decoration beside its words.
+    const arts = [...container.querySelectorAll("[data-top-art]")];
+    expect(arts.length).toBe(1 + 1 + 5 + 3);
+    for (const art of arts) {
+      expect(art.getAttribute("aria-hidden")).toBe("true");
+      expect(art.getAttribute("focusable")).toBe("false");
+    }
+  });
+
   it("keeps the words few: no reference name, no number of a value, and the wording checks pass", () => {
     for (const locale of ["en", "ja"] as const) {
       const { container } = renderScreen(<TopScreen />, { path: "/", locale });

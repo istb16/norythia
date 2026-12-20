@@ -11,6 +11,7 @@ import { planIds, planOf, RUN_PATHS } from "../core/battery/run.ts";
 import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
+import { HeroArt, HeroPattern, StepArt, TaskArt } from "./top/TopArt.tsx";
 
 /** The two entries: the standard form first and as the primary action. */
 export const FORM_ENTRIES: readonly {
@@ -307,12 +308,29 @@ const POINTS = [
   ["std.point.free.title", "std.point.free.body", "M3 8.5l3 3l7-7"],
 ] as const satisfies readonly (readonly [MessageKey, MessageKey, string])[];
 
+/** Each task's one line in plain words on the top page, by the task's id. */
+const TASK_LINES: Readonly<Record<string, MessageKey>> = {
+  matrix: "std.task.matrix",
+  "symmetry-span": "std.task.symmetrySpan",
+  "mental-rotation": "std.task.mentalRotation",
+  "symbol-coding": "std.task.symbolCoding",
+  vocabulary: "std.task.vocabulary",
+};
+
+/** The three steps: start, answer the tasks, see the result. */
+const STEPS = [
+  ["std.step.start.title", "std.step.start.body"],
+  ["std.step.tasks.title", "std.step.tasks.body"],
+  ["std.step.result.title", "std.step.result.body"],
+] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
+
 /**
  * The top page (#18, owner's decision 2026-12-17): the estimated IQ test is
- * the way to take it. One start, the time, three points and the tasks by
- * name, in plain words; the explanation and each task on its own are one
- * link away. While a test is in progress, its continue and discard come
- * first and no new start is offered.
+ * the way to take it. The band holds the name, the catch, the time and one
+ * start with a picture; then three points, the tasks with their pictures,
+ * the steps and two links, in plain words; the explanation and each task on
+ * its own are one link away. While a test is in progress, its continue and
+ * discard come first and no new start is offered.
  */
 export function TopScreen() {
   const t = useT();
@@ -325,16 +343,17 @@ export function TopScreen() {
   const combinedRun = run !== null && planOf(run) === "combined";
   const finished = combinedRun && run.finishedAt !== null;
 
-  return (
-    <Page title={t("std.hero.title")} documentTitle={t("app.tagline")} className={styles.topPage}>
-      <section className={styles.hero} aria-label={t("std.hero.title")} data-top-hero>
+  const hero = (
+    <>
+      <HeroPattern />
+      <section className={styles.heroBody} aria-label={t("std.hero.title")} data-top-hero>
         <HeroMark />
         <p className={styles.catch}>{t("std.hero.catch")}</p>
         <p className={styles.meta} data-top-meta>
           {t("std.hero.meta", { count: combined.length, minutes: runMinutes(combined)[0] })}
         </p>
         {running && !combinedRun ? (
-          <p className={shared.muted} data-top-busy>
+          <p className={styles.busy} data-top-busy>
             {t("std.hero.busy")}
           </p>
         ) : (
@@ -345,6 +364,14 @@ export function TopScreen() {
           </div>
         )}
       </section>
+      <div className={styles.heroArt}>
+        <HeroArt />
+      </div>
+    </>
+  );
+
+  return (
+    <Page title={t("std.hero.title")} documentTitle={t("app.tagline")} className={styles.topPage} lead={hero} leadClassName={styles.hero}>
 
       {running ? (
         <SeveralTests entries={entries} />
@@ -369,12 +396,38 @@ export function TopScreen() {
           {t("std.tasks.heading")}
         </h2>
         <ol className={styles.taskList}>
-          {combined.map(({ test }, i) => (
-            <li key={test.core.id} className={styles.task} data-top-task={test.core.id}>
-              <span className={styles.taskNumber} aria-hidden="true">
-                {i + 1}
-              </span>
-              {test.name(t)}
+          {combined.map(({ test }, i) => {
+            const line = TASK_LINES[test.core.id];
+            return (
+              <li key={test.core.id} className={styles.task} data-top-task={test.core.id}>
+                <TaskArt id={test.core.id} />
+                <span className={styles.taskText}>
+                  <span className={styles.taskName}>
+                    <span className={styles.taskNumber} aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    {test.name(t)}
+                  </span>
+                  {line && <span className={styles.taskLine}>{t(line)}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <section className={styles.block} aria-labelledby="top-steps" data-top-steps>
+        <h2 id="top-steps" className={shared.sectionTitle}>
+          {t("std.steps.heading")}
+        </h2>
+        <ol className={styles.steps}>
+          {STEPS.map(([title, body], i) => (
+            <li key={title} className={styles.step} data-top-step={i + 1}>
+              <StepArt index={i} />
+              <strong>
+                <span className={styles.stepNumber}>{i + 1}</span> {t(title)}
+              </strong>
+              <span className={styles.stepBody}>{t(body)}</span>
             </li>
           ))}
         </ol>

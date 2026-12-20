@@ -18,36 +18,110 @@
   gap: 8px;
 }
 
-/* The top page (#18): one start in the hero, then three points, the tasks and two links. */
-.topPage > h1 {
-  font-size: clamp(2rem, 7vw, 2.75rem);
-  letter-spacing: -0.01em;
-  text-align: center;
-}
-
+/*
+ * The top page (#18): the band with the name, the catch, the start and a
+ * picture, then three points, the tasks, the steps and two links.
+ *
+ * The band runs under the header across the whole width: its colour and
+ * pattern reach past the column on both sides (the shell clips them), and
+ * it starts where <main>'s top padding would.
+ */
 .hero {
+  position: relative;
+  isolation: isolate;
   display: grid;
   justify-items: center;
   gap: 12px;
-  padding: 8px 0 24px;
+  margin-top: -32px;
+  padding: 40px 0 44px;
+  color: var(--color-hero-text);
   text-align: center;
 }
 
-.hero .catch {
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0 -100vmax;
+  background: var(--color-hero-bg);
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  letter-spacing: -0.01em;
+}
+
+.hero h1:focus-visible,
+.hero a:focus-visible {
+  outline-color: var(--color-hero-text);
+}
+
+.heroBody {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.heroBody .catch {
   max-width: 28rem;
+}
+
+.heroArt {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Wide screens: the words on the left, the picture on the right. */
+@media (min-width: 40rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: 24px;
+    text-align: start;
+  }
+
+  .hero h1,
+  .heroBody {
+    grid-column: 1;
+  }
+
+  .heroBody {
+    justify-items: start;
+  }
+
+  .heroArt {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .hero {
+    margin-top: -20px;
+    padding: 28px 0 32px;
+  }
 }
 
 .mark {
   flex: none;
   order: -1;
-  width: clamp(56px, 16vw, 80px);
+  width: clamp(40px, 12vw, 48px);
   height: auto;
-  color: var(--color-primary);
+  color: var(--color-hero-accent);
 }
 
 .meta {
-  color: var(--color-text-muted);
+  color: var(--color-hero-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.busy {
+  max-width: 28rem;
+  color: var(--color-hero-muted);
 }
 
 .heroActions {
@@ -60,6 +134,13 @@
   min-width: 14rem;
   min-height: 56px;
   font-size: 1.125rem;
+}
+
+/* The start on the band: drawn in the band's colour on its text colour. */
+.hero .big {
+  border-color: var(--color-hero-text);
+  background: var(--color-hero-text);
+  color: var(--color-hero-bg);
 }
 
 .points {
@@ -95,7 +176,8 @@
 
 .taskList {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -105,19 +187,74 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 12px 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 8px;
+  background: var(--color-surface);
 }
 
-.taskNumber {
+.taskText {
+  display: grid;
+  gap: 2px;
+}
+
+.taskName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.taskLine {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.taskNumber,
+.stepNumber {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
   background: var(--color-primary);
   color: var(--color-on-primary);
+  font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 16px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.step strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepBody {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
 }
 
 .moreGrid {

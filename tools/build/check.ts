@@ -36,10 +36,13 @@ export const CHUNK_LIMIT = 500_000;
  * definition, loader and catalog text brought the first load to 528.44 kB)
  * to that value plus about 3%, and again when the combined mode became the
  * main feature (#18: its catalog text brought the first load to 546.20 kB with
- * the run pages loading on demand) to that value plus about 3%. Raise it only
- * with a reason recorded in the commit.
+ * the run pages loading on demand) to that value plus about 3%, and again when
+ * the top page was drawn with pictures (#18, owner's decision 2026-12-18: the
+ * band, its pattern, the tasks' and the steps' pictures and their words load
+ * with the top page, which brought the first load to 565.17 kB) to that value
+ * plus about 3%. Raise it only with a reason recorded in the commit.
  */
-export const FIRST_LOAD_BUDGET = 562_000;
+export const FIRST_LOAD_BUDGET = 582_000;
 
 /** Number of tests whose screens load on demand. */
 export const SCREEN_CHUNKS = 5;

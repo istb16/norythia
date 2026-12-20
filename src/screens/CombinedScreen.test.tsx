@@ -32,7 +32,7 @@ import {
   vocabSlot,
 } from "./testing.tsx";
 import type { Session } from "../core/session/engine.ts";
-import type { Locale } from "../i18n/index.ts";
+import { format, type Locale } from "../i18n/index.ts";
 
 beforeAll(async () => {
   await preloadScreens();
@@ -112,6 +112,33 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(rows).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
   });
 
+  it("before it begins, the tasks to come with their pictures; while it runs, each row's picture and the bar of tasks done (2026-12-18)", () => {
+    const { unmount } = render(<CombinedScreen />);
+    const preview = [...document.querySelectorAll("[data-run-preview-task]")];
+    expect(preview.map((li) => li.getAttribute("data-run-preview-task"))).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
+    for (const li of preview) expect(li.querySelector(`[data-top-art="task-${li.getAttribute("data-run-preview-task") ?? ""}"]`)).toBeTruthy();
+    expect(document.querySelector("[data-run-progress]")).toBeNull();
+    unmount();
+
+    const { matrix, sspan } = finishedAll();
+    saveRun(combinedRun({ matrix, sspan }));
+    render(<CombinedScreen />, { sessions: { matrix, sspan } });
+    expect(document.querySelector("[data-run-preview]")).toBeNull();
+    const bar = document.querySelector("[data-run-progress]") as HTMLElement;
+    expect(bar.textContent).toBe(format(en["std.run.progress"], { done: 2, total: 5 }));
+    const progress = within(bar).getByRole("progressbar", { name: en["std.run.progressLabel"] }) as HTMLProgressElement;
+    expect([progress.value, progress.max]).toEqual([2, 5]);
+    for (const row of document.querySelectorAll("[data-run-row]")) expect(row.querySelector(`[data-top-art="task-${row.getAttribute("data-run-row") ?? ""}"]`)).toBeTruthy();
+  });
+
+  it("every task's own run keeps its rows without pictures or the bar", () => {
+    saveRun(newRun(NOW));
+    render(<BatteryScreen />, { path: "/battery" });
+    expect(document.querySelector("[data-run-row]")).toBeTruthy();
+    expect(document.querySelector("[data-top-art]")).toBeNull();
+    expect(document.querySelector("[data-run-progress]")).toBeNull();
+  });
+
   it("in the Japanese display takes the four tasks shown there: 34 minutes, no vocabulary", () => {
     render(<CombinedScreen />, { locale: "ja" });
     expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(ja["std.run.minutes"].replace("{minutes}", "34"));
@@ -160,6 +187,15 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const iq = card.querySelector('[data-composite-value="iq"]') as HTMLElement;
     expect(iq.textContent).toMatch(/About 95% interval|Rough interval/);
     expect(card.querySelector('[data-composite-value="deviation"]')).toBeNull();
+    // The value on its line: the display's two ends, the band from the interval's low end to its high end, and the dot inside it.
+    const line = iq.querySelector('[data-composite-line="iq"]') as SVGSVGElement;
+    expect(line.getAttribute("aria-hidden")).toBe("true");
+    expect([...line.querySelectorAll("text")].map((t) => t.textContent)).toEqual(["55", "145"]);
+    const band = line.querySelector("[data-composite-band]") as SVGRectElement;
+    const dot = Number(line.querySelector("[data-composite-dot]")?.getAttribute("cx"));
+    const lo = Number(band.getAttribute("x"));
+    expect(dot).toBeGreaterThanOrEqual(lo);
+    expect(dot).toBeLessThanOrEqual(lo + Number(band.getAttribute("width")));
     // Each task's value and links; the Standard form starts at the task's own start path.
     const tasks = [...card.querySelectorAll("[data-composite-task]")].map((li) => li.getAttribute("data-composite-task"));
     expect(tasks).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
