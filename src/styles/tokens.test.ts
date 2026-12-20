@@ -48,6 +48,10 @@ const TEXT_PAIRS: [fg: string, bg: string][] = [
   ["color-on-primary", "color-primary"],
   ["color-accent", "color-bg"],
   ["color-accent", "color-surface"],
+  // The top page's band (#18): its text, the meta line and the accent, and the start drawn in the band's colour on its text colour.
+  ["color-hero-text", "color-hero-bg"],
+  ["color-hero-muted", "color-hero-bg"],
+  ["color-hero-accent", "color-hero-bg"],
 ];
 
 const BORDER_PAIRS: [fg: string, bg: string][] = [

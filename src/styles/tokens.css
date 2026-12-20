@@ -15,6 +15,13 @@
   --color-accent: #0f766e;
   --color-control-border: #7a8497;
 
+  /* The top page's band (#18): the heading, the catch and the start on indigo, with a faint pattern. */
+  --color-hero-bg: #2b3a8c;
+  --color-hero-text: #ffffff;
+  --color-hero-muted: #d6dcf5;
+  --color-hero-accent: #5eead4;
+  --color-hero-pattern: #3d4ea6;
+
   /* Item stimulus palette: identical in both themes. */
   --item-paper: #ffffff;
   --item-ink: #141b2d;
@@ -48,5 +55,10 @@
     --color-on-primary: #0e1320;
     --color-accent: #5eead4;
     --color-control-border: #6b7690;
+    --color-hero-bg: #1f2a66;
+    --color-hero-text: #ffffff;
+    --color-hero-muted: #c9d1f2;
+    --color-hero-accent: #5eead4;
+    --color-hero-pattern: #2d3a82;
   }
 }

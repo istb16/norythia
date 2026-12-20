@@ -48,6 +48,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The value on its line: the band is the interval, the dot the value. */
+.line {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin-block: 4px;
+}
+
+.lineAxis {
+  stroke: var(--color-control-border);
+}
+
+.lineBand {
+  fill: var(--color-accent);
+  fill-opacity: 0.25;
+  stroke: var(--color-accent);
+}
+
+.lineDot {
+  fill: var(--color-primary);
+  stroke: var(--color-surface);
+}
+
+.lineEnd {
+  fill: var(--color-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .eachHeading {
   margin: 8px 0 0;
   font-size: 1.0625rem;
