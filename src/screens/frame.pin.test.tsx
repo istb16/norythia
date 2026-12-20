@@ -124,6 +124,26 @@ describe("normalizeIds", () => {
   });
 });
 
+/**
+ * The footer's version line follows `package.json` and changes with every
+ * release, so it is compared as a placeholder; everything around it stays
+ * pinned.
+ */
+function normalizeVersion(html: string): string {
+  return html.replace(/(<p class="[^"]*" data-app-version="true">)[^<]*(<\/p>)/g, "$1:version:$2");
+}
+
+describe("normalizeVersion", () => {
+  it("drops only the version line's text", () => {
+    const a = '<p class="_version_x" data-app-version="true">版 0.6.2</p><p>0.6.2</p>';
+    const b = '<p class="_version_x" data-app-version="true">版 0.7.0</p><p>0.6.2</p>';
+    expect(normalizeVersion(a)).toBe(normalizeVersion(b));
+    expect(normalizeVersion(a)).toBe('<p class="_version_x" data-app-version="true">:version:</p><p>0.6.2</p>');
+    // The line itself must still be there.
+    expect(normalizeVersion("<p>0.6.2</p>")).not.toBe(normalizeVersion(a));
+  });
+});
+
 const CASES = Object.keys(SCENARIOS).flatMap((name) => (["ja", "en"] as const).map((locale) => [name, locale] as const));
 
 describe("pinned DOM with only the matrix test", () => {
@@ -133,6 +153,6 @@ describe("pinned DOM with only the matrix test", () => {
     const html = await scenario(locale);
     const pinned = PINS[`${name} (${locale})`];
     if (pinned === undefined) throw new Error(`no pin for ${name} (${locale})`);
-    expect(normalizeIds(html)).toBe(normalizeIds(pinned));
+    expect(normalizeVersion(normalizeIds(html))).toBe(normalizeVersion(normalizeIds(pinned)));
   });
 });
