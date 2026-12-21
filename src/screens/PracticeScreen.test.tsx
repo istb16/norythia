@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { format } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { PracticeScreen } from "./PracticeScreen.tsx";
+import { PRACTICE_ADVANCE_MS } from "./practiceAdvance.ts";
 import { renderScreen, savedSession, shippedData, storedSession } from "./testing.tsx";
 
 beforeEach(() => {
@@ -58,6 +59,52 @@ describe("PracticeScreen", () => {
     // Practice answers never reach the session.
     expect(storedSession()).toEqual(before);
     expect(storedSession()?.responses).toEqual([]);
+  });
+
+  it("moves on by itself after a right answer, waits after a wrong one, and ends on the test button", () => {
+    const data = shippedData();
+    const { container } = renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
+    const total = data.practice.items.length;
+    const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+    const answer = (index: number, right: boolean) => {
+      const item = data.practice.items[index];
+      if (!item) throw new Error("practice item missing");
+      const pick = right ? item.answerIndex : (item.answerIndex + 1) % item.options.length;
+      fireEvent.click(screen.getByRole("radio", { name: `Option ${pick + 1}` }));
+      fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    };
+    const wait = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms);
+      });
+    // A right answer: the feedback is announced, then the next item comes by itself.
+    answer(0, true);
+    expect(container.querySelector("[role=status]")).not.toBeNull();
+    wait(PRACTICE_ADVANCE_MS - 1);
+    expect(heading()).toBe(format(en["practice.progress"], { current: 1, total }));
+    wait(1);
+    expect(heading()).toBe(format(en["practice.progress"], { current: 2, total }));
+    expect(screen.queryByRole("button", { name: "Next practice item" })).toBeNull();
+    // The last item stays for its button even when right; the test is never started by itself.
+    answer(total - 1, true);
+    wait(PRACTICE_ADVANCE_MS * 5);
+    expect(heading()).toBe(format(en["practice.progress"], { current: total, total }));
+    expect(screen.getByRole("button", { name: "Start the test" })).toBeTruthy();
+  });
+
+  it("waits for Next after a wrong answer", () => {
+    const data = shippedData();
+    renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
+    const item = data.practice.items[0];
+    if (!item) throw new Error("practice item missing");
+    fireEvent.click(screen.getByRole("radio", { name: `Option ${((item.answerIndex + 1) % item.options.length) + 1}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+    act(() => {
+      vi.advanceTimersByTime(PRACTICE_ADVANCE_MS * 5);
+    });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(format(en["practice.progress"], { current: 1, total: data.practice.items.length }));
+    fireEvent.click(screen.getByRole("button", { name: "Next practice item" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(format(en["practice.progress"], { current: 2, total: data.practice.items.length }));
   });
 
   it("names the short form's item count before the test", () => {

@@ -8,6 +8,7 @@ import { formLength, testStarted } from "../core/session/engine.ts";
 import { useIsMessageKey, useT } from "../i18n/index.ts";
 import { navigate, Redirect } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
+import { useAutoAdvance } from "./practiceAdvance.ts";
 import styles from "./PracticeScreen.module.css";
 import shared from "./screen.module.css";
 
@@ -30,9 +31,18 @@ export function PracticeScreen() {
   const stageRef = useRef<HTMLDivElement>(null);
   const afterRef = useRef<HTMLDivElement>(null);
 
+  function next() {
+    setIndex((i) => i + 1);
+    setSelected(null);
+    setSubmitted(false);
+  }
+
   useEffect(() => {
     if (submitted) afterRef.current?.scrollIntoView({ block: "nearest" });
   }, [submitted]);
+  const item0 = items[index];
+  // A right answer moves on by itself; a wrong one waits for "Next". The last item ends on "To the test".
+  useAutoAdvance(submitted && item0 !== undefined && selected === item0.answerIndex && index < total - 1, next, index);
 
   if (session && testStarted(session)) return <Redirect to="/test" />;
   const item = items[index];
@@ -43,12 +53,6 @@ export function PracticeScreen() {
 
   function submit() {
     if (selected !== null) setSubmitted(true);
-  }
-
-  function next() {
-    setIndex((i) => i + 1);
-    setSelected(null);
-    setSubmitted(false);
   }
 
   return (

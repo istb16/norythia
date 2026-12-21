@@ -7,6 +7,7 @@ import { processingLimitFrom, sspanStarted, withProcessingLimit } from "../../co
 import { useT } from "../../i18n/index.ts";
 import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { useAutoAdvance } from "../practiceAdvance.ts";
 import { formatSeconds } from "../format.ts";
 import shared from "../screen.module.css";
 import { PatternFigure } from "./figures.tsx";
@@ -20,6 +21,12 @@ type Part = "squares" | "judgments" | "combined" | "done";
 type Feedback =
   | { readonly kind: "recall"; readonly score: number; readonly count: number; readonly judgments?: readonly Judgment[] }
   | { readonly kind: "judgment"; readonly correct: boolean };
+
+/** Whether the item was fully right: a judgment, or a recall with every square right (and every judgment right). */
+function isRight(feedback: Feedback): boolean {
+  if (feedback.kind === "judgment") return feedback.correct;
+  return feedback.score === feedback.count && (feedback.judgments?.every((j) => j.correct) ?? true);
+}
 
 /** One practice judgment; its clock starts when the pattern is shown. Mount one per pattern. */
 function PracticeJudgment({ pattern, onAnswer }: { readonly pattern: Pattern; readonly onAnswer: (correct: boolean, rtMs: number) => void }) {
@@ -64,16 +71,11 @@ export function SspanPracticeScreen() {
   const seed = session?.seed ?? 0;
   const patterns = useMemo(() => practicePatterns(model, seed, model.practice.judgments), [model, seed]);
 
-  if (!session) return null;
-  if (sspanStarted(session)) return <Redirect to={sspanPaths.test} />;
-  const limitMs = session.processingLimitMs;
-  const vars = taskVars(data);
   const total =
     part === "squares" ? model.practice.squareSetSizes.length : part === "judgments" ? model.practice.judgments : model.practice.combinedTrials;
 
   function nextPart(after: Part) {
     setPart(after);
-    setStarted(false);
     setIndex(0);
     setFeedback(null);
   }
@@ -98,6 +100,15 @@ export function SspanPracticeScreen() {
     }
     nextPart("combined");
   }
+
+  // A right answer moves on by itself; a wrong or partly right one waits for "Next". The judgment's time was
+  // taken when it was answered, so this wait is never part of it.
+  useAutoAdvance(feedback !== null && isRight(feedback), next, `${part}:${index}`);
+
+  if (!session) return null;
+  if (sspanStarted(session)) return <Redirect to={sspanPaths.test} />;
+  const limitMs = session.processingLimitMs;
+  const vars = taskVars(data);
 
   function begin() {
     setStarted(true);
@@ -124,17 +135,11 @@ export function SspanPracticeScreen() {
       </section>
     );
   } else if (!started) {
-    const [heading, text] = headings[part];
+    // One start for the whole practice; the later parts begin on their own after the one before.
     body = (
-      <section className={shared.section} aria-labelledby="sspan-practice-part" data-practice-part={part}>
-        <h2 id="sspan-practice-part" className={shared.sectionTitle}>
-          {t(heading)}
-        </h2>
-        <p>{t(text, { ...vars, trials: total, judgments: model.practice.judgments })}</p>
-        <div className={shared.actions}>
-          <Button onClick={begin}>{t("sspan.practice.start")}</Button>
-        </div>
-      </section>
+      <div className={shared.actions}>
+        <Button onClick={begin}>{t("sspan.practice.start")}</Button>
+      </div>
     );
   } else if (feedback !== null) {
     body = (
@@ -208,6 +213,14 @@ export function SspanPracticeScreen() {
   return (
     <Page title={t("sspan.practice.title")} focusKey={`${part}:${started ? index : "intro"}:${feedback ? "f" : ""}`}>
       <p>{t("sspan.practice.intro")}</p>
+      {part !== "done" && (
+        <section className={shared.section} aria-labelledby="sspan-practice-part" data-practice-part={part}>
+          <h2 id="sspan-practice-part" className={shared.sectionTitle}>
+            {t(headings[part][0])}
+          </h2>
+          <p>{t(headings[part][1], { ...vars, trials: total, judgments: model.practice.judgments })}</p>
+        </section>
+      )}
       {started && part !== "done" && <p className={shared.muted}>{t("sspan.practice.progress", { current: index + 1, total })}</p>}
       {saveFailed && (
         <p className={shared.notice} role="alert">

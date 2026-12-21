@@ -7,6 +7,7 @@ import { answerIndex } from "../../core/vocabulary/schemas.ts";
 import { useT } from "../../i18n/index.ts";
 import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { useAutoAdvance } from "../practiceAdvance.ts";
 import shared from "../screen.module.css";
 import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
 import { taskVars, vocabPaths } from "./paths.ts";
@@ -26,6 +27,17 @@ export function VocabPracticeScreen() {
   const feedbackRef = useRef<HTMLDivElement>(null);
   // After an answer the focus moves to "Next", past the options now marked.
   useFocusOnShow(feedbackRef, "button", chosen !== null, index);
+
+  const current = session?.phase === "practice" ? data.items.practice[index] : undefined;
+  // A right answer moves on by itself; a wrong one waits for "Next".
+  useAutoAdvance(
+    current !== undefined && chosen !== null && chosen === answerIndex(current),
+    () => {
+      setIndex((i) => i + 1);
+      setChosen(null);
+    },
+    index,
+  );
 
   if (!session) return null;
   // Going back during the test must not show practice while a word's time runs.

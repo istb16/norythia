@@ -7,6 +7,7 @@ import { mrotStarted } from "../../core/mental-rotation/engine.ts";
 import { useT } from "../../i18n/index.ts";
 import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { useAutoAdvance } from "../practiceAdvance.ts";
 import shared from "../screen.module.css";
 import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
 import styles from "./mental-rotation.module.css";
@@ -30,6 +31,19 @@ export function MrotPracticeScreen() {
   const feedbackRef = useRef<HTMLDivElement>(null);
   // After an answer the focus moves to "Next", past the alternatives now showing right and wrong.
   useFocusOnShow(feedbackRef, "button", revealed, index);
+
+  const lastBlock = content[index];
+  const lastTrial = lastBlock?.trials[0];
+  // A fully right answer moves on by itself; otherwise "Next" stays.
+  useAutoAdvance(
+    revealed && lastBlock !== undefined && lastTrial !== undefined && trialScore(lastTrial, selected.padEnd(lastTrial.alternatives.length, "0")) === correctCount(lastBlock),
+    () => {
+      setIndex((i) => i + 1);
+      setSelected("");
+      setRevealed(false);
+    },
+    index,
+  );
 
   if (!session) return null;
   // Going back during a block must not show practice while the block's time runs.

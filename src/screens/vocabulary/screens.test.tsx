@@ -17,6 +17,7 @@ import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
 import { formatScoreBound, formatThetaBound } from "../format.ts";
 import { SourcesScreen } from "../SourcesScreen.tsx";
+import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { preloadScreens, renderScreen, vocabShippedData, vocabSlot } from "../testing.tsx";
 import { vocabMethodVars } from "./method.ts";
 import { taskVars, vocabPaths } from "./paths.ts";
@@ -166,6 +167,23 @@ describe("practice", () => {
     click(en["vocab.practice.toTest"]);
     expect(stored()).toMatchObject({ phase: "ready", responses: [] });
     expect(window.location.pathname).toBe(vocabPaths.test);
+  });
+
+  it("moves on by itself after a right answer and waits after a wrong one", () => {
+    renderAt(vocabPaths.practice, startVocabSession(data.manifest.dataVersion, SEED, NOW));
+    const [first, second] = data.items.practice;
+    if (!first || !second) throw new Error("two practice words");
+    const progress = (i: number) => screen.queryByText(format(en["vocab.practice.progress"], { current: i, total: data.items.practice.length }));
+    choose(first.options.find((o) => o !== first.answer) as string);
+    advance(PRACTICE_ADVANCE_MS * 5);
+    expect(progress(1)).toBeTruthy();
+    click(en["vocab.practice.next"]);
+    choose(second.answer);
+    advance(PRACTICE_ADVANCE_MS - 1);
+    expect(progress(2)).toBeTruthy();
+    advance(1);
+    expect(screen.queryByRole("button", { name: en["vocab.practice.next"] })).toBeNull();
+    expect(progress(2)).toBeNull();
   });
 
   it("goes to the test once the test has begun", () => {

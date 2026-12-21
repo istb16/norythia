@@ -29,6 +29,7 @@ import { SourcesScreen } from "../SourcesScreen.tsx";
 import { mrotShippedData, mrotSlot, renderScreen, scodeShippedData, sspanSlot, preloadScreens, vocabShippedData } from "../testing.tsx";
 import { mrotPaths } from "./paths.ts";
 import { MrotDetailsScreen } from "./MrotDetailsScreen.tsx";
+import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { MrotPracticeScreen } from "./MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "./MrotResultScreen.tsx";
 import { iqOf, shareFor } from "./result.ts";
@@ -199,6 +200,25 @@ describe("practice", () => {
     expect(localStorage.getItem(KEY)).toBe(before);
     click(en["mrot.practice.toTest"]);
     expect(window.location.pathname).toBe(mrotPaths.test);
+  });
+
+  it("moves on by itself after a fully right answer and waits after a wrong one", () => {
+    renderAt(mrotPaths.practice, startMrotSession(data.manifest.dataVersion, SEED, NOW));
+    const progress = (i: number) => screen.queryByText(format(en["mrot.practice.progress"], { current: i, total: practice.length }));
+    const first = practice[0]?.trials[0] as TrialContent;
+    select([first.alternatives.findIndex((a) => a.mirrored)]);
+    click(en["mrot.trial.confirm"]);
+    advance(PRACTICE_ADVANCE_MS * 5);
+    expect(progress(1)).toBeTruthy();
+    click(en["mrot.practice.next"]);
+    const second = practice[1]?.trials[0] as TrialContent;
+    select(correctOf(second));
+    click(en["mrot.trial.confirm"]);
+    advance(PRACTICE_ADVANCE_MS - 1);
+    expect(progress(2)).toBeTruthy();
+    advance(1);
+    expect(progress(3) ?? document.querySelector("[data-practice-done]")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: en["mrot.practice.next"] })).toBeNull();
   });
 
   it("does not select more alternatives than are correct", () => {
