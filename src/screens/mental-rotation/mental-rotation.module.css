@@ -35,6 +35,12 @@
   border: var(--rule-width) solid var(--color-control-border);
 }
 
+/* Full width by default, so the figure inside keeps the target's width. */
+.targetStage,
+.targetBox {
+  width: 100%;
+}
+
 .caption {
   margin: 0;
   color: var(--color-text-muted);
@@ -144,12 +150,84 @@
   font-size: 0.875rem;
 }
 
+/* The selected count beside Confirm. */
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The keyboard hint: only where a fine pointer with hover suggests a keyboard, as in the matrix test. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .hint {
+    display: none;
+  }
 }
 
 .feedback {
   font-weight: 600;
+}
+
+/* The time left, its live region and the trial number, kept together above the figures. */
+.timeBlock {
+  display: grid;
+  gap: 4px;
+}
+
+/*
+ * The timed block on a phone (`testPage` on the fitted page): the time left,
+ * the alternatives and Confirm keep their own height, and the model figure
+ * takes the height they leave, down to a floor, so the block fits the
+ * viewport without scrolling against the clock. The box inside the stage is
+ * the size container and is positioned, as in the matrix test, so the figure
+ * adds no height of its own. Without `:has()` or container query units the
+ * page keeps the plain column and the document's scroll.
+ */
+@supports selector(:has(*)) and (width: 1cqh) {
+  @media (max-width: 560px) {
+    /* More specific than the page's own grid. */
+    div.testPage {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .testPage .stage {
+      flex: 1 0 auto;
+      grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+      gap: 8px;
+    }
+
+    .testPage .trial {
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .testPage .target {
+      grid-template-rows: minmax(0, 1fr) auto;
+      max-width: none;
+      justify-self: stretch;
+    }
+
+    .testPage .targetStage {
+      position: relative;
+      width: 100%;
+      min-height: 5rem;
+    }
+
+    .testPage .targetBox {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+
+    .testPage .targetBox .figure {
+      width: min(100cqw, 100cqh, 200px);
+    }
+  }
 }

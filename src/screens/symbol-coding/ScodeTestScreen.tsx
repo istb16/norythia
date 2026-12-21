@@ -3,6 +3,7 @@ import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { modalOpen } from "../../components/ui/ConfirmDialog.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
+import { BLOCK_WARNING_LEFT_MS, TimeAnnouncement } from "../../components/ui/Timer.tsx";
 import { blockElapsed, seeBlock, type PageClock } from "../../core/symbol-coding/clock.ts";
 import { digitAt, digitOfKey, mapping } from "../../core/symbol-coding/content.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
@@ -206,6 +207,7 @@ export function ScodeTestScreen() {
     body = (
       <>
         <Progress label={t("scode.test.timer")} text={t("scode.test.timeLeft", { seconds: Math.ceil(left / 1000) })} value={left} max={limit} />
+        <TimeAnnouncement limitMs={limit} elapsedMs={elapsed} warnAfterMs={limit - BLOCK_WARNING_LEFT_MS} />
         {capped && (
           <p className={shared.notice} role="status" data-capped>
             {t("scode.test.capped")}

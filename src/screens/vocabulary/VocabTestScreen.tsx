@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { TimeAnnouncement } from "../../components/ui/Timer.tsx";
 import { seeWord, wordElapsed, type PageClock } from "../../core/vocabulary/clock.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { choose, markClock, markHidden, showWord, startTest, timeOut, type VocabSession } from "../../core/vocabulary/engine.ts";
@@ -202,6 +203,8 @@ export function VocabTestScreen() {
             <span data-countdown>{t("vocab.test.timeLeft", { seconds: Math.ceil(left / 1000) })}</span>
           )}
         </p>
+        {/* The countdown's point in the data is also the announcement's; cleared between words. */}
+        <TimeAnnouncement limitMs={limit} elapsedMs={shown ? elapsed : 0} warnAfterMs={limit - data.model.countdownShownMs} />
         {shown && word && running !== null ? (
           <WordView word={word} wordKey={running} onChoose={answer} />
         ) : (

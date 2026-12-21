@@ -23,6 +23,7 @@ import {
 } from "../../core/symbol-coding/engine.ts";
 import { experimental, missedConditions, type ScData } from "../../core/symbol-coding/schemas.ts";
 import { CORRECT, playScode, WRONG, type ResponsePlay } from "../../core/symbol-coding/testing.ts";
+import { BLOCK_WARNING_LEFT_MS } from "../../components/ui/Timer.tsx";
 import { format, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
@@ -187,6 +188,8 @@ describe("glyphs", () => {
     const { container } = renderAt(scodePaths.test, startBlock(ready(), data.model, NOW));
     const legend = container.querySelector("[data-legend]");
     expect(legend?.querySelectorAll("[data-legend-digit]")).toHaveLength(9);
+    // The list role is stated, since list-style: none drops it in Safari with VoiceOver.
+    expect(legend?.getAttribute("role")).toBe("list");
     const svgs = container.querySelectorAll("svg[data-glyph]");
     expect(svgs).toHaveLength(10);
     for (const svg of svgs) {
@@ -248,6 +251,20 @@ describe("test screen", () => {
     expect(stored()?.block?.startedAt).toBe(NOW);
     const timer = screen.getByRole("progressbar", { name: en["scode.test.timer"] }) as HTMLProgressElement;
     expect(timer.max).toBe(LIMIT);
+  });
+
+  it("announces the time left once, politely, near the end of the timed part", () => {
+    const { container } = renderAt(scodePaths.test, ready());
+    begin();
+    const region = () => container.querySelector('[data-live="timer"]');
+    expect(region()?.getAttribute("aria-live")).toBe("polite");
+    advance(LIMIT - BLOCK_WARNING_LEFT_MS - 500);
+    expect(region()?.textContent).toBe("");
+    advance(1000);
+    const text = format(en["test.timer.announce"], { seconds: BLOCK_WARNING_LEFT_MS / 1000 });
+    expect(region()?.textContent).toBe(text);
+    advance(5000);
+    expect(region()?.textContent).toBe(text);
   });
 
   it("records nothing at the deadline and finishes the sitting", () => {

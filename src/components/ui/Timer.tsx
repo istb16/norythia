@@ -52,9 +52,38 @@ export function Timer({ limitMs, elapsedMs, warnAfterMs, className }: TimerProps
       >
         {t("test.timer.warning")}
       </p>
-      <div className={styles.visuallyHidden} aria-live="polite" aria-atomic="true" data-live="timer">
-        {announce === null ? "" : t("test.timer.announce", { seconds: announce })}
-      </div>
+      <TimeAnnouncement limitMs={limitMs} elapsedMs={elapsedMs} warnAfterMs={warnAfterMs} />
+    </div>
+  );
+}
+
+/**
+ * The time left before the end of a timed block, from which the block
+ * screens without a warning point in their data (mental rotation, symbol
+ * coding) announce it once. This is a screen-reader cue only: it is not a
+ * measurement value, is not stored, and changes neither scoring nor timing.
+ */
+export const BLOCK_WARNING_LEFT_MS = 15_000;
+
+export type TimeAnnouncementProps = {
+  readonly limitMs: number;
+  readonly elapsedMs: number;
+  /** Elapsed time from which the time left is announced. */
+  readonly warnAfterMs: number;
+};
+
+/**
+ * The polite live region of `Timer` alone, for screens that show the time
+ * left with `Progress` or their own text. It announces the seconds left once
+ * at the warning point (see `announcementSeconds`), never every second. Keep
+ * it mounted for the whole timed part, so the region exists before it fills.
+ */
+export function TimeAnnouncement({ limitMs, elapsedMs, warnAfterMs }: TimeAnnouncementProps) {
+  const t = useT();
+  const announce = announcementSeconds(limitMs, Math.max(0, warnAfterMs), elapsedMs);
+  return (
+    <div className={styles.visuallyHidden} aria-live="polite" aria-atomic="true" data-live="timer">
+      {announce === null ? "" : t("test.timer.announce", { seconds: announce })}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { startScodeSession } from "../../core/symbol-coding/engine.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { startVocabSession } from "../../core/vocabulary/engine.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
+import { BLOCK_WARNING_LEFT_MS } from "../../components/ui/Timer.tsx";
 import { format, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
@@ -299,6 +300,46 @@ describe("test screen", () => {
     expect(after?.clock).toBe(0);
     const timer = screen.getByRole("progressbar", { name: en["mrot.test.timer"] }) as HTMLProgressElement;
     expect(timer.max).toBe(LIMIT);
+  });
+
+  it("moves the focus to the first alternative of the next trial after Confirm", async () => {
+    renderAt(mrotPaths.test, startMrotSession(data.manifest.dataVersion, SEED, NOW));
+    begin();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    advance(1500);
+    select(correctOf(first.trials[0] as TrialContent));
+    const confirm = screen.getByRole("button", { name: en["mrot.trial.confirm"] });
+    act(() => confirm.focus());
+    act(() => fireEvent.click(confirm));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByText(format(en["mrot.test.trial"], { current: 2, max: first.trials.length }))).toBeTruthy();
+    expect(document.activeElement).toBe(alternative(0));
+  });
+
+  it("announces the time left once, politely, near the end of a block", () => {
+    const { container } = renderAt(mrotPaths.test, startMrotSession(data.manifest.dataVersion, SEED, NOW));
+    begin();
+    const region = () => container.querySelector('[data-live="timer"]');
+    expect(region()?.getAttribute("aria-live")).toBe("polite");
+    advance(LIMIT - BLOCK_WARNING_LEFT_MS - 500);
+    expect(region()?.textContent).toBe("");
+    advance(1000);
+    const text = format(en["test.timer.announce"], { seconds: BLOCK_WARNING_LEFT_MS / 1000 });
+    expect(region()?.textContent).toBe(text);
+    advance(5000);
+    expect(region()?.textContent).toBe(text);
+  });
+
+  it("does not announce every selection; the alternatives carry their pressed state", () => {
+    const { container } = renderAt(mrotPaths.test, startMrotSession(data.manifest.dataVersion, SEED, NOW));
+    begin();
+    expect(container.querySelector("[data-count]")?.closest("[aria-live]")).toBeNull();
+    select([0]);
+    expect(alternative(0).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("ends the block at its deadline and keeps the selections of the open trial", () => {

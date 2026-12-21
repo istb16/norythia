@@ -236,6 +236,23 @@ describe("test screen", () => {
     expect(document.querySelector("[data-fixation]")).not.toBeNull();
   });
 
+  it("announces the time left once, politely, when the countdown appears, and clears it for the next word", () => {
+    renderAt(vocabPaths.test, running());
+    const region = () => document.querySelector('[data-live="timer"]');
+    expect(region()?.getAttribute("aria-live")).toBe("polite");
+    advance(FIXATION);
+    advance(LIMIT - data.model.countdownShownMs - TICK_MARGIN);
+    expect(region()?.textContent).toBe("");
+    advance(2 * TICK_MARGIN);
+    const text = format(en["test.timer.announce"], { seconds: data.model.countdownShownMs / 1000 });
+    expect(region()?.textContent).toBe(text);
+    advance(1000);
+    expect(region()?.textContent).toBe(text);
+    advance(data.model.countdownShownMs);
+    expect(document.querySelector("[data-fixation]")).not.toBeNull();
+    expect(region()?.textContent).toBe("");
+  });
+
   it("finishes after the last word and moves to the result", () => {
     const before = playVocab(data, SEED, NOW - 60_000, { words: 29 });
     renderAt(vocabPaths.test, { ...before, updatedAt: NOW });

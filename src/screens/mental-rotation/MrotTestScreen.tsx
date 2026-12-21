@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
+import { BLOCK_WARNING_LEFT_MS, TimeAnnouncement } from "../../components/ui/Timer.tsx";
 import { blockContent, correctCount } from "../../core/mental-rotation/content.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { formBlocks } from "../../core/mental-rotation/schemas.ts";
@@ -24,6 +25,7 @@ import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { mrotPaths } from "./paths.ts";
+import styles from "./mental-rotation.module.css";
 import { TrialView } from "./TrialView.tsx";
 import { useFinish } from "../run/finish.ts";
 
@@ -235,15 +237,21 @@ export function MrotTestScreen() {
     const left = Math.max(0, limit - elapsed);
     body = (
       <>
-        <Progress
-          label={t("mrot.test.timer")}
-          text={t("mrot.test.timeLeft", { seconds: Math.ceil(left / 1000) })}
-          value={left}
-          max={limit}
-        />
-        <p className={shared.muted} data-trial-count>
-          {t("mrot.test.trial", { current: Math.min(index + 1, content.trials.length), max: content.trials.length })}
-        </p>
+        {/* The trial number shares the row of the time left, so a phone keeps the figures and Confirm in view. */}
+        <div className={styles.timeBlock}>
+          <Progress
+            label={t("mrot.test.timer")}
+            text={t("mrot.test.timeLeft", { seconds: Math.ceil(left / 1000) })}
+            value={left}
+            max={limit}
+            detail={
+              <span data-trial-count>
+                {t("mrot.test.trial", { current: Math.min(index + 1, content.trials.length), max: content.trials.length })}
+              </span>
+            }
+          />
+          <TimeAnnouncement limitMs={limit} elapsedMs={elapsed} warnAfterMs={limit - BLOCK_WARNING_LEFT_MS} />
+        </div>
         {block && trial && figure && (
           <TrialView
             cubes={figure.cubes}
@@ -262,7 +270,13 @@ export function MrotTestScreen() {
   }
 
   return (
-    <Page title={t("mrot.test.heading", { current: number })} documentTitle={t("test.title")} focusKey={`${current.block}:${current.phase}`}>
+    <Page
+      title={t("mrot.test.heading", { current: number })}
+      documentTitle={t("test.title")}
+      focusKey={`${current.block}:${current.phase}`}
+      fit
+      className={styles.testPage}
+    >
       <Progress label={t("test.progressLabel")} text={t("mrot.test.progress", { current: number, max: blocks })} value={current.block} max={blocks} />
       {saveFailed && (
         <p className={shared.notice} role="alert">
