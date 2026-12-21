@@ -27,7 +27,9 @@ export function useStartConsent(id: string, unaided: MessageKey): StartConsent {
   const t = useT();
   const { run } = useRun();
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
-  const covered = consentCovers(run, id, Date.now());
+  // The time the page opened: the run is open or not for the whole visit to this start page.
+  const [openedAt] = useState(() => Date.now());
+  const covered = consentCovers(run, id, openedAt);
   const ready = covered || CONSENTS.every((c) => checked[c]);
   const labels: Readonly<Record<Consent, MessageKey>> = { adult: "start.consent.adult", unaided };
   const field = covered ? (
