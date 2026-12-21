@@ -92,7 +92,7 @@ describe("app flow", () => {
 
     // Straight to the result → privacy → delete.
     expect(window.location.pathname).toBe("/result");
-    expect(main().getByRole("heading", { level: 1, name: "Result" })).toBeTruthy();
+    expect(main().getByRole("heading", { level: 1, name: "Result: Figural reasoning tasks" })).toBeTruthy();
 
     // In English the estimate block is relative to US adults, without the
     // deviation score or the age select.
@@ -311,7 +311,7 @@ describe("app flow", () => {
     const data = shippedData();
     finishedSession(data);
     renderApp("/result");
-    await screen.findByRole("heading", { level: 1, name: ja["result.title"] });
+    await screen.findByRole("heading", { level: 1, name: format(ja["result.titleNamed"], { name: ja["test.matrix.name"] }) });
     const jp = data.scale.norms ? referenceById(data.scale.norms, "jp") : undefined;
     const band = jp?.ageGroups[2];
     if (!jp || !band) throw new Error("the test data has Japanese age groups");

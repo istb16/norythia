@@ -26,7 +26,7 @@ describe("router", () => {
   it("guards", () => {
     renderScreen(<AppRoutes />, { path: "/test" });
     expect(window.location.pathname).toBe("/start");
-    expect(screen.getByRole("heading", { level: 1, name: "Before you begin" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Before you begin the figural reasoning tasks" })).toBeTruthy();
     cleanup();
 
     renderScreen(<AppRoutes />, { path: "/result" });

@@ -50,7 +50,7 @@ export function SspanResultScreen() {
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
   return (
-    <Page title={t("result.title")}>
+    <Page title={t("result.titleNamed", { name: t("test.symmetrySpan.name") })}>
       {isExperimental && (
         <section className={shared.notice} aria-labelledby="sspan-experimental" data-experimental>
           <h2 id="sspan-experimental" className={shared.sectionTitle}>

@@ -26,6 +26,8 @@ export const en: Record<MessageKey, string> = {
   "header.locale.failed": "The language could not be changed. Please check your connection and reload the page.",
 
   "footer.label": "Site information",
+  "footer.guide": "What it measures",
+  "footer.tasks": "Take the tasks one at a time",
   "footer.about": "About the measurement",
   "footer.sources": "Sources and method",
   "footer.privacy": "Privacy and terms",
@@ -83,7 +85,8 @@ export const en: Record<MessageKey, string> = {
   "std.more.guide.title": "What does it measure?",
   "std.more.guide.body": "See, task by task, what each one measures.",
   "std.more.tasks.title": "Take the tasks one at a time",
-  "std.more.tasks.body": "Take any task in its Detailed form, with more items.",
+  "std.more.tasks.body":
+    "Take any task in its Detailed or Standard form.",
   "std.run.title": "Estimated IQ Test",
   "std.run.doneTitle": "Your result",
   "std.run.lead": "Take the {count} tasks in order, from the top. Each task starts with instructions and practice.",
@@ -249,13 +252,13 @@ export const en: Record<MessageKey, string> = {
   "about.title": "About the measurement",
   "about.what.heading": "What is measured",
   "about.what.body":
-    "NORYTHIA measures fluid reasoning (Gf): the ability to find a rule in a problem you have not seen before and apply it to reach an answer. It uses figural matrix items.",
+    "NORYTHIA measures several aspects of thinking, one task for each: finding a rule in figures (fluid reasoning, Gf), judging while remembering (working memory, Gwm), turning figures in the mind (visual processing, Gv), replacing symbols with digits (processing speed, Gs) and, in the English display, English vocabulary (crystallized ability, Gc).",
   "about.how.heading": "How it works",
   "about.how.body":
-    "Each item is chosen from the answers so far, so different people see different items. The Standard form ends after the first part of the same selection. The result is an ability estimate together with an interval that shows its uncertainty.",
+    "In the figural task, each item is chosen from the answers so far, so different people see different items; the Standard form ends after the first part of the same selection. The other tasks follow a form fixed for each task. In every task, the result is an ability estimate together with an interval that shows its uncertainty.",
   "about.limits.heading": "Limitations",
   "about.limits.body":
-    "The item parameters come from a calibration of the original items with adults living in the United States recruited online, and are applied approximately to NORYTHIA's own drawings. Whether the two are equally difficult has not been verified, and the scale is not normed. Values for each reference population are only shown as reference-only estimates, derived by chaining public data and always with the name of the reference population, and they are not guaranteed.",
+    "The figural task's item parameters come from a calibration of the original items with adults living in the United States recruited online, and are applied approximately to NORYTHIA's own drawings. Whether the two are equally difficult has not been verified, and the scale is not normed. Values for each reference population are only shown as reference-only estimates, derived by chaining public data and always with the name of the reference population, and they are not guaranteed. The other tasks are experimental; their limits are on each result page and in the sources.",
   "about.sourcesLink": "Sources and method in detail",
 
   "sources.title": "Sources and method",
@@ -344,7 +347,8 @@ export const en: Record<MessageKey, string> = {
   "method.normsLimits":
     "These values are estimates and are not guaranteed. They are not measured by an intelligence test, and nothing has been normed. Whether NORYTHIA's items are as difficult as the original items has not been verified either. θ is corrected, separately for each version, for the pull toward the mean of the calibration sample caused by the prior. The correction assumes that the item parameters and the model are right and that every item was answered within the time limit. The tables of both versions average over the sets of items, which differ from person to person. Values far from the mean are less certain, and near-chance or near-perfect scores can only be shown with \"or below\" or \"or above\". The allowances are judgements that have not been validated, and the direction of any bias is unknown, so the centre is not shifted and only the interval is widened.",
 
-  "start.title": "Before you begin",
+  "start.title":
+    "Before you begin the figural reasoning tasks",
   "start.intro": "Please read the following before you start.",
   "start.version": "You are about to begin the {version} form ({count} items).",
   "start.notice.vision":
@@ -405,6 +409,7 @@ export const en: Record<MessageKey, string> = {
     "Progress cannot be saved in this browser. If you close or reload the page, you will not be able to continue where you left off.",
 
   "result.title": "Result",
+  "result.titleNamed": "Result: {name}",
   "result.scoreLabel": "NORYTHIA Gf θ (provisional)",
   "result.interval": "About 95% interval: {lo} to {hi}",
   "result.interval.outside": "Indicative interval: {lo} to {hi}",

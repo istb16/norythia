@@ -114,7 +114,7 @@ export function ResultScreen() {
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
   return (
-    <Page title={t("result.title")}>
+    <Page title={t("result.titleNamed", { name: t("test.matrix.name") })}>
       <section className={styles.score} aria-labelledby="result-score">
         <h2 id="result-score" className={styles.scoreLabel}>
           {t("result.scoreLabel")}
