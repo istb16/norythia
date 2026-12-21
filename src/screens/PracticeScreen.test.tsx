@@ -61,7 +61,7 @@ describe("PracticeScreen", () => {
     expect(storedSession()?.responses).toEqual([]);
   });
 
-  it("moves on by itself after a right answer, waits after a wrong one, and ends on the test button", () => {
+  it("moves on by itself after a right answer given by pointer, waits after a wrong one, and ends on the test button", () => {
     const data = shippedData();
     const { container } = renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
     const total = data.practice.items.length;
@@ -71,7 +71,9 @@ describe("PracticeScreen", () => {
       if (!item) throw new Error("practice item missing");
       const pick = right ? item.answerIndex : (item.answerIndex + 1) % item.options.length;
       fireEvent.click(screen.getByRole("radio", { name: `Option ${pick + 1}` }));
-      fireEvent.click(screen.getByRole("button", { name: "Answer" }));
+      const button = screen.getByRole("button", { name: "Answer" });
+      fireEvent.pointerDown(button);
+      fireEvent.click(button);
     };
     const wait = (ms: number) =>
       act(() => {
@@ -90,6 +92,26 @@ describe("PracticeScreen", () => {
     wait(PRACTICE_ADVANCE_MS * 5);
     expect(heading()).toBe(format(en["practice.progress"], { current: total, total }));
     expect(screen.getByRole("button", { name: "Start the test" })).toBeTruthy();
+  });
+
+  it("waits for Next after a right answer given from the keyboard, so a screen reader hears the result and keeps its place (#18)", () => {
+    const data = shippedData();
+    const { container } = renderScreen(<PracticeScreen />, { path: "/practice", data, session: savedSession(data) });
+    const item = data.practice.items[0];
+    if (!item) throw new Error("practice item missing");
+    // An earlier pointer press does not count once a key is pressed.
+    fireEvent.pointerDown(screen.getByRole("radio", { name: `Option ${item.answerIndex + 1}` }));
+    fireEvent.click(screen.getByRole("radio", { name: `Option ${item.answerIndex + 1}` }));
+    const button = screen.getByRole("button", { name: "Answer" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.click(button);
+    expect(container.querySelector("[role=status]")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(PRACTICE_ADVANCE_MS * 5);
+    });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(format(en["practice.progress"], { current: 1, total: data.practice.items.length }));
+    fireEvent.click(screen.getByRole("button", { name: "Next practice item" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(format(en["practice.progress"], { current: 2, total: data.practice.items.length }));
   });
 
   it("waits for Next after a wrong answer", () => {

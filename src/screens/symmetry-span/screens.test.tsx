@@ -54,7 +54,13 @@ function stored(): SspanSession | null {
   return raw === null ? null : (JSON.parse(raw) as SspanSession);
 }
 
-const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+/** A mouse press: the pointer press, then the click (practice moves on by itself only after a pointer answer). */
+const press = (element: HTMLElement) =>
+  act(() => {
+    fireEvent.pointerDown(element);
+    fireEvent.click(element);
+  });
+const click = (name: string) => press(screen.getByRole("button", { name }));
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 /** Chooses `cells` on the recall grid. */
