@@ -7,7 +7,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
-import { inRun, nextInRun, planOf, planTakes, RUN_PATHS } from "./core/battery/run.ts";
+import { inRun, nextInRun, planIds, planOf, planTakes, RUN_PATHS } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -158,6 +158,37 @@ export function RunNext() {
   );
 }
 
+/**
+ * On a test's start page while a run takes it: which of the run's tests this
+ * is, and the way back to the run's list, so the start does not feel like a
+ * page of its own (#18).
+ */
+export function RunContext() {
+  const t = useT();
+  const { path } = useRoute();
+  const tests = useVisibleTests();
+  const states = useTestStates();
+  const { run } = useRun();
+  if (run === null) return null;
+  const plan = planOf(run);
+  const owner = tests.find((test) => test.roles.startPaths.includes(path));
+  if (!owner || !planTakes(plan, owner.core.id)) return null;
+  const own = states.find((s) => s.id === owner.core.id);
+  if (own?.session?.status === "finished") return null;
+  const ids = planIds(plan, tests.map((test) => test.core.id));
+  const index = ids.indexOf(owner.core.id);
+  if (index < 0) return null;
+  const keys = plan === "combined" ? (["std.context.body", "std.context.back"] as const) : (["run.context.body", "run.context.back"] as const);
+  return (
+    <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-context={owner.core.id}>
+      <p>{t(keys[0], { index: index + 1, total: ids.length })}</p>
+      <Link to={RUN_PATHS[plan]} className={runStyles.nextLink}>
+        {t(keys[1])}
+      </Link>
+    </nav>
+  );
+}
+
 export type FrameProps = {
   readonly children?: ReactNode;
 };
@@ -233,6 +264,7 @@ export function Frame({ children }: FrameProps) {
   return (
     <Shell sitting={sitting} footerAction={action} status={status} dialog={dialog}>
       <RunNext />
+      <RunContext />
       {children}
     </Shell>
   );

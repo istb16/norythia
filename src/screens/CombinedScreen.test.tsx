@@ -4,7 +4,7 @@ import { SYMMETRY_SPAN } from "../battery/symmetry-span.tsx";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import manifestJson from "../../public/data/composite/manifest.json";
 import modelJson from "../../public/data/composite/model.v1.json";
-import { RunNext } from "../App.tsx";
+import { RunContext, RunNext } from "../App.tsx";
 import { newRun, readRun, saveRun, withBegun, type Run } from "../core/battery/run.ts";
 import { utcDay } from "../core/battery/store.ts";
 import { playMrot } from "../core/mental-rotation/testing.ts";
@@ -16,6 +16,7 @@ import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { BatteryScreen } from "./BatteryScreen.tsx";
 import { CombinedScreen } from "./CombinedScreen.tsx";
+import { TASK_LINES } from "./TopScreen.tsx";
 import { resetCompositeData } from "./combined/CompositeCard.tsx";
 import {
   finishedSession,
@@ -263,5 +264,58 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const nav = screen.getByRole("navigation", { name: en["run.next.label"] });
     expect(nav.getAttribute("data-run-next")).toBe("symmetry-span");
     expect(within(nav).getByRole("link", { name: en["std.next.link"] }).getAttribute("href")).toBe("/combined");
+  });
+
+  it("each row says in one line what the task asks, with its standard form's time, adding up to the total (2026-12-21)", () => {
+    render(<CombinedScreen />);
+    let sum = 0;
+    for (const row of document.querySelectorAll("[data-run-row]")) {
+      const id = row.getAttribute("data-run-row") ?? "";
+      const about = row.querySelector("[data-run-row-about]")?.textContent ?? "";
+      const line = TASK_LINES[id];
+      expect(line, id).toBeDefined();
+      const match = /(\d+)/.exec(about);
+      expect(match, id).not.toBeNull();
+      const minutes = Number(match?.[1]);
+      expect(about, id).toBe(format(en["std.row.about"], { line: en[line ?? "std.task.matrix"], minutes }));
+      sum += minutes;
+    }
+    expect(sum).toBe(38);
+  });
+
+  it("a task's start page says which of the run's tasks it is, with the way back to the list (2026-12-21)", () => {
+    // No run: nothing.
+    const first = render(<RunContext />, { path: "/symmetry-span/start/short" });
+    expect(document.querySelector("[data-run-context]")).toBeNull();
+    first.unmount();
+
+    const { matrix } = finishedAll();
+    saveRun(combinedRun({ matrix }));
+    const second = render(<RunContext />, { path: "/symmetry-span/start/short", sessions: { matrix } });
+    const nav = screen.getByRole("navigation", { name: en["run.next.label"] });
+    expect(nav.getAttribute("data-run-context")).toBe("symmetry-span");
+    expect(nav.textContent).toContain(format(en["std.context.body"], { index: 2, total: 5 }));
+    expect(within(nav).getByRole("link", { name: en["std.context.back"] }).getAttribute("href")).toBe("/combined");
+    second.unmount();
+
+    // The Japanese display counts the four tasks shown there.
+    const third = render(<RunContext />, { path: "/symbol-coding/start", sessions: { matrix }, locale: "ja" });
+    expect(document.querySelector("[data-run-context]")?.textContent).toContain(format(ja["std.context.body"], { index: 4, total: 4 }));
+    third.unmount();
+
+    // A finished task's start (its longer form) and a page that is not a start show nothing.
+    const fourth = render(<RunContext />, { path: "/start", sessions: { matrix } });
+    expect(document.querySelector("[data-run-context]")).toBeNull();
+    fourth.unmount();
+    render(<RunContext />, { path: "/combined", sessions: { matrix } });
+    expect(document.querySelector("[data-run-context]")).toBeNull();
+  });
+
+  it("a run of every task names its own list on a start page", () => {
+    saveRun(newRun(NOW));
+    render(<RunContext />, { path: "/mental-rotation/start" });
+    const nav = document.querySelector("[data-run-context]") as HTMLElement;
+    expect(nav.textContent).toContain(format(en["run.context.body"], { index: 3, total: 5 }));
+    expect(within(nav).getByRole("link", { name: en["run.context.back"] }).getAttribute("href")).toBe("/battery");
   });
 });

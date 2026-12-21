@@ -1,5 +1,5 @@
 import { LOCALES, useLocale, useLocaleSwitch, useT } from "../../i18n/index.ts";
-import { Link } from "../../router/router.tsx";
+import { Link, useRoute } from "../../router/router.tsx";
 import { buttonClass } from "../ui/Button.tsx";
 import styles from "./layout.module.css";
 
@@ -12,6 +12,7 @@ export function Header({ sitting = false }: HeaderProps) {
   const t = useT();
   const [locale, setLocale] = useLocale();
   const { pendingLocale, switchFailed } = useLocaleSwitch();
+  const { path } = useRoute();
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -23,10 +24,12 @@ export function Header({ sitting = false }: HeaderProps) {
               {t("app.name")}
             </Link>
             <div className={styles.headerEnd}>
-              {/* The estimated IQ test is the way to take it (#18): its start is on every page outside a sitting. */}
-              <Link to="/combined" className={`${buttonClass()} ${styles.headerStart}`} data-header-start>
-                {t("std.header.start")}
-              </Link>
+              {/* The estimated IQ test is the way to take it (#18): its start is on every page outside a sitting, but its own. */}
+              {path !== "/combined" && (
+                <Link to="/combined" className={`${buttonClass()} ${styles.headerStart}`} data-header-start>
+                  {t("std.header.start")}
+                </Link>
+              )}
               <div role="group" aria-label={t("header.locale.label")} className={styles.locale}>
                 {LOCALES.map((option) => (
                   <button

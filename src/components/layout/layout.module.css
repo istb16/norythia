@@ -232,6 +232,28 @@
 
 /* Narrow screens: less space around and between the parts of a page. */
 @media (max-width: 30rem) {
+  /* The header stays on one line on a phone: tighter spacing, the same touch targets. */
+  .bar {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .home {
+    letter-spacing: 0.12em;
+  }
+
+  .headerEnd {
+    gap: 8px;
+  }
+
+  .headerStart {
+    padding-inline: 12px;
+  }
+
+  .localeButton {
+    padding: 4px 8px;
+  }
+
   .main {
     padding: 20px 16px 32px;
   }
