@@ -16,15 +16,17 @@ import {
   type Session,
 } from "../core/session/engine.ts";
 import { useT } from "../i18n/index.ts";
-import { navigate } from "../router/router.tsx";
 import { useAppState, type CommitResult } from "./AppState.tsx";
 import shared from "./screen.module.css";
 import styles from "./TestScreen.module.css";
 import { useItemTimer } from "./useItemTimer.ts";
+import { MATRIX_CORE } from "../core/session/definition.ts";
+import { useFinish } from "./run/finish.ts";
 
 export function TestScreen() {
   const t = useT();
   const { data, session, commitSession } = useAppState();
+  const finish = useFinish(MATRIX_CORE.id, "/result");
   const [saveFailed, setSaveFailed] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   // Counts answers and timeouts that were refused as stale. The item's timer
@@ -54,7 +56,7 @@ export function TestScreen() {
     // Deleted or replaced elsewhere: the app state already follows storage.
     if (result === "stale") return result;
     if (result === "failed") setSaveFailed(true);
-    if (next.status === "finished") navigate("/result");
+    if (next.status === "finished") finish(next);
     return result;
   }
 

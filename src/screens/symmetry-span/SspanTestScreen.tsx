@@ -6,11 +6,12 @@ import { trialContent } from "../../core/symmetry-span/content.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { completeTrial, restartTrial, setSizesFor, trialCount, withPhase, type SspanSession } from "../../core/symmetry-span/engine.ts";
 import { useT } from "../../i18n/index.ts";
-import { navigate, Redirect } from "../../router/router.tsx";
+import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { sspanPaths } from "./paths.ts";
 import { TrialRun, type Judgment } from "./TrialRun.tsx";
+import { useFinish } from "../run/finish.ts";
 
 /** The identity of a trial attempt. */
 const attemptKey = (session: SspanSession | null): string | null =>
@@ -27,6 +28,7 @@ const attemptKey = (session: SspanSession | null): string | null =>
 export function SspanTestScreen() {
   const t = useT();
   const { data, session, commitSession } = useTestState(SYMMETRY_SPAN_CORE);
+  const finish = useFinish(SYMMETRY_SPAN_CORE.id, sspanPaths.result);
   const [saveFailed, setSaveFailed] = useState(false);
   // The attempt this instance moved out of `ready`; only that one may run here.
   const [started, setStarted] = useState<string | null>(null);
@@ -92,7 +94,7 @@ export function SspanTestScreen() {
       correct: judgments.filter((j) => j.correct && !j.timedOut).length,
       timedOut: judgments.filter((j) => j.timedOut).length,
     });
-    if (save(next) !== "stale" && next.status === "finished") navigate(sspanPaths.result);
+    if (save(next) !== "stale" && next.status === "finished") finish(next);
   }
 
   let body;

@@ -8,14 +8,12 @@ import {
   keptByRun,
   loadRun,
   newRun,
-  planOf,
-  planTakes,
+  runTakes,
   readRun,
   runExpired,
   saveRun,
   withBegun,
   type Run,
-  type RunPlan,
 } from "../core/battery/run.ts";
 import {
   clearAll,
@@ -349,8 +347,8 @@ class RunHolder {
     this.changed();
   }
 
-  start = (plan: RunPlan = "all"): void => {
-    this.write(newRun(Date.now(), plan));
+  start = (consented = false): void => {
+    this.write(newRun(Date.now(), consented));
   };
 
   end = (): void => {
@@ -377,15 +375,14 @@ class RunHolder {
   readonly hooks: SlotHooks = {
     begun: (slot, session, now) => {
       const run = this.current(now);
-      if (run !== null && planTakes(planOf(run), slot.core.id)) this.write(withBegun(run, slot.core.id, session, now));
+      if (run !== null && runTakes(slot.core.id)) this.write(withBegun(run, slot.core.id, session, now));
     },
     finished: (slot, session, now) => {
       const run = this.current(now);
       if (run === null || !inRun(run, slot.core.id, session)) return;
       // Every test finished in the run: from now the run keeps its results for the result TTL only.
-      const plan = planOf(run);
       const all = this.slots()
-        .filter((s) => planTakes(plan, s.core.id) && (this.shown === null || this.shown.has(s.core.id)))
+        .filter((s) => runTakes(s.core.id) && (this.shown === null || this.shown.has(s.core.id)))
         .every((s) => s.session !== null && s.session.status === "finished" && inRun(run, s.core.id, s.session));
       this.write({ ...run, updatedAt: now, finishedAt: all ? now : null });
     },
@@ -502,8 +499,8 @@ export function useTestStates(): readonly (TestStateValue<BaseSession, unknown> 
 /** The run of the tests (#18): the stored record while it has not ended, and how to start or end it. */
 export type RunState = {
   readonly run: Run | null;
-  /** Starts a new run of `plan` (every test when omitted), replacing any other; the tests' sessions stay. */
-  readonly startRun: (plan?: RunPlan) => void;
+  /** Starts a new run, replacing any other; `consented` records the two checks given for it. The tests' sessions stay. */
+  readonly startRun: (consented?: boolean) => void;
   /** Ends the run (removes its record); the tests' sessions stay, with their own expiry. */
   readonly endRun: () => void;
 };

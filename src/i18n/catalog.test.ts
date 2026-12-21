@@ -263,7 +263,7 @@ describe("catalogs", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       const entries = Object.entries(catalog);
       const notSent = entries.filter(([, text]) => /サーバーに(?:は)?送信|sent to (?:a|any) server/.test(text));
-      expect(notSent.map(([key]) => key).sort(), name).toEqual(["privacy.local.body", "start.notice.local", "top.intro"]);
+      expect(notSent.map(([key]) => key).sort(), name).toEqual(["privacy.local.body", "start.notice.local"]);
       expect(
         entries.filter(([, text]) => /保存も送信も|neither stored nor sent/.test(text)).map(([key]) => key),
         name,
@@ -283,17 +283,14 @@ describe("catalogs", () => {
           .filter(([, text]) => /(?:\d+|[０-９]+|\ban?|\bone)\s*(?:時間|分|hours?|minutes?|h\b)/i.test(text))
           .map(([key]) => key),
         name,
-      ).toEqual(["result.extend.body"]);
+      ).toEqual([]);
       expect(
         entries
           .filter(([, text]) => /\{(?:sessionHours|resultMinutes)\}/.test(text))
           .map(([key]) => key)
           .sort(),
         name,
-      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "run.keep"]);
-      // The run of the tests (#18) states its periods from the same placeholders.
-      expect(placeholders(catalog["run.keep"]), name).toEqual(["resultMinutes", "sessionHours"]);
-      expect(catalog["run.keep"].replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);
+      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "result.extend.body"]);
       // The top page's explanation (#19) states the same periods from the same placeholders.
       expect(placeholders(catalog["guide.privacy.periods"]), name).toEqual(["resultMinutes", "sessionHours"]);
       expect(catalog["guide.flow.result.body"].replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);

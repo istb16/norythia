@@ -1,9 +1,9 @@
 import { Component, Suspense, use, type ComponentType, type ReactNode } from "react";
 import { useVisibleTests } from "../battery/context.ts";
-import { planTakes } from "../core/battery/run.ts";
+import { runTakes } from "../core/battery/run.ts";
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
-import { RunScreen } from "./BatteryScreen.tsx";
+import { RunScreen } from "./RunScreen.tsx";
 import shared from "./screen.module.css";
 
 let cardPromise: Promise<Readonly<Record<"Card", ComponentType>>> | null = null;
@@ -41,7 +41,7 @@ class CardBoundary extends Component<{ readonly children?: ReactNode }, { readon
 
 function CardFailed() {
   const t = useT();
-  const tests = useVisibleTests().filter((test) => planTakes("combined", test.core.id));
+  const tests = useVisibleTests().filter((test) => runTakes(test.core.id));
   return (
     <section className={shared.section} data-composite-failed>
       <p className={shared.muted}>{t("composite.loadFailed")}</p>
@@ -67,7 +67,6 @@ function CardLoading() {
 export function CombinedScreen() {
   return (
     <RunScreen
-      plan="combined"
       done={
         <CardBoundary>
           <Suspense fallback={<CardLoading />}>

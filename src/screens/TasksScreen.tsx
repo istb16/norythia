@@ -4,12 +4,13 @@ import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
 import { useTestStates } from "./AppState.tsx";
 import shared from "./screen.module.css";
-import { entriesOf, RunEntry, SeveralTests, SingleTest } from "./TopScreen.tsx";
+import { entriesOf, SeveralTests, SingleTest } from "./TopScreen.tsx";
 
 /**
  * Each task on its own (#18, owner's decision 2026-12-17): every visible
- * task's card with its Standard and Short forms, and taking every task in a
- * row. The detailed wording of each task stays here.
+ * task's card with its forms. Taking every task in a row is the standard
+ * mode's (`/battery` was retired, 2026-12-21). The detailed wording of each
+ * task stays here.
  */
 export function TasksScreen() {
   const t = useT();
@@ -24,7 +25,6 @@ export function TasksScreen() {
       ) : (
         <SeveralTests entries={entries} />
       )}
-      {entries.length > 1 && <RunEntry entries={entries} />}
       <div className={shared.actions} data-tasks-links>
         <Link to="/guide" className={shared.textLink}>
           {t("std.more.guide.title")}

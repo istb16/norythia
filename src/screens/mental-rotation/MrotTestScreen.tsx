@@ -20,11 +20,12 @@ import {
   type PageClock,
 } from "../../core/mental-rotation/engine.ts";
 import { useT } from "../../i18n/index.ts";
-import { navigate, Redirect } from "../../router/router.tsx";
+import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { mrotPaths } from "./paths.ts";
 import { TrialView } from "./TrialView.tsx";
+import { useFinish } from "../run/finish.ts";
 
 /** How often the page reads the clocks while a block runs. */
 const TICK_MS = 250;
@@ -55,6 +56,7 @@ const runKey = (session: MrotSession | null): string | null => {
 export function MrotTestScreen() {
   const t = useT();
   const { data, session, commitSession } = useTestState(MENTAL_ROTATION_CORE);
+  const finish = useFinish(MENTAL_ROTATION_CORE.id, mrotPaths.result);
   const [saveFailed, setSaveFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const sessionRef = useRef<MrotSession | null>(session);
@@ -76,7 +78,7 @@ export function MrotTestScreen() {
     const result = commitSession(next);
     if (result === "failed") setSaveFailed(true);
     if (result !== "stale") sessionRef.current = next;
-    if (result !== "stale" && next.status === "finished") navigate(mrotPaths.result);
+    if (result !== "stale" && next.status === "finished") finish(next);
     return result;
   }
 

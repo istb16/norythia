@@ -45,11 +45,8 @@ describe("registry", () => {
     }
   });
 
-  it("every shipped test gives its summary and its time for the run of the tests (#18)", async () => {
-    for (const test of TESTS) {
-      expect(typeof test.runMinutes, test.core.id).toBe("function");
-      expect(typeof (await test.loadSummary?.()), test.core.id).toBe("function");
-    }
+  it("every shipped test gives its time for the standard mode's run (#18)", () => {
+    for (const test of TESTS) expect(typeof test.runMinutes, test.core.id).toBe("function");
   });
 
   it("reserves the frame and matrix path segments and the static directories", () => {

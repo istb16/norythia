@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { shownIn, TestsContext, useTests, useVisibleTests, type AnyTestDefinition } from "./battery/context.ts";
+import { runStartPath, shownIn, TestsContext, useTests, useVisibleTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { ScreenFallback, TestRoute } from "./battery/screens.tsx";
@@ -7,7 +7,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
-import { inRun, nextInRun, planIds, planOf, planTakes, RUN_PATHS } from "./core/battery/run.ts";
+import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, runIds, runTakes } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -19,7 +19,7 @@ import { testRedirect } from "./router/guards.ts";
 import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
 import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } from "./screens/AppState.tsx";
-import runStyles from "./screens/BatteryScreen.module.css";
+import runStyles from "./screens/RunScreen.module.css";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { LocaleOnlyScreen } from "./screens/LocaleOnlyScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
@@ -29,7 +29,6 @@ import { SourcesScreen } from "./screens/SourcesScreen.tsx";
 import { TopScreen } from "./screens/TopScreen.tsx";
 
 // The run pages (#18) load on demand, so the first load of the top page stays within its budget.
-const BatteryScreen = lazy(() => import("./screens/BatteryScreen.tsx").then((module) => ({ default: module.BatteryScreen })));
 const GuideScreen = lazy(() => import("./screens/GuideScreen.tsx").then((module) => ({ default: module.GuideScreen })));
 const TasksScreen = lazy(() => import("./screens/TasksScreen.tsx").then((module) => ({ default: module.TasksScreen })));
 const CombinedScreen = lazy(() => import("./screens/CombinedScreen.tsx").then((module) => ({ default: module.CombinedScreen })));
@@ -53,10 +52,15 @@ const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   "/about": AboutScreen,
   "/sources": SourcesScreen,
   "/privacy": PrivacyScreen,
-  "/battery": BatteryScreen,
   "/combined": CombinedScreen,
+  [RUN_NEXT_PATH]: RunAdvance,
   "/guide": GuideScreen,
   "/tasks": TasksScreen,
+};
+
+/** Retired frame addresses and where they now lead: the run of every test went with `/battery` (2026-12-21). */
+const RETIRED_FRAME_PATHS: Readonly<Record<string, string>> = {
+  "/battery": "/tasks",
 };
 
 export type AppRoutesProps = {
@@ -75,7 +79,7 @@ export function AppRoutes({ onReload }: AppRoutesProps = {}) {
   const states = useTestStates();
   const [locale] = useLocale();
   // A retired address goes where it now leads, whose guard then decides; it loads nothing itself.
-  const retiredTo = retiredTarget(tests, path);
+  const retiredTo = Object.hasOwn(RETIRED_FRAME_PATHS, path) ? (RETIRED_FRAME_PATHS[path] ?? null) : retiredTarget(tests, path);
   if (retiredTo !== null) return <Redirect to={retiredTo} />;
   const owner = tests.find((test) => test.paths.includes(path));
   // A test not shown in the display language loads nothing and offers the language it is shown in.
@@ -126,10 +130,34 @@ function isSitting(
   return testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false) === null;
 }
 
+/** The next task of the run, in registry order among the visible tests, or null once every one is finished. */
+function useNextInRun(): AnyTestDefinition | null | undefined {
+  const tests = useVisibleTests();
+  const states = useTestStates();
+  const { run } = useRun();
+  if (run === null) return undefined;
+  const next = nextInRun(
+    run,
+    tests.map((test) => ({ id: test.core.id, session: states.find((s) => s.id === test.core.id)?.session ?? null })),
+  );
+  return tests.find((test) => test.core.id === next) ?? null;
+}
+
 /**
- * On the result page of a test finished in the run of the tests (#18): the
- * way back to the run, naming the next test, or to the summary once every
- * test is finished. Nothing elsewhere, or outside a run.
+ * Where a task finished in the run leads (owner's decision 2026-12-21):
+ * straight to the next task's start page, or to the run's page (the
+ * composite) once every task is finished, or when there is no run. Its own
+ * address is replaced, so Back does not return to it.
+ */
+export function RunAdvance() {
+  const next = useNextInRun();
+  return <Redirect to={next ? runStartPath(next) : RUN_PATH} />;
+}
+
+/**
+ * On the result page of a task finished in the run (opened from the run's
+ * page): the way on, to the next task or to the composite. Nothing elsewhere,
+ * or outside a run.
  */
 export function RunNext() {
   const t = useT();
@@ -137,31 +165,25 @@ export function RunNext() {
   const tests = useVisibleTests();
   const states = useTestStates();
   const { run } = useRun();
+  const nextTest = useNextInRun();
   if (run === null) return null;
   const owner = tests.find((test) => test.roles.resultPath === path);
   const own = owner ? states.find((s) => s.id === owner.core.id) : undefined;
-  if (!owner || own?.session?.status !== "finished" || !planTakes(planOf(run), owner.core.id) || !inRun(run, owner.core.id, own.session)) return null;
-  const next = nextInRun(
-    run,
-    tests.map((test) => ({ id: test.core.id, session: states.find((s) => s.id === test.core.id)?.session ?? null })),
-  );
-  const nextTest = tests.find((test) => test.core.id === next);
-  const plan = planOf(run);
-  const links = plan === "combined" ? (["std.next.link", "std.next.summary"] as const) : (["run.next.link", "run.next.summary"] as const);
+  if (!owner || own?.session?.status !== "finished" || !runTakes(owner.core.id) || !inRun(run, owner.core.id, own.session)) return null;
   return (
-    <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-next={next ?? "done"}>
-      <p>{nextTest ? t("run.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
-      <Link to={RUN_PATHS[plan]} className={buttonClass("primary", "large")}>
-        {t(nextTest ? links[0] : links[1])}
+    <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-next={nextTest?.core.id ?? "done"}>
+      <p>{nextTest ? t("std.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
+      <Link to={nextTest ? runStartPath(nextTest) : RUN_PATH} className={buttonClass("primary", "large")}>
+        {t(nextTest ? "std.next.link" : "std.next.summary")}
       </Link>
     </nav>
   );
 }
 
 /**
- * On a test's start page while a run takes it: which of the run's tests this
- * is, and the way back to the run's list, so the start does not feel like a
- * page of its own (#18).
+ * On a task's start page while the run takes it: which of the run's tasks
+ * this is, and the way back to the run's list, so the start does not feel
+ * like a page of its own (#18).
  */
 export function RunContext() {
   const t = useT();
@@ -170,20 +192,18 @@ export function RunContext() {
   const states = useTestStates();
   const { run } = useRun();
   if (run === null) return null;
-  const plan = planOf(run);
   const owner = tests.find((test) => test.roles.startPaths.includes(path));
-  if (!owner || !planTakes(plan, owner.core.id)) return null;
+  if (!owner || !runTakes(owner.core.id)) return null;
   const own = states.find((s) => s.id === owner.core.id);
-  if (own?.session?.status === "finished") return null;
-  const ids = planIds(plan, tests.map((test) => test.core.id));
+  if (own?.session?.status === "finished" && inRun(run, owner.core.id, own.session)) return null;
+  const ids = runIds(tests.map((test) => test.core.id));
   const index = ids.indexOf(owner.core.id);
   if (index < 0) return null;
-  const keys = plan === "combined" ? (["std.context.body", "std.context.back"] as const) : (["run.context.body", "run.context.back"] as const);
   return (
-    <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-context={owner.core.id}>
-      <p>{t(keys[0], { index: index + 1, total: ids.length })}</p>
-      <Link to={RUN_PATHS[plan]} className={runStyles.nextLink}>
-        {t(keys[1])}
+    <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-context={owner.core.id}>
+      <p>{t("std.context.body", { index: index + 1, total: ids.length })}</p>
+      <Link to={RUN_PATH} className={runStyles.nextLink}>
+        {t("std.context.back")}
       </Link>
     </nav>
   );

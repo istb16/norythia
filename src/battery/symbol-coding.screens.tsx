@@ -3,7 +3,6 @@
  * through `SYMBOL_CODING.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
-import { ScodeSummary } from "../screens/symbol-coding/ScodeSummary.tsx";
 import { ScodeDetailsScreen } from "../screens/symbol-coding/ScodeDetailsScreen.tsx";
 import { ScodePracticeScreen } from "../screens/symbol-coding/ScodePracticeScreen.tsx";
 import { ScodeResultScreen } from "../screens/symbol-coding/ScodeResultScreen.tsx";
@@ -19,5 +18,3 @@ export const screens: Readonly<Record<(typeof scodePaths)[keyof typeof scodePath
   [scodePaths.details]: ScodeDetailsScreen,
 };
 
-/** The test's values on the run screen (#18), loaded with its screens. */
-export const Summary: ComponentType = ScodeSummary;

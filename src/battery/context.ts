@@ -44,11 +44,6 @@ export interface TestDefinition<S extends BaseSession = BaseSession, D = unknown
    */
   readonly loadScreens: () => Promise<TestScreens>;
   /**
-   * Loads the test's values for the run screen (#18), from the same module as
-   * its screens. Optional: a test without it shows only its state there.
-   */
-  readonly loadSummary?: () => Promise<ComponentType>;
-  /**
    * The answering time of the test in whole minutes, shortest and longest form,
    * for the run's total (#18). Optional: a test without it is left out of the total.
    */
@@ -89,4 +84,9 @@ export function useVisibleTests(): readonly AnyTestDefinition[] {
   const tests = useTests();
   const [locale] = useLocale();
   return useMemo(() => tests.filter((test) => shownIn(test, locale)), [tests, locale]);
+}
+
+/** Where a task of the standard mode's run starts: its shortest form (symbol coding has one form). */
+export function runStartPath(test: Pick<AnyTestDefinition, "roles">): string {
+  return test.roles.shortStartPath ?? test.roles.startPaths[0] ?? "/";
 }

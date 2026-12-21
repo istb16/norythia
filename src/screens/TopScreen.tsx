@@ -6,8 +6,8 @@ import { formLength, maxFormMinutes, type SessionMode } from "../core/session/en
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState, useRun, useTestStates } from "./AppState.tsx";
-import { RunMinutes, runMinutes } from "./run/RunMinutes.tsx";
-import { planIds, planOf, RUN_PATHS } from "../core/battery/run.ts";
+import { runMinutes } from "./run/RunMinutes.tsx";
+import { RUN_PATH, runIds } from "../core/battery/run.ts";
 import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
@@ -247,43 +247,6 @@ export function SeveralTests({ entries }: { readonly entries: readonly Entry[] }
   );
 }
 
-/** Taking every test in a row (#18): what it is and the way to the run screen, or the way back while a run is going. */
-export function RunEntry({ entries }: { readonly entries: readonly Entry[] }) {
-  const t = useT();
-  const { run, endRun } = useRun();
-  const running = entries.some(({ state }) => state.session?.status === "in-progress");
-  return (
-    <section className={shared.section} aria-labelledby="top-run" data-top-run>
-      <h2 id="top-run" className={shared.sectionTitle}>
-        {t("run.top.heading", { count: entries.length })}
-      </h2>
-      <p>{t("run.top.body")}</p>
-      <RunMinutes rows={entries} />
-      {run !== null ? (
-        <>
-          <p>{t("run.top.active")}</p>
-          <div className={shared.actions}>
-            <Link to={RUN_PATHS[planOf(run)]} className={buttonClass()}>
-              {t("run.top.continue")}
-            </Link>
-            <Button variant="secondary" onClick={endRun}>
-              {t("run.end")}
-            </Button>
-          </div>
-        </>
-      ) : running ? (
-        <p className={shared.muted}>{t("run.top.busy")}</p>
-      ) : (
-        <div className={shared.actions}>
-          <Link to="/battery" className={buttonClass("secondary")}>
-            {t("run.top.start")}
-          </Link>
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** The logo mark: a 3×3 grid of dots whose last cell is an outline, completed by inference. */
 export function HeroMark() {
   return (
@@ -337,10 +300,10 @@ export function TopScreen() {
   const tests = useVisibleTests();
   const entries = entriesOf(tests, useTestStates());
   const { run } = useRun();
-  const ids = planIds("combined", entries.map(({ test }) => test.core.id));
+  const ids = runIds(entries.map(({ test }) => test.core.id));
   const combined = entries.filter(({ test }) => ids.includes(test.core.id));
   const running = entries.some(({ state }) => state.session?.status === "in-progress");
-  const combinedRun = run !== null && planOf(run) === "combined";
+  const combinedRun = run !== null;
   const finished = combinedRun && run.finishedAt !== null;
 
   const hero = (
@@ -358,7 +321,7 @@ export function TopScreen() {
           </p>
         ) : (
           <div className={styles.heroActions}>
-            <Link to={RUN_PATHS.combined} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
+            <Link to={RUN_PATH} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
               {t(finished ? "std.hero.result" : combinedRun ? "std.hero.continue" : "std.hero.start")}
             </Link>
           </div>

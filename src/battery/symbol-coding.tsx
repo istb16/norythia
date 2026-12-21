@@ -51,7 +51,6 @@ export const SYMBOL_CODING: TestDefinition<ScodeSession, ScData> = {
   paths: Object.values(scodePaths),
   retiredPaths: scodeRetiredPaths,
   loadScreens: () => import("./symbol-coding.screens.tsx").then((module) => module.screens),
-  loadSummary: () => import("./symbol-coding.screens.tsx").then((module) => module.Summary),
   runMinutes: (data) => [data.model.estimatedMinutes, data.model.estimatedMinutes],
   roles: {
     startPaths: [scodePaths.start],

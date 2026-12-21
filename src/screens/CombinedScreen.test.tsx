@@ -4,7 +4,7 @@ import { SYMMETRY_SPAN } from "../battery/symmetry-span.tsx";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import manifestJson from "../../public/data/composite/manifest.json";
 import modelJson from "../../public/data/composite/model.v1.json";
-import { RunContext, RunNext } from "../App.tsx";
+import { RunAdvance, RunContext, RunNext } from "../App.tsx";
 import { newRun, readRun, saveRun, withBegun, type Run } from "../core/battery/run.ts";
 import { utcDay } from "../core/battery/store.ts";
 import { playMrot } from "../core/mental-rotation/testing.ts";
@@ -14,7 +14,8 @@ import { playSspan } from "../core/symmetry-span/testing.ts";
 import type { BaseSession } from "../core/battery/types.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
-import { BatteryScreen } from "./BatteryScreen.tsx";
+import { SspanStartScreen } from "./symmetry-span/SspanStartScreen.tsx";
+import { StartScreen } from "./StartScreen.tsx";
 import { CombinedScreen } from "./CombinedScreen.tsx";
 import { TASK_LINES } from "./TopScreen.tsx";
 import { resetCompositeData } from "./combined/CompositeCard.tsx";
@@ -93,7 +94,7 @@ function render(ui: React.ReactNode, options: { readonly path?: string; readonly
 }
 
 function combinedRun(sessions: Partial<Finished>): Run {
-  let run = newRun(NOW - 60_000, "combined");
+  let run = newRun(NOW - 60_000, true);
   if (sessions.matrix) run = withBegun(run, "matrix", sessions.matrix, NOW - 50_000);
   if (sessions.sspan) run = withBegun(run, "symmetry-span", sessions.sspan, NOW - 40_000);
   if (sessions.mrot) run = withBegun(run, "mental-rotation", sessions.mrot, NOW - 35_000);
@@ -103,25 +104,35 @@ function combinedRun(sessions: Partial<Finished>): Run {
 }
 
 describe("the standard mode, the estimated IQ test (#18)", () => {
-  it("needs no start of its own: the rows show at once, and the first task's start records the combined plan (2026-12-20)", () => {
+  it("before the run: the rows, then the two checks for the whole run and one start (owner's decision 2026-12-21)", () => {
     render(<CombinedScreen />);
     expect(screen.getByRole("heading", { level: 1, name: en["std.run.title"] })).toBeTruthy();
     expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["std.run.minutes"].replace("{minutes}", "38"));
-    expect(document.querySelector("[data-run-none]")).toBeNull();
-    expect(screen.queryByRole("button", { name: en["run.start"] })).toBeNull();
     const rows = [...document.querySelectorAll("[data-run-row]")].map((row) => row.getAttribute("data-run-row"));
     expect(rows).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
-    // Nothing is stored until a start is followed, and there is no run to end yet.
+    // Nothing is stored yet; no row offers a start of its own, and there is no run to end.
     expect(readRun()).toBeNull();
+    expect(document.querySelectorAll("[data-run-start]")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: en["run.end"] })).toBeNull();
-    const starts = document.querySelectorAll("[data-run-start]");
-    expect(starts).toHaveLength(1);
-    const start = within(document.querySelector('[data-run-row="matrix"]') as HTMLElement).getByRole("link", { name: en["run.step.start"] });
-    // The figural task's standard form (the code's short form), with no form named.
-    expect(start.getAttribute("href")).toBe("/start/short");
-    expect(start.className).toContain("large");
-    act(() => fireEvent.click(start));
-    expect(readRun()).toMatchObject({ plan: "combined", tests: {} });
+    const begin = document.querySelector("[data-run-begin]") as HTMLElement;
+    const button = within(begin).getByRole("button", { name: en["std.run.begin"] }) as HTMLButtonElement;
+    expect(button.className).toContain("large");
+    expect(button.disabled).toBe(true);
+    act(() => fireEvent.click(within(begin).getByRole("checkbox", { name: en["start.consent.adult"] })));
+    expect(button.disabled).toBe(true);
+    act(() => fireEvent.click(within(begin).getByRole("checkbox", { name: en["std.consent.unaided"] })));
+    expect(button.disabled).toBe(false);
+    act(() => fireEvent.click(button));
+    expect(readRun()).toMatchObject({ plan: "combined", consentedAt: NOW, tests: {} });
+    // Straight to the figural task's standard form (the code's short form).
+    expect(window.location.pathname).toBe("/start/short");
+  });
+
+  it("offers no start while a task is in progress outside the run", () => {
+    const { matrix } = finishedAll();
+    render(<CombinedScreen />, { sessions: { matrix: { ...matrix, status: "in-progress" } as Session } });
+    expect(document.querySelector("[data-run-begin]")).toBeNull();
+    expect(screen.getByText(en["run.top.busy"])).toBeTruthy();
   });
 
   it("each row's picture, and the bar of tasks done from the start (2026-12-18)", () => {
@@ -137,14 +148,6 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const progress = within(bar).getByRole("progressbar", { name: en["std.run.progressLabel"] }) as HTMLProgressElement;
     expect([progress.value, progress.max]).toEqual([2, 5]);
     for (const row of document.querySelectorAll("[data-run-row]")) expect(row.querySelector(`[data-top-art="task-${row.getAttribute("data-run-row") ?? ""}"]`)).toBeTruthy();
-  });
-
-  it("every task's own run keeps its rows without pictures or the bar", () => {
-    saveRun(newRun(NOW));
-    render(<BatteryScreen />, { path: "/battery" });
-    expect(document.querySelector("[data-run-row]")).toBeTruthy();
-    expect(document.querySelector("[data-top-art]")).toBeNull();
-    expect(document.querySelector("[data-run-progress]")).toBeNull();
   });
 
   it("in the Japanese display takes the four tasks shown there: 34 minutes, no vocabulary", () => {
@@ -164,24 +167,11 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
   });
 
   it("offers only the standard form of the figural task (the code's short form), without naming it (2026-12-20)", () => {
-    saveRun(newRun(NOW, "combined"));
+    saveRun(newRun(NOW, true));
     render(<CombinedScreen />);
     const row = within(document.querySelector('[data-run-row="matrix"]') as HTMLElement);
     expect(row.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[en["run.step.start"], "/start/short"]]);
     expect(row.queryByText(en["form.short.name"], { exact: false })).toBeNull();
-  });
-
-  it("a run of every task is named here instead of rows, and the other way round", () => {
-    saveRun(newRun(NOW));
-    const { unmount } = render(<CombinedScreen />);
-    expect(screen.getByText(en["std.run.other"])).toBeTruthy();
-    expect(document.querySelector("[data-run-row]")).toBeNull();
-    expect(screen.getByRole("link", { name: en["run.top.continue"] }).getAttribute("href")).toBe("/battery");
-    unmount();
-    saveRun(newRun(NOW, "combined"));
-    render(<BatteryScreen />, { path: "/battery" });
-    expect(screen.getByText(en["run.other.combined"])).toBeTruthy();
-    expect(screen.getByRole("link", { name: en["run.top.continue"] }).getAttribute("href")).toBe("/combined");
   });
 
   it("once every task is finished: the composite large, with its interval, each task's value and the way to its Standard form", async () => {
@@ -257,13 +247,61 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(document.querySelector("[data-run-row]")).toBeNull();
   });
 
-  it("the next-task bar on a result page leads back to the combined mode", () => {
+  it("the next-task bar on a result page leads straight to the next task's start", () => {
     const sessions = finishedAll();
     saveRun(combinedRun({ matrix: sessions.matrix }));
     render(<RunNext />, { path: "/result", sessions: { matrix: sessions.matrix } });
-    const nav = screen.getByRole("navigation", { name: en["run.next.label"] });
+    const nav = screen.getByRole("navigation", { name: en["std.next.label"] });
     expect(nav.getAttribute("data-run-next")).toBe("symmetry-span");
-    expect(within(nav).getByRole("link", { name: en["std.next.link"] }).getAttribute("href")).toBe("/combined");
+    expect(nav.textContent).toContain(format(en["std.next.body"], { name: en["test.symmetrySpan.name"] }));
+    expect(within(nav).getByRole("link", { name: en["std.next.link"] }).getAttribute("href")).toBe("/symmetry-span/start/short");
+  });
+
+  it("a task finished in the run leads straight on: the next task's start, then the composite (owner's decision 2026-12-21)", () => {
+    const sessions = finishedAll();
+    saveRun(combinedRun({ matrix: sessions.matrix }));
+    const first = render(<RunAdvance />, { path: "/combined/next", sessions: { matrix: sessions.matrix } });
+    expect(window.location.pathname).toBe("/symmetry-span/start/short");
+    first.unmount();
+    // The Japanese display skips the vocabulary task: the last of its four leads to the composite.
+    const four = { matrix: sessions.matrix, sspan: sessions.sspan, mrot: sessions.mrot, scode: sessions.scode };
+    saveRun(combinedRun(four));
+    const second = render(<RunAdvance />, { path: "/combined/next", sessions: four, locale: "ja" });
+    expect(window.location.pathname).toBe("/combined");
+    second.unmount();
+    // Without a run: the run's page.
+    localStorage.clear();
+    render(<RunAdvance />, { path: "/combined/next" });
+    expect(window.location.pathname).toBe("/combined");
+  });
+
+  it("the composite page offers no way to end the run", async () => {
+    const sessions = finishedAll();
+    saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
+    await act(async () => {
+      render(<CombinedScreen />, { sessions });
+    });
+    expect(screen.queryByRole("button", { name: en["run.end"] })).toBeNull();
+  });
+
+  it("a task's start page within the run recalls the checks given for it instead of asking again", () => {
+    saveRun(newRun(NOW, true));
+    const first = render(<SspanStartScreen form="short" />, { path: "/symmetry-span/start/short" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(document.querySelector("[data-consent-covered]")?.textContent).toBe(en["std.consent.covered"]);
+    expect((screen.getByRole("button", { name: en["sspan.start.begin"] }) as HTMLButtonElement).disabled).toBe(false);
+    // The environment line stays on the start page.
+    expect(document.querySelector("[data-environment]")).not.toBeNull();
+    first.unmount();
+    // The figural task's start no longer names its form within the run.
+    const second = render(<StartScreen mode="short" />, { path: "/start/short" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(document.body.textContent).not.toContain(en["form.short.name"]);
+    second.unmount();
+    // A run begun before the checks were given once (no consentedAt) still asks on each start page.
+    saveRun(newRun(NOW));
+    render(<SspanStartScreen form="short" />, { path: "/symmetry-span/start/short" });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
   });
 
   it("each row says in one line what the task asks, with its standard form's time, adding up to the total (2026-12-21)", () => {
@@ -292,7 +330,7 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const { matrix } = finishedAll();
     saveRun(combinedRun({ matrix }));
     const second = render(<RunContext />, { path: "/symmetry-span/start/short", sessions: { matrix } });
-    const nav = screen.getByRole("navigation", { name: en["run.next.label"] });
+    const nav = screen.getByRole("navigation", { name: en["std.next.label"] });
     expect(nav.getAttribute("data-run-context")).toBe("symmetry-span");
     expect(nav.textContent).toContain(format(en["std.context.body"], { index: 2, total: 5 }));
     expect(within(nav).getByRole("link", { name: en["std.context.back"] }).getAttribute("href")).toBe("/combined");
@@ -309,13 +347,5 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     fourth.unmount();
     render(<RunContext />, { path: "/combined", sessions: { matrix } });
     expect(document.querySelector("[data-run-context]")).toBeNull();
-  });
-
-  it("a run of every task names its own list on a start page", () => {
-    saveRun(newRun(NOW));
-    render(<RunContext />, { path: "/mental-rotation/start" });
-    const nav = document.querySelector("[data-run-context]") as HTMLElement;
-    expect(nav.textContent).toContain(format(en["run.context.body"], { index: 3, total: 5 }));
-    expect(within(nav).getByRole("link", { name: en["run.context.back"] }).getAttribute("href")).toBe("/battery");
   });
 });
