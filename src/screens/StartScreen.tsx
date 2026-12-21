@@ -94,7 +94,7 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
       </fieldset>
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>
-        <Button disabled={!ready} onClick={begin}>
+        <Button size="large" disabled={!ready} onClick={begin}>
           {t("start.begin")}
         </Button>
       </div>

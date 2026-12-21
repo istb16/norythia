@@ -56,13 +56,13 @@ describe("StartScreen", () => {
       screen.getByText("Answering the test takes at most 32 minutes, plus time for the practice and instructions."),
     ).toBeTruthy();
     expect(screen.queryByText(/based on your answers/)).toBeNull();
-    expect(screen.getByText("You are about to begin the Standard form (64 items).")).toBeTruthy();
-    expect(screen.queryByText(/The Short form is/)).toBeNull();
+    expect(screen.getByText("You are about to begin the Detailed form (64 items).")).toBeTruthy();
+    expect(screen.queryByText(/The Standard form is/)).toBeNull();
   });
 
   it("short form: its count, time and notice, and a stored short session", () => {
     renderScreen(<StartScreen mode="short" />, { path: "/start/short" });
-    expect(screen.getByText("You are about to begin the Short form (24 items).")).toBeTruthy();
+    expect(screen.getByText("You are about to begin the Standard form (24 items).")).toBeTruthy();
     expect(
       screen.getByText("The 24 items are chosen one at a time from your answers so far. You cannot go back to an earlier item."),
     ).toBeTruthy();
@@ -152,7 +152,7 @@ describe("StartScreen", () => {
     const data = shippedData();
     const two = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
     renderScreen(<StartScreen mode="short" />, { path: "/start/short", data: two, locale: "ja" });
-    expect(screen.getByText("短縮版（全 16 問）で始めます。")).toBeTruthy();
+    expect(screen.getByText("通常版（全 16 問）で始めます。")).toBeTruthy();
     expect(screen.getByText(/最大 8 分/)).toBeTruthy();
     expect(screen.getByText(/残りの 48 問/)).toBeTruthy();
   });

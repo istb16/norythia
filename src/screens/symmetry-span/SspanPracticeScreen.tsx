@@ -119,7 +119,7 @@ export function SspanPracticeScreen() {
         {limitMs !== null && <p>{t("sspan.practice.limit", { seconds: formatSeconds(limitMs) })}</p>}
         <p>{t("sspan.practice.toTestNote", vars)}</p>
         <div className={shared.actions}>
-          <Button onClick={() => navigate(sspanPaths.test)}>{t("sspan.practice.toTest")}</Button>
+          <Button size="large" onClick={() => navigate(sspanPaths.test)}>{t("sspan.practice.toTest")}</Button>
         </div>
       </section>
     );

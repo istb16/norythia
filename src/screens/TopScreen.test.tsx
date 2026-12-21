@@ -63,8 +63,8 @@ describe("TasksScreen entries (#18)", () => {
     expect(short.getAttribute("href")).toBe("/start/short");
     const note = (link: HTMLElement) =>
       document.getElementById(link.getAttribute("aria-describedby") ?? "")?.textContent ?? null;
-    expect(note(standard)).toBe("Standard: 64 items, at most 32 minutes of answering");
-    expect(note(short)).toBe("Short: 24 items, at most 12 minutes of answering");
+    expect(note(standard)).toBe("Detailed: 64 items, at most 32 minutes of answering");
+    expect(note(short)).toBe("Standard: 24 items, at most 12 minutes of answering");
     expect(screen.getByText(en["top.form.compare"])).toBeTruthy();
   });
 
@@ -72,8 +72,8 @@ describe("TasksScreen entries (#18)", () => {
     const data = shippedData();
     const two = { ...data, model: { ...data.model, cat: { ...data.model.cat, shortItems: 16 } } };
     renderScreen(<TasksScreen />, { path: "/tasks", data: two, locale: "ja" });
-    expect(inEntry(screen.getAllByText("短縮版: 全 16 問、回答時間は最大 8 分"))).toBeTruthy();
-    expect(inEntry(screen.getAllByText("通常版: 全 64 問、回答時間は最大 32 分"))).toBeTruthy();
+    expect(inEntry(screen.getAllByText("通常版: 全 16 問、回答時間は最大 8 分"))).toBeTruthy();
+    expect(inEntry(screen.getAllByText("詳細版: 全 64 問、回答時間は最大 32 分"))).toBeTruthy();
   });
 
 });

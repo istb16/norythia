@@ -41,20 +41,20 @@ export const en: Record<MessageKey, string> = {
   "notice.resultExpired":
     "The result was past its retention period, so it was removed. The remaining items can no longer be continued.",
 
-  "form.standard.name": "Standard",
-  "form.short.name": "Short",
+  "form.standard.name": "Detailed",
+  "form.short.name": "Standard",
   "task.form.taken": "Form taken: {version}",
-  "task.start.short": "This is the Short form. With a shorter test, the result's interval is wider than the Standard form's.",
+  "task.start.short": "With a shorter test, the result's interval is wider than the Detailed form's.",
 
   "top.title": "NORYTHIA",
   "top.catch": "How do you reason through the unfamiliar?",
   "top.intro":
     "NORYTHIA measures fluid reasoning (Gf) in adults through figural rule-finding tasks. Your answers and results are processed in your browser and are never sent to any server.",
-  "top.start": "Begin",
-  "top.startShort": "Begin the Short form",
+  "top.start": "Begin the Detailed form",
+  "top.startShort": "Begin the Standard form",
   "top.form.note": "{version}: {count} items, at most {maxMinutes} minutes of answering",
   "top.form.compare":
-    "The Short form ends after the first part of the same selection as the Standard form. With fewer items, its result has a wider interval. Afterwards you can continue with the rest to get the Standard result.",
+    "The Standard form ends after the first part of the same selection as the Detailed form. With fewer items, its result has a wider interval. Afterwards you can continue with the rest to get the Detailed result.",
   "top.about": "About the measurement",
   "top.point.tests": "{count} tasks",
   "top.point.tests.body": "{names}.",
@@ -94,13 +94,12 @@ export const en: Record<MessageKey, string> = {
   "std.more.guide.title": "What does it measure?",
   "std.more.guide.body": "See, task by task, what each one measures.",
   "std.more.tasks.title": "Take the tasks one at a time",
-  "std.more.tasks.body": "Take any task in its longer, more detailed form.",
+  "std.more.tasks.body": "Take any task in its Detailed form, with more items.",
   "std.run.title": "Estimated IQ Test",
   "std.run.doneTitle": "Your result",
   "std.run.lead": "Take the {count} tasks in order, from the top. Each task starts with instructions and practice.",
   "std.run.note": "Each task measures something different. When you finish them all, you get one combined result.",
   "std.run.minutes": "Answering takes about {minutes} minutes in all, not counting instructions and practice.",
-  "std.run.start": "Start",
   "std.run.other": "You are taking the tasks one by one in a row. Continue that, or stop it before you start here.",
   "std.run.done": "Well done. You have finished every task.",
   "std.row.done": "Done",
@@ -117,8 +116,8 @@ export const en: Record<MessageKey, string> = {
   "std.result.taskValue": "{value} (about 95% interval {lo} to {hi})",
   "std.result.taskValueOutside": "{value} (rough interval {lo} to {hi})",
   "std.result.details": "About this result",
-  "std.result.standard": "Take the longer form",
-  "std.result.standardNote": "If you take a task's longer form, that task's result is recomputed from it.",
+  "std.result.standard": "Take the Detailed form",
+  "std.result.standardNote": "If you take a task's Detailed form, that task's result is recomputed from it.",
   "std.result.more": "How it is computed, and cautions",
   "std.share.line": "I tried the puzzle-like tasks on NORYTHIA.",
   "std.share.iq": "Estimated IQ {value} (about 95% interval {lo} to {hi})",
@@ -131,7 +130,7 @@ export const en: Record<MessageKey, string> = {
   "std.guide.lead": "What each task of the Estimated IQ Test measures.",
   "std.guide.toTasks": "Take the tasks one at a time",
   "std.tasks.title": "Take the tasks one at a time",
-  "std.tasks.lead": "Take any task in its Standard form or its Short form. Each task's result is an estimate against that task's own reference group.",
+  "std.tasks.lead": "Take any task in its Standard form or its Detailed form. Each task's result is an estimate against that task's own reference group.",
   "guide.abilities.heading": "What the tasks measure",
   "guide.ability.matrix": "Fluid reasoning (Gf): finding a rule in a new problem and reasoning with it.",
   "guide.ability.symmetrySpan": "Working memory (Gwm): keeping things in mind while making other judgements.",
@@ -179,9 +178,9 @@ export const en: Record<MessageKey, string> = {
   "guide.flow.test": "Test",
   "guide.flow.result": "Results",
   "guide.flow.matrix.practice": "{count} items. Not scored and not timed.",
-  "guide.flow.matrix.test": "Standard: {standardCount} items; Short: {shortCount} items. Each item has a time limit of {itemSeconds} seconds, with a warning after {warningSeconds} seconds. An item not answered in time is scored as incorrect.",
+  "guide.flow.matrix.test": "Detailed: {standardCount} items; Standard: {shortCount} items. Each item has a time limit of {itemSeconds} seconds, with a warning after {warningSeconds} seconds. An item not answered in time is scored as incorrect.",
   "guide.flow.matrix.order": "Each next item is chosen one at a time from your answers so far. You cannot go back to an earlier item.",
-  "guide.flow.matrix.duration": "Answering takes at most {standardMinutes} minutes for the Standard version and at most {shortMinutes} minutes for the Short version (practice and instructions not included).",
+  "guide.flow.matrix.duration": "Answering takes at most {standardMinutes} minutes for the Detailed version and at most {shortMinutes} minutes for the Standard version (practice and instructions not included).",
   "guide.flow.symmetrySpan.practice": "Three parts: remembering square positions, judging patterns, and both together. Not scored.",
   "guide.flow.symmetrySpan.test": "{count} trials in all. Each trial asks you to remember {minSize} to {maxSize} squares.",
   "guide.flow.mentalRotation.practice": "{trials} items. Not scored and not timed.",
@@ -258,7 +257,7 @@ export const en: Record<MessageKey, string> = {
   "run.other.combined": "You are taking the combined mode now. Continue it, or stop it before taking every task in a row.",
   "top.mode.heading": "Choose how to take it",
   "top.mode.combined.title": "Combined mode (approximate)",
-  "composite.top.body": "Take the figural reasoning task (Short), the symmetry span task and the symbol coding task in a row. Each task's values and the Estimated IQ (reference only, approximate composite of the tasks) are shown with their intervals. Differences between reference populations and between the tasks are filled in with assumptions, so the value is approximate.",
+  "composite.top.body": "Take the figural reasoning task (Standard), the symmetry span task and the symbol coding task in a row. Each task's values and the Estimated IQ (reference only, approximate composite of the tasks) are shown with their intervals. Differences between reference populations and between the tasks are filled in with assumptions, so the value is approximate.",
   "top.mode.combined.start": "Take the combined mode",
   "top.mode.certain.title": "Take the figural reasoning task only",
   "top.mode.certain.body": "Take only the figural reasoning task, whose reference was built from a calibration study and public data. With one task, fewer assumptions are made than in the combined mode.",
@@ -298,7 +297,7 @@ export const en: Record<MessageKey, string> = {
     "NORYTHIA measures fluid reasoning (Gf): the ability to find a rule in a problem you have not seen before and apply it to reach an answer. It uses figural matrix items.",
   "about.how.heading": "How it works",
   "about.how.body":
-    "Each item is chosen from the answers so far, so different people see different items. The Short form ends after the first part of the same selection. The result is an ability estimate together with an interval that shows its uncertainty.",
+    "Each item is chosen from the answers so far, so different people see different items. The Standard form ends after the first part of the same selection. The result is an ability estimate together with an interval that shows its uncertainty.",
   "about.limits.heading": "Limitations",
   "about.limits.body":
     "The item parameters come from a calibration of the original items with adults living in the United States recruited online, and are applied approximately to NORYTHIA's own drawings. Whether the two are equally difficult has not been verified, and the scale is not normed. Values for each reference population are only shown as reference-only estimates, derived by chaining public data and always with the name of the reference population, and they are not guaranteed.",
@@ -341,7 +340,7 @@ export const en: Record<MessageKey, string> = {
   "sources.section.estimation": "Ability estimation",
   "sources.section.interval": "Standard error and interval",
   "sources.section.order": "How items are chosen",
-  "sources.section.short": "Short form",
+  "sources.section.short": "Standard form",
   "sources.section.timing": "Time limit",
   "sources.section.conditions": "Administration conditions",
   "sources.section.reference": "Item parameters and the reference group",
@@ -361,15 +360,15 @@ export const en: Record<MessageKey, string> = {
   "method.estimation":
     "Ability θ is first estimated as the EAP, the mean of the posterior distribution. A standard normal prior N(0,1) is placed on a grid of {gridPoints} equally spaced points from θ = {gridMin} to {gridMax}, the likelihoods of all responses are multiplied on that grid to give the posterior, and its mean is the EAP. Because of the prior, the EAP is pulled toward the mean of the calibration sample, and how strongly depends on the number of items. So for each version, responses are simulated {correctionReplications} times at each of a set of points from θ = {thetaMin} to {thetaMax}, and the mean EAP at each point is stored in a table. The θ shown with the result is the θ at which the table's mean EAP equals the EAP from the responses (with straight lines between the points). Beyond the ends of the table, the end value is shown with \"or below\" or \"or above\". The estimate uses all the answers, and which items appear depends on the earlier answers.",
   "method.interval":
-    "The interval comes from the same simulation. At each point, the central 95% range of the EAP is stored, and the interval collects the points whose range contains the EAP from the responses; each end is widened outward to the next point. So the interval can be wider on one side of θ than on the other, and a side beyond the end of the table is shown with \"or below\" or \"or above\". The about-95% property holds when the item parameters and the model are right, every item is answered within the time limit, and the version is taken from the start. A result with a timed-out item, and a result continued with the remaining items after the Short form, fall outside these conditions, so their interval is shown as an \"indicative interval\".",
+    "The interval comes from the same simulation. At each point, the central 95% range of the EAP is stored, and the interval collects the points whose range contains the EAP from the responses; each end is widened outward to the next point. So the interval can be wider on one side of θ than on the other, and a side beyond the end of the table is shown with \"or below\" or \"or above\". The about-95% property holds when the item parameters and the model are right, every item is answered within the time limit, and the version is taken from the start. A result with a timed-out item, and a result continued with the remaining items after the Standard form, fall outside these conditions, so their interval is shown as an \"indicative interval\".",
   "method.order":
-    "The Standard form has {standardCount} items, and which item comes next depends on the answers so far. Before each item, θ is estimated from the answers given so far. Each structure has two items that differ in the kind of wrong options. For every structure not yet used, the one of its two items that tells more about ability at the current estimate becomes a candidate, and one of the {topK} candidates that tell the most is chosen at random. So the test does not necessarily start with easy items, and different people see different items. Near the end of the Standard form, the items left fit the estimate less well. The random choice spreads the items over more structures; it does not keep the items secret, because the correct answers are public. You cannot go back to an earlier item.",
+    "The Detailed form has {standardCount} items, and which item comes next depends on the answers so far. Before each item, θ is estimated from the answers given so far. Each structure has two items that differ in the kind of wrong options. For every structure not yet used, the one of its two items that tells more about ability at the current estimate becomes a candidate, and one of the {topK} candidates that tell the most is chosen at random. So the test does not necessarily start with easy items, and different people see different items. Near the end of the Detailed form, the items left fit the estimate less well. The random choice spreads the items over more structures; it does not keep the items secret, because the correct answers are public. You cannot go back to an earlier item.",
   "method.short":
-    "The Short form ends after the first {shortCount} items chosen by the same rule. The θ and interval of the Short form come from the Short form's own table. Which items appear differs from session to session, and the table averages over those differences. With fewer items, the interval is wider than in the Standard form. While the Short result is kept, you can continue: the remaining items are chosen by the same rule, and the result comes from all {standardCount} items. A continued result uses the Standard table, but because the choice to continue is made after seeing the Short result, its interval is shown as indicative. A break is then possible in between, so the conditions are not exactly the same as answering in one sitting.",
+    "The Standard form ends after the first {shortCount} items chosen by the same rule. The θ and interval of the Standard form come from the Standard form's own table. Which items appear differs from session to session, and the table averages over those differences. With fewer items, the interval is wider than in the Detailed form. While the Standard result is kept, you can continue: the remaining items are chosen by the same rule, and the result comes from all {standardCount} items. A continued result uses the Detailed table, but because the choice to continue is made after seeing the Standard result, its interval is shown as indicative. A break is then possible in between, so the conditions are not exactly the same as answering in one sitting.",
   "method.timing":
     "Each item has a limit of {itemSeconds} seconds. After {warningSeconds} seconds a written warning appears and is announced once to screen readers. An item left unanswered when the time runs out counts as incorrect. The clock pauses while the tab is closed, so timing is only loosely standardised.",
   "method.conditions":
-    "The test is taken without supervision, in each person's own browser. Before starting, you confirm that you will not use help from other people or tools, but this cannot be checked. A result that meets any of the following rules still shows every value; its interval is shown as an indicative interval, with a note naming the rule. First: answers (not timeouts) given in under {rapidSeconds} seconds on at least {rapidCount} in {rapidOf} of the items ({shortRapid} items on the Short form, {standardRapid} on the Standard form). Second: timed-out items on at least {unansweredCount} in {unansweredOf} of the items ({shortUnanswered} on the Short form, {standardUnanswered} on the Standard form). These two apply the rule by which the calibration study behind the item parameters excluded response sets, keeping the same share of the items. Third: a run of answers at one screen position at least as long as the shortest run whose chance is at most {maxFalseFlag} when choosing by content ({shortRun} items on the Short form, {standardRun} on the Standard form); this is NORYTHIA's own rule. Fourth: the test was started while this browser held a record of a test finished within {retakeDays} days; this is also NORYTHIA's own rule. A continued result is judged over all its answers with the Standard form's numbers. The rules are checked only in this browser, from data stored in it, which can be changed or removed, so they are advisory. The effects of the device and of retaking on the result have not been studied.",
+    "The test is taken without supervision, in each person's own browser. Before starting, you confirm that you will not use help from other people or tools, but this cannot be checked. A result that meets any of the following rules still shows every value; its interval is shown as an indicative interval, with a note naming the rule. First: answers (not timeouts) given in under {rapidSeconds} seconds on at least {rapidCount} in {rapidOf} of the items ({shortRapid} items on the Standard form, {standardRapid} on the Detailed form). Second: timed-out items on at least {unansweredCount} in {unansweredOf} of the items ({shortUnanswered} on the Standard form, {standardUnanswered} on the Detailed form). These two apply the rule by which the calibration study behind the item parameters excluded response sets, keeping the same share of the items. Third: a run of answers at one screen position at least as long as the shortest run whose chance is at most {maxFalseFlag} when choosing by content ({shortRun} items on the Standard form, {standardRun} on the Detailed form); this is NORYTHIA's own rule. Fourth: the test was started while this browser held a record of a test finished within {retakeDays} days; this is also NORYTHIA's own rule. A continued result is judged over all its answers with the Detailed form's numbers. The rules are checked only in this browser, from data stored in it, which can be changed or removed, so they are advisory. The effects of the device and of retaking on the result have not been studied.",
   "method.reference":
     "The values of a and b come from a published calibration of the original items with US adults recruited online. For each structure, NORYTHIA uses the mean over the original items with the same structure and the same kind of wrong options, and applies it approximately to its own drawings. Whether NORYTHIA's items are as difficult as the originals has not been verified, and the scale is not normed, so θ itself is not a comparison with that group or any other. The estimates for each reference population are derived separately, starting from the distribution of θ in that group.",
   "method.notScored":
@@ -402,7 +401,7 @@ export const en: Record<MessageKey, string> = {
   "start.notice.order":
     "The {count} items are chosen one at a time from your answers so far. You cannot go back to an earlier item.",
   "start.notice.short":
-    "The Short form ends after the first {count} items, chosen the same way as the {standardCount} items of the Standard form. With fewer items, the interval of the result is wider. While the result is kept, you can continue with the remaining {remaining} items to get the Standard result.",
+    "The Standard form ends after the first {count} items, chosen the same way as the {standardCount} items of the Detailed form. With fewer items, the interval of the result is wider. While the result is kept, you can continue with the remaining {remaining} items to get the Detailed result.",
   "start.notice.screen": "Please use as large a screen as you can.",
   "start.notice.repeat":
     "Taking the test again can raise the result. A result of a repeat in this browser carries a note saying so.",
@@ -455,7 +454,7 @@ export const en: Record<MessageKey, string> = {
   "result.interval": "About 95% interval: {lo} to {hi}",
   "result.interval.outside": "Indicative interval: {lo} to {hi}",
   "result.interval.note.extended":
-    "This result comes from continuing with the remaining items after seeing the Short result, so the interval is shown as indicative.",
+    "This result comes from continuing with the remaining items after seeing the Standard result, so the interval is shown as indicative.",
   "result.interval.note.timeout":
     "An item timed out, so the interval is shown as indicative. The tables behind the interval assume that every item is answered within the time limit.",
   "result.interval.note.unanswered":
@@ -470,7 +469,7 @@ export const en: Record<MessageKey, string> = {
   "result.details": "Detailed explanation",
   "result.extend.heading": "Continue with the remaining items",
   "result.extend.body":
-    "Answering the remaining {count} items gives the Standard result from all {total} items (at most {maxMinutes} more minutes of answering). Once you start, the Short result is not shown again until the remaining items are finished. An interrupted session can be resumed for 24 hours. You can continue only while this result is kept.",
+    "Answering the remaining {count} items gives the Detailed result from all {total} items (at most {maxMinutes} more minutes of answering). Once you start, the Standard result is not shown again until the remaining items are finished. An interrupted session can be resumed for 24 hours. You can continue only while this result is kept.",
   "result.extend.begin": "Continue with the remaining {count} items",
   "result.share.heading": "Share",
   "result.share.includeTheta": "Include my θ",
@@ -525,9 +524,9 @@ export const en: Record<MessageKey, string> = {
   "details.interval.sets":
     "Different people see different items, and the table behind the interval averages over those sets of items. It does not promise that the interval contains the true value equally often for each particular set.",
   "details.interval.short":
-    "The θ and interval of the Short form come from the Short form's own table. With fewer items, the interval is wider than in the Standard form, and its ends are more often shown with \"or below\" or \"or above\". Continuing with the remaining items from the result screen gives the Standard result.",
+    "The θ and interval of the Standard form come from the Standard form's own table. With fewer items, the interval is wider than in the Detailed form, and its ends are more often shown with \"or below\" or \"or above\". Continuing with the remaining items from the result screen gives the Detailed result.",
   "details.interval.extended":
-    "This result was obtained by continuing with the remaining items after the Short form. Its θ and interval come from the Standard table, but because the choice to continue was made after seeing the Short result, how often such an interval contains the true value has not been checked. So the interval is shown as indicative. Because a break is possible in between, the conditions are not exactly the same as taking the Standard form in one sitting.",
+    "This result was obtained by continuing with the remaining items after the Standard form. Its θ and interval come from the Detailed table, but because the choice to continue was made after seeing the Standard result, how often such an interval contains the true value has not been checked. So the interval is shown as indicative. Because a break is possible in between, the conditions are not exactly the same as taking the Detailed form in one sitting.",
   "details.interval.timeout":
     "An item timed out. The tables behind the interval assume that every item is answered within the time limit, so the interval of this result is shown as indicative. A timed-out item is scored as incorrect.",
   "details.interval.unanswered":
@@ -578,7 +577,7 @@ export const en: Record<MessageKey, string> = {
   "norm.details.limits.sets":
     "The table that corrects θ averages over the sets of items, which differ from person to person, so differences between particular sets of items are not part of the correction.",
   "norm.details.limits.short":
-    "The θ of the Short form is corrected with the Short form's own table. With fewer items, the interval is wider than in the Standard form, and its ends are more often shown with \"or below\" or \"or above\".",
+    "The θ of the Standard form is corrected with the Standard form's own table. With fewer items, the interval is wider than in the Detailed form, and its ends are more often shown with \"or below\" or \"or above\".",
   "norm.details.population.heading": "The reference population",
   "norm.details.population.jp.body":
     "The reference is adults aged {ageMin} to {ageMax} living in Japan, the same target population as the Japanese part of PIAAC ({year}). If you are older than {ageMax}, please refer to the values for all adults.",
@@ -600,7 +599,7 @@ export const en: Record<MessageKey, string> = {
   "sources.sspan.intro":
     "How the symmetry span task's result, \"NORYTHIA Gwm θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
   "sspan.section.task": "Task",
-  "sspan.section.short": "Short form",
+  "sspan.section.short": "Standard form",
   "sspan.section.scoring": "Scoring",
   "sspan.section.model": "Response model",
   "sspan.section.estimation": "Ability estimation",
@@ -615,7 +614,7 @@ export const en: Record<MessageKey, string> = {
   "sspan.method.task":
     "You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in order, while judging whether a {size} × {size} black-and-white pattern shown before each square is symmetrical left to right. The number of squares to remember (the set size) is {minSize} to {maxSize}, with {occurrences} trials of each size; the {count} trials are given in {order}. Each square is shown for {squareMs} ms, followed by {gapMs} ms before the next pattern. NORYTHIA generates the patterns from each sitting's seed and does not use the original task's images. Practice has three parts (squares only, judgments only, both) and is not scored.",
   "sspan.method.short":
-    "The Short form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It shows each set size in {shortOccurrences} trials, {shortCount} trials in all, in {shortOrder}. θ is estimated with the same item parameters and corrected with an exact table built from the Short form's trials alone. With fewer trials, the interval is wider than the Standard form's.",
+    "The Standard form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It shows each set size in {shortOccurrences} trials, {shortCount} trials in all, in {shortOrder}. θ is estimated with the same item parameters and corrected with an exact table built from the Standard form's trials alone. With fewer trials, the interval is wider than the Detailed form's.",
   "sspan.method.order.fixed": "a fixed order ({list})",
   "sspan.method.order.blocked": "rounds that hold each size once, in a random order within each round for each sitting",
   "sspan.method.order.shuffled": "a random order for each sitting",
@@ -665,8 +664,8 @@ export const en: Record<MessageKey, string> = {
   "sspan.top.estimate":
     "Besides θ, the result shows the Estimated IQ (reference only, Polish young adults) with an interval. It is not comparable with the estimates of the figural reasoning tasks.",
 
-  "sspan.start.title": "Before you begin the symmetry span task",
-  "sspan.start.titleShort": "Before you begin the symmetry span task (Short form)",
+  "sspan.start.title": "Before you begin the symmetry span task (Detailed form)",
+  "sspan.start.titleShort": "Before you begin the symmetry span task",
   "sspan.start.notice.what":
     "You remember the positions of squares shown one at a time in a {rows} × {cols} grid, in the order they appear. Before each square a {size} × {size} black-and-white pattern appears, and you judge whether it is symmetrical left to right. At the end you choose the squares' positions in the grid, in order.",
   "sspan.start.notice.vision":
@@ -791,7 +790,7 @@ export const en: Record<MessageKey, string> = {
   "sources.mrot.intro":
     "How the mental rotation task's result, \"NORYTHIA Gv θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
   "mrot.section.task": "Task",
-  "mrot.section.short": "Short form",
+  "mrot.section.short": "Standard form",
   "mrot.section.scoring": "Scoring",
   "mrot.section.timeCounts": "Time limit",
   "mrot.section.model": "Response model",
@@ -806,7 +805,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.method.task":
     "You choose, among the alternatives, the turned copies of a model figure. The figures are made of {cubes} joined cubes; NORYTHIA's generator made the {figures} figures used, and they turn about the vertical axis. Half of the alternatives are the model figure turned; the rest are its mirror image turned. Each combination of the number of alternatives ({alternativesSmall} or {alternativesLarge}) and their arrangement (mixed, or in left-right pairs) is one block: {blocks} blocks and {count} trials in all. The block order, the figures and the angles are drawn from each sitting's seed with the frequencies recorded in the source study. Practice has {practice} trials; it is not scored or timed, and shows right and wrong.",
   "mrot.method.short":
-    "The Short form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It has {shortBlockCount} blocks, {shortBlockNames}, and {shortCount} trials in all. The block order, figures and angles are drawn by the Standard form's rules, keeping only the Short form's blocks. θ is estimated with the same item parameters and corrected with an exact table (with the figure margin) built from the Short form's blocks alone. With fewer trials, the interval is wider than the Standard form's.",
+    "The Standard form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It has {shortBlockCount} blocks, {shortBlockNames}, and {shortCount} trials in all. The block order, figures and angles are drawn by the Detailed form's rules, keeping only the Standard form's blocks. θ is estimated with the same item parameters and corrected with an exact table (with the figure margin) built from the Standard form's blocks alone. With fewer trials, the interval is wider than the Detailed form's.",
   "mrot.method.short.block": "the mixed block with {alternatives} alternatives",
   "mrot.method.short.separator": " and ",
   "mrot.method.scoring":
@@ -853,8 +852,8 @@ export const en: Record<MessageKey, string> = {
   "mrot.top.estimate":
     "Besides θ, the result shows the Estimated IQ (reference only, German-speaking online sample) with an interval. It is not comparable with the estimates of the other tasks.",
 
-  "mrot.start.title": "Before you begin the mental rotation task",
-  "mrot.start.titleShort": "Before you begin the mental rotation task (Short form)",
+  "mrot.start.title": "Before you begin the mental rotation task (Detailed form)",
+  "mrot.start.titleShort": "Before you begin the mental rotation task",
   "mrot.start.notice.what":
     "A model figure made of joined cubes appears on the left. Among the alternatives on the right, choose the ones that are the model figure turned. The others are its mirror image turned, which cannot be turned to match the model.",
   "mrot.start.notice.vision":
@@ -1165,7 +1164,7 @@ export const en: Record<MessageKey, string> = {
   "sources.vocab.intro":
     "How the vocabulary task's result, \"NORYTHIA Gc θ (provisional)\", and the estimate relative to its reference population are calculated. Every number comes from the settings currently loaded.",
   "vocab.section.task": "Task",
-  "vocab.section.short": "Short form",
+  "vocab.section.short": "Standard form",
   "vocab.section.scoring": "Scoring",
   "vocab.section.timeCounts": "Time limit",
   "vocab.section.model": "Response model",
@@ -1180,7 +1179,7 @@ export const en: Record<MessageKey, string> = {
   "vocab.method.task":
     "You choose, among {options} options, the word closest in meaning to an English target word. It is an English task for native speakers of English, and the words stay in English whatever the display language. The words, options and correct options are those of the second experiment of the WORDS study: {count} words in a fixed order, each with its options in a fixed order. A fixation cross of {fixationSeconds} seconds comes before each word. Practice has {practice} words; it is not scored or timed, and shows the closest word after each answer.",
   "vocab.method.short":
-    "The Short form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It gives the odd-numbered {shortCount} of the {count} words in the fixed order, in the same order, to keep the spread of difficulty. It uses the same item parameters, the summed-score EAP over the Short form's words, and an exact table built from those words alone. With fewer words, the interval is wider than the Standard form's.",
+    "The Standard form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It gives the odd-numbered {shortCount} of the {count} words in the fixed order, in the same order, to keep the spread of difficulty. It uses the same item parameters, the summed-score EAP over the Standard form's words, and an exact table built from those words alone. With fewer words, the interval is wider than the Detailed form's.",
   "vocab.method.scoring":
     "Every answer moves on to the next word, and the test does not show right or wrong. The score is the number of words answered correctly; a word that times out counts as wrong.",
   "vocab.method.timeCounts":
@@ -1225,8 +1224,8 @@ export const en: Record<MessageKey, string> = {
   "vocab.top.estimate":
     "Besides θ, the result shows the Estimated IQ (reference only, UK online sample) with an interval. It is not comparable with the estimates of the other tasks.",
 
-  "vocab.start.title": "Before you begin the vocabulary task",
-  "vocab.start.titleShort": "Before you begin the vocabulary task (Short form)",
+  "vocab.start.title": "Before you begin the vocabulary task (Detailed form)",
+  "vocab.start.titleShort": "Before you begin the vocabulary task",
   "vocab.start.notice.what":
     "An English target word appears. Among the {options} options below it, choose the word closest in meaning to the target word.",
   "vocab.start.notice.language":

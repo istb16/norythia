@@ -102,28 +102,35 @@ function combinedRun(sessions: Partial<Finished>): Run {
 }
 
 describe("the standard mode, the estimated IQ test (#18)", () => {
-  it("before it begins: every task's short-form time, and a start that records the combined plan", () => {
+  it("needs no start of its own: the rows show at once, and the first task's start records the combined plan (2026-12-20)", () => {
     render(<CombinedScreen />);
     expect(screen.getByRole("heading", { level: 1, name: en["std.run.title"] })).toBeTruthy();
     expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["std.run.minutes"].replace("{minutes}", "38"));
-    act(() => fireEvent.click(screen.getByRole("button", { name: en["std.run.start"] })));
-    expect(readRun()).toMatchObject({ plan: "combined", tests: {} });
+    expect(document.querySelector("[data-run-none]")).toBeNull();
+    expect(screen.queryByRole("button", { name: en["run.start"] })).toBeNull();
     const rows = [...document.querySelectorAll("[data-run-row]")].map((row) => row.getAttribute("data-run-row"));
     expect(rows).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
+    // Nothing is stored until a start is followed, and there is no run to end yet.
+    expect(readRun()).toBeNull();
+    expect(screen.queryByRole("button", { name: en["run.end"] })).toBeNull();
+    const starts = document.querySelectorAll("[data-run-start]");
+    expect(starts).toHaveLength(1);
+    const start = within(document.querySelector('[data-run-row="matrix"]') as HTMLElement).getByRole("link", { name: en["run.step.start"] });
+    // The figural task's standard form (the code's short form), with no form named.
+    expect(start.getAttribute("href")).toBe("/start/short");
+    expect(start.className).toContain("large");
+    act(() => fireEvent.click(start));
+    expect(readRun()).toMatchObject({ plan: "combined", tests: {} });
   });
 
-  it("before it begins, the tasks to come with their pictures; while it runs, each row's picture and the bar of tasks done (2026-12-18)", () => {
+  it("each row's picture, and the bar of tasks done from the start (2026-12-18)", () => {
     const { unmount } = render(<CombinedScreen />);
-    const preview = [...document.querySelectorAll("[data-run-preview-task]")];
-    expect(preview.map((li) => li.getAttribute("data-run-preview-task"))).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
-    for (const li of preview) expect(li.querySelector(`[data-top-art="task-${li.getAttribute("data-run-preview-task") ?? ""}"]`)).toBeTruthy();
-    expect(document.querySelector("[data-run-progress]")).toBeNull();
+    expect(document.querySelector("[data-run-progress]")?.textContent).toBe(format(en["std.run.progress"], { done: 0, total: 5 }));
     unmount();
 
     const { matrix, sspan } = finishedAll();
     saveRun(combinedRun({ matrix, sspan }));
     render(<CombinedScreen />, { sessions: { matrix, sspan } });
-    expect(document.querySelector("[data-run-preview]")).toBeNull();
     const bar = document.querySelector("[data-run-progress]") as HTMLElement;
     expect(bar.textContent).toBe(format(en["std.run.progress"], { done: 2, total: 5 }));
     const progress = within(bar).getByRole("progressbar", { name: en["std.run.progressLabel"] }) as HTMLProgressElement;
@@ -155,12 +162,12 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(SYMMETRY_SPAN.roles.shortStartPath).toBe("/symmetry-span/start/short");
   });
 
-  it("offers only the short form of the figural task", () => {
+  it("offers only the standard form of the figural task (the code's short form), without naming it (2026-12-20)", () => {
     saveRun(newRun(NOW, "combined"));
     render(<CombinedScreen />);
     const row = within(document.querySelector('[data-run-row="matrix"]') as HTMLElement);
-    expect(row.getByRole("link", { name: en["top.startShort"] }).getAttribute("href")).toBe("/start/short");
-    expect(row.queryByRole("link", { name: en["top.start"] })).toBeNull();
+    expect(row.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([[en["run.step.start"], "/start/short"]]);
+    expect(row.queryByText(en["form.short.name"], { exact: false })).toBeNull();
   });
 
   it("a run of every task is named here instead of rows, and the other way round", () => {

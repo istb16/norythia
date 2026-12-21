@@ -47,7 +47,7 @@ describe("app flow", () => {
     // Top → each task on its own (#18) → the figural task's start
     fireEvent.click(main().getByRole("link", { name: new RegExp(en["std.more.tasks.title"]) }));
     await screen.findByRole("heading", { level: 1, name: en["std.tasks.title"] });
-    fireEvent.click(within(document.querySelector('[data-test-card="matrix"]') as HTMLElement).getByRole("link", { name: "Begin" }));
+    fireEvent.click(within(document.querySelector('[data-test-card="matrix"]') as HTMLElement).getByRole("link", { name: "Begin the Detailed form" }));
     expect(window.location.pathname).toBe("/start");
     const begin = main().getByRole("button", { name: "Go to practice" }) as HTMLButtonElement;
     expect(main().getAllByRole("checkbox")).toHaveLength(2);
@@ -276,7 +276,7 @@ describe("app flow", () => {
     expect(storedSession()).toMatchObject({ mode: "short", status: "finished" });
 
     expect(window.location.pathname).toBe("/result");
-    expect(main().getByText("Version: Short (24 items answered)")).toBeTruthy();
+    expect(main().getByText("Version: Standard (24 items answered)")).toBeTruthy();
 
     fireEvent.click(main().getByRole("button", { name: format(en["result.extend.begin"], { count: 40 }) }));
     expect(window.location.pathname).toBe("/test");
@@ -286,7 +286,7 @@ describe("app flow", () => {
     expect(storedSession()?.responses).toHaveLength(64);
 
     expect(window.location.pathname).toBe("/result");
-    expect(main().getByText("Version: Standard (64 items answered)")).toBeTruthy();
+    expect(main().getByText("Version: Detailed (64 items answered)")).toBeTruthy();
     expect(main().queryByRole("button", { name: /Continue with the remaining/ })).toBeNull();
   });
 

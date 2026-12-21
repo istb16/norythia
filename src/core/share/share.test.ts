@@ -119,10 +119,10 @@ describe("share", () => {
       }
     }
     expect(format(ja["result.share.line"], { version: ja["form.short.name"], count: 24 })).toBe(
-      "NORYTHIA で図形の推理に挑戦してみた（短縮版・24 問）。",
+      "NORYTHIA で図形の推理に挑戦してみた（通常版・24 問）。",
     );
     expect(format(en["result.share.lineWithTheta"], { version: en["form.short.name"], count: 24, theta: "0.42" })).toBe(
-      "Tried the NORYTHIA figural reasoning challenge (Short, 24 items). Gf θ (provisional): 0.42",
+      "Tried the NORYTHIA figural reasoning challenge (Standard, 24 items). Gf θ (provisional): 0.42",
     );
   });
 
