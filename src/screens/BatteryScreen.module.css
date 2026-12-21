@@ -31,6 +31,20 @@
   gap: 12px;
 }
 
+/* A row's name with its one line and time under it. */
+.rowTitle {
+  display: grid;
+  gap: 2px;
+}
+
+.rowTitle > p {
+  margin: 0;
+}
+
+.rowTitle > p:lang(ja) {
+  word-break: auto-phrase;
+}
+
 /* The bar on a result page that leads back to the run. */
 .next {
   display: flex;
@@ -47,4 +61,10 @@
 
 .next p {
   margin: 0;
+}
+
+.nextLink {
+  min-height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
 }

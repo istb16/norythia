@@ -4,6 +4,12 @@
   line-height: 1.4;
 }
 
+/* The catch is read like a heading: in Japanese it breaks between phrases. */
+.catch:lang(ja) {
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
 .forms {
   display: flex;
   flex-wrap: wrap;

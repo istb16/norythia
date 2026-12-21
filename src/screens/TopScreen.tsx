@@ -308,8 +308,8 @@ const POINTS = [
   ["std.point.free.title", "std.point.free.body", "M3 8.5l3 3l7-7"],
 ] as const satisfies readonly (readonly [MessageKey, MessageKey, string])[];
 
-/** Each task's one line in plain words on the top page, by the task's id. */
-const TASK_LINES: Readonly<Record<string, MessageKey>> = {
+/** Each task's one line in plain words on the top page and the standard mode's rows, by the task's id. */
+export const TASK_LINES: Readonly<Record<string, MessageKey>> = {
   matrix: "std.task.matrix",
   "symmetry-span": "std.task.symmetrySpan",
   "mental-rotation": "std.task.mentalRotation",

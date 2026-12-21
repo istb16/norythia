@@ -12,7 +12,7 @@ import { useAppState, useRun, useTestStates } from "./AppState.tsx";
 import shared from "./screen.module.css";
 import styles from "./BatteryScreen.module.css";
 import top from "./TopScreen.module.css";
-import { FORM_ENTRIES } from "./TopScreen.tsx";
+import { FORM_ENTRIES, TASK_LINES } from "./TopScreen.tsx";
 import { RunMinutes, runMinutes } from "./run/RunMinutes.tsx";
 import { TaskArt } from "./top/TopArt.tsx";
 import { Progress } from "../components/ui/Progress.tsx";
@@ -169,14 +169,28 @@ function RunRow({ row, run, next, t, onStart }: RunRowProps) {
   const step = stepOf(run, id, state.session);
   const { loadSummary } = test;
   const anyInProgress = state.otherInProgress || state.session?.status === "in-progress";
+  // The standard mode takes each task's shortest form: its one line and that form's time (#18).
+  const line = TASK_LINES[id];
+  const minutes = test.runMinutes?.(state.data)?.[0];
   return (
     <li className={styles.row} data-run-row={id} data-run-step={step} aria-current={next ? "step" : undefined}>
       {plan === "combined" ? (
         <div className={styles.rowHead}>
           <TaskArt id={id} />
-          <h2 id={`run-${id}-name`} className={shared.sectionTitle}>
-            {test.name(t)}
-          </h2>
+          <div className={styles.rowTitle}>
+            <h2 id={`run-${id}-name`} className={shared.sectionTitle}>
+              {test.name(t)}
+            </h2>
+            {(line !== undefined || minutes !== undefined) && (
+              <p className={shared.muted} data-run-row-about>
+                {line !== undefined && minutes !== undefined
+                  ? t("std.row.about", { line: t(line), minutes })
+                  : line !== undefined
+                    ? t(line)
+                    : t("std.row.minutes", { minutes: minutes ?? 0 })}
+              </p>
+            )}
+          </div>
         </div>
       ) : (
         <h2 id={`run-${id}-name`} className={shared.sectionTitle}>

@@ -54,6 +54,12 @@ h6 {
   overflow-wrap: break-word;
 }
 
+/* Japanese headings break between phrases, not inside a word (where the browser can tell). */
+:lang(ja) :is(h1, h2, h3) {
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
 a {
   color: var(--color-primary);
 }
