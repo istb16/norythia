@@ -58,9 +58,9 @@ NORYTHIA のデプロイの設定、サイトの URL、ワークフローのア�
 | `actions/setup-node` | `v7.2.0` | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | `v8.0.2` | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
-| `FirebaseExtended/action-hosting-deploy` | `v0.11.0` | `500ac625ca2dd40cbd15f7659af953801858032a` |
+| `FirebaseExtended/action-hosting-deploy` | `v0.12.0` | `29553fc0f0df023a63adbadd02d89f8e4011932a` |
 
-- この表は `ci.yml` の固定値と同じ内容です（2026-11-30 に `git ls-remote` で照合。5 つとも軽量タグで、`^{}` の行はありませんでした）。一致は `tools/workflow.test.ts` で検査しています。
+- この表は `ci.yml` の固定値と同じ内容です（2026-11-30 に `git ls-remote` で照合。`action-hosting-deploy` の `v0.12.0` は 2026-12-21 に照合し、注釈付きタグなので `^{}` の SHA を使っています。ほかの 4 つは軽量タグです）。一致は `tools/workflow.test.ts` で検査しています。
 - `firebase-tools` は、アクションの `firebaseToolsVersion` 入力で `15.37.0` に固定しています（このバージョンが npm に存在することは確認済み）。入力がアクションに存在しない場合は、devDependency として固定した `firebase-tools` による `npx firebase deploy --only hosting` に切り替えます。
 - 以後の更新は Dependabot が行います。
 
