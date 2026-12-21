@@ -9,10 +9,11 @@ import {
   newRun,
   nextInRun,
   parseRun,
-  planIds,
-  planOf,
-  planTakes,
-  RUN_PATHS,
+  consentCovers,
+  RUN_NEXT_PATH,
+  RUN_PATH,
+  runIds,
+  runTakes,
   readRun,
   runExpired,
   saveRun,
@@ -120,30 +121,45 @@ describe("membership", () => {
   });
 });
 
-describe("plans (#18)", () => {
-  it("a combined run stores its plan; a run of every test stores none", () => {
-    expect(newRun(1)).not.toHaveProperty("plan");
-    const combined = newRun(1, "combined");
-    expect(combined.plan).toBe("combined");
-    expect(parseRun(JSON.stringify(combined))).toEqual(combined);
-    expect(planOf(combined)).toBe("combined");
-    expect(planOf(newRun(1))).toBe("all");
-    expect(parseRun(JSON.stringify({ ...combined, plan: "other" }))).toBeNull();
-    expect(RUN_PATHS).toEqual({ all: "/battery", combined: "/combined" });
+describe("the standard mode's run (#18)", () => {
+  it("stores the plan; a record without it (the retired run of every test, 2026-12-21) no longer parses", () => {
+    const run = newRun(1);
+    expect(run.plan).toBe("combined");
+    expect(parseRun(JSON.stringify(run))).toEqual(run);
+    expect(parseRun(JSON.stringify({ ...run, plan: undefined }))).toBeNull();
+    expect(parseRun(JSON.stringify({ ...run, plan: "other" }))).toBeNull();
+    expect(RUN_PATH).toBe("/combined");
+    expect(RUN_NEXT_PATH).toBe("/combined/next");
   });
 
-  it("the combined plan takes the composite's tasks only, in registry order (all five since 2026-12-17)", () => {
+  it("loadRun removes a retired record of every test", () => {
+    localStorage.setItem(RUN_KEY, JSON.stringify({ ...newRun(NOW), plan: undefined }));
+    expect(loadRun(NOW)).toBeNull();
+    expect(localStorage.getItem(RUN_KEY)).toBeNull();
+  });
+
+  it("takes the composite's tasks only, in registry order (all five since 2026-12-17)", () => {
     const ids = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"];
-    expect(planIds("combined", ids)).toEqual(ids);
-    expect(planIds("combined", ["vocabulary", "later-task", "matrix"])).toEqual(["vocabulary", "matrix"]);
-    expect(planIds("all", ids)).toEqual(ids);
-    expect(planTakes("combined", "vocabulary")).toBe(true);
-    expect(planTakes("combined", "later-task")).toBe(false);
+    expect(runIds(ids)).toEqual(ids);
+    expect(runIds(["vocabulary", "later-task", "matrix"])).toEqual(["vocabulary", "matrix"]);
+    expect(runTakes("vocabulary")).toBe(true);
+    expect(runTakes("later-task")).toBe(false);
   });
 
-  it("the next test of a combined run skips the tests it does not take", () => {
-    const run = newRun(1, "combined");
+  it("the next test skips the tests it does not take", () => {
+    const run = newRun(1);
     expect(nextInRun(run, [{ id: "later-task", session: null }, { id: "matrix", session: null }])).toBe("matrix");
     expect(nextInRun(run, [{ id: "later-task", session: null }])).toBeNull();
+  });
+
+  it("the two checks given for the run cover its tasks' start pages only (owner's decision 2026-12-21)", () => {
+    const consented = newRun(NOW, true);
+    expect(consented.consentedAt).toBe(NOW);
+    expect(parseRun(JSON.stringify(consented))).toEqual(consented);
+    expect(consentCovers(consented, "matrix")).toBe(true);
+    expect(consentCovers(consented, "later-task")).toBe(false);
+    expect(consentCovers(newRun(NOW), "matrix")).toBe(false);
+    expect(consentCovers(null, "matrix")).toBe(false);
+    expect(parseRun(JSON.stringify({ ...consented, consentedAt: -1 }))).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { modalOpen } from "../../components/ui/ConfirmDialog.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
+import { BLOCK_WARNING_LEFT_MS, TimeAnnouncement } from "../../components/ui/Timer.tsx";
 import { blockElapsed, seeBlock, type PageClock } from "../../core/symbol-coding/clock.ts";
 import { digitAt, digitOfKey, mapping } from "../../core/symbol-coding/content.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
@@ -17,11 +18,12 @@ import {
   type ScodeSource,
 } from "../../core/symbol-coding/engine.ts";
 import { useT } from "../../i18n/index.ts";
-import { navigate, Redirect } from "../../router/router.tsx";
+import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { CodingView } from "./CodingView.tsx";
 import { scodePaths, taskVars } from "./paths.ts";
+import { useFinish } from "../run/finish.ts";
 
 /** How often the page reads the clocks while the timed part runs. */
 const TICK_MS = 250;
@@ -44,6 +46,7 @@ const runKey = (session: ScodeSession | null): string | null =>
 export function ScodeTestScreen() {
   const t = useT();
   const { data, session, commitSession } = useTestState(SYMBOL_CODING_CORE);
+  const finish = useFinish(SYMBOL_CODING_CORE.id, scodePaths.result);
   const [saveFailed, setSaveFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const sessionRef = useRef<ScodeSession | null>(session);
@@ -67,7 +70,7 @@ export function ScodeTestScreen() {
     const result = commitSession(next);
     if (result === "failed") setSaveFailed(true);
     if (result !== "stale") sessionRef.current = next;
-    if (result !== "stale" && next.status === "finished") navigate(scodePaths.result);
+    if (result !== "stale" && next.status === "finished") finish(next);
     return result;
   }
 
@@ -204,6 +207,7 @@ export function ScodeTestScreen() {
     body = (
       <>
         <Progress label={t("scode.test.timer")} text={t("scode.test.timeLeft", { seconds: Math.ceil(left / 1000) })} value={left} max={limit} />
+        <TimeAnnouncement limitMs={limit} elapsedMs={elapsed} warnAfterMs={limit - BLOCK_WARNING_LEFT_MS} />
         {capped && (
           <p className={shared.notice} role="status" data-capped>
             {t("scode.test.capped")}

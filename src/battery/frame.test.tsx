@@ -538,8 +538,7 @@ function uniqueIds(container: HTMLElement): boolean {
 
 const MATRIX_STARTS = [en["top.start"], en["top.startShort"]];
 const FIXTURE_STARTS = ["Start fixture", "Start fixture sprint"];
-// The run entry (#18) adds its link while no test is in progress; it has its own tests.
-const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...FIXTURE_STARTS, en["run.top.start"]];
+const CARD_LINKS = [...MATRIX_STARTS, en["top.about"], en["norm.top.link"], ...FIXTURE_STARTS];
 
 /**
  * The top page without its explanation and end entry (#19): they load on

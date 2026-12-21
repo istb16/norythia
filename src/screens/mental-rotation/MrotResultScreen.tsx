@@ -52,7 +52,7 @@ export function MrotResultScreen() {
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
   return (
-    <Page title={t("result.title")}>
+    <Page title={t("result.titleNamed", { name: t("test.mentalRotation.name") })}>
       {isExperimental && (
         <section className={shared.notice} aria-labelledby="mrot-experimental" data-experimental>
           <h2 id="mrot-experimental" className={shared.sectionTitle}>

@@ -11,8 +11,11 @@ import type { BaseSession } from "./types.ts";
  * its last test finished, and the seed and data version of the session each
  * test began during the run. No answers, results or times of the tests.
  * The order of the tests is the registry's and is not stored. `plan` is
- * `"combined"` for the combined mode (the composite's tasks only) and absent
- * for every registered test.
+ * always `"combined"`: the standard mode, the composite's tasks only. The run
+ * of every registered test (absent `plan`) was retired (2026-12-21); such a
+ * record no longer parses and is removed on load. `consentedAt` is when the
+ * two checks were given once for the whole run, before its first task; a
+ * task's start page within the run then asks for them no more.
  */
 export const RUN_KEY = `${STORAGE_PREFIX}run.v1`;
 
@@ -28,17 +31,18 @@ const MemberSchema = v.strictObject({
 
 const TimeSchema = v.pipe(v.number(), v.finite(), v.minValue(0));
 
-/** Which tests a run takes: every registered test, or the combined mode's (#18). */
-export type RunPlan = "all" | "combined";
+/** The page of the run: the standard mode (#18). */
+export const RUN_PATH = "/combined";
 
-/** The page of each plan. */
-export const RUN_PATHS = { all: "/battery", combined: "/combined" } as const satisfies Record<RunPlan, string>;
+/** The frame path that leads on from a task finished in the run: the next task's start, or the run's page. */
+export const RUN_NEXT_PATH = "/combined/next";
 
 export const RunSchema = v.strictObject({
   schemaVersion: v.literal(1),
-  /** Absent for every registered test. */
-  plan: v.optional(v.literal("combined")),
+  plan: v.literal("combined"),
   startedAt: TimeSchema,
+  /** When the two checks were given for the whole run; absent in a run begun before that (2026-12-21). */
+  consentedAt: v.optional(TimeSchema),
   updatedAt: TimeSchema,
   /** When the last test of the run finished; null while a test is still to take. */
   finishedAt: v.nullable(TimeSchema),
@@ -51,25 +55,25 @@ export const RunSchema = v.strictObject({
 export type Run = v.InferOutput<typeof RunSchema>;
 export type RunMember = v.InferOutput<typeof MemberSchema>;
 
-/** A new run of `plan` that no test has begun in yet. */
-export function newRun(now: number, plan: RunPlan = "all"): Run {
-  const run: Run = { schemaVersion: 1, startedAt: now, updatedAt: now, finishedAt: null, tests: {} };
-  return plan === "combined" ? { ...run, plan } : run;
+/** A new run that no test has begun in yet; `consented` records the two checks given for the whole run. */
+export function newRun(now: number, consented = false): Run {
+  const run: Run = { schemaVersion: 1, plan: "combined", startedAt: now, updatedAt: now, finishedAt: null, tests: {} };
+  return consented ? { ...run, consentedAt: now } : run;
 }
 
-/** The plan of a run. */
-export function planOf(run: Run): RunPlan {
-  return run.plan ?? "all";
+/** True when the run takes test `id`. */
+export function runTakes(id: string): boolean {
+  return (COMPOSITE_TEST_IDS as readonly string[]).includes(id);
 }
 
-/** True when the plan takes test `id`. */
-export function planTakes(plan: RunPlan, id: string): boolean {
-  return plan === "all" || (COMPOSITE_TEST_IDS as readonly string[]).includes(id);
+/** The ids of `ids` (registry order) that the run takes. */
+export function runIds(ids: readonly string[]): string[] {
+  return ids.filter((id) => runTakes(id));
 }
 
-/** The ids of `ids` (registry order) that the plan takes. */
-export function planIds(plan: RunPlan, ids: readonly string[]): string[] {
-  return ids.filter((id) => planTakes(plan, id));
+/** True when the run's two checks cover test `id`'s start page: given for the run, which takes the test. */
+export function consentCovers(run: Run | null, id: string): boolean {
+  return run !== null && run.consentedAt !== undefined && runTakes(id);
 }
 
 /** The run parsed from a stored string, or null (also over the length cap). */
@@ -133,8 +137,7 @@ export function stepOf(run: Run, id: string, session: BaseSession | null): RunSt
 
 /** The first test the run takes, in registry order, that it has not finished; null when all are finished. */
 export function nextInRun(run: Run, tests: readonly { readonly id: string; readonly session: BaseSession | null }[]): string | null {
-  const plan = planOf(run);
-  return tests.find((test) => planTakes(plan, test.id) && stepOf(run, test.id, test.session) !== "finished")?.id ?? null;
+  return tests.find((test) => runTakes(test.id) && stepOf(run, test.id, test.session) !== "finished")?.id ?? null;
 }
 
 function storage(): Storage {

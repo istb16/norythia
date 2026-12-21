@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from "react";
+import { SESSION_TTL_MS } from "../config.ts";
 import { Page } from "../components/layout/Page.tsx";
 import { ShareImage } from "../components/share/ShareImage.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
@@ -17,6 +18,8 @@ import { NormScores } from "./NormScores.tsx";
 import { estimateCard, thetaCard } from "./shareCard.ts";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
+
+const MS_PER_HOUR = 3_600_000;
 
 /** The share line for the reference's whole population; never an age group's value. */
 function normShareLine(t: Translate, reference: NormReference, estimate: NormedEstimate, outside: boolean): string {
@@ -111,7 +114,7 @@ export function ResultScreen() {
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
   return (
-    <Page title={t("result.title")}>
+    <Page title={t("result.titleNamed", { name: t("test.matrix.name") })}>
       <section className={styles.score} aria-labelledby="result-score">
         <h2 id="result-score" className={styles.scoreLabel}>
           {t("result.scoreLabel")}
@@ -221,7 +224,7 @@ export function ResultScreen() {
             {t("result.extend.heading")}
           </h2>
           <p>
-            {t("result.extend.body", { count: remaining, total, maxMinutes: maxMinutes(data, remaining) })}
+            {t("result.extend.body", { count: remaining, total, maxMinutes: maxMinutes(data, remaining), sessionHours: SESSION_TTL_MS / MS_PER_HOUR })}
           </p>
           <div className={shared.actions}>
             <Button onClick={extend}>{t("result.extend.begin", { count: remaining })}</Button>

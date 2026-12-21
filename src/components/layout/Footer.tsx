@@ -25,6 +25,12 @@ export function Footer({ sitting = false, action }: FooterProps) {
           <nav aria-label={t("footer.label")}>
             <ul className={styles.footerLinks}>
               <li>
+                <Link to="/guide">{t("footer.guide")}</Link>
+              </li>
+              <li>
+                <Link to="/tasks">{t("footer.tasks")}</Link>
+              </li>
+              <li>
                 <Link to="/about">{t("footer.about")}</Link>
               </li>
               <li>

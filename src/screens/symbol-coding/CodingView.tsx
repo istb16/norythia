@@ -28,7 +28,9 @@ export function CodingView({ glyphs, order, asked, askedKey, onDigit, disabled =
   return (
     <div className={styles.stage}>
       <section aria-label={t("scode.trial.legend")}>
-        <ol className={styles.legend} data-legend>
+        {/* `list-style: none` drops the list role in Safari with VoiceOver: state it. */}
+        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
+        <ol className={styles.legend} role="list" data-legend>
           {DIGITS.map((digit) => {
             const glyph = glyphOf(digit);
             return (

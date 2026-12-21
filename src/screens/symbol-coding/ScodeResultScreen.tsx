@@ -49,7 +49,7 @@ export function ScodeResultScreen() {
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
   return (
-    <Page title={t("result.title")}>
+    <Page title={t("result.titleNamed", { name: t("test.symbolCoding.name") })}>
       {isExperimental && (
         <section className={shared.notice} aria-labelledby="scode-experimental" data-experimental>
           <h2 id="scode-experimental" className={shared.sectionTitle}>

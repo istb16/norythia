@@ -1,17 +1,19 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
+import { TimeAnnouncement } from "../../components/ui/Timer.tsx";
 import { seeWord, wordElapsed, type PageClock } from "../../core/vocabulary/clock.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { choose, markClock, markHidden, showWord, startTest, timeOut, type VocabSession } from "../../core/vocabulary/engine.ts";
 import { useT } from "../../i18n/index.ts";
-import { navigate, Redirect } from "../../router/router.tsx";
+import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { formWords } from "../../core/vocabulary/schemas.ts";
 import { taskVars, vocabPaths } from "./paths.ts";
 import styles from "./vocabulary.module.css";
 import { WordView } from "./WordView.tsx";
+import { useFinish } from "../run/finish.ts";
 
 /** How often the page reads the clocks while a word is shown. */
 const TICK_MS = 100;
@@ -39,6 +41,7 @@ const fixationKey = (session: VocabSession | null): string | null =>
 export function VocabTestScreen() {
   const t = useT();
   const { data, session, commitSession } = useTestState(VOCABULARY_CORE);
+  const finish = useFinish(VOCABULARY_CORE.id, vocabPaths.result);
   const [saveFailed, setSaveFailed] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const sessionRef = useRef<VocabSession | null>(session);
@@ -59,7 +62,7 @@ export function VocabTestScreen() {
     const result = commitSession(next);
     if (result === "failed") setSaveFailed(true);
     if (result !== "stale") sessionRef.current = next;
-    if (result !== "stale" && next.status === "finished") navigate(vocabPaths.result);
+    if (result !== "stale" && next.status === "finished") finish(next);
     return result;
   }
 
@@ -200,6 +203,8 @@ export function VocabTestScreen() {
             <span data-countdown>{t("vocab.test.timeLeft", { seconds: Math.ceil(left / 1000) })}</span>
           )}
         </p>
+        {/* The countdown's point in the data is also the announcement's; cleared between words. */}
+        <TimeAnnouncement limitMs={limit} elapsedMs={shown ? elapsed : 0} warnAfterMs={limit - data.model.countdownShownMs} />
         {shown && word && running !== null ? (
           <WordView word={word} wordKey={running} onChoose={answer} />
         ) : (

@@ -56,7 +56,6 @@ export const SYMMETRY_SPAN: TestDefinition<SspanSession, SspanData> = {
   paths: Object.values(sspanPaths),
   retiredPaths: sspanRetiredPaths,
   loadScreens: () => import("./symmetry-span.screens.tsx").then((module) => module.screens),
-  loadSummary: () => import("./symmetry-span.screens.tsx").then((module) => module.Summary),
   runMinutes: (data) => [formModel(data.model, "short").estimatedMinutes, data.model.estimatedMinutes],
   roles: {
     startPaths: [sspanPaths.start, sspanPaths.startShort],

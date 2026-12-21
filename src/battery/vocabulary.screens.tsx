@@ -3,7 +3,6 @@
  * `VOCABULARY.loadScreens`. Only that loader may import this file.
  */
 import type { ComponentType } from "react";
-import { VocabSummary } from "../screens/vocabulary/VocabSummary.tsx";
 import { vocabPaths } from "../screens/vocabulary/paths.ts";
 import { VocabDetailsScreen } from "../screens/vocabulary/VocabDetailsScreen.tsx";
 import { VocabPracticeScreen } from "../screens/vocabulary/VocabPracticeScreen.tsx";
@@ -20,5 +19,3 @@ export const screens: Readonly<Record<(typeof vocabPaths)[keyof typeof vocabPath
   [vocabPaths.details]: VocabDetailsScreen,
 };
 
-/** The test's values on the run screen (#18), loaded with its screens. */
-export const Summary: ComponentType = VocabSummary;

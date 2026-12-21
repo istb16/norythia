@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
-import { Checkbox } from "../../components/ui/Checkbox.tsx";
 import { recentCompletionOf } from "../../core/battery/store.ts";
 import { newSeed } from "../../core/session/engine.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
@@ -11,14 +10,8 @@ import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import shared from "../screen.module.css";
-import startStyles from "../StartScreen.module.css";
+import { useStartConsent } from "../StartConsent.tsx";
 import { sspanPaths, taskVars } from "./paths.ts";
-
-const CONSENTS = [
-  ["adult", "start.consent.adult"],
-  ["unaided", "sspan.start.consent.unaided"],
-] as const satisfies readonly (readonly [string, MessageKey])[];
-type Consent = (typeof CONSENTS)[number][0];
 
 const NOTICES = [
   "sspan.start.notice.what",
@@ -36,22 +29,21 @@ export type SspanStartScreenProps = { readonly form?: SspanForm };
 export function SspanStartScreen({ form = "standard" }: SspanStartScreenProps) {
   const t = useT();
   const { data, beginSession } = useTestState(SYMMETRY_SPAN_CORE);
-  const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
+  const { ready, covered, field } = useStartConsent(SYMMETRY_SPAN_CORE.id, "sspan.start.consent.unaided");
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(SYMMETRY_SPAN_CORE, Date.now()) !== null);
-  const ready = CONSENTS.every(([c]) => checked[c]);
   const vars = taskVars(data, form);
 
   function begin() {
     if (!ready) return;
     beginSession(startSspanSession(data.manifest.dataVersion, newSeed(), Date.now(), false, form));
-    navigate(sspanPaths.practice);
+    navigate(sspanPaths.practice, { replace: true });
   }
 
   return (
     <Page title={t(form === "short" ? "sspan.start.titleShort" : "sspan.start.title")}>
       <p>{t("start.intro")}</p>
-      {form === "short" && (
+      {form === "short" && !covered && (
         <p className={shared.notice} data-form-short>
           {t("task.start.short")}
         </p>
@@ -78,18 +70,7 @@ export function SspanStartScreen({ form = "standard" }: SspanStartScreenProps) {
           </Link>
         </li>
       </ul>
-      <fieldset className={startStyles.consent}>
-        <legend className={startStyles.legend}>{t("start.consent.legend")}</legend>
-        {CONSENTS.map(([c, label]) => (
-          <Checkbox
-            key={c}
-            name={c}
-            label={t(label)}
-            checked={checked[c]}
-            onChange={(value) => setChecked((prev) => ({ ...prev, [c]: value }))}
-          />
-        ))}
-      </fieldset>
+      {field}
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>
         <Button size="large" disabled={!ready} onClick={begin}>

@@ -15,7 +15,6 @@ export const MATRIX: TestDefinition<Session, LoadedData> = {
   paths: Object.values(MATRIX_PATHS),
   retiredPaths: MATRIX_RETIRED_PATHS,
   loadScreens: () => import("./matrix.screens.tsx").then((module) => module.screens),
-  loadSummary: () => import("./matrix.screens.tsx").then((module) => module.Summary),
   runMinutes: (data) => [maxFormMinutes(data, "short"), maxFormMinutes(data, "standard")],
   roles: MATRIX_ROLES,
   TopEntry: MatrixTopEntry,

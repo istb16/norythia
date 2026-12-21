@@ -56,7 +56,6 @@ export const MENTAL_ROTATION: TestDefinition<MrotSession, MrotData> = {
   paths: Object.values(mrotPaths),
   retiredPaths: mrotRetiredPaths,
   loadScreens: () => import("./mental-rotation.screens.tsx").then((module) => module.screens),
-  loadSummary: () => import("./mental-rotation.screens.tsx").then((module) => module.Summary),
   runMinutes: (data) => [formMinutes(data.model, "short"), formMinutes(data.model, "standard")],
   roles: {
     startPaths: [mrotPaths.start, mrotPaths.startShort],

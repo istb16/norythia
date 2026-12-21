@@ -464,10 +464,10 @@ describe("TasksScreen display languages (#18)", () => {
     expect(document.body.textContent).not.toContain(ja["test.vocabulary.name"]);
   });
 
-  it("shows it in the English display, with taking every task in a row", () => {
+  it("shows it in the English display, without the retired run of every task (2026-12-21)", () => {
     renderScreen(<TasksScreen />, { path: "/tasks" });
     expect(document.querySelector('[data-test-card="vocabulary"]')).not.toBeNull();
-    expect(document.querySelector("[data-top-run]")).not.toBeNull();
+    expect(document.querySelector("[data-top-run]")).toBeNull();
   });
 
   it("with the figural task alone: its own entry, and no run of every task", () => {

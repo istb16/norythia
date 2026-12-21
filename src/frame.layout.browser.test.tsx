@@ -4,14 +4,16 @@ import { page } from "vitest/browser";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import { AppRoutes, Frame } from "./App.tsx";
-import { MENTAL_ROTATION_CORE } from "./core/mental-rotation/definition.ts";
 import { SYMMETRY_SPAN_CORE } from "./core/symmetry-span/definition.ts";
 import { SITTING_CASES, preloadScreens, renderScreen } from "./screens/testing.tsx";
 
 /**
  * The sitting wrapper around the tests that do not fit their page to the
  * viewport (#20): their practice and test keep the document's scroll, with
- * the footer after the content, as before the matrix layout.
+ * the footer after the content, as before the matrix layout. The timed block
+ * of mental rotation now fits its page as well, and is checked in
+ * `screens/timedBlocks.layout.browser.test.tsx` (its practice opens the test
+ * once a block has started, so it has no running state of its own here).
  */
 
 beforeAll(() => preloadScreens());
@@ -25,11 +27,11 @@ afterEach(async () => {
   await page.viewport(414, 896);
 });
 
-const CASES = SITTING_CASES.filter((c) => c.id === SYMMETRY_SPAN_CORE.id || c.id === MENTAL_ROTATION_CORE.id);
+const CASES = SITTING_CASES.filter((c) => c.id === SYMMETRY_SPAN_CORE.id);
 
 describe("other tests in the sitting wrapper at 320×640", () => {
-  it("covers symmetry span and mental rotation", () => {
-    expect(CASES.map((c) => c.id)).toEqual([SYMMETRY_SPAN_CORE.id, MENTAL_ROTATION_CORE.id]);
+  it("covers symmetry span", () => {
+    expect(CASES.map((c) => c.id)).toEqual([SYMMETRY_SPAN_CORE.id]);
   });
 
   for (const c of CASES) {

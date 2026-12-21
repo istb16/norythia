@@ -236,7 +236,7 @@ describe("ResultScreen versions and continuing", () => {
     const { data, container } = renderShort();
     expect(container.querySelector("[data-item-count]")?.textContent).toBe(`Version: Standard (${SHORT} items answered)`);
     expect(screen.getByRole("heading", { level: 2, name: en["result.extend.heading"] })).toBeTruthy();
-    expect(screen.getByText(format(en["result.extend.body"], { count: 40, total: 64, maxMinutes: 20 }))).toBeTruthy();
+    expect(screen.getByText(format(en["result.extend.body"], { count: 40, total: 64, maxMinutes: 20, sessionHours: 24 }))).toBeTruthy();
     expect(continueButton()).toBeTruthy();
     // The share text names the version and count.
     expect(textarea().value).toContain(format(en["result.share.line"], { version: "Standard", count: SHORT }));

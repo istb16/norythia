@@ -54,7 +54,12 @@ export function TrialView({ cubes, trial, block, rows, selected, reveal, trialKe
       <p id={instructionId}>{t("mrot.trial.instruction", { correct: needed })}</p>
       <div className={styles.trial}>
         <div className={styles.target} data-target>
-          <CubeFigure cubes={cubes} angle={trial.target} mirrored={false} label={t("mrot.trial.target")} />
+          {/* The stage and its box let the timed block size the figure to the height left on a phone. */}
+          <div className={styles.targetStage}>
+            <div className={styles.targetBox}>
+              <CubeFigure cubes={cubes} angle={trial.target} mirrored={false} label={t("mrot.trial.target")} />
+            </div>
+          </div>
           <p className={styles.caption} aria-hidden="true">
             {t("mrot.trial.target")}
           </p>
@@ -103,13 +108,13 @@ export function TrialView({ cubes, trial, block, rows, selected, reveal, trialKe
       </div>
       {!reveal && (
         <>
-          <p className={styles.count} aria-live="polite" data-count>
-            {t("mrot.trial.count", { count: selectionCount(selected), needed })}
-          </p>
-          <p className={styles.hint}>{t("mrot.trial.hint")}</p>
           <div className={styles.actions}>
+            <p className={styles.count} data-count>
+              {t("mrot.trial.count", { count: selectionCount(selected), needed })}
+            </p>
             <Button onClick={onConfirm}>{t("mrot.trial.confirm")}</Button>
           </div>
+          <p className={styles.hint}>{t("mrot.trial.hint")}</p>
         </>
       )}
     </div>
