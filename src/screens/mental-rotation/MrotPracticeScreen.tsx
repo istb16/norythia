@@ -76,7 +76,7 @@ export function MrotPracticeScreen() {
         </h2>
         <p>{t("mrot.practice.toTestNote", vars)}</p>
         <div className={shared.actions}>
-          <Button size="large" onClick={() => navigate(mrotPaths.test)}>{t("mrot.practice.toTest")}</Button>
+          <Button size="large" onClick={() => navigate(mrotPaths.test, { replace: true })}>{t("mrot.practice.toTest")}</Button>
         </div>
       </section>
     );

@@ -55,7 +55,7 @@ export function VocabPracticeScreen() {
   function toTest() {
     const latest = session;
     if (!latest) return;
-    if (commitSession(finishPractice(latest)) !== "failed") navigate(vocabPaths.test);
+    if (commitSession(finishPractice(latest)) !== "failed") navigate(vocabPaths.test, { replace: true });
   }
 
   let body;

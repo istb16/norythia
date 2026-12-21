@@ -68,7 +68,7 @@ export function ScodePracticeScreen() {
   function toTest() {
     const latest = session;
     if (!latest) return;
-    if (commitSession(finishPractice(latest)) !== "failed") navigate(scodePaths.test);
+    if (commitSession(finishPractice(latest)) !== "failed") navigate(scodePaths.test, { replace: true });
   }
 
   const feedback = last && (

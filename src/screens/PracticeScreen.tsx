@@ -102,7 +102,7 @@ export function PracticeScreen() {
                 <p className={shared.muted}>
                   {t("practice.toTestNote", { itemSeconds, count: formLength(data, session?.mode ?? "standard") })}
                 </p>
-                <Button size="large" onClick={() => navigate("/test")}>{t("practice.toTest")}</Button>
+                <Button size="large" onClick={() => navigate("/test", { replace: true })}>{t("practice.toTest")}</Button>
               </>
             ) : (
               <Button onClick={next}>{t("practice.next")}</Button>
