@@ -152,14 +152,18 @@ describe("the standard mode's run (#18)", () => {
     expect(nextInRun(run, [{ id: "later-task", session: null }])).toBeNull();
   });
 
-  it("the two checks given for the run cover its tasks' start pages only (owner's decision 2026-12-21)", () => {
+  it("the two checks given for the run cover its tasks' start pages only, while it is open (owner's decision 2026-12-21)", () => {
     const consented = newRun(NOW, true);
     expect(consented.consentedAt).toBe(NOW);
     expect(parseRun(JSON.stringify(consented))).toEqual(consented);
-    expect(consentCovers(consented, "matrix")).toBe(true);
-    expect(consentCovers(consented, "later-task")).toBe(false);
-    expect(consentCovers(newRun(NOW), "matrix")).toBe(false);
-    expect(consentCovers(null, "matrix")).toBe(false);
+    expect(consentCovers(consented, "matrix", NOW)).toBe(true);
+    expect(consentCovers(consented, "later-task", NOW)).toBe(false);
+    expect(consentCovers(newRun(NOW), "matrix", NOW)).toBe(false);
+    expect(consentCovers(null, "matrix", NOW)).toBe(false);
+    // Only while the run is open: not once its last task is finished, nor after it has expired, though the record is still read.
+    expect(consentCovers({ ...consented, finishedAt: NOW + 1 }, "matrix", NOW + 2)).toBe(false);
+    expect(consentCovers(consented, "matrix", NOW + SESSION_TTL_MS - 1)).toBe(true);
+    expect(consentCovers(consented, "matrix", NOW + SESSION_TTL_MS)).toBe(false);
     expect(parseRun(JSON.stringify({ ...consented, consentedAt: -1 }))).toBeNull();
   });
 });
