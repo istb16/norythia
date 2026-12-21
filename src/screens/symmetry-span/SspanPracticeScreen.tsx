@@ -104,9 +104,10 @@ export function SspanPracticeScreen() {
     nextPart("combined");
   }
 
-  // A right answer moves on by itself; a wrong or partly right one waits for "Next". The judgment's time was
-  // taken when it was answered, so this wait is never part of it.
-  useAutoAdvance(feedback !== null && isRight(feedback), next, `${part}:${index}`);
+  // A right answer moves on by itself; a wrong or partly right one waits for "Next". The judgments part always
+  // waits: the next judgment's clock starts when it is shown, and its time sets the test's processing deadline,
+  // so each judgment begins on the person's own press.
+  useAutoAdvance(feedback !== null && part !== "judgments" && isRight(feedback), next, `${part}:${index}`);
 
   if (!session) return null;
   if (sspanStarted(session)) return <Redirect to={sspanPaths.test} />;
