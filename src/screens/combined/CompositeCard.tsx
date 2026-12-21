@@ -206,6 +206,9 @@ export function CompositeCard() {
         </p>
       )}
 
+      {/* Sharing is the main next step, so it follows the value; each task and the longer forms come after (2026-12-21). */}
+      {!busy && <CompositeShareSection composite={composite} scale={norms} outside={outside} />}
+
       <h3 className={styles.eachHeading}>{t("std.result.each")}</h3>
       <ul className={styles.each} data-composite-each>
         {combined.map((test, i) => {
@@ -264,7 +267,6 @@ export function CompositeCard() {
         <p>{t("composite.formula")}</p>
         <p className={shared.muted}>{t("composite.limits")}</p>
       </details>
-      {!busy && <CompositeShareSection composite={composite} scale={norms} outside={outside} />}
     </section>
   );
 }
