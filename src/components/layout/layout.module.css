@@ -150,6 +150,12 @@
   min-height: var(--touch-target);
 }
 
+/* The released version, small at the end of the footer. */
+.version {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The delete control during a sitting: its own width, not the column's. */
 .footerAction {
   justify-self: start;

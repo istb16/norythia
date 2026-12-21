@@ -29,6 +29,7 @@ export const en: Record<MessageKey, string> = {
   "footer.about": "About the measurement",
   "footer.sources": "Sources and method",
   "footer.privacy": "Privacy and terms",
+  "footer.version": "Version {version}",
 
   "disclaimer.main":
     "The Estimated IQ Test shows values estimated from public data; it is not an IQ test, because it has not been normed or validated. It is not for medical or clinical diagnosis. Item parameters are approximate values from a calibration in another group, and the scale is not normed. It shows an Estimated IQ (reference only) with an interval as a reference and, in the result details, with the name of its reference population, its assumptions and limits.",

@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 import { useT } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import styles from "./layout.module.css";
+import { version } from "../../../package.json";
+
+/** The released version, from `package.json` (only this field is bundled). */
+export const APP_VERSION: string = version;
 
 export type FooterProps = {
   /** During practice or the test: `action` (if any) in place of the links. */
@@ -32,6 +36,9 @@ export function Footer({ sitting = false, action }: FooterProps) {
             </ul>
           </nav>
         )}
+        <p className={styles.version} data-app-version>
+          {t("footer.version", { version: APP_VERSION })}
+        </p>
       </div>
     </footer>
   );
