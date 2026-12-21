@@ -129,7 +129,7 @@ export function SingleTest({ test, state }: { readonly test: AnyTestDefinition; 
           </h2>
           <p>{t("top.resume.body")}</p>
           <div className={shared.actions}>
-            <Button onClick={() => navigate(roles.testPath)}>{t("top.resume.continue")}</Button>
+            <Button size="large" onClick={() => navigate(roles.testPath)}>{t("top.resume.continue")}</Button>
             <Button variant="secondary" onClick={state.discardSession}>
               {t("top.resume.discard")}
             </Button>
@@ -358,7 +358,7 @@ export function TopScreen() {
           </p>
         ) : (
           <div className={styles.heroActions}>
-            <Link to={RUN_PATHS.combined} className={`${buttonClass()} ${styles.big}`} data-top-start>
+            <Link to={RUN_PATHS.combined} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
               {t(finished ? "std.hero.result" : combinedRun ? "std.hero.continue" : "std.hero.start")}
             </Link>
           </div>

@@ -92,7 +92,7 @@ export function SspanStartScreen({ form = "standard" }: SspanStartScreenProps) {
       </fieldset>
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>
-        <Button disabled={!ready} onClick={begin}>
+        <Button size="large" disabled={!ready} onClick={begin}>
           {t("sspan.start.begin")}
         </Button>
       </div>

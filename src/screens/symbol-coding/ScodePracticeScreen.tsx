@@ -88,7 +88,7 @@ export function ScodePracticeScreen() {
           </h2>
           <p>{t("scode.practice.toTestNote", vars)}</p>
           <div className={shared.actions}>
-            <Button onClick={toTest}>{t("scode.practice.toTest")}</Button>
+            <Button size="large" onClick={toTest}>{t("scode.practice.toTest")}</Button>
           </div>
         </section>
       ) : (

@@ -55,7 +55,7 @@ export function VocabPracticeScreen() {
         </h2>
         <p>{t("vocab.practice.toTestNote", vars)}</p>
         <div className={shared.actions}>
-          <Button onClick={toTest}>{t("vocab.practice.toTest")}</Button>
+          <Button size="large" onClick={toTest}>{t("vocab.practice.toTest")}</Button>
         </div>
       </section>
     );

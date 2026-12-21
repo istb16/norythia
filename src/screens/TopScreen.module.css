@@ -130,10 +130,13 @@
   margin-top: 8px;
 }
 
+/* The top page's start (#18): larger still than a page's main action. */
 .big {
-  min-width: 14rem;
-  min-height: 56px;
-  font-size: 1.125rem;
+  min-width: min(100%, 20rem);
+  min-height: 68px;
+  padding: 14px 40px;
+  border-radius: 8px;
+  font-size: 1.5rem;
 }
 
 /* The start on the band: drawn in the band's colour on its text colour. */

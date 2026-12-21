@@ -174,7 +174,7 @@ describe("ResultScreen", () => {
     expect(container.textContent).not.toContain(formatTheta(result.eap.theta));
     expect(screen.getByText(format(en["result.interval"], { lo, hi }))).toBeTruthy();
     expect(container.querySelector("[data-interval-note]")).toBeNull();
-    expect(screen.getByText(`Version: Standard (${formLength(data, "standard")} items answered)`)).toBeTruthy();
+    expect(screen.getByText(`Version: Detailed (${formLength(data, "standard")} items answered)`)).toBeTruthy();
     expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/band/i);
     // The score, the estimate and the share sections have headings.
@@ -234,23 +234,23 @@ describe("ResultScreen versions and continuing", () => {
 
   it("names the version and offers continuing only for the short form", () => {
     const { data, container } = renderShort();
-    expect(container.querySelector("[data-item-count]")?.textContent).toBe(`Version: Short (${SHORT} items answered)`);
+    expect(container.querySelector("[data-item-count]")?.textContent).toBe(`Version: Standard (${SHORT} items answered)`);
     expect(screen.getByRole("heading", { level: 2, name: en["result.extend.heading"] })).toBeTruthy();
     expect(screen.getByText(format(en["result.extend.body"], { count: 40, total: 64, maxMinutes: 20 }))).toBeTruthy();
     expect(continueButton()).toBeTruthy();
     // The share text names the version and count.
-    expect(textarea().value).toContain(format(en["result.share.line"], { version: "Short", count: SHORT }));
+    expect(textarea().value).toContain(format(en["result.share.line"], { version: "Standard", count: SHORT }));
     cleanup();
 
     const standard = finishedSession(data);
     renderScreen(<ResultScreen />, { path: "/result", data, session: standard });
-    expect(screen.getByText("Version: Standard (64 items answered)")).toBeTruthy();
+    expect(screen.getByText("Version: Detailed (64 items answered)")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: en["result.extend.heading"] })).toBeNull();
     expect(screen.queryByRole("button", { name: /Continue with the remaining/ })).toBeNull();
     cleanup();
 
     renderScreen(<ResultScreen />, { path: "/result", data, session: extendedFinished(data, finishedSession(data, 12345, "short")), locale: "ja" });
-    expect(screen.getByText("測定の版: 通常版（回答した問題数: 64）")).toBeTruthy();
+    expect(screen.getByText("測定の版: 詳細版（回答した問題数: 64）")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: jaMessages["result.extend.heading"] })).toBeNull();
   });
 

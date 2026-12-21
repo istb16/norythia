@@ -93,7 +93,7 @@ export function MrotStartScreen({ form = "standard" }: MrotStartScreenProps) {
       </fieldset>
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>
-        <Button disabled={!ready} onClick={begin}>
+        <Button size="large" disabled={!ready} onClick={begin}>
           {t("mrot.start.begin")}
         </Button>
       </div>

@@ -83,7 +83,7 @@ describe("router", () => {
   it("/start/short shows the start screen for the short form", () => {
     renderScreen(<AppRoutes />, { path: "/start/short" });
     expect(window.location.pathname).toBe("/start/short");
-    expect(screen.getByText("You are about to begin the Short form (24 items).")).toBeTruthy();
+    expect(screen.getByText("You are about to begin the Standard form (24 items).")).toBeTruthy();
   });
 
   describe.each(RETIRED_CASES.map((c) => [c.retired, c] as const))("the retired address %s", (retired, c) => {

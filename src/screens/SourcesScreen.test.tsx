@@ -169,9 +169,9 @@ describe("SourcesScreen", () => {
     // Conditions: shares of the fixture's form lengths (35 and 60), the run lengths for
     // p = 1e-4 (10 and 11) and the retake period from the config.
     const conditions = methodText(container, "conditions");
-    expect(conditions).toContain("under 2 seconds on at least 3 in 12 of the items (9 items on the Short form, 15 on");
-    expect(conditions).toContain("at least 2 in 10 of the items (7 on the Short form, 12 on");
-    expect(conditions).toContain("at most 0.0001 when choosing by content (10 items on the Short form, 11 on");
+    expect(conditions).toContain("under 2 seconds on at least 3 in 12 of the items (9 items on the Standard form, 15 on");
+    expect(conditions).toContain("at least 2 in 10 of the items (7 on the Standard form, 12 on");
+    expect(conditions).toContain("at most 0.0001 when choosing by content (10 items on the Standard form, 11 on");
     expect(conditions).toContain(`within ${RETAKE_DAYS} days`);
     // The shipped seconds (3) equal the fixture's count, so they are checked through "under 2 seconds" above.
     for (const shipped of ["4", "16", "6", "13", "14"]) {
@@ -268,7 +268,7 @@ describe("SourcesScreen", () => {
       standardRun: 14,
       retakeDays: 90,
     });
-    expect(methodText(container, "conditions")).toContain("(13 items on the Short form, 14 on the Standard form)");
+    expect(methodText(container, "conditions")).toContain("(13 items on the Standard form, 14 on the Detailed form)");
     expect(methodText(container, "model")).toContain("0.25");
     expect(methodText(container, "reference")).toBe(en["method.reference"]);
 

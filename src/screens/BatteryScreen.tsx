@@ -2,7 +2,7 @@ import { Component, Suspense, use, type ComponentType, type ReactNode } from "re
 import { useVisibleTests, type AnyTestDefinition } from "../battery/context.ts";
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
-import { nextInRun, planIds, planOf, RUN_PATHS, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
+import { newRun, nextInRun, planIds, planOf, RUN_PATHS, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
 import { MATRIX_CORE } from "../core/session/definition.ts";
 import { formLength, maxFormMinutes } from "../core/session/engine.ts";
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
@@ -97,12 +97,35 @@ function SummaryLoading() {
   return <p className={shared.muted}>{t("run.summary.loading")}</p>;
 }
 
-/** The start links of the next test: the figural task's forms (the short one only in the combined mode), else its one start path. */
-function StartLinks({ test, idPrefix, plan }: { readonly test: AnyTestDefinition; readonly idPrefix: string; readonly plan: RunPlan }) {
+type StartLinksProps = {
+  readonly test: AnyTestDefinition;
+  readonly idPrefix: string;
+  readonly plan: RunPlan;
+  /** Called as the start is followed, before the run's record exists (the standard mode's first task, #18). */
+  readonly onStart?: (() => void) | undefined;
+};
+
+/**
+ * The start links of the next test. The standard mode takes each task's
+ * standard form (the code's `short`) with one start that does not name the
+ * form (#18); every test's run offers the figural task's two forms, else the
+ * test's one start path.
+ */
+function StartLinks({ test, idPrefix, plan, onStart }: StartLinksProps) {
   const t = useT();
   const { data } = useAppState();
+  const [first] = test.roles.startPaths;
+  if (plan === "combined") {
+    return (
+      <div className={shared.actions}>
+        <Link to={test.roles.shortStartPath ?? first ?? "/"} className={buttonClass("primary", "large")} onClick={onStart} data-run-start>
+          {t("run.step.start")}
+        </Link>
+      </div>
+    );
+  }
   if (test.core.id === MATRIX_CORE.id) {
-    const entries = plan === "combined" ? FORM_ENTRIES.filter(({ mode }) => mode === "short").map((e) => ({ ...e, variant: "primary" as const })) : FORM_ENTRIES;
+    const entries = FORM_ENTRIES;
     return (
       <div className={top.forms}>
         {entries.map(({ mode, to, label, variant }) => (
@@ -122,19 +145,24 @@ function StartLinks({ test, idPrefix, plan }: { readonly test: AnyTestDefinition
       </div>
     );
   }
-  // The combined mode takes each task's short form where it has one (#18).
-  const [first] = test.roles.startPaths;
-  const start = plan === "combined" ? (test.roles.shortStartPath ?? first) : first;
   return (
     <div className={shared.actions}>
-      <Link to={start ?? "/"} className={buttonClass()}>
+      <Link to={first ?? "/"} className={buttonClass("primary", "large")}>
         {t("run.step.start")}
       </Link>
     </div>
   );
 }
 
-function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; readonly next: boolean; readonly t: Translate }) {
+type RunRowProps = {
+  readonly row: Row;
+  readonly run: Run;
+  readonly next: boolean;
+  readonly t: Translate;
+  readonly onStart?: (() => void) | undefined;
+};
+
+function RunRow({ row, run, next, t, onStart }: RunRowProps) {
   const plan = planOf(run);
   const { test, state } = row;
   const id = test.core.id;
@@ -163,11 +191,13 @@ function RunRow({ row, run, next, t }: { readonly row: Row; readonly run: Run; r
       )}
       {next && step === "in-progress" && (
         <div className={shared.actions}>
-          <Button onClick={() => navigate(test.roles.testPath)}>{t("top.resume.continue")}</Button>
+          <Button size="large" onClick={() => navigate(test.roles.testPath)}>
+            {t("top.resume.continue")}
+          </Button>
         </div>
       )}
       {/* A start replaces nothing: never offered while any test is in progress. */}
-      {next && step === "todo" && !anyInProgress && <StartLinks test={test} idPrefix={`run-${id}`} plan={plan} />}
+      {next && step === "todo" && !anyInProgress && <StartLinks test={test} idPrefix={`run-${id}`} plan={plan} onStart={onStart} />}
       {next && step === "todo" && anyInProgress && <p className={shared.muted}>{t("run.top.busy")}</p>}
       {/* The standard mode lists each task's value with the composite, so its rows stay short (#18). */}
       {step === "finished" && plan === "combined" && (
@@ -224,14 +254,17 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
   const { run, startRun, endRun } = useRun();
   const rows = rowsOf(tests, states, plan);
   const own = run !== null && planOf(run) === plan ? run : null;
-  const next = own ? nextInRun(own, rows.map(({ test, state }) => ({ id: test.core.id, session: state.session }))) : null;
+  // The standard mode needs no start of its own (#18): before its record exists, its rows show as a
+  // run not yet begun, and the first task's start begins the record.
+  const shown = own ?? (plan === "combined" && run === null ? newRun(0, plan) : null);
+  const next = shown ? nextInRun(shown, rows.map(({ test, state }) => ({ id: test.core.id, session: state.session }))) : null;
   const done = own !== null && next === null;
   const anyInProgress = states.some((s) => s.session?.status === "in-progress");
   const count = rows.length;
   const text = PLAN_TEXT[plan];
   // The standard mode's result stands alone once every task is done (#18): its card lists each task.
   const resultOnly = plan === "combined" && done;
-  const finishedCount = own ? rows.filter(({ test, state }) => stepOf(own, test.core.id, state.session) === "finished").length : 0;
+  const finishedCount = shown ? rows.filter(({ test, state }) => stepOf(shown, test.core.id, state.session) === "finished").length : 0;
 
   return (
     <Page title={t(done ? text.doneTitle : text.title)}>
@@ -267,29 +300,16 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
             </Button>
           </div>
         </section>
-      ) : own === null ? (
+      ) : shown === null ? (
         <section className={shared.section} data-run-none>
-          {plan !== "combined" && <p>{t("run.none")}</p>}
-          {plan === "combined" && (
-            <ol className={styles.preview} data-run-preview>
-              {rows.map(({ test }, i) => (
-                <li key={test.core.id} className={styles.previewItem} data-run-preview-task={test.core.id}>
-                  <TaskArt id={test.core.id} />
-                  <span>
-                    <span className={styles.previewNumber} aria-hidden="true">
-                      {i + 1}
-                    </span>{" "}
-                    {test.name(t)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
+          <p>{t("run.none")}</p>
           {anyInProgress ? (
             <p className={shared.muted}>{t("run.top.busy")}</p>
           ) : (
             <div className={shared.actions}>
-              <Button onClick={() => startRun(plan)}>{t(plan === "combined" ? "std.run.start" : "run.start")}</Button>
+              <Button size="large" onClick={() => startRun(plan)}>
+                {t("run.start")}
+              </Button>
             </div>
           )}
         </section>
@@ -314,18 +334,27 @@ export function RunScreen({ plan, done: doneContent }: RunScreenProps) {
           {!resultOnly && (
             <ol className={styles.rows}>
               {rows.map((row) => (
-                <RunRow key={row.test.core.id} row={row} run={own} next={row.test.core.id === next} t={t} />
+                <RunRow
+                  key={row.test.core.id}
+                  row={row}
+                  run={shown}
+                  next={row.test.core.id === next}
+                  t={t}
+                  onStart={own === null ? () => startRun(plan) : undefined}
+                />
               ))}
             </ol>
           )}
-          <section className={shared.section}>
-            <p className={shared.muted}>{t("run.end.note")}</p>
-            <div className={shared.actions}>
-              <Button variant="secondary" onClick={endRun}>
-                {t("run.end")}
-              </Button>
-            </div>
-          </section>
+          {own !== null && (
+            <section className={shared.section}>
+              <p className={shared.muted}>{t("run.end.note")}</p>
+              <div className={shared.actions}>
+                <Button variant="secondary" onClick={endRun}>
+                  {t("run.end")}
+                </Button>
+              </div>
+            </section>
+          )}
         </>
       )}
     </Page>

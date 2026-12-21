@@ -778,7 +778,7 @@ describe("App with tests", () => {
   it("with matrix alone shows the one-test tasks page", async () => {
     const { container } = await renderApp(MATRIX_ONLY);
     expect(container.querySelector("[data-test-card]")).toBeNull();
-    expect(screen.getAllByText("Short: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Standard: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
   });
 
   it("without tests uses the shipped registry: matrix, the symmetry span, mental rotation, symbol coding and vocabulary tasks", async () => {
@@ -832,7 +832,7 @@ describe("App with tests", () => {
   it("with tests, loadData still supplies the matrix data", async () => {
     const { container } = await renderApp(TWO_TESTS);
     expect(container.querySelectorAll("[data-test-card]")).toHaveLength(2);
-    expect(screen.getAllByText("Short: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Standard: 16 items, at most 8 minutes of answering").length).toBeGreaterThan(0);
   });
 
   it("loads a stored fixture session through its definition", async () => {

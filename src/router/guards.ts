@@ -20,6 +20,7 @@ export const MATRIX_RETIRED_PATHS: Readonly<Record<string, string>> = {
 /** The matrix test's paths by role. */
 export const MATRIX_ROLES: TestRoles<Session> = {
   startPaths: [MATRIX_PATHS.start, MATRIX_PATHS.startShort],
+  shortStartPath: MATRIX_PATHS.startShort,
   testPath: MATRIX_PATHS.test,
   resultPath: MATRIX_PATHS.result,
   consentPaths: [MATRIX_PATHS.practice, MATRIX_PATHS.test],

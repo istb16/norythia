@@ -20,7 +20,6 @@ import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/rou
 import { AboutScreen } from "./screens/AboutScreen.tsx";
 import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } from "./screens/AppState.tsx";
 import runStyles from "./screens/BatteryScreen.module.css";
-import shared from "./screens/screen.module.css";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { LocaleOnlyScreen } from "./screens/LocaleOnlyScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
@@ -152,7 +151,7 @@ export function RunNext() {
   return (
     <nav aria-label={t("run.next.label")} className={runStyles.next} data-run-next={next ?? "done"}>
       <p>{nextTest ? t("run.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
-      <Link to={RUN_PATHS[plan]} className={shared.textLink}>
+      <Link to={RUN_PATHS[plan]} className={buttonClass("primary", "large")}>
         {t(nextTest ? links[0] : links[1])}
       </Link>
     </nav>
