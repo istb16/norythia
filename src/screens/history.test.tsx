@@ -8,7 +8,7 @@ import { SspanStartScreen } from "./symmetry-span/SspanStartScreen.tsx";
 import { StartScreen } from "./StartScreen.tsx";
 import { renderScreen } from "./testing.tsx";
 import { VocabStartScreen } from "./vocabulary/VocabStartScreen.tsx";
-import { newRun, saveRun, withBegun } from "../core/battery/run.ts";
+import { newRun, RUN_KEY, saveRun, withBegun } from "../core/battery/run.ts";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -63,5 +63,14 @@ describe("the history across a sitting", () => {
     renderScreen(<Finish id="matrix" seed={7} />, { path: "/test" });
     act(() => fireEvent.click(screen.getByRole("button", { name: "finish" })));
     expect(window.location.pathname).toBe("/combined/next");
+  });
+
+  it("a run ended in another tab while the sitting was open leads to the result", () => {
+    const now = Date.now();
+    saveRun(withBegun(newRun(now, true), "matrix", { seed: 7, dataVersion: "d1" }, now));
+    renderScreen(<Finish id="matrix" seed={7} />, { path: "/test" });
+    localStorage.removeItem(RUN_KEY);
+    act(() => fireEvent.click(screen.getByRole("button", { name: "finish" })));
+    expect(window.location.pathname).toBe("/result");
   });
 });

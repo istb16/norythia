@@ -52,7 +52,8 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
   return (
     <Page title={t("start.title")}>
       <p>{t("start.intro")}</p>
-      {!covered && <p>{t("start.version", { version: t(`form.${mode}.name`), count })}</p>}
+      {/* The run's own step is the short form; a Detailed form taken from the composite still names itself. */}
+      {!(covered && mode === "short") && <p>{t("start.version", { version: t(`form.${mode}.name`), count })}</p>}
       {repeat && (
         <p className={shared.notice} data-retake-notice>
           {t("start.notice.retake")}

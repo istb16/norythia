@@ -186,7 +186,9 @@ describe("practice", () => {
       advance(PRACTICE_ADVANCE_MS);
     });
     // Judgments only: answers alternate between 1.5 and 2.5 seconds after they are shown, so the SD is not 0.
-        const patterns = practicePatterns(model, SEED, model.practice.judgments);
+    // Each part starts on its own button, so reading its instructions is not timed.
+    click(en["sspan.practice.start"]);
+    const patterns = practicePatterns(model, SEED, model.practice.judgments);
     const times = patterns.map((_, i) => (i % 2 === 0 ? 1500 : 2500));
     expect(patterns.length).toBeGreaterThan(1);
     for (const [i, p] of patterns.entries()) {
@@ -205,7 +207,8 @@ describe("practice", () => {
     expect(limit).not.toBe(processingLimitFrom(times.map(() => 2000), model.processingLimit));
     expect(stored()?.processingLimitMs).toBe(limit);
     // Both together, under the limit.
-        for (let i = 0; i < model.practice.combinedTrials; i++) {
+    click(en["sspan.practice.start"]);
+    for (let i = 0; i < model.practice.combinedTrials; i++) {
       const content = practiceCombined(model, SEED, i, model.practice.combinedSetSize);
       runCombined(content, limit);
       recall(content.squares);
@@ -233,6 +236,7 @@ describe("practice auto-advance", () => {
       recall(squares);
       advance(PRACTICE_ADVANCE_MS);
     });
+    click(en["sspan.practice.start"]);
   }
 
   it("waits on a wrong judgment for Next and moves on by itself after a right one", () => {
@@ -251,6 +255,32 @@ describe("practice auto-advance", () => {
     advance(1);
     expect(screen.queryByText(en["sspan.practice.judgment.correct"])).toBeNull();
     expect(screen.queryByRole("button", { name: en["sspan.practice.next"] })).toBeNull();
+  });
+
+  it("time spent reading the judgments part before its start is not timed", () => {
+    renderAt(sspanPaths.practice, fresh());
+    click(en["sspan.practice.start"]);
+    model.practice.squareSetSizes.forEach((k, i) => {
+      const squares = practiceSquares(model, SEED, i, k);
+      squares.forEach(() => {
+        advance(model.timing.squareMs);
+        advance(model.timing.gapMs);
+      });
+      recall(squares);
+      advance(PRACTICE_ADVANCE_MS);
+    });
+    // The judgments part waits for its own start; the reading time before it is not the first judgment's.
+    expect(screen.queryByRole("button", { name: en["sspan.trial.yes"] })).toBeNull();
+    advance(8000);
+    click(en["sspan.practice.start"]);
+    const patterns = practicePatterns(model, SEED, model.practice.judgments);
+    const times = patterns.map((_, i) => (i % 2 === 0 ? 1500 : 2500));
+    for (const [i, p] of patterns.entries()) {
+      advance(times[i] as number);
+      click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
+      advance(PRACTICE_ADVANCE_MS);
+    }
+    expect(stored()?.processingLimitMs).toBe(processingLimitFrom(times, model.processingLimit));
   });
 
   it("a wrong judgment's time still counts as shown-to-answered only", async () => {
@@ -285,7 +315,8 @@ describe("practice commits", () => {
   }
   /** The judgments-only part, each answered `ms` after it is shown. */
   function runJudgments(ms: number) {
-        for (const p of practicePatterns(model, SEED, model.practice.judgments)) {
+    click(en["sspan.practice.start"]);
+    for (const p of practicePatterns(model, SEED, model.practice.judgments)) {
       advance(ms);
       click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
       advance(PRACTICE_ADVANCE_MS);
@@ -305,6 +336,7 @@ describe("practice commits", () => {
       expect(container.querySelector('[data-practice-part="combined"]')).not.toBeNull();
       expect(stored()?.processingLimitMs).toBeNull();
       // Through the combined part, then to the test: the in-memory limit is what the guard reads.
+      click(en["sspan.practice.start"]);
       for (let i = 0; i < model.practice.combinedTrials; i++) {
         const content = practiceCombined(model, SEED, i, model.practice.combinedSetSize);
         runCombined(content, 2000);

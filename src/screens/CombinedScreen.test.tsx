@@ -122,7 +122,11 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(button.disabled).toBe(true);
     act(() => fireEvent.click(within(begin).getByRole("checkbox", { name: en["std.consent.unaided"] })));
     expect(button.disabled).toBe(false);
+    const push = vi.spyOn(window.history, "pushState");
     act(() => fireEvent.click(button));
+    // Replaced: the run comes back to this page at its end, so the history does not hold it twice.
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
     expect(readRun()).toMatchObject({ plan: "combined", consentedAt: NOW, tests: {} });
     // Straight to the figural task's standard form (the code's short form).
     expect(window.location.pathname).toBe("/start/short");
@@ -298,6 +302,11 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.body.textContent).not.toContain(en["form.short.name"]);
     second.unmount();
+    // Its Detailed form, taken from the composite, still names itself and its item count.
+    const detailed = render(<StartScreen mode="standard" />, { path: "/start" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(document.body.textContent).toContain(en["form.standard.name"]);
+    detailed.unmount();
     // A run begun before the checks were given once (no consentedAt) still asks on each start page.
     saveRun(newRun(NOW));
     render(<SspanStartScreen form="short" />, { path: "/symmetry-span/start/short" });

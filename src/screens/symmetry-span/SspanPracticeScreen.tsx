@@ -74,8 +74,11 @@ export function SspanPracticeScreen() {
   const total =
     part === "squares" ? model.practice.squareSetSizes.length : part === "judgments" ? model.practice.judgments : model.practice.combinedTrials;
 
+  // Each part starts on its own button, so reading the next part's instructions is never timed: the first
+  // judgment's time would otherwise include it and widen the processing deadline the test uses.
   function nextPart(after: Part) {
     setPart(after);
+    setStarted(false);
     setIndex(0);
     setFeedback(null);
   }
@@ -135,7 +138,6 @@ export function SspanPracticeScreen() {
       </section>
     );
   } else if (!started) {
-    // One start for the whole practice; the later parts begin on their own after the one before.
     body = (
       <div className={shared.actions}>
         <Button onClick={begin}>{t("sspan.practice.start")}</Button>

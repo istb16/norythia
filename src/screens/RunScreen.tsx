@@ -116,7 +116,8 @@ function RunBegin({ first, busy }: { readonly first: AnyTestDefinition | undefin
   function begin() {
     if (!ready || first === undefined) return;
     startRun(true);
-    navigate(runStartPath(first));
+    // Replaced, so the stack does not hold this page twice once the run comes back to it.
+    navigate(runStartPath(first), { replace: true });
   }
 
   return (
