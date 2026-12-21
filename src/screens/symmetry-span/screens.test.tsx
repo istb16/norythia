@@ -54,7 +54,13 @@ function stored(): SspanSession | null {
   return raw === null ? null : (JSON.parse(raw) as SspanSession);
 }
 
-const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+/** A mouse press: the pointer press, then the click (practice moves on by itself only after a pointer answer). */
+const press = (element: HTMLElement) =>
+  act(() => {
+    fireEvent.pointerDown(element);
+    fireEvent.click(element);
+  });
+const click = (name: string) => press(screen.getByRole("button", { name }));
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 /** Chooses `cells` on the recall grid. */
@@ -199,7 +205,7 @@ describe("practice", () => {
       advance(times[i] as number);
       click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
       expect(screen.getByText(en["sspan.practice.judgment.correct"])).toBeTruthy();
-      advance(PRACTICE_ADVANCE_MS);
+      click(en["sspan.practice.next"]);
     }
     // Every judgment's time is collected once, in order: the limit comes from exactly these times, so the
     // wait before each automatic advance (PRACTICE_ADVANCE_MS, passed after every answer) was not counted.
@@ -239,22 +245,20 @@ describe("practice auto-advance", () => {
     click(en["sspan.practice.start"]);
   }
 
-  it("waits on a wrong judgment for Next and moves on by itself after a right one", () => {
+  it("waits for Next after every judgment, right or wrong, so each judgment starts on the person's press", () => {
     renderAt(sspanPaths.practice, fresh());
     toJudgments();
     const [first, second] = practicePatterns(model, SEED, model.practice.judgments);
     click(first?.symmetric ? en["sspan.trial.no"] : en["sspan.trial.yes"]);
     expect(screen.getByText(en["sspan.practice.judgment.incorrect"])).toBeTruthy();
     advance(PRACTICE_ADVANCE_MS * 3);
-    expect(screen.getByRole("button", { name: en["sspan.practice.next"] })).toBeTruthy();
     click(en["sspan.practice.next"]);
     click(second?.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
     expect(screen.getByText(en["sspan.practice.judgment.correct"])).toBeTruthy();
-    advance(PRACTICE_ADVANCE_MS - 1);
+    // A right judgment waits too: the next pattern's clock would otherwise start without the person.
+    advance(PRACTICE_ADVANCE_MS * 3);
     expect(screen.getByText(en["sspan.practice.judgment.correct"])).toBeTruthy();
-    advance(1);
-    expect(screen.queryByText(en["sspan.practice.judgment.correct"])).toBeNull();
-    expect(screen.queryByRole("button", { name: en["sspan.practice.next"] })).toBeNull();
+    expect(screen.getByRole("button", { name: en["sspan.practice.next"] })).toBeTruthy();
   });
 
   it("time spent reading the judgments part before its start is not timed", () => {
@@ -278,7 +282,7 @@ describe("practice auto-advance", () => {
     for (const [i, p] of patterns.entries()) {
       advance(times[i] as number);
       click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
-      advance(PRACTICE_ADVANCE_MS);
+      click(en["sspan.practice.next"]);
     }
     expect(stored()?.processingLimitMs).toBe(processingLimitFrom(times, model.processingLimit));
   });
@@ -292,8 +296,7 @@ describe("practice auto-advance", () => {
       advance(times[i] as number);
       const wrong = i === 0;
       click(p.symmetric !== wrong ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
-      if (wrong) click(en["sspan.practice.next"]);
-      else advance(PRACTICE_ADVANCE_MS);
+      click(en["sspan.practice.next"]);
     }
     expect(stored()?.processingLimitMs).toBe(processingLimitFrom(times, model.processingLimit));
   });
@@ -319,7 +322,7 @@ describe("practice commits", () => {
     for (const p of practicePatterns(model, SEED, model.practice.judgments)) {
       advance(ms);
       click(p.symmetric ? en["sspan.trial.yes"] : en["sspan.trial.no"]);
-      advance(PRACTICE_ADVANCE_MS);
+      click(en["sspan.practice.next"]);
     }
   }
   const fresh = () => startSspanSession(data.manifest.dataVersion, SEED, NOW);

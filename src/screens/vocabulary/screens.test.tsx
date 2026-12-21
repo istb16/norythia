@@ -60,10 +60,16 @@ function stored(): VocabSession | null {
   return raw === null ? null : (JSON.parse(raw) as VocabSession);
 }
 
-const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+/** A mouse press: the pointer press, then the click (practice moves on by itself only after a pointer answer). */
+const press = (element: HTMLElement) =>
+  act(() => {
+    fireEvent.pointerDown(element);
+    fireEvent.click(element);
+  });
+const click = (name: string) => press(screen.getByRole("button", { name }));
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const options = () => within(screen.getByRole("group", { name: en["vocab.trial.options"] }));
-const choose = (option: string) => act(() => fireEvent.click(options().getByRole("button", { name: option })));
+const choose = (option: string) => press(options().getByRole("button", { name: option }));
 const word = (i: number) => data.items.items[i] as (typeof data.items.items)[number];
 
 /** A finished sitting played well before now. */

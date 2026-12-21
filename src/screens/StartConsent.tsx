@@ -12,7 +12,7 @@ type Consent = (typeof CONSENTS)[number];
 export type StartConsent = {
   /** True when the start may proceed: both checks given here, or given once for the run. */
   readonly ready: boolean;
-  /** True when the run's checks, given before its first task, cover this start (owner's decision 2026-12-21). */
+  /** True when the run's checks, given before its first task, cover this start while the run is open (owner's decision 2026-12-21). */
   readonly covered: boolean;
   /** The two checks, or the line that recalls the run's. */
   readonly field: ReactNode;
@@ -27,7 +27,9 @@ export function useStartConsent(id: string, unaided: MessageKey): StartConsent {
   const t = useT();
   const { run } = useRun();
   const [checked, setChecked] = useState<Readonly<Record<Consent, boolean>>>({ adult: false, unaided: false });
-  const covered = consentCovers(run, id);
+  // The time the page opened: the run is open or not for the whole visit to this start page.
+  const [openedAt] = useState(() => Date.now());
+  const covered = consentCovers(run, id, openedAt);
   const ready = covered || CONSENTS.every((c) => checked[c]);
   const labels: Readonly<Record<Consent, MessageKey>> = { adult: "start.consent.adult", unaided };
   const field = covered ? (

@@ -71,9 +71,13 @@ export function runIds(ids: readonly string[]): string[] {
   return ids.filter((id) => runTakes(id));
 }
 
-/** True when the run's two checks cover test `id`'s start page: given for the run, which takes the test. */
-export function consentCovers(run: Run | null, id: string): boolean {
-  return run !== null && run.consentedAt !== undefined && runTakes(id);
+/**
+ * True when the run's two checks cover test `id`'s start page: given for the
+ * run, which takes the test, while the run is open at `now`. Once its last
+ * test is finished, or it has expired, a start page asks again.
+ */
+export function consentCovers(run: Run | null, id: string, now: number): boolean {
+  return run !== null && run.consentedAt !== undefined && runTakes(id) && run.finishedAt === null && !runExpired(run, now);
 }
 
 /** The run parsed from a stored string, or null (also over the length cap). */

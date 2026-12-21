@@ -68,11 +68,17 @@ function stored(): MrotSession | null {
   return raw === null ? null : (JSON.parse(raw) as MrotSession);
 }
 
-const click = (name: string) => act(() => fireEvent.click(screen.getByRole("button", { name })));
+/** A mouse press: the pointer press, then the click (practice moves on by itself only after a pointer answer). */
+const press = (element: HTMLElement) =>
+  act(() => {
+    fireEvent.pointerDown(element);
+    fireEvent.click(element);
+  });
+const click = (name: string) => press(screen.getByRole("button", { name }));
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const alternative = (i: number) => screen.getByRole("button", { name: format(en["mrot.trial.alternative"], { n: i + 1 }) });
 const select = (indexes: readonly number[]) => {
-  for (const i of indexes) act(() => fireEvent.click(alternative(i)));
+  for (const i of indexes) press(alternative(i));
 };
 const correctOf = (trial: TrialContent) => trial.alternatives.flatMap((a, i) => (a.mirrored ? [] : [i]));
 

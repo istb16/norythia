@@ -279,6 +279,18 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(window.location.pathname).toBe("/combined");
   });
 
+  it("a next task already in progress in the run is continued on its test page, never restarted from its start (#18)", () => {
+    const sessions = finishedAll();
+    const sspan = { ...sessions.sspan, status: "in-progress" } as BaseSession;
+    saveRun(combinedRun({ matrix: sessions.matrix, sspan }));
+    const bar = render(<RunNext />, { path: "/result", sessions: { matrix: sessions.matrix, sspan } });
+    const nav = screen.getByRole("navigation", { name: en["std.next.label"] });
+    expect(within(nav).getByRole("link", { name: en["std.next.link"] }).getAttribute("href")).toBe(SYMMETRY_SPAN.roles.testPath);
+    bar.unmount();
+    render(<RunAdvance />, { path: "/combined/next", sessions: { matrix: sessions.matrix, sspan } });
+    expect(window.location.pathname).toBe(SYMMETRY_SPAN.roles.testPath);
+  });
+
   it("the composite page offers no way to end the run", async () => {
     const sessions = finishedAll();
     saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
@@ -302,11 +314,17 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.body.textContent).not.toContain(en["form.short.name"]);
     second.unmount();
-    // Its Detailed form, taken from the composite, still names itself and its item count.
+    // Its Detailed form, started while the run is open, still names itself and its item count.
     const detailed = render(<StartScreen mode="standard" />, { path: "/start" });
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.body.textContent).toContain(en["form.standard.name"]);
     detailed.unmount();
+    // Once the run's last task is finished, a start page (a Detailed form from the composite, a retake) asks again.
+    saveRun({ ...newRun(NOW - 60_000, true), finishedAt: NOW - 30_000 });
+    const after = render(<StartScreen mode="standard" />, { path: "/start" });
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(document.querySelector("[data-consent-covered]")).toBeNull();
+    after.unmount();
     // A run begun before the checks were given once (no consentedAt) still asks on each start page.
     saveRun(newRun(NOW));
     render(<SspanStartScreen form="short" />, { path: "/symmetry-span/start/short" });
