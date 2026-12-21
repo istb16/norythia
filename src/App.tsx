@@ -7,7 +7,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
-import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, runIds, runTakes } from "./core/battery/run.ts";
+import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, runIds, runTakes, stepOf } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -130,28 +130,35 @@ function isSitting(
   return testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false) === null;
 }
 
-/** The next task of the run, in registry order among the visible tests, or null once every one is finished. */
-function useNextInRun(): AnyTestDefinition | null | undefined {
+/**
+ * The next task of the run, in registry order among the visible tests, with
+ * where it is taken up: its test page while it is in progress in the run (as
+ * the run's row continues it), so its start page cannot begin it again, or
+ * its start page otherwise. Null once every one is finished.
+ */
+function useNextInRun(): { readonly test: AnyTestDefinition; readonly path: string } | null | undefined {
   const tests = useVisibleTests();
   const states = useTestStates();
   const { run } = useRun();
   if (run === null) return undefined;
-  const next = nextInRun(
-    run,
-    tests.map((test) => ({ id: test.core.id, session: states.find((s) => s.id === test.core.id)?.session ?? null })),
-  );
-  return tests.find((test) => test.core.id === next) ?? null;
+  const sessionOf = (id: string) => states.find((s) => s.id === id)?.session ?? null;
+  const next = nextInRun(run, tests.map((test) => ({ id: test.core.id, session: sessionOf(test.core.id) })));
+  const test = tests.find((t) => t.core.id === next);
+  if (!test) return null;
+  const continued = stepOf(run, test.core.id, sessionOf(test.core.id)) === "in-progress";
+  return { test, path: continued ? test.roles.testPath : runStartPath(test) };
 }
 
 /**
  * Where a task finished in the run leads (owner's decision 2026-12-21):
- * straight to the next task's start page, or to the run's page (the
- * composite) once every task is finished, or when there is no run. Its own
- * address is replaced, so Back does not return to it.
+ * straight to the next task's start page (its test page while it is in
+ * progress in the run), or to the run's page (the composite) once every task
+ * is finished, or when there is no run. Its own address is replaced, so Back
+ * does not return to it.
  */
 export function RunAdvance() {
   const next = useNextInRun();
-  return <Redirect to={next ? runStartPath(next) : RUN_PATH} />;
+  return <Redirect to={next ? next.path : RUN_PATH} />;
 }
 
 /**
@@ -165,7 +172,8 @@ export function RunNext() {
   const tests = useVisibleTests();
   const states = useTestStates();
   const { run } = useRun();
-  const nextTest = useNextInRun();
+  const next = useNextInRun();
+  const nextTest = next?.test;
   if (run === null) return null;
   const owner = tests.find((test) => test.roles.resultPath === path);
   const own = owner ? states.find((s) => s.id === owner.core.id) : undefined;
@@ -173,7 +181,7 @@ export function RunNext() {
   return (
     <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-next={nextTest?.core.id ?? "done"}>
       <p>{nextTest ? t("std.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
-      <Link to={nextTest ? runStartPath(nextTest) : RUN_PATH} className={buttonClass("primary", "large")}>
+      <Link to={next ? next.path : RUN_PATH} className={buttonClass("primary", "large")}>
         {t(nextTest ? "std.next.link" : "std.next.summary")}
       </Link>
     </nav>

@@ -279,6 +279,18 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(window.location.pathname).toBe("/combined");
   });
 
+  it("a next task already in progress in the run is continued on its test page, never restarted from its start (#18)", () => {
+    const sessions = finishedAll();
+    const sspan = { ...sessions.sspan, status: "in-progress" } as BaseSession;
+    saveRun(combinedRun({ matrix: sessions.matrix, sspan }));
+    const bar = render(<RunNext />, { path: "/result", sessions: { matrix: sessions.matrix, sspan } });
+    const nav = screen.getByRole("navigation", { name: en["std.next.label"] });
+    expect(within(nav).getByRole("link", { name: en["std.next.link"] }).getAttribute("href")).toBe(SYMMETRY_SPAN.roles.testPath);
+    bar.unmount();
+    render(<RunAdvance />, { path: "/combined/next", sessions: { matrix: sessions.matrix, sspan } });
+    expect(window.location.pathname).toBe(SYMMETRY_SPAN.roles.testPath);
+  });
+
   it("the composite page offers no way to end the run", async () => {
     const sessions = finishedAll();
     saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
