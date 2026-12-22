@@ -239,6 +239,27 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(share.getByRole("button", { name: en["result.share.image.save"] })).toBeTruthy();
   });
 
+  it("a task taken in its other form counts with that form's weight (2026-12-22)", async () => {
+    const done = { completedDay: utcDay(NOW), updatedAt: NOW };
+    const sessions: Finished = {
+      ...finishedAll(),
+      matrix: finishedSession(shippedData(), 7, "standard"),
+      sspan: { ...playSspan(sspanShippedData(), 11, NOW - 3_600_000, undefined, undefined, undefined, "short"), ...done },
+      mrot: { ...playMrot(mrotShippedData(), 12, NOW - 3_600_000), ...done },
+      vocab: { ...playVocab(vocabShippedData(), 14, NOW - 3_600_000), ...done },
+    };
+    saveRun({ ...combinedRun(sessions), finishedAt: NOW - 30_000 });
+    await act(async () => {
+      render(<CombinedScreen />, { sessions });
+    });
+    const card = await screen.findByRole("region", { name: en["std.result.iq"] });
+    const w = modelJson.weights;
+    const used = { matrix: w.matrix.standard, "symmetry-span": w["symmetry-span"].short, "mental-rotation": w["mental-rotation"].standard, vocabulary: w.vocabulary.standard };
+    for (const [id, weight] of Object.entries(used)) {
+      expect(card.querySelector(`[data-composite-weight="${id}"]`)?.textContent, id).toContain(`: ${weight.toFixed(1)}`);
+    }
+  });
+
   it("the Japanese display adds the deviation-style value, from the four tasks shown there", async () => {
     const all = finishedAll();
     const sessions = { matrix: all.matrix, sspan: all.sspan, mrot: all.mrot, scode: all.scode };
