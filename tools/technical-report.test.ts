@@ -53,7 +53,7 @@ const vocabRecord = json("tools/vocabulary/generation-record.json") as {
   coverage: { worst: number; worstTheta: number };
   short: { reliability: number; coverage: { worst: number; worstTheta: number }; open: { either: number } };
 };
-const composite = json("public/data/composite/model.v1.json") as { components: string[]; rho: number; rhoRange: [number, number]; tau: number };
+const composite = json("public/data/composite/model.v1.json") as { components: string[]; weights: Record<string, { standard: number; short?: number }>; rho: number; rhoRange: [number, number]; tau: number };
 const vocabCal = json("tools/vocabulary/calibration-record.json") as {
   calibration: { rejectA1: number; rejectA2: number; maxRejectShare: number };
   power: Record<"A1" | "A2", { rejectA1: number; rejectA2: number }>;
@@ -213,6 +213,11 @@ describe("technical report", () => {
     const VA = "`ACCEPTANCE`（`src/core/vocabulary/acceptance.ts`）";
     const VC = "`tools/vocabulary/calibration-record.json`";
     const CM = "`public/data/composite/model.v1.json`";
+    const compositeWeight = (id: string) => {
+      const w = composite.weights[id];
+      if (!w) throw new Error(`no weight for ${id}`);
+      return w.short === undefined ? f(w.standard, 1) : `${f(w.short, 1)}／${f(w.standard, 1)}`;
+    };
     const scCondition = (id: "A1" | "A2" | "A3") => {
       const c = scRecord.conditions.find((x) => x.id === id);
       if (!c) throw new Error(`no condition ${id}`);
@@ -338,6 +343,11 @@ describe("technical report", () => {
       ["語彙の課題の短縮版の固定の θ での被覆率の最小", `${f(vocabRecord.short.coverage.worst, 3)}（θ = ${u(vocabRecord.short.coverage.worstTheta, 2)}）`, VG],
       ["語彙の課題の短縮版の区間のどちらかの端が開く割合", f(vocabRecord.short.open.either, 3), VG],
       ["合成する課題の数", n(composite.components.length), CM],
+      ["合成での図形の課題の重み（短縮版／通常版）", compositeWeight("matrix"), CM],
+      ["合成での対称スパン課題の重み（短縮版／通常版）", compositeWeight("symmetry-span"), CM],
+      ["合成での心的回転課題の重み（短縮版／通常版）", compositeWeight("mental-rotation"), CM],
+      ["合成での語彙の課題の重み（短縮版／通常版）", compositeWeight("vocabulary"), CM],
+      ["合成での符号置換課題の重み", compositeWeight("symbol-coding"), CM],
       ["合成の課題どうしの相関（仮定）", `${f(composite.rho, 1)}（${f(composite.rhoRange[0], 1)}〜${f(composite.rhoRange[1], 1)}）`, CM],
       ["合成の基準集団のずれ（仮定、標準偏差の倍数）", f(composite.tau, 2), CM],
     ];

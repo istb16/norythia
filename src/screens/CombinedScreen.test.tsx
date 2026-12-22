@@ -216,6 +216,18 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(within(more).getByText(en["composite.iq"])).toBeTruthy();
     expect(more.querySelector("[data-composite-assumptions]")?.textContent).toContain("0.4");
     expect(within(more).getByText(en["composite.experimental"])).toBeTruthy();
+    // Each task counts with the weight of the form taken: here the symmetry span and symbol coding tasks' standard forms, the others' short ones.
+    const w = modelJson.weights;
+    const used = {
+      matrix: w.matrix.short,
+      "symmetry-span": w["symmetry-span"].standard,
+      "mental-rotation": w["mental-rotation"].short,
+      "symbol-coding": w["symbol-coding"].standard,
+      vocabulary: w.vocabulary.short,
+    };
+    for (const [id, weight] of Object.entries(used)) {
+      expect(more.querySelector(`[data-composite-weight="${id}"]`)?.textContent, id).toContain(`: ${weight.toFixed(1)}`);
+    }
     // Sharing: the post text carries the composite as the card shows it, with the link to X's post screen and the image.
     const share = within(card.querySelector("[data-composite-share]") as HTMLElement);
     const text = (share.getByRole("textbox", { name: en["result.share.textLabel"] }) as HTMLTextAreaElement).value;

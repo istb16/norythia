@@ -5,12 +5,12 @@ import scaleJson from "../../../public/data/scale.v1.json";
 import * as v from "valibot";
 import { Z_95 } from "../irt/eap.ts";
 import { scodeComponent, thetaComponent } from "./components.ts";
-import { compositeAt, compositeOf, componentSe, type CompositeComponent, type CompositeScale } from "./compute.ts";
+import { compositeAt, compositeOf, componentSe, type CompositeScale, type WeightedComponent } from "./compute.ts";
 import { CompositeManifestSchema, CompositeModelSchema } from "./schemas.ts";
 
 const SCALE: CompositeScale = { scores: { iq: { mean: 100, sd: 15 }, deviation: { mean: 50, sd: 10 } }, display: { zMin: -3, zMax: 3 } };
 const MODEL = { rho: 0.4, rhoRange: [0.3, 0.5] as const, tau: 0.33 };
-const at = (z: number, se: number): CompositeComponent => ({ z, lo: z - Z_95 * se, hi: z + Z_95 * se, open: null });
+const at = (z: number, se: number, weight = 1): WeightedComponent => ({ z, lo: z - Z_95 * se, hi: z + Z_95 * se, open: null, weight });
 
 describe("composite data (#18)", () => {
   it("the shipped files validate and agree on versions", () => {
@@ -26,6 +26,13 @@ describe("composite data (#18)", () => {
     expect(v.safeParse(CompositeModelSchema, { ...modelJson, extra: 1 }).success).toBe(false);
   });
 
+  it("refuses a missing task's weight, a missing form's and a weight of 0", () => {
+    const missing = Object.fromEntries(Object.entries(modelJson.weights).filter(([id]) => id !== "vocabulary"));
+    expect(v.safeParse(CompositeModelSchema, { ...modelJson, weights: missing }).success).toBe(false);
+    expect(v.safeParse(CompositeModelSchema, { ...modelJson, weights: { ...modelJson.weights, matrix: { standard: 1.1 } } }).success).toBe(false);
+    expect(v.safeParse(CompositeModelSchema, { ...modelJson, weights: { ...modelJson.weights, matrix: { standard: 1.1, short: 0 } } }).success).toBe(false);
+  });
+
   it("the matrix scale's display bounds and score scales are the ones the composite uses", () => {
     const norms = (scaleJson as { norms: { scores: CompositeScale["scores"]; display: CompositeScale["display"] } }).norms;
     expect(norms.scores.iq).toMatchObject({ mean: 100, sd: 15 });
@@ -39,6 +46,21 @@ describe("compositeAt", () => {
     const d = 3 + 6 * 0.4;
     expect(compositeAt(comps, 0.4, 0).z).toBeCloseTo(3 / Math.sqrt(d), 12);
     expect(compositeAt(comps, 0.4, 0).se).toBe(0);
+  });
+
+  it("weights each component, and the SD of the sum with them", () => {
+    const comps = [at(1, 0.3, 1), at(-0.5, 0.8, 0.5)];
+    const d = 1 + 0.25 + 2 * 0.5 * 0.4;
+    const got = compositeAt(comps, 0.4, 0.33);
+    expect(got.z).toBeCloseTo((1 - 0.25) / Math.sqrt(d), 12);
+    expect(got.se).toBeCloseTo(Math.sqrt((0.09 + 0.33 ** 2 + 0.25 * (0.64 + 0.33 ** 2)) / d), 12);
+  });
+
+  it("only the ratios of the weights matter", () => {
+    const one = compositeAt([at(1, 0.3, 1), at(0.2, 0.5, 0.5)], 0.4, 0.33);
+    const two = compositeAt([at(1, 0.3, 2), at(0.2, 0.5, 1)], 0.4, 0.33);
+    expect(two.z).toBeCloseTo(one.z, 12);
+    expect(two.se).toBeCloseTo(one.se, 12);
   });
 
   it("adds τ² to every component's error variance", () => {
@@ -73,7 +95,7 @@ describe("compositeOf", () => {
   });
 
   it("an open end of any component opens that end of the composite", () => {
-    const c = compositeOf([{ z: -2.5, lo: -Infinity, hi: -1.4, open: "atOrBelow" }, at(-1, 0.3), at(-0.5, 0.3)], MODEL, SCALE);
+    const c = compositeOf([{ z: -2.5, lo: -Infinity, hi: -1.4, open: "atOrBelow", weight: 1 }, at(-1, 0.3), at(-0.5, 0.3)], MODEL, SCALE);
     expect(c.zLo).toBe(-Infinity);
     expect(c.iq.lo.bound).toBe("atOrBelow");
     expect(c.iq.value.bound).toBe("atOrBelow");
@@ -81,7 +103,7 @@ describe("compositeOf", () => {
   });
 
   it("open values on both sides leave the value closed", () => {
-    const c = compositeOf([{ z: -3, lo: -Infinity, hi: -2, open: "atOrBelow" }, { z: 3, lo: 2, hi: Infinity, open: "atOrAbove" }], MODEL, SCALE);
+    const c = compositeOf([{ z: -3, lo: -Infinity, hi: -2, open: "atOrBelow", weight: 1 }, { z: 3, lo: 2, hi: Infinity, open: "atOrAbove", weight: 1 }], MODEL, SCALE);
     expect(c.iq.value.bound).toBeNull();
     expect(c.iq.lo.bound).toBe("atOrBelow");
     expect(c.iq.hi.bound).toBe("atOrAbove");
