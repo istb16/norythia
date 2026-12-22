@@ -13,6 +13,11 @@ export interface CompositeComponent {
   readonly open: ScoreBound;
 }
 
+/** A component with its weight: the one of the task's form that was taken. */
+export interface WeightedComponent extends CompositeComponent {
+  readonly weight: number;
+}
+
 /** The scale the composite is shown on: mean and SD of each score, and the display bounds (the matrix test's). */
 export interface CompositeScale {
   readonly scores: { readonly iq: { readonly mean: number; readonly sd: number }; readonly deviation: { readonly mean: number; readonly sd: number } };
@@ -38,15 +43,17 @@ export function componentSe(c: CompositeComponent): number {
 }
 
 /**
- * The composite at one ρ: with k components and D = k + k(k−1)ρ (the variance
- * of a sum of k standardized scores with intercorrelation ρ),
- * Z = Σz_i/√D, and the error variance Σ(SE_i² + τ²)/D.
+ * The composite at one ρ: with weights w_i and D = (1 − ρ)Σw_i² + ρ(Σw_i)²
+ * (the variance of a weighted sum of standardized scores with
+ * intercorrelation ρ), Z = Σw_i·z_i/√D, and the error variance
+ * Σw_i²(SE_i² + τ²)/D. Only the ratios of the weights matter.
  */
-export function compositeAt(components: readonly CompositeComponent[], rho: number, tau: number): { z: number; se: number } {
-  const k = components.length;
-  const d = k + k * (k - 1) * rho;
-  const sum = components.reduce((s, c) => s + c.z, 0);
-  const variance = components.reduce((s, c) => s + componentSe(c) ** 2 + tau * tau, 0) / d;
+export function compositeAt(components: readonly WeightedComponent[], rho: number, tau: number): { z: number; se: number } {
+  const total = components.reduce((s, c) => s + c.weight, 0);
+  const squares = components.reduce((s, c) => s + c.weight ** 2, 0);
+  const d = (1 - rho) * squares + rho * total ** 2;
+  const sum = components.reduce((s, c) => s + c.weight * c.z, 0);
+  const variance = components.reduce((s, c) => s + c.weight ** 2 * (componentSe(c) ** 2 + tau * tau), 0) / d;
   return { z: sum / Math.sqrt(d), se: Math.sqrt(variance) };
 }
 
@@ -63,7 +70,7 @@ function toScore(z: number, score: { mean: number; sd: number }, display: Compos
  * side. The value is open (shown "or below" / "or above") when components sit
  * at open ends on one side only.
  */
-export function compositeOf(components: readonly CompositeComponent[], model: { readonly rho: number; readonly rhoRange: readonly [number, number]; readonly tau: number }, scale: CompositeScale): Composite {
+export function compositeOf(components: readonly WeightedComponent[], model: { readonly rho: number; readonly rhoRange: readonly [number, number]; readonly tau: number }, scale: CompositeScale): Composite {
   if (components.length < 2) throw new Error("compositeOf: needs two components or more");
   const at = [model.rhoRange[0], model.rho, model.rhoRange[1]].map((rho) => compositeAt(components, rho, model.tau));
   const central = at[1] as { z: number; se: number };

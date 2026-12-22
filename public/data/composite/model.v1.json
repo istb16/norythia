@@ -1,7 +1,14 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.17-2",
+  "dataVersion": "2026.12.22-1",
   "components": ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"],
+  "weights": {
+    "matrix": { "standard": 1.1, "short": 1 },
+    "symmetry-span": { "standard": 0.6, "short": 0.5 },
+    "mental-rotation": { "standard": 0.9, "short": 0.7 },
+    "symbol-coding": { "standard": 0.8 },
+    "vocabulary": { "standard": 0.9, "short": 0.6 }
+  },
   "rho": 0.4,
   "rhoRange": [0.3, 0.5],
   "tau": 0.33

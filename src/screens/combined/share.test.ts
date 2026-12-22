@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compositeOf, type CompositeComponent } from "../../core/composite/compute.ts";
+import { compositeOf, type WeightedComponent } from "../../core/composite/compute.ts";
 import { cardTexts } from "../../core/share/card.ts";
 import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { findCatalogViolations } from "../../i18n/claims.ts";
@@ -17,10 +17,10 @@ const scale = (() => {
   if (!norms) throw new Error("the shipped scale has norms");
   return norms;
 })();
-const component = (z: number): CompositeComponent => ({ z, lo: z - 0.6, hi: z + 0.6, open: null });
+const component = (z: number): WeightedComponent => ({ z, lo: z - 0.6, hi: z + 0.6, open: null, weight: 1 });
 const CASES = {
   middle: compositeOf([component(0.2), component(-0.1), component(0.4), component(0.1)], MODEL, scale),
-  open: compositeOf([{ z: 3, lo: 2.2, hi: Infinity, open: "atOrAbove" }, component(1), component(1.5)], MODEL, scale),
+  open: compositeOf([{ z: 3, lo: 2.2, hi: Infinity, open: "atOrAbove", weight: 1 }, component(1), component(1.5)], MODEL, scale),
 } as const;
 
 describe("the standard mode's share text and image (#18)", () => {

@@ -3,9 +3,9 @@ import { useVisibleTests, type AnyTestDefinition } from "../../battery/context.t
 import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { buttonClass } from "../../components/ui/Button.tsx";
 import { scodeComponent, thetaComponent } from "../../core/composite/components.ts";
-import { compositeOf, type Composite, type CompositeComponent, type CompositeScale } from "../../core/composite/compute.ts";
+import { compositeOf, type Composite, type CompositeScale, type WeightedComponent } from "../../core/composite/compute.ts";
 import { loadCompositeData } from "../../core/composite/load.ts";
-import type { CompositeData } from "../../core/composite/schemas.ts";
+import type { CompositeData, CompositeModel } from "../../core/composite/schemas.ts";
 import { isOutsideClaim as mrotOutside } from "../../core/mental-rotation/conditions.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
@@ -50,14 +50,14 @@ export function resetCompositeData(): void {
   dataPromise = null;
 }
 
-/** One task's part of the composite: its component, its own estimate on the IQ-style scale and its marks. */
-type Part = { readonly id: string; readonly component: CompositeComponent; readonly iq: NormedScore; readonly outside: boolean };
+/** One task's part of the composite: its component with the weight of the form taken, its own estimate on the IQ-style scale and its marks. */
+type Part = { readonly id: string; readonly component: WeightedComponent; readonly iq: NormedScore; readonly outside: boolean };
 
 /**
  * Each finished task's part, by id; a task without a value to combine has
  * none. Every value is the one the task's own result screen shows.
  */
-function useParts(): ReadonlyMap<string, Part> {
+function useParts(weights: CompositeModel["weights"]): ReadonlyMap<string, Part> {
   const [locale] = useLocale();
   const matrix = useAppState();
   const sspan = useTestState(SYMMETRY_SPAN_CORE);
@@ -71,36 +71,36 @@ function useParts(): ReadonlyMap<string, Part> {
       const norms = matrix.data.scale.norms;
       if (r.corrected) {
         const normed = estimateNormed(r.corrected, defaultReference(norms, locale).overall, norms);
-        parts.set(MATRIX_CORE.id, { id: MATRIX_CORE.id, component: thetaComponent(r.corrected, normed), iq: normed.iq, outside: isOutsideClaim(r) });
+        parts.set(MATRIX_CORE.id, { id: MATRIX_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.matrix[matrix.session.mode] }, iq: normed.iq, outside: isOutsideClaim(r) });
       }
     }
     if (sspan.session?.status === "finished" && sspan.data.scale.norms) {
       const r = computeSspanResult(sspan.session, sspan.data);
       if (r.corrected) {
         const normed = sspanIq(r.corrected, sspan.data.scale.norms);
-        parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: thetaComponent(r.corrected, normed), iq: normed, outside: sspanOutside(r) });
+        parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["symmetry-span"][sspan.session.form] }, iq: normed, outside: sspanOutside(r) });
       }
     }
     if (mrot.session?.status === "finished" && mrot.data.scale.norms) {
       const r = computeMrotResult(mrot.session, mrot.data);
       if (r.corrected) {
         const normed = mrotIq(r.corrected, mrot.data.scale.norms);
-        parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: thetaComponent(r.corrected, normed), iq: normed, outside: mrotOutside(r) });
+        parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["mental-rotation"][mrot.session.form] }, iq: normed, outside: mrotOutside(r) });
       }
     }
     if (scode.session?.status === "finished") {
       const r = computeScodeResult(scode.session, scode.data);
-      if (r.pooled) parts.set(SYMBOL_CODING_CORE.id, { id: SYMBOL_CODING_CORE.id, component: scodeComponent(r.pooled), iq: r.pooled.iq, outside: scodeOutside(r) });
+      if (r.pooled) parts.set(SYMBOL_CODING_CORE.id, { id: SYMBOL_CODING_CORE.id, component: { ...scodeComponent(r.pooled), weight: weights["symbol-coding"][scode.session.form] }, iq: r.pooled.iq, outside: scodeOutside(r) });
     }
     if (vocab.session?.status === "finished" && vocab.data.scale.norms) {
       const r = computeVocabResult(vocab.session, vocab.data);
       if (r.corrected) {
         const normed = vocabIq(r.corrected, vocab.data.scale.norms);
-        parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: thetaComponent(r.corrected, normed), iq: normed, outside: vocabOutside(r) });
+        parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.vocabulary[vocab.session.form] }, iq: normed, outside: vocabOutside(r) });
       }
     }
     return parts;
-  }, [locale, matrix, sspan, mrot, scode, vocab]);
+  }, [locale, weights, matrix, sspan, mrot, scode, vocab]);
 }
 
 /** A value with its interval, as one line: "about 95%" normally, "rough" when a mark makes it a guide only. */
@@ -173,7 +173,7 @@ export function CompositeCard() {
   const { model } = use(compositeData());
   const tests = useVisibleTests();
   const states = useTestStates();
-  const parts = useParts();
+  const parts = useParts(model.weights);
   const norms = data.scale.norms;
   const combined: AnyTestDefinition[] = tests.filter((test) => (model.components as readonly string[]).includes(test.core.id));
   const ready = combined.map((test) => parts.get(test.core.id));
@@ -265,6 +265,14 @@ export function CompositeCard() {
         </p>
         <p data-composite-assumptions>{t("composite.assumptions", { rho: model.rho, rhoLo: model.rhoRange[0], rhoHi: model.rhoRange[1], tau: model.tau })}</p>
         <p>{t("composite.formula")}</p>
+        <p>{t("composite.weights", { base: model.weights.matrix.short.toFixed(1) })}</p>
+        <ul data-composite-weights>
+          {combined.map((test, i) => (
+            <li key={test.core.id} data-composite-weight={test.core.id}>
+              {test.name(t)}: {(list[i] as Part).component.weight.toFixed(1)}
+            </li>
+          ))}
+        </ul>
         <p className={shared.muted}>{t("composite.limits")}</p>
       </details>
     </section>
