@@ -40,7 +40,8 @@ function footerNav() {
 }
 
 describe("app flow", () => {
-  it("end to end", async () => {
+  // Answers all 64 items: about a second alone, over the default 5 s when the whole suite runs in parallel.
+  it("end to end", { timeout: 20_000 }, async () => {
     const data = renderApp("/");
     expect(await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] })).toBeTruthy();
 
@@ -238,7 +239,7 @@ describe("app flow", () => {
     });
   });
 
-  it("short form, then continuing to the whole form", async () => {
+  it("short form, then continuing to the whole form", { timeout: 20_000 }, async () => {
     const data = renderApp("/");
     await screen.findByRole("heading", { level: 1, name: en["std.hero.title"] });
 
