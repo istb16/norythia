@@ -44,7 +44,7 @@
     "check:data": "npm run test:slow && npm run gen:correction -- --check && npm run sim:series -- --check && npm run gen:symmetry-span -- --check && npm run gen:mental-rotation -- --check && npm run gen:symbol-coding -- --check && npm run gen:vocabulary -- --check"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "valibot": "^1.6.0"
@@ -54,7 +54,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser-playwright": "^5.1.2",
@@ -63,12 +63,12 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
-    "jsdom": "^31.2.0",
-    "minimatch": "^11.0.12",
-    "playwright": "^1.66.0",
+    "jsdom": "^31.3.0",
+    "minimatch": "^11.0.19",
+    "playwright": "^1.66.1",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "vitest-browser-react": "^2.3.0"
   },
