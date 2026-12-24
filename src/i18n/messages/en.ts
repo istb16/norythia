@@ -666,6 +666,7 @@ export const en: Record<MessageKey, string> = {
   "sspan.practice.toTest": "Start the test",
 
   "sspan.trial.patternLabel": "A {size} × {size} black-and-white pattern",
+  "sspan.trial.lead": "The next trial is starting.",
   "sspan.trial.question": "Is this pattern symmetrical left to right?",
   "sspan.trial.yes": "Symmetrical",
   "sspan.trial.no": "Not symmetrical",
@@ -687,8 +688,9 @@ export const en: Record<MessageKey, string> = {
   "sspan.test.heading": "Trial {current}",
   "sspan.test.progress": "Trial {current} of {max}",
   "sspan.test.readyHeading": "Trial {current}",
-  "sspan.test.ready": "Start when you are ready. Once started, please stay on this page until the trial ends.",
-  "sspan.test.begin": "Start the trial",
+  "sspan.test.ready": 
+    "Start when you are ready. Once started, the trials follow one after another to the last. To take a break, pause while choosing the squares' positions, before you press \"Submit\". Please stay on this page.",
+  "sspan.test.begin": "Start",
   "sspan.test.restarted":
     "The previous trial was interrupted, so it starts again with different content. The result will say so.",
   "sspan.test.elsewhere":

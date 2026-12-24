@@ -26,6 +26,7 @@ import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { mrotPaths } from "./paths.ts";
 import styles from "./mental-rotation.module.css";
+import { RotationExample } from "./RotationExample.tsx";
 import { TrialView } from "./TrialView.tsx";
 import { useFinish } from "../run/finish.ts";
 
@@ -216,6 +217,8 @@ export function MrotTestScreen() {
             {t("mrot.test.previousDone")}
           </p>
         )}
+        <p>{t("guide.example.rotation.body")}</p>
+        <RotationExample />
         <p>
           {t("mrot.test.ready", {
             trials: content.trials.length,

@@ -33,7 +33,7 @@ import { biasAt, buildTable, correctedAll, coverageAt, enumerate, marginal, midp
  */
 
 /** Version of this task's data files; bump it when the items, the format or the content generator change. */
-export const DATA_VERSION = "2026.12.17-1";
+export const DATA_VERSION = "2026.12.24-1";
 
 export const OUT_DIR = new URL("../../public/data/symmetry-span/", import.meta.url);
 export const RECORD_URL = new URL("./generation-record.json", import.meta.url);
@@ -60,6 +60,18 @@ export const SHORT = Object.freeze({
   OCCURRENCES_PER_SET_SIZE: 2,
   FIXED_ORDER: Object.freeze([2, 2, 3, 3, 4, 4, 5, 5]),
   ESTIMATED_MINUTES: 7,
+});
+
+/**
+ * The practice shown, about half of the source's (`PRACTICE` in rule.ts): the
+ * owner's decision of 2026-12-24, outside the pre-registration. Both forms use
+ * it. `JUDGMENTS` is also the number of times the processing deadline is
+ * computed from.
+ */
+export const SHOWN_PRACTICE = Object.freeze({
+  SQUARE_SET_SIZES: Object.freeze([2, 3]),
+  JUDGMENTS: 8,
+  COMBINED_TRIALS: 2,
 });
 
 export const QUADRATURE = Object.freeze({ min: MODEL.GRID_MIN, max: MODEL.GRID_MAX, points: MODEL.GRID_POINTS });
@@ -95,9 +107,9 @@ export function buildModel(): SspanModel {
     },
     timing: { squareMs: STIMULUS.SQUARE_MS, gapMs: STIMULUS.GAP_MS },
     practice: {
-      squareSetSizes: [...PRACTICE.SQUARE_SET_SIZES],
-      judgments: PRACTICE.JUDGMENTS,
-      combinedTrials: PRACTICE.COMBINED_TRIALS,
+      squareSetSizes: [...SHOWN_PRACTICE.SQUARE_SET_SIZES],
+      judgments: SHOWN_PRACTICE.JUDGMENTS,
+      combinedTrials: SHOWN_PRACTICE.COMBINED_TRIALS,
       combinedSetSize: PRACTICE.COMBINED_SET_SIZE,
       feedback: PRACTICE.FEEDBACK as "practice",
     },
@@ -106,7 +118,7 @@ export function buildModel(): SspanModel {
     processingLimit: {
       sdMultiplier: PROCEDURE.PROCESSING_LIMIT.SD_MULTIPLIER,
       sdKind: PROCEDURE.PROCESSING_LIMIT.SD as "sample",
-      practiceJudgments: PRACTICE.JUDGMENTS,
+      practiceJudgments: SHOWN_PRACTICE.JUDGMENTS,
       minMs: PROCEDURE.PROCESSING_LIMIT.MIN_MS,
       maxMs: PROCEDURE.PROCESSING_LIMIT.MAX_MS,
     },

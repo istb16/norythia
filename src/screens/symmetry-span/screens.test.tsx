@@ -18,6 +18,7 @@ import { MAX_WEIGHTED_LENGTH, buildIntentUrl } from "../../core/share/share.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
 import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { sspanPaths } from "./paths.ts";
+import { TRIAL_LEAD_MS } from "./SspanTestScreen.tsx";
 import { formatPercent } from "../format.ts";
 import { shareFor } from "./result.ts";
 import { isOutsideClaim } from "../../core/symmetry-span/conditions.ts";
@@ -411,7 +412,24 @@ describe("test screen", () => {
       recalled: [...content.squares.slice(0, -1), -1],
       processing: { correct: size - 1, timedOut: 1, total: size },
     });
-    expect(s?.current).toEqual({ index: 1, attempt: 0, phase: "ready" });
+    // The next trial follows without a button, after saying so for a moment.
+    expect(s?.current).toEqual({ index: 1, attempt: 0, phase: "presenting" });
+    expect(document.querySelector("[data-ready]")).toBeNull();
+    expect(document.querySelector('[data-stage="lead"]')).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(TRIAL_LEAD_MS - 1));
+    expect(document.querySelector('[data-stage="judge"]')).toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    const second = trialContent(model, SEED, 1, 0, targetsFor(data, SEED, 1, 0).length);
+    runCombined(second, 3000, (symmetric) => symmetric);
+    recall(second.squares);
+    expect(stored()?.trials[1]).toMatchObject({ index: 1, attempt: 0, score: second.squares.length, processing: { timedOut: 0 } });
+    expect(stored()?.current).toEqual({ index: 2, attempt: 0, phase: "presenting" });
+  });
+
+  it("a trial that followed by itself is restarted when the page is opened again", () => {
+    renderAt(sspanPaths.test, withPhase(playSspan(data, SEED, NOW, PERFECT, 1), "presenting"));
+    expect(stored()?.current).toEqual({ index: 1, attempt: 1, phase: "ready" });
+    expect(screen.getByRole("button", { name: en["sspan.test.begin"] })).toBeTruthy();
   });
 
   it.each(["presenting", "recall"] as const)("restarts an attempt stored as %s, once, on mount", (phase) => {

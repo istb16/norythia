@@ -661,6 +661,7 @@ export const ja = {
   "sspan.practice.toTest": "本番を始める",
 
   "sspan.trial.patternLabel": "{size} × {size} の白黒の模様",
+  "sspan.trial.lead": "次の試行が始まります。",
   "sspan.trial.question": "この模様は左右対称ですか。",
   "sspan.trial.yes": "対称",
   "sspan.trial.no": "対称でない",
@@ -682,8 +683,9 @@ export const ja = {
   "sspan.test.heading": "試行 {current}",
   "sspan.test.progress": "{current} 試行目（全 {max} 試行）",
   "sspan.test.readyHeading": "{current} 試行目",
-  "sspan.test.ready": "準備ができたら始めてください。始めたら、この試行が終わるまでページを離れないでください。",
-  "sspan.test.begin": "試行を始める",
+  "sspan.test.ready": 
+    "準備ができたら始めてください。始めると、最後の試行まで続けて進みます。途中で休むときは、四角の位置を選ぶ場面で「回答する」を押す前に休んでください。ページは離れないでください。",
+  "sspan.test.begin": "始める",
   "sspan.test.restarted": "前の試行は途中で中断されたため、別の内容で最初からやり直します。結果にはその旨を添えます。",
   "sspan.test.elsewhere":
     "この試行は別のタブかウィンドウで進んでいます。このページで続けるには再読み込みしてください。試行は別の内容で最初からやり直しになります。",

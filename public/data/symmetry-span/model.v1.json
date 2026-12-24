@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": "2026.12.17-1",
+  "dataVersion": "2026.12.24-1",
   "quadrature": {
     "min": -6,
     "max": 6,
@@ -47,12 +47,10 @@
   "practice": {
     "squareSetSizes": [
       2,
-      2,
-      3,
       3
     ],
-    "judgments": 15,
-    "combinedTrials": 3,
+    "judgments": 8,
+    "combinedTrials": 2,
     "combinedSetSize": 2,
     "feedback": "practice"
   },
@@ -74,7 +72,7 @@
   "processingLimit": {
     "sdMultiplier": 2.5,
     "sdKind": "sample",
-    "practiceJudgments": 15,
+    "practiceJudgments": 8,
     "minMs": 1000,
     "maxMs": 10000
   },

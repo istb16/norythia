@@ -126,5 +126,37 @@ describe("timed blocks at a phone's size", () => {
       ]);
     });
   }
+});
 
+describe("a mental rotation block before it starts", () => {
+  for (const [width, height] of [
+    [1280, 1000],
+    [375, 667],
+  ] as const) {
+    it(`${width}×${height}: the parts stay together at the top, and the example figures are drawn`, async () => {
+      await page.viewport(width, height);
+      const now = Date.now();
+      const session = startMrotSession(mrotData.manifest.dataVersion, 1, now);
+      saveStoredSession(MENTAL_ROTATION_CORE, session, now);
+      renderScreen(
+        <Frame>
+          <AppRoutes />
+        </Frame>,
+        { path: mrotPaths.test, locale: "ja", others: [mrotSlot(mrotData, session)] },
+      );
+      await expect.poll(() => document.querySelector("[data-ready]")).not.toBeNull();
+      const ready = document.querySelector("[data-ready]") as Element;
+      const box = (element: Element) => element.getBoundingClientRect();
+      // Nothing between the heading and the button is spread over the height of the page.
+      const title = screen.getByRole("heading", { level: 1 });
+      expect(box(ready).top - box(title).bottom).toBeLessThan(100);
+      const parts = [...ready.children];
+      parts.slice(1).forEach((part, i) => expect(box(part).top - box(parts[i] as Element).bottom).toBeLessThan(40));
+      expect(box(ready).bottom - box(screen.getByRole("button", { name: ja["mrot.test.begin"] })).bottom).toBeLessThan(40);
+      const figures = [...ready.querySelectorAll("[data-figure]")];
+      expect(figures).toHaveLength(3);
+      for (const figure of figures) expect(box(figure).height).toBeGreaterThan(60);
+      expect(inViewport(screen.getByRole("button", { name: ja["mrot.test.begin"] }))).toBe(true);
+    });
+  }
 });

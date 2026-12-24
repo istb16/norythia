@@ -59,6 +59,8 @@ export type RecallGridProps = {
   readonly canChoose: boolean;
   /** False when a cell may be chosen only once per recall. */
   readonly repeats: boolean;
+  /** The id of the instruction shown with the grid. */
+  readonly describedBy?: string;
   readonly onChoose: (cell: number) => void;
 };
 
@@ -68,7 +70,7 @@ export type RecallGridProps = {
  * within it (Home and End to the row's ends), and Enter or Space chooses the
  * focused cell. A chosen cell shows the positions it was chosen at.
  */
-export function RecallGrid({ rows, cols, chosen, canChoose, repeats, onChoose }: RecallGridProps) {
+export function RecallGrid({ rows, cols, chosen, canChoose, repeats, describedBy, onChoose }: RecallGridProps) {
   const t = useT();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [focus, setFocus] = useState(0);
@@ -93,7 +95,7 @@ export function RecallGrid({ rows, cols, chosen, canChoose, repeats, onChoose }:
   }
 
   return (
-    <div className={styles.recall} role="group" aria-label={t("sspan.trial.recall.gridLabel", { rows, cols })} data-recall>
+    <div className={styles.recall} role="group" aria-label={t("sspan.trial.recall.gridLabel", { rows, cols })} aria-describedby={describedBy} data-recall>
       {Array.from({ length: rows }, (_, r) => (
         <div key={r} className={styles.row}>
           {Array.from({ length: cols }, (_, c) => {

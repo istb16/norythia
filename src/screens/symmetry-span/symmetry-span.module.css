@@ -3,6 +3,11 @@
  * mode, so the patterns and the grid look identical in both themes.
  */
 
+/* Recall can be taller than the window when showing the squares was not: a scroll bar must not move the grid. */
+:global(html):has(.stage) {
+  scrollbar-gutter: stable;
+}
+
 .stage {
   display: grid;
   gap: 16px;
