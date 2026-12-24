@@ -42,7 +42,7 @@ Evidence so far: an interim technical report ([`docs/reference/technical-report.
 
 ## Quick start
 
-Requires Node 24 or later. Run the commands from the repository root.
+Requires Node 26 or later. Run the commands from the repository root.
 
 ```bash
 npm ci          # install dependencies

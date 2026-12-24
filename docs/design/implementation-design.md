@@ -1347,7 +1347,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### CI とデプロイ
 
-- ワークフローは `.github/workflows/ci.yml` の 1 本で、`pull_request` と `push` で動きます。Node 24 を使い、コマンドはリポジトリのルートで実行します。
+- ワークフローは `.github/workflows/ci.yml` の 1 本で、`pull_request` と `push` で動きます。Node 26 を使い、コマンドはリポジトリのルートで実行します。
 - すべてのアクションをコミット SHA で固定し、バージョンのコメントを付けます。Dependabot（npm とアクション、週 1 回）が更新します。
 - 最上位の権限は `contents: read` です。
 - ジョブ `verify`: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → 3 つの事前の登録の固定（`prereg-check.ts`）→ Chromium の導入 → `npm run test:browser` → `npm run build` → `npm run check:build` → `dist` をアーティファクトとしてアップロード。長いシミュレーションと生成物の作り直しは CI では実行せず、`npm run check:data` で手で実行します。
