@@ -157,7 +157,6 @@
 }
 
 .steps,
-.figures,
 .keyRow {
   display: flex;
   flex-wrap: wrap;
@@ -168,7 +167,6 @@
 }
 
 .steps li,
-.figures li,
 .keyRow li {
   display: grid;
   justify-items: center;
@@ -177,21 +175,10 @@
   text-align: center;
 }
 
-.steps,
-.figures {
+.steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: 27rem;
-}
-
-.figures li {
-  padding: 3px;
-  border: var(--rule-width) solid var(--color-control-border);
-  border-radius: 4px;
-}
-
-.figures .target {
-  border-color: var(--color-accent);
 }
 
 .spanFigure {

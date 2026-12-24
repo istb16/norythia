@@ -13,6 +13,13 @@ import { sspanPaths } from "./paths.ts";
 import { TrialRun, type Judgment } from "./TrialRun.tsx";
 import { useFinish } from "../run/finish.ts";
 
+/**
+ * How long a trial that follows another says it is starting. Its first
+ * judgment is timed and its answer buttons can be under the finger that just
+ * submitted the recall, so it must not start on that press. Not from data.
+ */
+export const TRIAL_LEAD_MS = 1500;
+
 /** The identity of a trial attempt. */
 const attemptKey = (session: SspanSession | null): string | null =>
   session?.current ? `${session.seed}:${session.current.index}:${session.current.attempt}` : null;
@@ -22,6 +29,8 @@ const attemptKey = (session: SspanSession | null): string | null =>
  * past `ready` is restarted (attempt + 1, fresh content) unless this screen
  * instance started it; at the attempt cap the trial is forfeited instead.
  * A stale commit adopts the stored session and does not restart again. The
+ * first trial, and one after an interruption, begins on a button; the next
+ * ones follow by themselves, written in one commit with the trial before. The
  * phase is written when a trial leaves `ready` and when recall opens; the
  * judgments and squares of a running attempt live only in this screen.
  */
@@ -32,6 +41,8 @@ export function SspanTestScreen() {
   const [saveFailed, setSaveFailed] = useState(false);
   // The attempt this instance moved out of `ready`; only that one may run here.
   const [started, setStarted] = useState<string | null>(null);
+  // Whether that attempt followed another without a button.
+  const [follows, setFollows] = useState(false);
   const mountChecked = useRef(false);
 
   function save(next: SspanSession): CommitResult {
@@ -80,7 +91,10 @@ export function SspanTestScreen() {
 
   function begin() {
     if (!session) return;
-    if (save(withPhase(session, "presenting")) !== "stale") setStarted(attemptKey(session));
+    if (save(withPhase(session, "presenting")) !== "stale") {
+      setStarted(attemptKey(session));
+      setFollows(false);
+    }
   }
 
   function presented() {
@@ -90,11 +104,18 @@ export function SspanTestScreen() {
 
   function submit(recalled: number[], judgments: readonly Judgment[]) {
     if (!session) return;
-    const next = completeTrial(session, data, recalled, {
+    const done = completeTrial(session, data, recalled, {
       correct: judgments.filter((j) => j.correct && !j.timedOut).length,
       timedOut: judgments.filter((j) => j.timedOut).length,
     });
-    if (save(next) !== "stale" && next.status === "finished") finish(next);
+    const next = done.status === "finished" ? done : withPhase(done, "presenting");
+    if (save(next) === "stale") return;
+    if (next.status === "finished") {
+      finish(next);
+      return;
+    }
+    setStarted(attemptKey(next));
+    setFollows(true);
   }
 
   let body;
@@ -122,6 +143,7 @@ export function SspanTestScreen() {
         content={content}
         mode="combined"
         grid={data.model.grid}
+        leadMs={follows ? TRIAL_LEAD_MS : 0}
         timing={data.model.timing}
         deadlineMs={limitMs}
         allowBlank={data.model.allowBlank}

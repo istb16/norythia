@@ -15,6 +15,11 @@ export type TrialRunProps = {
   /** `squares`: squares only (practice); `combined`: a judgment before each square. */
   readonly mode: "squares" | "combined";
   readonly grid: { readonly rows: number; readonly cols: number };
+  /**
+   * How long to say that the trial is starting before it does; 0 (the
+   * default) starts at once. For a trial that no button of its own begins.
+   */
+  readonly leadMs?: number;
   readonly timing: { readonly squareMs: number; readonly gapMs: number };
   /** The judgment deadline; a judgment not given by then is late (wrong). */
   readonly deadlineMs: number;
@@ -31,24 +36,31 @@ export type TrialRunProps = {
  * `active` turns on or `key` changes. The answer buttons are replaced between
  * stages, which would drop focus to the document; the move is deferred one
  * microtask so it lands after the page's own focus reset to its heading.
+ * With `preventScroll` the page stays where it is.
  */
-export function useFocusOnShow(ref: RefObject<HTMLElement | null>, selector: string, active: boolean, key: unknown = null): void {
+export function useFocusOnShow(
+  ref: RefObject<HTMLElement | null>,
+  selector: string,
+  active: boolean,
+  key: unknown = null,
+  preventScroll = false,
+): void {
   useEffect(() => {
     if (!active) return undefined;
     let live = true;
     void Promise.resolve().then(() => {
-      if (live) ref.current?.querySelector<HTMLElement>(selector)?.focus();
+      if (live) ref.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll });
     });
     return () => {
       live = false;
     };
-  }, [ref, selector, active, key]);
+  }, [ref, selector, active, key, preventScroll]);
 }
 
 /** Selects the first answer button of a judgment. */
 export const ANSWER_SELECTOR = "button";
 
-type Stage = "judge" | "square" | "gap" | "recall";
+type Stage = "lead" | "judge" | "square" | "gap" | "recall";
 
 /**
  * One trial from its content: for each position, a pattern to judge (in
@@ -57,12 +69,12 @@ type Stage = "judge" | "square" | "gap" | "recall";
  * drops the attempt (the test screen restarts an interrupted attempt).
  * Mount one per attempt (key it by the attempt).
  */
-export function TrialRun({ content, mode, grid, timing, deadlineMs, allowBlank, recallRepeats, onPresented, onSubmit }: TrialRunProps) {
+export function TrialRun({ content, mode, grid, leadMs = 0, timing, deadlineMs, allowBlank, recallRepeats, onPresented, onSubmit }: TrialRunProps) {
   const t = useT();
   const length = content.squares.length;
   const first: Stage = mode === "combined" ? "judge" : "square";
   const [step, setStep] = useState(0);
-  const [stage, setStage] = useState<Stage>(first);
+  const [stage, setStage] = useState<Stage>(leadMs > 0 ? "lead" : first);
   const [chosen, setChosen] = useState<number[]>([]);
   const judgments = useRef<Judgment[]>([]);
   /** When the current judgment was shown; its deadline is checked against this, not only by the timer. */
@@ -70,8 +82,9 @@ export function TrialRun({ content, mode, grid, timing, deadlineMs, allowBlank, 
   const judgeRef = useRef<HTMLDivElement>(null);
   const recallRef = useRef<HTMLDivElement>(null);
   useFocusOnShow(judgeRef, ANSWER_SELECTOR, stage === "judge", step);
-  // The recall grid is one tab stop (roving); focus that cell.
-  useFocusOnShow(recallRef, 'button[tabindex="0"]', stage === "recall");
+  // The recall grid is one tab stop (roving); focus that cell. The grid is where the squares were just shown,
+  // so the page must not scroll.
+  useFocusOnShow(recallRef, 'button[tabindex="0"]', stage === "recall", null, true);
   const presented = useRef(false);
   const submitted = useRef(false);
   const onPresentedRef = useRef(onPresented);
@@ -99,6 +112,10 @@ export function TrialRun({ content, mode, grid, timing, deadlineMs, allowBlank, 
 
   // The deadline of a judgment, and the timed parts of the presentation.
   useEffect(() => {
+    if (stage === "lead") {
+      const id = window.setTimeout(() => setStage(first), leadMs);
+      return () => window.clearTimeout(id);
+    }
     if (stage === "judge") {
       judgeShownAt.current = Date.now();
       const id = window.setTimeout(() => judge(null), deadlineMs);
@@ -127,6 +144,13 @@ export function TrialRun({ content, mode, grid, timing, deadlineMs, allowBlank, 
     onSubmit(padRecall(chosen, length), judgments.current);
   }
 
+  if (stage === "lead") {
+    return (
+      <div className={styles.stage} data-stage="lead">
+        <p role="status">{t("sspan.trial.lead")}</p>
+      </div>
+    );
+  }
   if (stage === "judge") {
     const pattern = content.patterns[step];
     if (!pattern) return null;
@@ -152,8 +176,9 @@ export function TrialRun({ content, mode, grid, timing, deadlineMs, allowBlank, 
   const full = chosen.length >= length;
   return (
     <div className={styles.stage} data-stage="recall" ref={recallRef}>
-      <p id="sspan-recall">{t("sspan.trial.recall.heading")}</p>
+      {/* First, as the grid of the squares was: anything above it would move the cells. */}
       <RecallGrid
+        describedBy="sspan-recall"
         rows={grid.rows}
         cols={grid.cols}
         chosen={chosen}
@@ -161,6 +186,7 @@ export function TrialRun({ content, mode, grid, timing, deadlineMs, allowBlank, 
         repeats={recallRepeats}
         onChoose={(cell) => setChosen((c) => (c.length < length ? [...c, cell] : c))}
       />
+      <p id="sspan-recall">{t("sspan.trial.recall.heading")}</p>
       <p aria-live="polite">{t("sspan.trial.recall.count", { count: chosen.length, total: length })}</p>
       <p className={shared.muted}>{t(allowBlank ? "sspan.trial.recall.hintBlank" : "sspan.trial.recall.hint")}</p>
       <div className={shared.actions}>

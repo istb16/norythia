@@ -199,7 +199,7 @@ describe("trial content", () => {
       ]
     `);
     expect(fnv1a64(JSON.stringify(test))).toMatchInlineSnapshot(`"2006c54100485b72"`);
-    expect(fnv1a64(JSON.stringify(practice))).toMatchInlineSnapshot(`"0a9aca752029a99b"`);
+    expect(fnv1a64(JSON.stringify(practice))).toMatchInlineSnapshot(`"41621da04ade8820"`);
   });
 });
 

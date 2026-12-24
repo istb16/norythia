@@ -9,10 +9,10 @@ import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { useTestState } from "../AppState.tsx";
-import { CubeFigure } from "../mental-rotation/figures.tsx";
+import { RotationExample } from "../mental-rotation/RotationExample.tsx";
 import shared from "../screen.module.css";
 import { Glyph } from "../symbol-coding/Glyph.tsx";
-import { CODING_EXAMPLE, MATRIX_EXAMPLE, ROTATION_EXAMPLE, VOCAB_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
+import { CODING_EXAMPLE, MATRIX_EXAMPLE, VOCAB_EXAMPLE, spanSquares, symmetricPattern } from "./examples.ts";
 import { FlowSection, PrivacySection, ResultSection } from "./sections.tsx";
 import styles from "./TopGuide.module.css";
 
@@ -170,25 +170,12 @@ function SpanExample() {
   );
 }
 
-function RotationExample() {
+function RotationGuide() {
   const t = useT();
-  const { cubes, target, turned, mirrored } = ROTATION_EXAMPLE;
-  const figures = [
-    { key: "target", angle: target, mirror: false, label: t("guide.example.rotation.target") },
-    { key: "turned", angle: turned, mirror: false, label: t("guide.example.rotation.turned") },
-    { key: "mirrored", angle: mirrored, mirror: true, label: t("guide.example.rotation.mirrored") },
-  ];
   return (
     <div className={styles.example} data-guide-example="mental-rotation">
       <p>{t("guide.example.rotation.body")}</p>
-      <ul className={styles.figures}>
-        {figures.map((f) => (
-          <li key={f.key} className={f.key === "target" ? styles.target : undefined} data-rotation={f.key}>
-            <CubeFigure cubes={cubes} angle={f.angle} mirrored={f.mirror} label={f.label} />
-            <span aria-hidden="true">{f.label}</span>
-          </li>
-        ))}
-      </ul>
+      <RotationExample />
     </div>
   );
 }
@@ -254,7 +241,7 @@ function VocabExample() {
 const EXAMPLES: Readonly<Record<string, () => JSX.Element | null>> = {
   [MATRIX_CORE.id]: MatrixExample,
   [SYMMETRY_SPAN_CORE.id]: SpanExample,
-  [MENTAL_ROTATION_CORE.id]: RotationExample,
+  [MENTAL_ROTATION_CORE.id]: RotationGuide,
   [SYMBOL_CODING_CORE.id]: CodingExample,
   [VOCABULARY_CORE.id]: VocabExample,
 };

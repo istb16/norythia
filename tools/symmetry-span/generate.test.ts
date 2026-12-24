@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkSymmetrySpanFiles, experimental } from "../../src/core/symmetry-span/schemas.ts";
 import { readEstimates } from "./estimates.ts";
-import { buildModel, compareGenerated, DATA_VERSION, FILE_NAMES, generate, OUT_DIR, RECORD_URL, runGenerate } from "./generate.ts";
+import { buildModel, compareGenerated, DATA_VERSION, SHOWN_PRACTICE, FILE_NAMES, generate, OUT_DIR, RECORD_URL, runGenerate } from "./generate.ts";
 import { CHECK, PRACTICE, PROCEDURE, STIMULUS, MODEL, DESIGN } from "./rule.ts";
 
 const estimates = readEstimates();
@@ -52,10 +52,12 @@ describe("gen:symmetry-span", () => {
     expect(m.processingLimit).toEqual({
       sdMultiplier: PROCEDURE.PROCESSING_LIMIT.SD_MULTIPLIER,
       sdKind: PROCEDURE.PROCESSING_LIMIT.SD,
-      practiceJudgments: PRACTICE.JUDGMENTS,
+      practiceJudgments: SHOWN_PRACTICE.JUDGMENTS,
       minMs: PROCEDURE.PROCESSING_LIMIT.MIN_MS,
       maxMs: PROCEDURE.PROCESSING_LIMIT.MAX_MS,
     });
+    // About half of the source's practice (the owner's decision), in its parts and order.
+    expect(m.practice).toEqual({ squareSetSizes: [2, 3], judgments: 8, combinedTrials: 2, combinedSetSize: PRACTICE.COMBINED_SET_SIZE, feedback: PRACTICE.FEEDBACK });
     expect(m.pattern.asymPairs).toEqual(STIMULUS.ASYM_PAIRS);
     expect(m.timing).toEqual({ squareMs: STIMULUS.SQUARE_MS, gapMs: STIMULUS.GAP_MS });
     expect(data.items.setSizes.map((s) => [s.k, s.categoryOf, s.a, s.b])).toEqual(estimates.setSizes.map((s) => [s.k, s.categoryOf, s.a, s.b]));
