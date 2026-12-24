@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { Checkbox } from "../../components/ui/Checkbox.tsx";
-import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
+import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { isOutsideClaim, scodeNotes, type ScodeNote } from "../../core/symbol-coding/conditions.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { computeScodeResult } from "../../core/symbol-coding/engine.ts";
@@ -15,6 +15,7 @@ import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { scodePaths, taskVars } from "./paths.ts";
 import { cardFor, conditionText, formatZ, referenceVars, shareFor } from "./result.ts";
+import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
   accuracy: "scode.result.note.accuracy",
@@ -161,16 +162,7 @@ export function ScodeResultScreen() {
             {tooLong && ` ${t("result.share.tooLong")}`}
           </p>
           <div className={shared.actions}>
-            {tooLong ? (
-              <button type="button" className={styles.shareLink} disabled>
-                {t("result.share.open")}
-              </button>
-            ) : (
-              <a className={styles.shareLink} href={buildIntentUrl(text)} target="_blank" rel="noopener noreferrer">
-                {t("result.share.open")}
-                <span className={styles.visuallyHidden}> {t("common.newTab")}</span>
-              </a>
-            )}
+            <PostLink text={text} disabled={tooLong} />
           </div>
           {card && <ShareImage card={card} text={text} disabled={tooLong} />}
         </section>

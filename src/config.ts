@@ -10,6 +10,10 @@ export const SERVICE_NAME = "NORYTHIA";
 
 export const HASHTAG = "#NORYTHIA";
 
+/** The Google Tag Manager container and the Google Analytics 4 stream it holds. Both are public ids, not secrets. */
+export const ANALYTICS_CONTAINER_ID = "GTM-P28QR5Z3";
+export const ANALYTICS_MEASUREMENT_ID = "G-MRMW9GRJHB";
+
 /** Prefix shared by every localStorage key the app owns. */
 export const STORAGE_PREFIX = "norythia.";
 

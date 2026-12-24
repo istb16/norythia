@@ -74,6 +74,7 @@ The documents under `docs/` are written in Japanese.
 
 ## Privacy
 
+- Visits (the pages opened and what is pressed) are measured with Google Analytics only if you allow it. Answers and results are not included.
 - Answers and results are stored only in the browser's localStorage and are never sent. Progress expires after 24 hours and results after 1 hour.
 - To note retakes, the browser also keeps a completion date record: the UTC date and version of the last finished test, with no answers or results. It is removed after 90 days (at the first UTC midnight once 90 days have passed), or at once with the delete button.
 - Expired data is deleted when the site is opened.

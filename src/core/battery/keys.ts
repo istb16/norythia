@@ -13,8 +13,24 @@ export const MAX_TEST_ID_LENGTH = 32;
 export const MATRIX_ID = "matrix";
 
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
+/** Whether visits may be measured: `{choice}`; absent until the question is answered. */
+export const ANALYTICS_KEY = `${STORAGE_PREFIX}analytics.v1`;
 const LEGACY_SESSION_KEY = `${STORAGE_PREFIX}session.v1`;
 const LEGACY_HISTORY_KEY = `${STORAGE_PREFIX}history.v1`;
+
+export type AnalyticsChoice = "granted" | "denied";
+
+/** The stored answer, or null when there is none or it is malformed. Never throws. */
+export function parseAnalyticsChoice(raw: string | null): AnalyticsChoice | null {
+  if (raw === null || raw.length > 64) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null || !("choice" in value)) return null;
+    return value.choice === "granted" || value.choice === "denied" ? value.choice : null;
+  } catch {
+    return null;
+  }
+}
 
 /** The key of a test's session: `norythia.session.<id>.v1`, or the legacy key for matrix. */
 export function sessionKey(id: string): string {

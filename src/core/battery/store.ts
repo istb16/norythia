@@ -1,7 +1,16 @@
 import * as v from "valibot";
 import { DAY_MS, RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS, STORAGE_PREFIX } from "../../config.ts";
 import { RUN_KEY, keptByRun, parseRun, readRun, runExpired, type Run } from "./run.ts";
-import { MAX_TEST_ID_LENGTH, PREFS_KEY, TEST_ID_PATTERN, historyKey, parsePatternKey, sessionKey } from "./keys.ts";
+import {
+  ANALYTICS_KEY,
+  MAX_TEST_ID_LENGTH,
+  PREFS_KEY,
+  TEST_ID_PATTERN,
+  historyKey,
+  parseAnalyticsChoice,
+  parsePatternKey,
+  sessionKey,
+} from "./keys.ts";
 import {
   EnvelopeSchema,
   LooseHistorySchema,
@@ -230,10 +239,11 @@ function sessionEnvelopeKept(raw: string | null, now: number, id: string, run: R
  * when it passes the loose check (the TTL envelope, or an integer day inside
  * the retake window), so a newer build's data survives. The run record
  * (`run.ts`) is kept while it has not ended, and a finished session it
- * names is kept with it. Any other `norythia.*` key goes.
+ * names is kept with it. The analytics answer is kept while well-formed. Any other `norythia.*` key goes.
  */
 function keeps(key: string, raw: string | null, now: number, tests: readonly AnyTestCore[], run: Run | null): boolean {
   if (key === PREFS_KEY) return true;
+  if (key === ANALYTICS_KEY) return parseAnalyticsChoice(raw) !== null;
   if (key === RUN_KEY) return run !== null;
   for (const core of tests) {
     if (key === sessionKey(core.id)) return sessionEnvelopeKept(raw, now, core.id, run);

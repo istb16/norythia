@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { Checkbox } from "../../components/ui/Checkbox.tsx";
-import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
+import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { isOutsideClaim, vocabNotes, type VocabNote } from "../../core/vocabulary/conditions.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { computeVocabResult } from "../../core/vocabulary/engine.ts";
@@ -16,6 +16,7 @@ import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { vocabPaths } from "./paths.ts";
 import { cardFor, conditionText, iqOf, shareFor } from "./result.ts";
+import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
   timeouts: "vocab.result.note.timeouts",
@@ -164,16 +165,7 @@ export function VocabResultScreen() {
           {tooLong && ` ${t("result.share.tooLong")}`}
         </p>
         <div className={shared.actions}>
-          {tooLong ? (
-            <button type="button" className={styles.shareLink} disabled>
-              {t("result.share.open")}
-            </button>
-          ) : (
-            <a className={styles.shareLink} href={buildIntentUrl(text)} target="_blank" rel="noopener noreferrer">
-              {t("result.share.open")}
-              <span className={styles.visuallyHidden}> {t("common.newTab")}</span>
-            </a>
-          )}
+          <PostLink text={text} disabled={tooLong} />
         </div>
         <ShareImage card={card} text={text} disabled={tooLong} />
       </section>

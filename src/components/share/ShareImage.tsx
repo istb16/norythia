@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CARD_FILE_NAME, CARD_HEIGHT, CARD_WIDTH, cardTexts, type ShareCard } from "../../core/share/card.ts";
 import { useT } from "../../i18n/index.ts";
-import { Button, buttonClass } from "../ui/Button.tsx";
+import { Button } from "../ui/Button.tsx";
 import { drawCard, readCardStyle } from "./drawCard.ts";
 import styles from "./ShareImage.module.css";
 
@@ -29,6 +29,17 @@ export function dataUrlToFile(url: string, name: string): File {
   const type = /^data:([^;,]+)/.exec(head)?.[1] ?? "image/png";
   const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
   return new File([bytes], name, { type });
+}
+
+/**
+ * Saves the PNG. The link is made for the press and never put in the page:
+ * its address is the image itself, and visit measurement watches the page's links.
+ */
+function saveImage(url: string): void {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = CARD_FILE_NAME;
+  link.click();
 }
 
 /** Whether this browser can hand a PNG with text to another app (Web Share with files). */
@@ -98,15 +109,9 @@ export function ShareImage({ card, text, disabled }: ShareImageProps) {
             {t("result.share.image.share")}
           </Button>
         )}
-        {url ? (
-          <a className={buttonClass("secondary")} href={url} download={CARD_FILE_NAME} data-save-image>
-            {t("result.share.image.save")}
-          </a>
-        ) : (
-          <Button variant="secondary" disabled data-save-image>
-            {t("result.share.image.save")}
-          </Button>
-        )}
+        <Button variant="secondary" disabled={!url} onClick={() => url && saveImage(url)} data-save-image>
+          {t("result.share.image.save")}
+        </Button>
       </div>
       <p className={styles.hint}>{t("result.share.image.hint")}</p>
       {failed && (

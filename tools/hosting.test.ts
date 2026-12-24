@@ -21,10 +21,10 @@ function readRootFile(name: string): string {
 
 const CSP_DIRECTIVES = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://www.googletagmanager.com",
   "style-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self'",
+  "img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com",
+  "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

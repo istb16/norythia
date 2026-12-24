@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { AnalyticsConsent } from "./analytics/AnalyticsConsent.tsx";
 import { runStartPath, shownIn, TestsContext, useTests, useVisibleTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
@@ -298,6 +299,12 @@ export function Frame({ children }: FrameProps) {
   );
 }
 
+/** The analytics question, below the frame and never during a sitting. */
+function Consent() {
+  const { path } = useRoute();
+  return <AnalyticsConsent hidden={isSitting(useTests(), useTestStates(), path)} />;
+}
+
 function Loading() {
   const t = useT();
   return <p role="status">{t("app.loading")}</p>;
@@ -392,6 +399,7 @@ function DataGate({ loadData, tests, outcome, onReload }: DataGateProps) {
         <Frame>
           <AppRoutes onReload={onReload} />
         </Frame>
+        <Consent />
       </AppStateProvider>
     );
   }

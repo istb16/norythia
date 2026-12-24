@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnalyticsSetting } from "../analytics/AnalyticsConsent.tsx";
 import { Page } from "../components/layout/Page.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
 import { RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../config.ts";
@@ -40,6 +41,18 @@ export function PrivacyScreen() {
           {t("privacy.logs.heading")}
         </h2>
         <p>{t("privacy.logs.body")}</p>
+      </section>
+      <section className={shared.section} aria-labelledby="privacy-analytics">
+        <h2 id="privacy-analytics" className={shared.sectionTitle}>
+          {t("privacy.analytics.heading")}
+        </h2>
+        <p>{t("privacy.analytics.body")}</p>
+        <p>{t("privacy.analytics.never")}</p>
+        <p>{t("privacy.analytics.cookies")}</p>
+        <p>
+          <a href="https://policies.google.com/technologies/partner-sites">{t("privacy.analytics.google")}</a>
+        </p>
+        <AnalyticsSetting />
       </section>
       <section className={shared.section} aria-labelledby="privacy-terms">
         <h2 id="privacy-terms" className={shared.sectionTitle}>

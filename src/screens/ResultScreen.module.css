@@ -101,6 +101,7 @@
   color: var(--color-on-primary);
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .shareLink:disabled {

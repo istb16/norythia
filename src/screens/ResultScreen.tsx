@@ -9,7 +9,7 @@ import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate }
 import { claimNotes } from "../core/session/conditions.ts";
 import { computeResult, extendSession, formLength, isOutsideClaim, maxMinutes } from "../core/session/engine.ts";
 import { buildShareCard, iqRange } from "../core/share/card.ts";
-import { MAX_WEIGHTED_LENGTH, buildIntentUrl, buildShareText, weightedLength } from "../core/share/share.ts";
+import { MAX_WEIGHTED_LENGTH, buildShareText, weightedLength } from "../core/share/share.ts";
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -18,6 +18,7 @@ import { NormScores } from "./NormScores.tsx";
 import { estimateCard, thetaCard } from "./shareCard.ts";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
+import { PostLink } from "./PostLink.tsx";
 
 const MS_PER_HOUR = 3_600_000;
 
@@ -273,21 +274,7 @@ export function ResultScreen() {
           {tooLong && ` ${t("result.share.tooLong")}`}
         </p>
         <div className={shared.actions}>
-          {tooLong ? (
-            <button type="button" className={styles.shareLink} disabled>
-              {t("result.share.open")}
-            </button>
-          ) : (
-            <a
-              className={styles.shareLink}
-              href={buildIntentUrl(text)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("result.share.open")}
-              <span className={styles.visuallyHidden}> {t("common.newTab")}</span>
-            </a>
-          )}
+          <PostLink text={text} disabled={tooLong} />
         </div>
         <ShareImage card={card} text={text} disabled={tooLong} />
       </section>

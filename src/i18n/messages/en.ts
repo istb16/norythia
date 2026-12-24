@@ -1286,17 +1286,35 @@ export const en: Record<MessageKey, string> = {
   "vocab.details.notComparable":
     "The Estimated IQ (reference only, UK online sample) is not comparable with the Estimated IQ (reference only, Japanese adults) or the Estimated IQ (reference only, US adults) of the figural reasoning tasks, the Estimated IQ (reference only, Polish young adults) of the symmetry span task, the Estimated IQ (reference only, German-speaking online sample) of the mental rotation task, or the Estimated IQ (reference only, English-speaking online sample) of the symbol coding task: both the task and the reference differ.",
 
+  "analytics.label": "Visit measurement",
+  "analytics.ask":
+    "May we measure the pages you open and what you press with Google Analytics, to improve this site? Your answers and results are not sent.",
+  "analytics.more": "Details",
+  "analytics.allow": "Allow",
+  "analytics.deny": "Don't allow",
+  "analytics.stop": "Stop measuring",
+  "analytics.state.on": "Measurement is allowed at the moment.",
+  "analytics.state.off": "Nothing is being measured at the moment.",
+
   "privacy.title": "Privacy and terms",
   "privacy.local.heading": "Where processing happens",
   "privacy.local.body": "Your answers and results are processed in your browser and are never sent to any server.",
   "privacy.storage.heading": "What is stored",
   "privacy.storage.body":
-    "Unfinished progress, a finished result, your language setting and the completion date record are stored in this browser's localStorage. Progress expires {sessionHours} hours after its last update and a result {resultMinutes} minutes after the test ends; expired data is removed the next time you open this site. While you take the tasks in a row, that record (when it began and which tasks were taken) is stored too, and finished results are kept for the same period as progress, counted from when you last began or finished a task. Once all are finished, the record and the results expire after the same period as a result.",
+    "Unfinished progress, a finished result, your language setting, whether you allow visit measurement and the completion date record are stored in this browser's localStorage. Progress expires {sessionHours} hours after its last update and a result {resultMinutes} minutes after the test ends; expired data is removed the next time you open this site. While you take the tasks in a row, that record (when it began and which tasks were taken) is stored too, and finished results are kept for the same period as progress, counted from when you last began or finished a task. Once all are finished, the record and the results expire after the same period as a result.",
   "privacy.storage.retake":
     "The completion date record is there to recognise repeats. It keeps only the date (UTC) and the version of the last finished test, with no answers or results. It expires at the first UTC midnight after {retakeDays} days have passed since that date, and is removed the next time you open this site. Finishing another test within that period replaces it with the new date. Discarding an unfinished test on the top page keeps the record; the delete button below removes it.",
   "privacy.logs.heading": "Access logs",
   "privacy.logs.body":
     "This site is served by Firebase Hosting. The hosting provider receives ordinary access logs, such as your IP address.",
+  "privacy.analytics.heading": "Visit measurement",
+  "privacy.analytics.body":
+    "Only if you allow it, Google Analytics (through Google Tag Manager) measures the pages you open, actions such as link clicks and scrolling, when you visit, the site you came from, your type of browser and device, and your approximate region. We use this to improve the site. The measurements are sent to Google, which also receives your IP address. Nothing is sent to Google until you allow it.",
+  "privacy.analytics.never":
+    "Your answers, your results such as the estimates, and the text and image you share are not included. That a task page or a result page was opened is recorded as a page.",
+  "privacy.analytics.cookies":
+    "If you allow it, cookies whose names begin with _ga are saved for up to two years to recognise visits from the same browser. Stopping the measurement, or deleting the saved data, stops it and removes these cookies. Use for advertising is set to denied.",
+  "privacy.analytics.google": "How Google uses this information (Google's site)",
   "privacy.terms.heading": "Terms",
   "privacy.terms.body":
     "The result is a provisional guide. It is not intended for decisions about admission, hiring or personnel.",
