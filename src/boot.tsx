@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { startAnalytics } from "./analytics/analytics.ts";
 import { App, startDataLoad, type DataOutcome } from "./App.tsx";
 import type { AnyTestDefinition } from "./battery/context.ts";
 import { TESTS } from "./battery/registry.ts";
@@ -27,6 +28,7 @@ export type BootHandle = { readonly unmount: () => void };
 /**
  * Starts the app in `root` (#74):
  * 1. removes expired or malformed saved data, before anything loads;
+ *    then starts measuring visits if the saved answer allows it;
  * 2. picks the language and sets `<html lang>`;
  * 3. starts the catalog and the data load together, and, on a direct load of
  *    a test's path, that test's screens;
@@ -38,6 +40,8 @@ export function boot(root: HTMLElement, options: BootOptions = {}): BootHandle {
     Date.now(),
     tests.map((test) => test.core),
   );
+
+  const stopAnalytics = startAnalytics();
 
   const locale = initialLocale();
   document.documentElement.lang = locale;
@@ -78,6 +82,7 @@ export function boot(root: HTMLElement, options: BootOptions = {}): BootHandle {
   return {
     unmount: () => {
       unmounted = true;
+      stopAnalytics();
       reactRoot.unmount();
     },
   };

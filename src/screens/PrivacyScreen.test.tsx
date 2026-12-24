@@ -26,13 +26,14 @@ function storageParagraph(heading: string): string {
 }
 
 describe("PrivacyScreen", () => {
-  it("has the five sections, filled periods and no shared-device appeal", () => {
+  it("has the six sections, filled periods and no shared-device appeal", () => {
     const { container } = renderScreen(<PrivacyScreen />, { path: "/privacy" });
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
       en["privacy.local.heading"],
       en["privacy.storage.heading"],
       en["privacy.logs.heading"],
+      en["privacy.analytics.heading"],
       en["privacy.terms.heading"],
       en["privacy.delete.heading"],
     ]);

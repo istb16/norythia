@@ -11,7 +11,7 @@ import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
 import { normedIq as mrotIq } from "../../core/mental-rotation/norms.ts";
 import { defaultReference, estimateNormed, type NormedScore } from "../../core/norms/norms.ts";
-import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
+import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { computeResult, isOutsideClaim } from "../../core/session/engine.ts";
 import { isOutsideClaim as scodeOutside } from "../../core/symbol-coding/conditions.ts";
@@ -33,6 +33,7 @@ import results from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import styles from "./CompositeCard.module.css";
 import { compositeShare } from "./share.ts";
+import { PostLink } from "../PostLink.tsx";
 
 let dataPromise: Promise<CompositeData> | null = null;
 
@@ -316,16 +317,7 @@ function CompositeShareSection({ composite, scale, outside }: { readonly composi
         {tooLong && ` ${t("result.share.tooLong")}`}
       </p>
       <div className={shared.actions}>
-        {tooLong ? (
-          <button type="button" className={results.shareLink} disabled>
-            {t("result.share.open")}
-          </button>
-        ) : (
-          <a className={results.shareLink} href={buildIntentUrl(text)} target="_blank" rel="noopener noreferrer">
-            {t("result.share.open")}
-            <span className={results.visuallyHidden}> {t("common.newTab")}</span>
-          </a>
-        )}
+        <PostLink text={text} disabled={tooLong} />
       </div>
       <ShareImage card={share.card} text={text} disabled={tooLong} />
     </section>

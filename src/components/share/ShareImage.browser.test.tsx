@@ -65,9 +65,14 @@ describe("ShareImage in a browser (#47)", () => {
     expect(img.src.startsWith("data:image/png;base64,")).toBe(true);
     expect([img.naturalWidth, img.naturalHeight]).toEqual([CARD_WIDTH, CARD_HEIGHT]);
     expect(img.alt).toContain("Estimated IQ (reference only, US adults)");
-    const save = screen.getByRole("link", { name: en["result.share.image.save"] });
-    expect(save.getAttribute("download")).toBe(CARD_FILE_NAME);
-    expect(save.getAttribute("href")).toBe(img.src);
+    const saved: { name: string; url: string; inPage: boolean }[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push({ name: this.download, url: this.href, inPage: this.isConnected });
+    });
+    await userEvent.click(screen.getByRole("button", { name: en["result.share.image.save"] }));
+    click.mockRestore();
+    // The link is never in the page: visit measurement watches the page's links.
+    expect(saved).toEqual([{ name: CARD_FILE_NAME, url: img.src, inPage: false }]);
   });
 
   it("draws the same image in dark mode, and a different one for a different card", async () => {

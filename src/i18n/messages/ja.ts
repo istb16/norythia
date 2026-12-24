@@ -1274,18 +1274,36 @@ export const ja = {
   "vocab.details.notComparable":
     "推定 IQ（参考値・英国のオンライン標本基準）は、図形の課題の推定 IQ（参考値・日本の成人基準）や推定 IQ（参考値・米国の成人基準）、対称スパン課題の推定 IQ（参考値・ポーランドの若年成人基準）、心的回転課題の推定 IQ（参考値・ドイツ語圏のオンライン標本基準）、符号置換課題の推定 IQ（参考値・英語圏のオンライン標本基準）とは、課題も基準も違うため比べられません。",
 
+  "analytics.label": "アクセスの計測の確認",
+  "analytics.ask":
+    "サイトの改善のために、開いたページや操作を Google Analytics で計測してもよいですか？回答や結果は送りません。",
+  "analytics.more": "くわしい説明",
+  "analytics.allow": "許可する",
+  "analytics.deny": "許可しない",
+  "analytics.stop": "計測をやめる",
+  "analytics.state.on": "今は計測を許可しています。",
+  "analytics.state.off": "今は計測していません。",
+
   "privacy.title": "プライバシーと利用条件",
   "privacy.local.heading": "処理の場所",
   "privacy.local.body":
     "回答と結果はお使いのブラウザ内で処理され、サーバーに送信されることはありません。",
   "privacy.storage.heading": "保存されるデータ",
   "privacy.storage.body":
-    "途中の進行状況、終了後の結果、表示言語の設定、完了日の記録は、このブラウザの localStorage に保存されます。進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultMinutes} 分で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。",
+    "途中の進行状況、終了後の結果、表示言語の設定、アクセスの計測を許可するかどうか、完了日の記録は、このブラウザの localStorage に保存されます。進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultMinutes} 分で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。",
   "privacy.storage.retake":
     "完了日の記録は、受け直しを見分けるためのもので、最後に測定を終えた日付（UTC）と版だけを残し、回答や結果は残しません。終えた日から {retakeDays} 日が過ぎたあと、最初に UTC の日付が変わった時点で期限切れになり、次にこのサイトを開いたときに削除されます。期間内にもう一度終えると、記録はその日付に置き換わります。トップで途中の測定を破棄しても記録は残り、下の削除のボタンで消せます。",
   "privacy.logs.heading": "アクセスログ",
   "privacy.logs.body":
     "このサイトは Firebase Hosting で配信しています。ホスティング事業者は通常のアクセスログ（IP アドレスなど）を受け取ります。",
+  "privacy.analytics.heading": "アクセスの計測",
+  "privacy.analytics.body":
+    "許可した場合だけ、Google Analytics（Google タグ マネージャーを使用）で、開いたページ、リンクのクリックやスクロールなどの操作、訪れた日時、参照元、ブラウザと端末の種類、おおよその地域を計測し、サイトの改善に使います。計測の情報は Google に送られ、Google は IP アドレスも受け取ります。許可するまで、Google には何も送りません。",
+  "privacy.analytics.never":
+    "回答、推定値などの結果、共有の文と画像は計測に含めません。課題の画面や結果の画面を開いたことは、ページとして記録されます。",
+  "privacy.analytics.cookies":
+    "許可すると、同じブラウザからの訪問を見分けるための Cookie（_ga で始まるもの。期限は最長 2 年）が保存されます。計測をやめるか、保存データを削除すると、計測を止めてこの Cookie を消します。広告のための利用は許可しない設定にしています。",
+  "privacy.analytics.google": "Google による情報の使い方（Google のサイト）",
   "privacy.terms.heading": "利用条件",
   "privacy.terms.body":
     "結果は暫定的な目安です。進学・就職・人事などの判断材料として使うことは想定していません。",

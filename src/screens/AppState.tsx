@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from "react";
+import { forgetAnalytics } from "../analytics/analytics.ts";
 import { useVisibleTests } from "../battery/context.ts";
 import { sessionKey } from "../core/battery/keys.ts";
 import {
@@ -427,6 +428,7 @@ export function AppStateProvider({
   }, [runs, shownKey]);
   const [deleteAll] = useState(() => () => {
     clearAll();
+    forgetAnalytics();
     runs.reset();
     for (const slot of slots) slot.reset();
   });

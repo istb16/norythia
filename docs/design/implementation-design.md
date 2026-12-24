@@ -6,7 +6,7 @@ NORYTHIA の MVP の実装設計です。React + TypeScript + Vite で作る、�
 - 項目パラメータは元の問題の較正値を近似として当てはめた暫定値で、NORYTHIA の描画での同等性は確かめておらず、尺度は標準化していません。
 - θ の横に、推定 IQ（参考値）を、基準の名前を添えて区間つきで示します。基準集団は日本の成人と米国の成人で、既定の基準は表示の言語で決まり（日本語は日本の成人、英語は米国の成人）、結果の詳細で切り替えられます。日本語の表示で日本の成人を基準にしたときは、推定偏差値（参考値）も示します。
 - 基準集団ごとの値は、公開データ（較正の回答、米国の人口統計、PIAAC）を `tools/norms/` でつないで推定したものです。計算の結果は `scale.v1.json` に入れて配り、ブラウザでは θ からの換算だけを行います。
-- 外部 API、サーバー側の処理、Service Worker、アクセス解析はありません。
+- サーバー側の処理と Service Worker はありません。外部につなぐのは、許可した人の訪問を計測する Google Analytics だけです（「訪問の計測」）。
 
 ## 1. 構成とレイアウト
 
@@ -988,12 +988,13 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 |---|---|
 | `norythia.session.v1` | `{schemaVersion, dataVersion, seed, consent, status, mode, extended, updatedAt, responses[{itemId, optionIndex, correct, rtMs, timedOut}], currentItemId, currentElapsedMs, retake, completedDay}`。`mode` は `"standard"` か `"short"`、`extended` は短縮版から続きを受けたかどうか、`retake` は始めたときに期間内の完了日の記録があったかどうか、`completedDay` はこのセッションが最初に終わった UTC の日の番号（終わる前は `null`） |
 | `norythia.prefs.v1` | `{locale}` |
+| `norythia.analytics.v1` | 訪問の計測を許可するかどうか `{choice}`（`"granted"` か `"denied"`）。答えるまではなく、形が合わなければ起動時に削除して、もう一度たずねます |
 | `norythia.history.v1` | 完了日の記録 `{schemaVersion: 1, last: {day, mode}}`。最後に終えた検査の UTC の日の番号と版だけで、時刻、回答、結果は持ちません（[実施条件](./administration-conditions.md) の「完了日の記録」） |
 | `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」）、心的回転課題の `norythia.session.mental-rotation.v1`（形は「心的回転課題のセッションと画面」）、符号置換課題の `norythia.session.symbol-coding.v1`（形は「符号置換課題のセッションと画面」）、語彙の課題の `norythia.session.vocabulary.v1`（形は「語彙の課題のセッションと画面」） |
 | `norythia.history.<id>.v1` | あとから足す課題 `<id>` の完了日の記録。形は上と同じで、`mode` はその課題の `forms` のどれか |
 | `norythia.run.v1` | 標準モードで課題を続けて受ける記録（#18）`{schemaVersion: 1, plan: "combined", startedAt, consentedAt?, updatedAt, finishedAt, tests: {<id>: {seed, dataVersion}}}`。始めた時刻、2 つのチェックを全体で受けた時刻（2026-12-21 より前の記録にはない）、最後に動いた時刻、最後の課題を終えた時刻（それまでは `null`）と、続けて受けている間に始めた各課題のセッションの seed と版だけで、回答、結果、課題の時刻は持ちません。課題の順は登録の順で、保存しません（`src/core/battery/run.ts`） |
 
-- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定、続けて受ける記録と、登録した課題ごとに 2 つです（今は 12 個）。
+- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定、計測を許可するかどうか、続けて受ける記録と、登録した課題ごとに 2 つです（今は 13 個）。
 - **セッションの共通の形**: フレームが `baseSessionEntries(schemaVersion)` として `schemaVersion`（その課題の値）、`dataVersion`（64 文字まで）、`seed`、`consent: true`、`status`、有限の `updatedAt`、`retake`、`completedDay`（`null` か 0 以上の整数）を持ちます。課題は自分の項目を足すだけで、共通の項目を省いたり別のスキーマに替えたりすると `buildRegistry` が例外を投げます。項目の順だけは課題が決めるので、図形の課題は今の順のままで、読み込みと保存のバイト列は変わりません。全体は厳密なオブジェクトにします。
 - **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
@@ -1075,8 +1076,20 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 ### ホスティングのログ
 
 - サイトは Firebase Hosting で配信します。ホスティング事業者は、IP アドレスを含む通常のアクセスログを受け取ります。
-- NORYTHIA 自身はアクセス解析を入れず、回答や結果をログに送りません。
+- 回答や結果をログに送りません。
 - `/privacy` でこのことを知らせます。
+
+### 訪問の計測（Google Analytics）
+
+所有者の決定（2026-12-24）で、許可した人の訪問だけを、すべての画面で計測します。コードは `src/analytics/` にあります。
+
+- **許可**: 初めて開いたとき、画面の下に「許可する」「許可しない」を同じ見た目で示します（`AnalyticsConsent`）。答えるまで Google には何もつながず、Cookie も置きません。練習と本番の間は示しません。答えは `/privacy` でいつでも変えられます（`AnalyticsSetting`）。
+- **読み込み**: 許可したあとだけ、Google タグ マネージャーのコンテナ（`GTM-P28QR5Z3`。中身は Google Analytics 4 の `G-MRMW9GRJHB`）を `gtm.js` で読み込みます。広告の 3 つの同意（`ad_storage`、`ad_user_data`、`ad_personalization`）は `denied` にします。
+- **やめるとき**: 計測をやめるか、保存データを削除すると、`ga-disable-<測定 ID>` を立てて送信を止め、`_ga` で始まる Cookie を消します。ほかのタブにも伝わります。
+- **動く場所**: `SITE_URL` のドメインだけです。開発サーバーと既定のドメイン（`web.app`）では、たずねることも計測することもしません。
+- **送らないもの**: 回答、結果、共有の文と画像。コンテナは外部へのリンクのクリックをアドレスごと記録するので、計測を許可した人の画面では、X の投稿はリンクではなくボタンにします（`PostLink`）。画像の保存も、画像そのものをアドレスに持つリンクを画面に置きません（`ShareImage`）。ページのアドレスとタイトルにも結果を入れません。
+- **タグの変更**: コンテナの中身は Google の管理画面で変えられ、リポジトリのテストでは見つかりません。タグを足すときは、送る内容がこの節と `/privacy` の文に合うかを先に確かめます。
+- **利用条件など**: Google アナリティクスとタグ マネージャーの無料版を使います。コンテナと測定の ID は公開される値で、秘密ではありません。読み込めないとき（広告ブロックなど）は計測されないだけで、受検には影響しません。
 
 ### HTTP ヘッダー（`firebase.json`）
 
@@ -1084,7 +1097,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - `headers` は次の 2 件だけで、この順に並べます。
   1. `source: "**"`: CSP、ほかの 4 つのセキュリティヘッダー、`Cache-Control: no-cache`。すべてのパスに当たるので、`/result` などのディープリンクと `/data/` 配下もすべて対象になります。
   2. `source: "/assets/**"`: `Cache-Control: public, max-age=31536000, immutable` だけ。
-- CSP: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`
+- CSP（Google の 3 つのホストは「訪問の計測」のため。[Google の CSP の案内](https://developers.google.com/tag-platform/security/guides/csp)から、広告に要るものを除いたもの）: `default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`
 - ほかのヘッダー:
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: no-referrer`
@@ -1112,7 +1125,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 投稿の文は、表示している言語のカタログで作ります。
 - 共有の画像（#47。4 つの課題とも）:
   - 結果の画面の共有の節に、画像の見本と「画像を保存」を置きます。ファイル付きの Web Share が使える環境（`navigator.canShare({ files })`。主にスマートフォン）では「画像と文を共有」も置き、`navigator.share({ files: [png], text })` で画像と投稿の文をほかのアプリに渡します。共有の画面を閉じただけのとき（`AbortError`）は何も示さず、ほかの失敗では保存して添付するよう示します。
-  - 画像は 1200×675 の PNG で、ブラウザの canvas で描き、データ URL にします（CSP の `img-src 'self' data:` の範囲で、外部にも同じオリジンにも何も送りません）。保存は `<a download>` のデータ URL で、ファイル名は `norythia-result.png` です。X の投稿画面は URL から画像を添付できないので、保存した画像を投稿画面で添付するよう、ボタンの下に短く示します。
+  - 画像は 1200×675 の PNG で、ブラウザの canvas で描き、データ URL にします（CSP の `img-src 'self' data:` の範囲で、外部にも同じオリジンにも何も送りません）。保存は、押したときだけ作る `<a download>` のデータ URL で（画面には置きません）、ファイル名は `norythia-result.png` です。X の投稿画面は URL から画像を添付できないので、保存した画像を投稿画面で添付するよう、ボタンの下に短く示します。
   - 画像の中身は投稿の文と同じチェックボックスに従います。推定値をオンにすると、結果の画面と同じ名前を入れた形の見出し、値、区間の文と、表示の範囲の上の数直線を描き、θ（符号置換課題は Gs z）をオンにするとその行を足します。推定値がないときは θ を大きく示します。結果の画面のほかの値は入れません。文面を編集しても画像は変わりません。
   - 試験的な課題では、推定値の行と一緒に投稿の文と同じ注記（基準の限界、比べられないこと、回答の印、試験的であること）を画像にも書き、上限のない画像では省きません。θ も文字数の都合で外しません。
   - 描く内容は `src/core/share/card.ts`（DOM なし）で決め、各課題の `cardFor` と `src/screens/shareCard.ts` が結果の画面の文言から組み立てます。描画は `src/components/share/drawCard.ts`、ボタンと見本は `ShareImage.tsx` です。色は `--card-*`（両テーマで同じ）を読みます。

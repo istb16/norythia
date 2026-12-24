@@ -6,7 +6,7 @@ import { isOutsideClaim, mrotNotes } from "../../core/mental-rotation/conditions
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
 import { experimental, formBlocks } from "../../core/mental-rotation/schemas.ts";
-import { MAX_WEIGHTED_LENGTH, buildIntentUrl, weightedLength } from "../../core/share/share.ts";
+import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
@@ -16,6 +16,7 @@ import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { mrotPaths } from "./paths.ts";
 import { cardFor, conditionText, iqOf, shareFor } from "./result.ts";
+import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
   accuracy: "mrot.result.note.accuracy",
@@ -166,16 +167,7 @@ export function MrotResultScreen() {
           {tooLong && ` ${t("result.share.tooLong")}`}
         </p>
         <div className={shared.actions}>
-          {tooLong ? (
-            <button type="button" className={styles.shareLink} disabled>
-              {t("result.share.open")}
-            </button>
-          ) : (
-            <a className={styles.shareLink} href={buildIntentUrl(text)} target="_blank" rel="noopener noreferrer">
-              {t("result.share.open")}
-              <span className={styles.visuallyHidden}> {t("common.newTab")}</span>
-            </a>
-          )}
+          <PostLink text={text} disabled={tooLong} />
         </div>
         <ShareImage card={card} text={text} disabled={tooLong} />
       </section>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { forgetAnalytics } from "../analytics/analytics.ts";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
@@ -16,7 +17,12 @@ export type LoadErrorScreenProps = {
   readonly onDelete?: () => void;
 };
 
-export function LoadErrorScreen({ onRetry = () => window.location.reload(), onDelete = clearAll }: LoadErrorScreenProps) {
+function deleteSaved(): void {
+  clearAll();
+  forgetAnalytics();
+}
+
+export function LoadErrorScreen({ onRetry = () => window.location.reload(), onDelete = deleteSaved }: LoadErrorScreenProps) {
   const t = useT();
   const [deleted, setDeleted] = useState(false);
   return (
