@@ -1,14 +1,14 @@
-import type { Composite, CompositeScale } from "../../core/composite/compute.ts";
+import type { CompositeScale } from "../../core/composite/compute.ts";
 import type { NormedScore } from "../../core/norms/norms.ts";
 import { buildShareCard, iqRange, type CardValue, type ShareCard } from "../../core/share/card.ts";
 import { HASHTAG, SITE_URL } from "../../config.ts";
-import type { Locale, Translate } from "../../i18n/index.ts";
+import type { Translate } from "../../i18n/index.ts";
 import { formatScore, formatScoreBound } from "../format.ts";
 
 /**
- * The share text and image of the standard mode's result (#18): the
- * composite in the standard mode's own short words, as the result card shows
- * it (the deviation-style value too in the Japanese display), with the
+ * The share text and image of a mode's result (#18): its
+ * value in the modes' own short words, as the result card shows
+ * it (with the deviation-style value where the card has one), with the
  * caution line on the image. The post text holds the values alone (owner's
  * decision 2026-12-25); once a task was taken in its Detailed form it adds
  * each interval and the caution line. No task's value and no reference name:
@@ -19,11 +19,16 @@ export interface CompositeShare {
   readonly card: ShareCard;
 }
 
+/** The values shared: the deviation-style one is null where the result does not show it. */
+export type ShareScores = { readonly iq: NormedScore; readonly deviation: NormedScore | null };
+
 export type ShareOptions = {
   /** A mark makes the intervals a rough guide only. */
   readonly outside: boolean;
-  /** A task of the composite was taken in its Detailed form. */
+  /** A task of the result was taken in its Detailed form. */
   readonly detailed: boolean;
+  /** The image's title; by default the composite's. */
+  readonly title?: string;
 };
 
 function valueLine(t: Translate, key: "std.share.iq" | "std.share.deviation", score: NormedScore, { outside, detailed }: ShareOptions): string {
@@ -43,19 +48,18 @@ function cardValue(t: Translate, label: string, score: NormedScore, outside: boo
   };
 }
 
-export function compositeShare(t: Translate, locale: Locale, composite: Composite, scale: CompositeScale, options: ShareOptions, url: string = SITE_URL): CompositeShare {
+export function compositeShare(t: Translate, scores: ShareScores, scale: CompositeScale, options: ShareOptions, url: string = SITE_URL): CompositeShare {
   const { outside, detailed } = options;
-  const withDeviation = locale === "ja";
+  const { iq, deviation } = scores;
   const lines = [
     t("std.share.line"),
-    valueLine(t, "std.share.iq", composite.iq, options),
-    ...(withDeviation ? [valueLine(t, "std.share.deviation", composite.deviation, options)] : []),
+    valueLine(t, "std.share.iq", iq, options),
+    ...(deviation ? [valueLine(t, "std.share.deviation", deviation, options)] : []),
     ...(detailed ? [t("std.share.caution")] : []),
   ];
   const range = iqRange(scale);
-  const iq = composite.iq;
   const card = buildShareCard({
-    title: t("std.share.image.title"),
+    title: options.title ?? t("std.share.image.title"),
     estimate: {
       ...cardValue(t, t("std.result.iq"), iq, outside),
       axis: {
@@ -68,7 +72,7 @@ export function compositeShare(t: Translate, locale: Locale, composite: Composit
         maxLabel: formatScore(range.max),
       },
     },
-    theta: withDeviation ? cardValue(t, t("std.result.deviation"), composite.deviation, outside) : null,
+    theta: deviation ? cardValue(t, t("std.result.deviation"), deviation, outside) : null,
     notes: [t("std.share.caution")],
   });
   return { text: `${lines.join("\n")}\n${url} ${HASHTAG}`, card };

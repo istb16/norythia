@@ -3,6 +3,8 @@ import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
 import {
   MAX_STORED_RUN_LENGTH,
   RUN_KEY,
+  RUN_PATHS,
+  asCombined,
   inRun,
   keptByRun,
   loadRun,
@@ -140,10 +142,10 @@ describe("the standard mode's run (#18)", () => {
 
   it("takes the composite's tasks only, in registry order (all five since 2026-12-17)", () => {
     const ids = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"];
-    expect(runIds(ids)).toEqual(ids);
-    expect(runIds(["vocabulary", "later-task", "matrix"])).toEqual(["vocabulary", "matrix"]);
-    expect(runTakes("vocabulary")).toBe(true);
-    expect(runTakes("later-task")).toBe(false);
+    expect(runIds(ids, "combined")).toEqual(ids);
+    expect(runIds(["vocabulary", "later-task", "matrix"], "combined")).toEqual(["vocabulary", "matrix"]);
+    expect(runTakes("vocabulary", "combined")).toBe(true);
+    expect(runTakes("later-task", "combined")).toBe(false);
   });
 
   it("the next test skips the tests it does not take", () => {
@@ -165,5 +167,30 @@ describe("the standard mode's run (#18)", () => {
     expect(consentCovers(consented, "matrix", NOW + SESSION_TTL_MS - 1)).toBe(true);
     expect(consentCovers(consented, "matrix", NOW + SESSION_TTL_MS)).toBe(false);
     expect(parseRun(JSON.stringify({ ...consented, consentedAt: -1 }))).toBeNull();
+  });
+});
+
+describe("the simple mode's run (owner's decision 2026-12-25)", () => {
+  const ids = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"];
+
+  it("takes the figural task alone, has its own page and round-trips", () => {
+    const run = newRun(NOW, true, "simple");
+    expect(parseRun(JSON.stringify(run))).toEqual(run);
+    expect(RUN_PATHS).toEqual({ simple: "/simple", combined: "/combined" });
+    expect(runIds(ids, "simple")).toEqual(["matrix"]);
+    expect(consentCovers(run, "matrix", NOW)).toBe(true);
+    expect(consentCovers(run, "symmetry-span", NOW)).toBe(false);
+    const begun = withBegun(run, "matrix", session(7, "in-progress"), NOW);
+    const tests = ids.map((id) => ({ id, session: id === "matrix" ? session(7, "finished") : null }));
+    expect(nextInRun(begun, tests)).toBeNull();
+  });
+
+  it("carried on as the normal mode's, keeps the finished task and the checks and opens again", () => {
+    const done: Run = { ...withBegun(newRun(NOW, true, "simple"), "matrix", session(7, "in-progress"), NOW), finishedAt: NOW + 1 };
+    const on = asCombined(done, NOW + 2);
+    expect(on).toEqual({ ...done, plan: "combined", updatedAt: NOW + 2, finishedAt: null });
+    const tests = ids.map((id) => ({ id, session: id === "matrix" ? session(7, "finished") : null }));
+    expect(nextInRun(on, tests)).toBe("symmetry-span");
+    expect(consentCovers(on, "symmetry-span", NOW + 3)).toBe(true);
   });
 });

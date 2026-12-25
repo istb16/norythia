@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
 import { correctEstimate } from "../core/irt/correction.ts";
 import { estimateNormed } from "../core/norms/norms.ts";
+import { newRun, saveRun } from "../core/battery/run.ts";
 import { formLength, maxFormMinutes } from "../core/session/engine.ts";
 import { formatTheta } from "./format.ts";
 import { SAMPLE_EAP } from "./top/examples.ts";
@@ -355,13 +356,16 @@ describe("GuideScreen flow, results sample and privacy (#19)", () => {
 describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
   const hrefs = (root: ParentNode) => [...root.querySelectorAll("a")].map((a) => a.getAttribute("href"));
 
-  it("leads with the estimated IQ test's start, its tasks and time, and two links on", () => {
+  it("leads with the two modes, what each takes, the tasks, and two links on (owner's decision 2026-12-25)", () => {
     const { container } = renderScreen(<TopScreen />, { path: "/" });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["std.hero.title"]);
     const hero = container.querySelector("[data-top-hero]") as HTMLElement;
-    expect(within(hero).getByRole("link", { name: en["std.hero.start"] }).getAttribute("href")).toBe("/combined");
+    const modes = within(within(hero).getByRole("group", { name: en["std.mode.choose"] })).getAllByRole("link");
+    expect(modes.map((a) => a.getAttribute("href"))).toEqual(["/simple", "/combined"]);
+    expect(modes.map((a) => a.querySelector("strong")?.textContent)).toEqual([en["std.simple.title"], en["std.run.title"]]);
+    expect(modes[0]?.textContent).toContain(format(en["std.simple.meta"], { count: 24, minutes: 12 }));
     // Every task's short form: 12 + 7 + 10 + 5 + 4 minutes in the English display.
-    expect(hero.querySelector("[data-top-meta]")?.textContent).toBe(format(en["std.hero.meta"], { count: 5, minutes: 38 }));
+    expect(modes[1]?.textContent).toContain(format(en["std.hero.meta"], { count: 5, minutes: 38 }));
     expect([...container.querySelectorAll("[data-top-task]")].map((li) => li.getAttribute("data-top-task"))).toEqual([
       "matrix",
       "symmetry-span",
@@ -381,7 +385,7 @@ describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
     // The heading, the start and the picture share the band.
     const band = container.querySelector("[data-page-lead]") as HTMLElement;
     expect(band.querySelector("h1")?.textContent).toBe(en["std.hero.title"]);
-    expect(band.querySelector("[data-top-start]")).toBeTruthy();
+    expect(band.querySelectorAll("[data-top-mode]")).toHaveLength(2);
     expect(band.querySelector('[data-top-art="hero"]')).toBeTruthy();
     expect(band.querySelector('[data-top-art="pattern"] pattern')).toBeTruthy();
     // Each task: its picture, its name and its one line.
@@ -422,14 +426,28 @@ describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
 
   it("in the Japanese display leaves the English vocabulary task out: four tasks, no name", () => {
     const { container } = renderScreen(<TopScreen />, { path: "/", locale: "ja" });
-    expect(container.querySelector("[data-top-meta]")?.textContent).toBe(format(ja["std.hero.meta"], { count: 4, minutes: 34 }));
+    expect(container.querySelector('[data-top-mode="combined"]')?.textContent).toContain(format(ja["std.hero.meta"], { count: 4, minutes: 34 }));
     expect(container.querySelector('[data-top-task="vocabulary"]')).toBeNull();
     expect(container.textContent).not.toContain(ja["test.vocabulary.name"]);
+  });
+
+  it("while a run exists, the one way on is its own mode's page (2026-12-25)", () => {
+    for (const [plan, path] of [["simple", "/simple"], ["combined", "/combined"]] as const) {
+      for (const [finishedAt, label] of [[null, en["std.hero.continue"]], [Date.now(), en["std.hero.result"]]] as const) {
+        saveRun({ ...newRun(Date.now(), true, plan), finishedAt });
+        const { container } = renderScreen(<TopScreen />, { path: "/" });
+        const start = container.querySelector("[data-top-start]");
+        expect([start?.textContent, start?.getAttribute("href")]).toEqual([label, path]);
+        expect(container.querySelector("[data-top-mode]")).toBeNull();
+        cleanup();
+      }
+    }
   });
 
   it("while a test is in progress: no start, and that test's continue and discard", () => {
     const { container } = renderScreen(<TopScreen />, { path: "/", session: savedSession(shippedData(), 3) });
     expect(container.querySelector("[data-top-start]")).toBeNull();
+    expect(container.querySelector("[data-top-mode]")).toBeNull();
     expect(screen.getByText(en["std.hero.busy"])).toBeTruthy();
     expect(screen.getByRole("button", { name: `${en["top.resume.continue"]} ${en["test.matrix.name"]}` })).toBeTruthy();
     expect(hrefs(container).filter((h) => h?.includes("start"))).toEqual([]);

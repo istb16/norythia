@@ -4,6 +4,7 @@ import { useVisibleTests } from "../battery/context.ts";
 import { sessionKey } from "../core/battery/keys.ts";
 import {
   RUN_KEY,
+  asCombined,
   clearRun,
   inRun,
   keptByRun,
@@ -15,6 +16,7 @@ import {
   saveRun,
   withBegun,
   type Run,
+  type RunPlan,
 } from "../core/battery/run.ts";
 import {
   clearAll,
@@ -348,8 +350,19 @@ class RunHolder {
     this.changed();
   }
 
-  start = (consented = false): void => {
-    this.write(newRun(Date.now(), consented));
+  start = (consented = false, plan: RunPlan = "combined"): void => {
+    this.write(newRun(Date.now(), consented, plan));
+  };
+
+  carryOn = (): boolean => {
+    const now = Date.now();
+    const run = this.current(now);
+    if (run === null) {
+      this.changed();
+      return false;
+    }
+    this.write(asCombined(run, now));
+    return true;
   };
 
   end = (): void => {
@@ -376,14 +389,14 @@ class RunHolder {
   readonly hooks: SlotHooks = {
     begun: (slot, session, now) => {
       const run = this.current(now);
-      if (run !== null && runTakes(slot.core.id)) this.write(withBegun(run, slot.core.id, session, now));
+      if (run !== null && runTakes(slot.core.id, run.plan)) this.write(withBegun(run, slot.core.id, session, now));
     },
     finished: (slot, session, now) => {
       const run = this.current(now);
       if (run === null || !inRun(run, slot.core.id, session)) return;
       // Every test finished in the run: from now the run keeps its results for the result TTL only.
       const all = this.slots()
-        .filter((s) => runTakes(s.core.id) && (this.shown === null || this.shown.has(s.core.id)))
+        .filter((s) => runTakes(s.core.id, run.plan) && (this.shown === null || this.shown.has(s.core.id)))
         .every((s) => s.session !== null && s.session.status === "finished" && inRun(run, s.core.id, s.session));
       this.write({ ...run, updatedAt: now, finishedAt: all ? now : null });
     },
@@ -502,12 +515,14 @@ export function useTestStates(): readonly (TestStateValue<BaseSession, unknown> 
 export type RunState = {
   readonly run: Run | null;
   /** Starts a new run, replacing any other; `consented` records the two checks given for it. The tests' sessions stay. */
-  readonly startRun: (consented?: boolean) => void;
+  readonly startRun: (consented?: boolean, plan?: RunPlan) => void;
+  /** Carries the simple mode's run on as the normal mode's, keeping its finished task. False when the run has ended. */
+  readonly carryOnRun: () => boolean;
   /** Ends the run (removes its record); the tests' sessions stay, with their own expiry. */
   readonly endRun: () => void;
 };
 
 export function useRun(): RunState {
   const value = useContextValue();
-  return { run: value.runs.run, startRun: value.runs.start, endRun: value.runs.end };
+  return { run: value.runs.run, startRun: value.runs.start, carryOnRun: value.runs.carryOn, endRun: value.runs.end };
 }

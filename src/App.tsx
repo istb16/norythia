@@ -8,7 +8,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
-import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, runIds, runTakes, stepOf } from "./core/battery/run.ts";
+import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, RUN_PATHS, runIds, runTakes, stepOf } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
@@ -32,6 +32,7 @@ import { TopScreen } from "./screens/TopScreen.tsx";
 // The run pages (#18) load on demand, so the first load of the top page stays within its budget.
 const GuideScreen = lazy(() => import("./screens/GuideScreen.tsx").then((module) => ({ default: module.GuideScreen })));
 const TasksScreen = lazy(() => import("./screens/TasksScreen.tsx").then((module) => ({ default: module.TasksScreen })));
+const SimpleScreen = lazy(() => import("./screens/SimpleScreen.tsx").then((module) => ({ default: module.SimpleScreen })));
 const CombinedScreen = lazy(() => import("./screens/CombinedScreen.tsx").then((module) => ({ default: module.CombinedScreen })));
 
 /** A frame screen that could not be loaded shows the screen error, which offers a reload. */
@@ -53,6 +54,7 @@ const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   "/about": AboutScreen,
   "/sources": SourcesScreen,
   "/privacy": PrivacyScreen,
+  "/simple": SimpleScreen,
   "/combined": CombinedScreen,
   [RUN_NEXT_PATH]: RunAdvance,
   "/guide": GuideScreen,
@@ -153,13 +155,14 @@ function useNextInRun(): { readonly test: AnyTestDefinition; readonly path: stri
 /**
  * Where a task finished in the run leads (owner's decision 2026-12-21):
  * straight to the next task's start page (its test page while it is in
- * progress in the run), or to the run's page (the composite) once every task
+ * progress in the run), or to the run's page (its result) once every task
  * is finished, or when there is no run. Its own address is replaced, so Back
  * does not return to it.
  */
 export function RunAdvance() {
   const next = useNextInRun();
-  return <Redirect to={next ? next.path : RUN_PATH} />;
+  const { run } = useRun();
+  return <Redirect to={next ? next.path : run ? RUN_PATHS[run.plan] : RUN_PATH} />;
 }
 
 /**
@@ -178,11 +181,11 @@ export function RunNext() {
   if (run === null) return null;
   const owner = tests.find((test) => test.roles.resultPath === path);
   const own = owner ? states.find((s) => s.id === owner.core.id) : undefined;
-  if (!owner || own?.session?.status !== "finished" || !runTakes(owner.core.id) || !inRun(run, owner.core.id, own.session)) return null;
+  if (!owner || own?.session?.status !== "finished" || !runTakes(owner.core.id, run.plan) || !inRun(run, owner.core.id, own.session)) return null;
   return (
     <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-next={nextTest?.core.id ?? "done"}>
       <p>{nextTest ? t("std.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
-      <Link to={next ? next.path : RUN_PATH} className={buttonClass("primary", "large")}>
+      <Link to={next ? next.path : RUN_PATHS[run.plan]} className={buttonClass("primary", "large")}>
         {t(nextTest ? "std.next.link" : "std.next.summary")}
       </Link>
     </nav>
@@ -197,10 +200,10 @@ function useRunPlace(): { readonly id: string; readonly index: number; readonly 
   const { run } = useRun();
   if (run === null) return null;
   const owner = tests.find((test) => test.roles.startPaths.includes(path));
-  if (!owner || !runTakes(owner.core.id)) return null;
+  if (!owner || !runTakes(owner.core.id, run.plan)) return null;
   const own = states.find((s) => s.id === owner.core.id);
   if (own?.session?.status === "finished" && inRun(run, owner.core.id, own.session)) return null;
-  const ids = runIds(tests.map((test) => test.core.id));
+  const ids = runIds(tests.map((test) => test.core.id), run.plan);
   const index = ids.indexOf(owner.core.id);
   if (index < 0) return null;
   return { id: owner.core.id, index: index + 1, total: ids.length };
@@ -209,12 +212,12 @@ function useRunPlace(): { readonly id: string; readonly index: number; readonly 
 /**
  * On a task's start page while the run takes it: which of the run's tasks
  * this is, and the way back to the run's list, so the start does not feel
- * like a page of its own (#18).
+ * like a page of its own (#18). A run of one task has no list to go back to.
  */
 export function RunContext() {
   const t = useT();
   const place = useRunPlace();
-  if (place === null) return null;
+  if (place === null || place.total < 2) return null;
   return (
     <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-context={place.id}>
       <p>{t("std.context.body", { index: place.index, total: place.total })}</p>

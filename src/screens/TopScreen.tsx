@@ -7,7 +7,7 @@ import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState, useRun, useTestStates } from "./AppState.tsx";
 import { runMinutes } from "./run/RunMinutes.tsx";
-import { RUN_PATH, runIds } from "../core/battery/run.ts";
+import { RUN_PATHS, runIds, runTakes } from "../core/battery/run.ts";
 import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
 import styles from "./TopScreen.module.css";
@@ -288,9 +288,10 @@ const STEPS = [
 ] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
 
 /**
- * The top page (#18, owner's decision 2026-12-17): the estimated IQ test is
- * the way to take it. The band holds the name, the catch, the time and one
- * start with a picture; then three points, the tasks with their pictures,
+ * The top page (#18, owner's decisions 2026-12-17 and 2026-12-25): the
+ * estimated IQ test is the way to take it, in the simple or the normal mode.
+ * The band holds the name, the catch and the two modes with what each takes
+ * (or the one way on while a run exists) with a picture; then three points, the tasks with their pictures,
  * the steps and two links, in plain words; the explanation and each task on
  * its own are one link away. While a test is in progress, its continue and
  * discard come first and no new start is offered.
@@ -300,11 +301,11 @@ export function TopScreen() {
   const tests = useVisibleTests();
   const entries = entriesOf(tests, useTestStates());
   const { run } = useRun();
-  const ids = runIds(entries.map(({ test }) => test.core.id));
+  const ids = runIds(entries.map(({ test }) => test.core.id), "combined");
   const combined = entries.filter(({ test }) => ids.includes(test.core.id));
+  const { data } = useAppState();
+  const simple = entries.filter(({ test }) => runTakes(test.core.id, "simple"));
   const running = entries.some(({ state }) => state.session?.status === "in-progress");
-  const combinedRun = run !== null;
-  const finished = combinedRun && run.finishedAt !== null;
 
   const hero = (
     <>
@@ -312,17 +313,28 @@ export function TopScreen() {
       <section className={styles.heroBody} aria-label={t("std.hero.title")} data-top-hero>
         <HeroMark />
         <p className={styles.catch}>{t("std.hero.catch")}</p>
-        <p className={styles.meta} data-top-meta>
-          {t("std.hero.meta", { count: combined.length, minutes: runMinutes(combined)[0] })}
-        </p>
-        {running && !combinedRun ? (
+        {run !== null ? (
+          <div className={styles.heroActions}>
+            <Link to={RUN_PATHS[run.plan]} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
+              {t(run.finishedAt !== null ? "std.hero.result" : "std.hero.continue")}
+            </Link>
+          </div>
+        ) : running ? (
           <p className={styles.busy} data-top-busy>
             {t("std.hero.busy")}
           </p>
         ) : (
-          <div className={styles.heroActions}>
-            <Link to={RUN_PATH} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
-              {t(finished ? "std.hero.result" : combinedRun ? "std.hero.continue" : "std.hero.start")}
+          <div role="group" aria-labelledby="top-modes" className={styles.modes} data-top-modes>
+            <p id="top-modes" className={styles.meta}>
+              {t("std.mode.choose")}
+            </p>
+            <Link to={RUN_PATHS.simple} className={styles.mode} data-top-mode="simple">
+              <strong>{t("std.simple.title")}</strong>
+              <span>{t("std.simple.meta", { count: formLength(data, "short"), minutes: runMinutes(simple)[0] })}</span>
+            </Link>
+            <Link to={RUN_PATHS.combined} className={styles.mode} data-top-mode="combined">
+              <strong>{t("std.run.title")}</strong>
+              <span>{t("std.hero.meta", { count: combined.length, minutes: runMinutes(combined)[0] })}</span>
             </Link>
           </div>
         )}
@@ -358,6 +370,7 @@ export function TopScreen() {
         <h2 id="top-tasks" className={shared.sectionTitle}>
           {t("std.tasks.heading")}
         </h2>
+        <p className={shared.muted}>{t("std.tasks.modes")}</p>
         <ol className={styles.taskList}>
           {combined.map(({ test }, i) => {
             const line = TASK_LINES[test.core.id];
