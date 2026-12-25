@@ -186,10 +186,12 @@ export function TrialRun({ content, mode, grid, leadMs = 0, timing, deadlineMs, 
         repeats={recallRepeats}
         onChoose={(cell) => setChosen((c) => (c.length < length ? [...c, cell] : c))}
       />
-      <p id="sspan-recall">{t("sspan.trial.recall.heading")}</p>
-      <p aria-live="polite">{t("sspan.trial.recall.count", { count: chosen.length, total: length })}</p>
-      <p className={shared.muted}>{t(allowBlank ? "sspan.trial.recall.hintBlank" : "sspan.trial.recall.hint")}</p>
-      <div className={shared.actions}>
+      <div className={styles.recallText}>
+        <p id="sspan-recall">{t("sspan.trial.recall.heading")}</p>
+        <p aria-live="polite">{t("sspan.trial.recall.count", { count: chosen.length, total: length })}</p>
+      </div>
+      {/* Before the hints, so a phone keeps Submit in view with the grid. */}
+      <div className={[shared.actions, styles.recallActions].join(" ")}>
         {allowBlank && (
           <Button variant="secondary" disabled={full} onClick={() => setChosen((c) => (c.length < length ? [...c, BLANK] : c))}>
             {t("sspan.trial.recall.blank")}
@@ -201,6 +203,10 @@ export function TrialRun({ content, mode, grid, leadMs = 0, timing, deadlineMs, 
         <Button disabled={!full} onClick={submit}>
           {t("sspan.trial.recall.submit")}
         </Button>
+      </div>
+      <div className={shared.muted}>
+        {allowBlank && <p>{t("sspan.trial.recall.hintBlank")}</p>}
+        <p className={styles.keyboardHint}>{t("sspan.trial.recall.hint")}</p>
       </div>
     </div>
   );

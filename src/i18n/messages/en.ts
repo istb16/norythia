@@ -721,14 +721,14 @@ export const en: Record<MessageKey, string> = {
   "sspan.trial.gridSquare": "A {rows} × {cols} grid with one square shown.",
   "sspan.trial.gridEmpty": "A {rows} × {cols} grid with no square shown.",
   "sspan.trial.watch": "Remember the position of the square.",
-  "sspan.trial.recall.heading": "Choose the squares' positions in the order they appeared.",
+  "sspan.trial.recall.heading": "Choose the squares in the order they appeared.",
   "sspan.trial.recall.gridLabel": "{rows} × {cols} grid",
   "sspan.trial.recall.cell": "Row {row}, column {col}",
   "sspan.trial.recall.cellChosen": "Row {row}, column {col} (chosen as number {order})",
   "sspan.trial.recall.count": "{count} of {total} chosen.",
   "sspan.trial.recall.hint": "Move between cells with the arrow keys and choose with Enter or Space.",
   "sspan.trial.recall.hintBlank":
-    "Move between cells with the arrow keys and choose with Enter or Space. Skip a position you do not remember with \"Blank\".",
+    "Skip a position you do not remember with \"Blank\".",
   "sspan.trial.recall.blank": "Blank",
   "sspan.trial.recall.clear": "Clear",
   "sspan.trial.recall.submit": "Submit",
@@ -880,12 +880,12 @@ export const en: Record<MessageKey, string> = {
 
   "mrot.practice.title": "Practice",
   "mrot.practice.intro":
-    "Before the test you practise {trials} trials. Practice is not scored or timed. After each answer you see whether the alternatives you selected were right.",
+    "First, {trials} practice trials, not scored or timed. After each one you see which answers were right.",
   "mrot.practice.progress": "{current} / {total}",
-  "mrot.practice.feedback": "{correct} of the {selected} alternatives you selected were correct ({needed} are correct).",
+  "mrot.practice.feedback": "Selected: {selected}. Of those, correct: {correct} (correct alternatives in all: {needed}).",
   "mrot.practice.next": "Next",
 
-  "mrot.trial.instruction": "Select the {correct} alternatives that are the model figure turned.",
+  "mrot.trial.instruction": "Select every alternative that is the model figure turned ({correct} in all).",
   "mrot.trial.target": "Model figure",
   "mrot.trial.alternatives": "Alternatives",
   "mrot.trial.alternative": "Alternative {n}",

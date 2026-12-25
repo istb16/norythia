@@ -216,6 +216,16 @@
     align-self: center;
   }
 
+  /* Beside the time left, the progress stays on one line. */
+  .testLayout > h1 {
+    font-size: 1.25rem;
+  }
+
+  /* The bar under it is named "time left" already; the seconds alone are clear and leave the heading its line. */
+  .testLayout .timer > :first-child > :first-child {
+    display: none;
+  }
+
   /*
    * The stage takes its row's height; the box inside fills it and is the size
    * container, so the matrix adds no height to the row. The box is positioned

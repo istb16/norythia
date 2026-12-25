@@ -721,7 +721,7 @@ export const ja = {
   "sspan.trial.recall.count": "{total} 個のうち {count} 個を選びました。",
   "sspan.trial.recall.hint": "矢印キーでマスを移り、Enter キーかスペースキーで選べます。",
   "sspan.trial.recall.hintBlank":
-    "矢印キーでマスを移り、Enter キーかスペースキーで選べます。覚えていない位置は「空白」で飛ばせます。",
+    "覚えていない位置は「空白」で飛ばせます。",
   "sspan.trial.recall.blank": "空白",
   "sspan.trial.recall.clear": "選び直す",
   "sspan.trial.recall.submit": "回答する",

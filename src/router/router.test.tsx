@@ -22,6 +22,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("scroll", () => {
+  it("a new path starts at the top; the same path keeps its scroll", () => {
+    const root = document.documentElement;
+    window.history.replaceState(null, "", "/");
+    root.scrollTop = 400;
+    navigate("/");
+    expect(root.scrollTop).toBe(400);
+    navigate("/about");
+    expect(root.scrollTop).toBe(0);
+    root.scrollTop = 400;
+    navigate("/sources", { replace: true });
+    expect(root.scrollTop).toBe(0);
+  });
+});
+
 describe("router", () => {
   it("guards", () => {
     renderScreen(<AppRoutes />, { path: "/test" });

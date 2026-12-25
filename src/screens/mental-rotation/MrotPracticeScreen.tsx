@@ -71,7 +71,7 @@ export function MrotPracticeScreen() {
   const bits = selected.padEnd(trial.alternatives.length, "0");
 
   return (
-    <Page title={t("mrot.practice.title")} focusKey={`practice:${index}`}>
+    <Page title={t("mrot.practice.title")} focusKey={`practice:${index}`} fit className={styles.testPage}>
       {index === 0 && <p>{t("mrot.practice.intro", vars)}</p>}
       <p className={shared.muted}>{t("mrot.practice.progress", { current: index + 1, total: content.length })}</p>
       {figure && (
