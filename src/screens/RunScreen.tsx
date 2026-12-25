@@ -14,7 +14,7 @@ import { aboutMinutes, runMinutes } from "./run/RunMinutes.tsx";
 import styles from "./RunScreen.module.css";
 import shared from "./screen.module.css";
 import start from "./StartScreen.module.css";
-import { TASK_LINES } from "./TopScreen.tsx";
+import { entriesOf, TASK_LINES, type Entry } from "./TopScreen.tsx";
 import { TaskArt } from "./top/TopArt.tsx";
 
 const MS_PER_HOUR = 3_600_000;
@@ -29,19 +29,15 @@ const STEP_KEYS = {
 const CONSENTS = ["start.consent.adult", "std.consent.unaided"] as const satisfies readonly MessageKey[];
 
 type SlotState = ReturnType<typeof useTestStates>[number];
-type Row = { readonly test: AnyTestDefinition; readonly state: SlotState };
 
 /** Each visible test a run of `plan` takes, with its state, in registry order. */
-export function rowsOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[], plan: RunPlan): Row[] {
+export function rowsOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[], plan: RunPlan): Entry[] {
   const ids = runIds(tests.map((test) => test.core.id), plan);
-  return tests.filter((test) => ids.includes(test.core.id)).flatMap((test) => {
-    const state = states.find((s) => s.id === test.core.id);
-    return state ? [{ test, state }] : [];
-  });
+  return entriesOf(tests.filter((test) => ids.includes(test.core.id)), states);
 }
 
 type RunRowProps = {
-  readonly row: Row;
+  readonly row: Entry;
   readonly run: Run;
   readonly next: boolean;
   readonly t: Translate;

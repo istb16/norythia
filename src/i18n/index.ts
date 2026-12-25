@@ -20,7 +20,7 @@ export type FormatVars = Readonly<Record<string, string | number>>;
 /** localStorage key holding `{locale}`. */
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
 
-export function isLocale(value: unknown): value is Locale {
+function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }
 

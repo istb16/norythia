@@ -3,10 +3,8 @@ import type { BaseSessionEntries } from "../battery/schema.ts";
 import type { TestCore } from "../battery/types.ts";
 import { loadAllData, type LoadedData } from "../data/load.ts";
 import { SCHEMA_VERSION } from "../data/schemas.ts";
+import { checkAgainstBank, pathKey } from "./check.ts";
 import { SESSION_MODES, itemLimitMs, type Session } from "./engine.ts";
-// A cycle: storage.ts binds its wrappers to MATRIX_CORE. Both sides only
-// reach the other's bindings inside functions, never at module evaluation.
-import { checkAgainstBank, pathKey } from "./storage.ts";
 
 /**
  * Largest number of stored responses the schema accepts. Far above any

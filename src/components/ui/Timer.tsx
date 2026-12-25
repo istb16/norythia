@@ -10,7 +10,7 @@ export type TimerProps = {
   readonly className?: string;
 };
 
-export function remainingSeconds(limitMs: number, elapsedMs: number): number {
+function remainingSeconds(limitMs: number, elapsedMs: number): number {
   return Math.max(0, Math.ceil((limitMs - elapsedMs) / 1000));
 }
 
@@ -20,7 +20,7 @@ export function remainingSeconds(limitMs: number, elapsedMs: number): number {
  * change after that, so a screen reader hears it once and is not interrupted
  * every second, even when the item resumes after the warning point.
  */
-export function announcementSeconds(limitMs: number, warnAfterMs: number, elapsedMs: number): number | null {
+function announcementSeconds(limitMs: number, warnAfterMs: number, elapsedMs: number): number | null {
   if (elapsedMs < warnAfterMs) return null;
   return remainingSeconds(limitMs, warnAfterMs);
 }

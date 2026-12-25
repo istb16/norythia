@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { sessionSchemaOf } from "../battery/schema.ts";
 import { correctEstimate } from "../irt/correction.ts";
 import type { Norms } from "../data/schemas.ts";
-import { estimateNormed } from "../norms/norms.ts";
+import { estimateNormed, normedIq } from "../norms/norms.ts";
 import { blockContent, blockOrder, type BlockContent } from "./content.ts";
 import { formLength } from "./schemas.ts";
 import {
@@ -26,7 +26,6 @@ import {
   type MrotSession,
 } from "./engine.ts";
 import { MENTAL_ROTATION_CORE } from "./definition.ts";
-import { normedIq } from "./norms.ts";
 import { mrotShippedFiles, PERFECT, playMrot, WRONG } from "./testing.ts";
 
 const data = mrotShippedFiles();

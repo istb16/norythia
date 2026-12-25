@@ -7,7 +7,7 @@ import { formatDecimal, formatInteger, formatPercent } from "../format.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the symbol coding task in display order; the last four need norms. */
-export const SCODE_METHOD_SECTIONS = [
+const SCODE_METHOD_SECTIONS = [
   "task",
   "scoring",
   "timeCounts",

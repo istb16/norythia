@@ -49,7 +49,10 @@ function toScore(z: number, score: ScoreDefinition, display: Norms["display"]): 
   return { value: Math.round(score.mean + score.sd * clamped), bound };
 }
 
-function toNormedScore(estimate: Pick<NormedEstimate, "z" | "zLo" | "zHi">, score: ScoreDefinition, display: Norms["display"]): NormedScore {
+/** A position relative to a group in its SDs, with its interval. */
+type Position = Pick<NormedEstimate, "z" | "zLo" | "zHi">;
+
+function toNormedScore(estimate: Position, score: ScoreDefinition, display: Norms["display"]): NormedScore {
   return {
     value: toScore(estimate.z, score, display),
     lo: toScore(estimate.zLo, score, display),
@@ -58,8 +61,7 @@ function toNormedScore(estimate: Pick<NormedEstimate, "z" | "zLo" | "zHi">, scor
 }
 
 /**
- * Position of the corrected θ relative to `group` and the two scores with
- * their intervals.
+ * Position of the corrected θ relative to `group`, with its interval.
  *
  * z = (θ* − μ)/σ. The group's uncertainty enters to first order, including the
  * correlation of the mean and ln σ errors:
@@ -73,7 +75,7 @@ function toNormedScore(estimate: Pick<NormedEstimate, "z" | "zLo" | "zHi">, scor
  * an infinite end here, by a branch; a finite end always includes Z²·V_n, also
  * when its θ distance is 0.
  */
-export function estimateNormed(estimate: CorrectedEstimate, group: NormGroup, norms: Norms): NormedEstimate {
+function positionIn(estimate: CorrectedEstimate, group: NormGroup): Position {
   const theta = estimate.theta.value;
   const z = (theta - group.mean) / group.sd;
   const groupVariance = Math.max(
@@ -85,12 +87,34 @@ export function estimateNormed(estimate: CorrectedEstimate, group: NormGroup, no
   const half = (distance: number) => Math.sqrt((distance / group.sd) ** 2 + Z_95 * Z_95 * groupVariance);
   const zLo = estimate.lo.bound === "atOrBelow" ? -Infinity : z - half(theta - estimate.lo.value);
   const zHi = estimate.hi.bound === "atOrAbove" ? Infinity : z + half(estimate.hi.value - theta);
-  const normed = { z, zLo, zHi };
+  return { z, zLo, zHi };
+}
+
+/** Position of the corrected θ relative to `group` (`positionIn`) and the two scores with their intervals. */
+export function estimateNormed(estimate: CorrectedEstimate, group: NormGroup, norms: Norms): NormedEstimate {
+  const position = positionIn(estimate, group);
   return {
-    ...normed,
-    iq: toNormedScore(normed, norms.scores.iq, norms.display),
-    deviation: toNormedScore(normed, norms.scores.deviation, norms.display),
+    ...position,
+    iq: toNormedScore(position, norms.scores.iq, norms.display),
+    deviation: toNormedScore(position, norms.scores.deviation, norms.display),
   };
+}
+
+/** The norms of a task with one reference group and the IQ-style score alone, as its `scale.v1.json` carries them. */
+export interface TaskNorms {
+  readonly scores: { readonly iq: ScoreDefinition };
+  readonly display: Norms["display"];
+  readonly reference: { readonly overall: NormGroup };
+}
+
+/**
+ * The IQ-style value of a corrected θ relative to a task's own norm group,
+ * with its interval: `estimateNormed` restricted to the one score the task
+ * shows. Such a group has no allowance, so there are no sensitivity values.
+ */
+export function normedIq(estimate: CorrectedEstimate, norms: TaskNorms): NormedScore & Position {
+  const position = positionIn(estimate, norms.reference.overall);
+  return { ...position, ...toNormedScore(position, norms.scores.iq, norms.display) };
 }
 
 /** A display language that has a default reference. */

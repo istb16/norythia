@@ -14,7 +14,7 @@ import styles from "./TopScreen.module.css";
 import { HeroArt, HeroPattern, StepArt, TaskArt } from "./top/TopArt.tsx";
 
 /** The two entries: the standard form first and as the primary action. */
-export const FORM_ENTRIES: readonly {
+const FORM_ENTRIES: readonly {
   readonly mode: SessionMode;
   readonly to: string;
   readonly label: MessageKey;
@@ -93,7 +93,7 @@ export function entriesOf(tests: readonly AnyTestDefinition[], states: readonly 
   });
 }
 
-export function Notices({ state, t }: { readonly state: SlotState; readonly t: Translate }) {
+function Notices({ state, t }: { readonly state: SlotState; readonly t: Translate }) {
   return (
     <>
       {state.sessionDiscarded && (
@@ -248,7 +248,7 @@ export function SeveralTests({ entries }: { readonly entries: readonly Entry[] }
 }
 
 /** The logo mark: a 3×3 grid of dots whose last cell is an outline, completed by inference. */
-export function HeroMark() {
+function HeroMark() {
   return (
     <svg className={styles.mark} viewBox="0 0 16 16" aria-hidden="true" focusable="false" data-hero-mark>
       {[0, 1, 2].flatMap((row) =>

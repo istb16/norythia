@@ -1,5 +1,6 @@
-import { Component, Suspense, use, type ComponentType, type ReactNode } from "react";
+import { Suspense, use, type ComponentType } from "react";
 import { useVisibleTests } from "../battery/context.ts";
+import { FallbackBoundary } from "../components/ui/FallbackBoundary.tsx";
 import { runTakes } from "../core/battery/run.ts";
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
@@ -26,19 +27,7 @@ function Card() {
   return <Composite />;
 }
 
-/** A composite that could not be loaded leaves a note and the way to each task's result. */
-class CardBoundary extends Component<{ readonly children?: ReactNode }, { readonly failed: boolean }> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError(): { readonly failed: boolean } {
-    return { failed: true };
-  }
-
-  override render() {
-    return this.state.failed ? <CardFailed /> : this.props.children;
-  }
-}
-
+/** Shown for a composite that could not be loaded: a note and the way to each task's result. */
 function CardFailed() {
   const t = useT();
   const tests = useVisibleTests().filter((test) => runTakes(test.core.id, "combined"));
@@ -69,11 +58,11 @@ export function CombinedScreen() {
     <RunScreen
       plan="combined"
       done={
-        <CardBoundary>
+        <FallbackBoundary fallback={<CardFailed />}>
           <Suspense fallback={<CardLoading />}>
             <Card />
           </Suspense>
-        </CardBoundary>
+        </FallbackBoundary>
       }
     />
   );

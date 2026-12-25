@@ -1,7 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { SESSION_TTL_MS } from "../config.ts";
 import { Page } from "../components/layout/Page.tsx";
-import { ShareImage } from "../components/share/ShareImage.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import type { NormReference } from "../core/data/schemas.ts";
@@ -9,7 +8,7 @@ import { defaultReference, estimateNormed, showsDeviation, type NormedEstimate }
 import { claimNotes } from "../core/session/conditions.ts";
 import { computeResult, extendSession, formLength, isOutsideClaim, maxMinutes } from "../core/session/engine.ts";
 import { buildShareCard, iqRange } from "../core/share/card.ts";
-import { MAX_WEIGHTED_LENGTH, buildShareText, weightedLength } from "../core/share/share.ts";
+import { buildShareText } from "../core/share/share.ts";
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
@@ -18,7 +17,7 @@ import { NormScores } from "./NormScores.tsx";
 import { estimateCard, thetaCard } from "./shareCard.ts";
 import styles from "./ResultScreen.module.css";
 import shared from "./screen.module.css";
-import { PostLink } from "./PostLink.tsx";
+import { SharePost } from "./task/SharePost.tsx";
 
 const MS_PER_HOUR = 3_600_000;
 
@@ -53,8 +52,6 @@ export function ResultScreen() {
     const initial = norms ? defaultReference(norms, locale) : null;
     return initial?.ageGroups.some((band) => band.id === ageGroupId) ?? false;
   });
-  const textId = useId();
-  const counterId = useId();
   const selectId = useId();
   const hintId = useId();
 
@@ -96,7 +93,6 @@ export function ResultScreen() {
     includeTheta ? t("result.share.lineWithTheta", { ...shareVars, theta }) : t("result.share.line", shareVars),
     includeEstimate && reference && overall ? normShareLine(t, reference, overall, outside) : null,
   );
-  const text = edited ?? generated;
   // The image follows the same boxes as the text (#47); an edit of the text does not change it.
   const range = norms ? iqRange(norms) : null;
   const card = buildShareCard({
@@ -115,8 +111,6 @@ export function ResultScreen() {
       : null,
     notes: [],
   });
-  const length = weightedLength(text);
-  const tooLong = length > MAX_WEIGHTED_LENGTH;
 
   // Under the first value shown: what makes its interval a guide only.
   const marks = claimNotes(result.outsideClaim).map((note) => (
@@ -263,25 +257,7 @@ export function ResultScreen() {
             {hasBands && <p className={shared.muted}>{t("norm.share.scope")}</p>}
           </>
         )}
-        <label htmlFor={textId} className={styles.fieldLabel}>
-          {t("result.share.textLabel")}
-        </label>
-        <textarea
-          id={textId}
-          className={styles.textarea}
-          rows={4}
-          value={text}
-          aria-describedby={counterId}
-          onChange={(event) => setEdited(event.currentTarget.value)}
-        />
-        <p id={counterId} className={tooLong ? styles.counterOver : styles.counter} aria-live="polite">
-          {t("result.share.counter", { count: length, max: MAX_WEIGHTED_LENGTH })}
-          {tooLong && ` ${t("result.share.tooLong")}`}
-        </p>
-        <div className={shared.actions}>
-          <PostLink text={text} disabled={tooLong} />
-        </div>
-        <ShareImage card={card} text={text} disabled={tooLong} />
+        <SharePost text={edited ?? generated} onEdit={setEdited} rows={4} card={card} />
       </section>
     </Page>
   );

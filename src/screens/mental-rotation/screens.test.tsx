@@ -33,7 +33,7 @@ import { MrotDetailsScreen } from "./MrotDetailsScreen.tsx";
 import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { MrotPracticeScreen } from "./MrotPracticeScreen.tsx";
 import { MrotResultScreen } from "./MrotResultScreen.tsx";
-import { iqOf, shareFor } from "./result.ts";
+import { iqOf, thetaShare } from "../task/thetaResult.ts";
 
 // Test screens load on demand (#74); load them once so routes render at once.
 beforeAll(() => preloadScreens());
@@ -653,7 +653,7 @@ describe("share", () => {
         for (const includeTheta of [false, true]) {
           for (const includeEstimate of [false, true]) {
             for (const outside of [false, true]) {
-              const share = shareFor(t, data, result.corrected, { count: TRIALS, includeTheta, includeEstimate, outside, experimental: experimental(data.status) });
+              const share = thetaShare(t, "mrot", data, result.corrected, { count: TRIALS, includeTheta, includeEstimate, outside, experimental: experimental(data.status) });
               const label = `${locale} ${name} θ:${includeTheta} estimate:${includeEstimate} outside:${outside}`;
               expect(weightedLength(share.text), label).toBeLessThanOrEqual(MAX_WEIGHTED_LENGTH);
               if (includeEstimate) {

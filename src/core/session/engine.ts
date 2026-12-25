@@ -1,27 +1,17 @@
-import type { LoadedData } from "../data/load.ts";
-import { SCHEMA_VERSION, type Item } from "../data/schemas.ts";
+import { SCHEMA_VERSION, type Item, type LoadedData } from "../data/schemas.ts";
 import { makeCatBank, nextCatItemId, type CatBank, type CatSettings } from "../irt/cat.ts";
 import { correctEstimate, type CorrectedEstimate } from "../irt/correction.ts";
 import { estimateEap, makeGrid, type Estimate } from "../irt/eap.ts";
 import type { ScoredResponse } from "../irt/types.ts";
 import { detectPatterns, patternFlags, type Patterns } from "./conditions.ts";
-import { optionOrder } from "./options.ts";
+import { optionOrder, type SessionResponse } from "./options.ts";
 
-export { optionOrder };
+export { optionOrder, type SessionResponse };
 
 /** The parts of the loaded data a session needs. `LoadedData` satisfies it. */
 export type SessionData = Pick<LoadedData, "manifest" | "items" | "model" | "correction">;
 
-export interface SessionResponse {
-  itemId: string;
-  /** Bank index of the chosen option; null when the item timed out. */
-  optionIndex: number | null;
-  correct: boolean;
-  rtMs: number;
-  timedOut: boolean;
-}
-
-export type SessionStatus = "in-progress" | "finished";
+type SessionStatus = "in-progress" | "finished";
 
 /**
  * Version of the test: the standard version gives one item of every

@@ -21,7 +21,7 @@ import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { preloadScreens, renderScreen, vocabShippedData, vocabSlot } from "../testing.tsx";
 import { vocabMethodVars } from "./method.ts";
 import { taskVars, vocabPaths } from "./paths.ts";
-import { iqOf, shareFor } from "./result.ts";
+import { iqOf, thetaShare } from "../task/thetaResult.ts";
 
 // Test screens load on demand (#74); load them once so routes render at once.
 beforeAll(() => preloadScreens());
@@ -424,7 +424,7 @@ describe("share", () => {
         const corrected = computeVocabResult(done({ play }), data).corrected;
         if (!corrected) throw new Error("finished");
         for (const includeTheta of [false, true]) {
-          const share = shareFor(tr, allMissed, corrected, { count: 30, includeTheta, includeEstimate: true, outside: true, experimental: true });
+          const share = thetaShare(tr, "vocab", allMissed, corrected, { count: 30, includeTheta, includeEstimate: true, outside: true, experimental: true });
           const label = `${locale} ${right} θ:${includeTheta}`;
           expect(weightedLength(share.text), label).toBeLessThanOrEqual(MAX_WEIGHTED_LENGTH);
           expect(share.text, label).toContain(tr("vocab.share.limits", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax }));

@@ -7,17 +7,16 @@
  * the browser, which the person using it can change or remove.
  */
 import { OPTION_COUNT, type Model } from "../data/schemas.ts";
-import type { SessionResponse } from "./engine.ts";
-import { optionOrder } from "./options.ts";
+import { optionOrder, type SessionResponse } from "./options.ts";
 
 /** A count of items and the count at which the rule flags. */
-export interface PatternCount {
+interface PatternCount {
   readonly count: number;
   readonly threshold: number;
 }
 
 /** The longest run of one display position and the run at which the rule flags. */
-export interface PatternRun {
+interface PatternRun {
   readonly run: number;
   readonly threshold: number;
 }

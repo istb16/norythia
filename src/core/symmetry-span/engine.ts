@@ -40,7 +40,7 @@ export interface ProcessingCount {
 }
 
 /** A completed trial. */
-export interface SspanTrial {
+interface SspanTrial {
   index: number;
   attempt: number;
   forfeited: boolean;
@@ -51,7 +51,7 @@ export interface SspanTrial {
   processing: ProcessingCount;
 }
 
-export interface SspanCurrent {
+interface SspanCurrent {
   index: number;
   attempt: number;
   phase: SspanPhase;

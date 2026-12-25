@@ -8,13 +8,15 @@ import {
   type CorrectionFile,
   type DataFileKey,
   type ItemsFile,
+  type LoadedData,
   type Manifest,
   type Model,
-  type PracticeFile,
   type Scale,
 } from "./schemas.ts";
 
-export const DATA_BASE_PATH = "/data/";
+export type { LoadedData };
+
+const DATA_BASE_PATH = "/data/";
 export const MANIFEST_FILE = "manifest.json";
 
 export type DataLoadErrorReason = "network" | "not-json" | "file-name" | "version" | "schema";
@@ -29,15 +31,6 @@ export class DataLoadError extends Error {
     this.reason = reason;
     this.file = file;
   }
-}
-
-export interface LoadedData {
-  manifest: Manifest;
-  items: ItemsFile;
-  practice: PracticeFile;
-  model: Model;
-  scale: Scale;
-  correction: CorrectionFile;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -97,6 +90,61 @@ export function checkVersions(
       file,
       `version ${String(record.schemaVersion)}/${String(record.dataVersion)} does not match manifest ${manifest.schemaVersion}/${manifest.dataVersion}`,
     );
+  }
+}
+
+/** Fetches the manifest of `directory`, refuses unsafe file names, and validates it. Throws `DataLoadError`. */
+async function loadManifest<const TSchema extends v.GenericSchema>(
+  fetchImpl: FetchLike,
+  directory: string,
+  schema: TSchema,
+): Promise<{ readonly raw: unknown; readonly manifest: v.InferOutput<TSchema> }> {
+  const raw = await fetchJson(fetchImpl, MANIFEST_FILE, directory);
+  const files = (raw as { files?: unknown } | null)?.files;
+  if (typeof files === "object" && files !== null) {
+    for (const name of Object.values(files)) {
+      if (typeof name !== "string" || !FILE_NAME_PATTERN.test(name)) {
+        throw new DataLoadError("file-name", MANIFEST_FILE, `refusing to fetch "${String(name)}"`);
+      }
+    }
+  }
+  return { raw, manifest: parse(schema, MANIFEST_FILE, raw) };
+}
+
+/** What a task's manifest names: its versions and one file per key. */
+type TaskManifest<K extends string> = {
+  readonly schemaVersion: number;
+  readonly dataVersion: string;
+  readonly files: Readonly<Record<K, string>>;
+};
+
+/**
+ * Loads the data of a task registered after the matrix test: the manifest of
+ * `directory` and the file of every key, each checked against the manifest's
+ * versions, then handed unparsed to `check`, the task's own validation of
+ * every file and across them. Throws `DataLoadError`, also for what `check`
+ * throws.
+ */
+export async function loadTaskFiles<K extends string, T>(
+  fetchImpl: FetchLike,
+  directory: string,
+  schema: v.GenericSchema<unknown, TaskManifest<K>>,
+  keys: readonly K[],
+  check: (files: { readonly manifest: unknown } & Readonly<Record<K, unknown>>) => T,
+): Promise<T> {
+  const { raw, manifest } = await loadManifest(fetchImpl, directory, schema);
+  const entries = await Promise.all(
+    keys.map(async (key) => {
+      const file = manifest.files[key];
+      const value = await fetchJson(fetchImpl, file, directory);
+      checkVersions(manifest, file, value);
+      return [key, value] as const;
+    }),
+  );
+  try {
+    return check({ manifest: raw, ...(Object.fromEntries(entries) as Record<K, unknown>) });
+  } catch (error) {
+    throw new DataLoadError("schema", `${directory}${MANIFEST_FILE}`, error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -161,17 +209,7 @@ function checkCorrection(manifest: Manifest, items: ItemsFile, model: Model, sca
  * fit the other files.
  */
 export async function loadAllData(fetchImpl: FetchLike): Promise<LoadedData> {
-  const rawManifest = await fetchJson(fetchImpl, MANIFEST_FILE);
-
-  const files = (rawManifest as { files?: unknown } | null)?.files;
-  if (typeof files === "object" && files !== null) {
-    for (const name of Object.values(files)) {
-      if (typeof name !== "string" || !FILE_NAME_PATTERN.test(name)) {
-        throw new DataLoadError("file-name", MANIFEST_FILE, `refusing to fetch "${String(name)}"`);
-      }
-    }
-  }
-  const manifest = parse(ManifestSchema, MANIFEST_FILE, rawManifest);
+  const { manifest } = await loadManifest(fetchImpl, DATA_BASE_PATH, ManifestSchema);
 
   const [items, practice, model, scale, correction] = await Promise.all([
     loadFile(fetchImpl, manifest, "items"),

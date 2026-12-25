@@ -1,8 +1,6 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
-import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { Checkbox } from "../../components/ui/Checkbox.tsx";
-import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { isOutsideClaim, scodeNotes, type ScodeNote } from "../../core/symbol-coding/conditions.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { computeScodeResult } from "../../core/symbol-coding/engine.ts";
@@ -14,9 +12,10 @@ import { intervalText } from "../format.ts";
 import { NormScore } from "../NormScores.tsx";
 import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
+import { ResultMarks } from "../task/ResultMarks.tsx";
+import { SharePost } from "../task/SharePost.tsx";
 import { scodePaths, taskVars } from "./paths.ts";
 import { cardFor, formatZ, referenceVars, shareFor, zInterval } from "./result.ts";
-import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
   accuracy: "scode.result.note.accuracy",
@@ -34,8 +33,6 @@ export function ScodeResultScreen() {
   // The estimate is in the post by default (#46); the box and the text area stay visible before posting.
   const [includeEstimate, setIncludeEstimate] = useState(true);
   const [edited, setEdited] = useState<string | null>(null);
-  const textId = useId();
-  const counterId = useId();
 
   if (!session || !result || session.status !== "finished") return null;
   const pooled = result.pooled;
@@ -45,26 +42,8 @@ export function ScodeResultScreen() {
 
   const shareOptions = { includeZ, includeEstimate, notes: scodeNotes(result), experimental: isExperimental };
   const share = pooled ? shareFor(t, data, pooled, shareOptions) : null;
-  const card = pooled ? cardFor(t, data, pooled, shareOptions) : null;
-  const text = edited ?? share?.text ?? "";
-  const length = weightedLength(text);
-  const tooLong = length > MAX_WEIGHTED_LENGTH;
 
-  // Under the first value shown: what makes its interval a guide only, and that the task is experimental (its details name the conditions).
-  const marks = (
-    <>
-      {scodeNotes(result).map((note) => (
-        <p key={note} className={shared.muted} data-interval-note={note}>
-          {t(NOTE_KEYS[note])}
-        </p>
-      ))}
-      {isExperimental && (
-        <p className={shared.muted} data-experimental>
-          {t("result.experimental")}
-        </p>
-      )}
-    </>
-  );
+  const marks = <ResultMarks notes={scodeNotes(result)} keys={NOTE_KEYS} experimental={isExperimental} />;
 
   return (
     <Page title={t("result.titleNamed", { name: t("test.symbolCoding.name") })}>
@@ -114,7 +93,7 @@ export function ScodeResultScreen() {
         </Link>
       </p>
 
-      {share && (
+      {pooled && share && (
         <section className={shared.section} aria-labelledby="scode-share">
           <h2 id="scode-share" className={shared.sectionTitle}>
             {t("result.share.heading")}
@@ -142,25 +121,7 @@ export function ScodeResultScreen() {
               {t("scode.share.zDropped")}
             </p>
           )}
-          <label htmlFor={textId} className={styles.fieldLabel}>
-            {t("result.share.textLabel")}
-          </label>
-          <textarea
-            id={textId}
-            className={styles.textarea}
-            rows={5}
-            value={text}
-            aria-describedby={counterId}
-            onChange={(event) => setEdited(event.currentTarget.value)}
-          />
-          <p id={counterId} className={tooLong ? styles.counterOver : styles.counter} aria-live="polite">
-            {t("result.share.counter", { count: length, max: MAX_WEIGHTED_LENGTH })}
-            {tooLong && ` ${t("result.share.tooLong")}`}
-          </p>
-          <div className={shared.actions}>
-            <PostLink text={text} disabled={tooLong} />
-          </div>
-          {card && <ShareImage card={card} text={text} disabled={tooLong} />}
+          <SharePost text={edited ?? share.text} onEdit={setEdited} rows={5} card={cardFor(t, data, pooled, shareOptions)} />
         </section>
       )}
     </Page>

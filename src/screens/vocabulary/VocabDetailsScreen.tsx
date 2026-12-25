@@ -1,16 +1,13 @@
 import { useMemo } from "react";
-import { Page } from "../../components/layout/Page.tsx";
-import { buttonClass } from "../../components/ui/Button.tsx";
 import { RETAKE_DAYS } from "../../config.ts";
 import { isOutsideClaim, vocabNotes, type VocabNote } from "../../core/vocabulary/conditions.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { computeVocabResult, type VocabResult } from "../../core/vocabulary/engine.ts";
-import { experimental } from "../../core/vocabulary/schemas.ts";
 import { useT, type Translate } from "../../i18n/index.ts";
-import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
-import { formatPercent, formatTheta, formatThetaBound } from "../format.ts";
-import shared from "../screen.module.css";
+import { formatPercent } from "../format.ts";
+import { Section } from "../Section.tsx";
+import { DetailsPage, ExperimentalSection, IntervalSection, NormSection, ThetaSection } from "../task/details.tsx";
 import { taskVars, vocabPaths } from "./paths.ts";
 import { conditionText } from "./result.ts";
 
@@ -33,86 +30,32 @@ export function VocabDetailsScreen() {
   const { data, session } = useTestState(VOCABULARY_CORE);
   const result = useMemo(() => (session ? computeVocabResult(session, data) : null), [session, data]);
   if (!session || !result?.corrected) return null;
-  const corrected = result.corrected;
-  const outside = isOutsideClaim(result);
   const norms = data.scale.norms;
 
   return (
-    <Page title={t("details.title")}>
-      <section className={shared.section} aria-labelledby="vocab-details-theta">
-        <h2 id="vocab-details-theta" className={shared.sectionTitle}>
-          {t("details.theta.heading")}
-        </h2>
-        <p>{t("vocab.details.theta.body")}</p>
-        <p data-theta-values>
-          {t(outside ? "details.theta.values.outside" : "details.theta.values", {
-            theta: formatThetaBound(corrected.theta, t),
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
-            eap: formatTheta(result.eap),
-          })}
-        </p>
-      </section>
+    <DetailsPage resultPath={vocabPaths.result}>
+      <ThetaSection prefix="vocab" corrected={result.corrected} eap={result.eap} outside={isOutsideClaim(result)} />
 
-      <section className={shared.section} aria-labelledby="vocab-details-interval">
-        <h2 id="vocab-details-interval" className={shared.sectionTitle}>
-          {t("details.interval.heading")}
-        </h2>
-        <p>{t("vocab.details.interval.body")}</p>
-        {vocabNotes(result).map((note) => (
-          <p key={note} data-interval-note={note}>
-            {noteText(t, note, result)}
-          </p>
-        ))}
-      </section>
+      <IntervalSection
+        prefix="vocab"
+        body={<p>{t("vocab.details.interval.body")}</p>}
+        notes={vocabNotes(result)}
+        noteText={(note) => noteText(t, note, result)}
+      />
 
-      {experimental(data.status) && (
-        <section className={shared.section} aria-labelledby="vocab-details-experimental" data-experimental>
-          <h2 id="vocab-details-experimental" className={shared.sectionTitle}>
-            {t("vocab.details.experimental.heading")}
-          </h2>
-          <p>{t("vocab.details.experimental.body")}</p>
-          <ul className={shared.list}>
-            {data.status.conditions
-              .filter((c) => !c.met)
-              .map((c) => (
-                <li key={c.id} data-missed={c.id}>
-                  {conditionText(t, c)}
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
+      <ExperimentalSection prefix="vocab" conditions={data.status.conditions} conditionText={(c) => conditionText(t, c)} />
 
-      <section className={shared.section} aria-labelledby="vocab-details-conditions">
-        <h2 id="vocab-details-conditions" className={shared.sectionTitle}>
-          {t("details.conditions.heading")}
-        </h2>
+      <Section id="vocab-details-conditions" heading={t("details.conditions.heading")}>
         <p>{t("vocab.details.conditions.body")}</p>
         <p data-language>{t("vocab.details.language")}</p>
         <p data-self-timed>{t("vocab.details.selfTimed", taskVars(data))}</p>
-      </section>
+      </Section>
 
       {norms && (
-        <section className={shared.section} aria-labelledby="vocab-details-norm" data-norms>
-          <h2 id="vocab-details-norm" className={shared.sectionTitle}>
-            {t("vocab.details.norm.heading")}
-          </h2>
-          <p>{t("vocab.details.norm.body", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}</p>
-          <p data-not-comparable>{t("vocab.details.notComparable")}</p>
-        </section>
+        <NormSection prefix="vocab">
+          {t("vocab.details.norm.body", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
+        </NormSection>
       )}
-
-      <div className={shared.actions}>
-        <Link to="/sources" className={shared.textLink}>
-          {t("details.sourcesLink")}
-        </Link>
-      </div>
-      <div className={shared.actions}>
-        <Link to={vocabPaths.result} className={buttonClass("secondary")}>
-          {t("details.back")}
-        </Link>
-      </div>
-    </Page>
+    </DetailsPage>
   );
 }

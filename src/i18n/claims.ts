@@ -21,9 +21,9 @@ import { ja } from "./messages/ja.ts";
  * after it. Short forms are masked only in the general scope; in the value
  * scope they are reported as `short-form`.
  */
-export type Term = { readonly label: string; readonly pattern: RegExp };
+type Term = { readonly label: string; readonly pattern: RegExp };
 
-export const TERMS: readonly Term[] = [
+const TERMS: readonly Term[] = [
   { label: "IQ", pattern: /\bIQ\b/g },
   { label: "diagnos*", pattern: /\bdiagnos\w*/gi },
   { label: "clinical", pattern: /\bclinical\b/gi },
@@ -65,7 +65,7 @@ const NAME_EN = `(?:${REFERENCE_NAMES.en.jp}|${REFERENCE_NAMES.en.us}|\\{referen
  * them never next to a value. It names the estimate it shows and makes no
  * claim of standardization or of a clinical use.
  */
-export const PRODUCT_NAMES: readonly RegExp[] = [/推定IQテスト/g, /\bEstimated IQ Test\b/g];
+const PRODUCT_NAMES: readonly RegExp[] = [/推定IQテスト/g, /\bEstimated IQ Test\b/g];
 
 /** Formula phrases: masked in every scope and exempt from the value guard. None yet. */
 export const FORMULA_PHRASES: readonly RegExp[] = [];
@@ -151,7 +151,7 @@ const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;
  * names, assumptions and limits stay on the detailed pages. Kept out of
  * `NORM_FAMILIES`, so the documents never take these labels as full ones.
  */
-export const STANDARD_FAMILY: NormFamily = {
+const STANDARD_FAMILY: NormFamily = {
   id: "standard",
   keyPrefix: "std.",
   names: { ja: "ノーマルモード", en: "normal mode" },
@@ -173,7 +173,7 @@ export function familyOfKey(key: string): NormFamily | null {
 }
 
 /** The full labels of every family together (the documents' check). */
-export const FAMILY_FULL: readonly RegExp[] = NORM_FAMILIES.flatMap((f) => f.full);
+const FAMILY_FULL: readonly RegExp[] = NORM_FAMILIES.flatMap((f) => f.full);
 
 /** The norm name of the symmetry span task (#13); an alias of the first family's. */
 export const SPAN_NORM_NAMES = SPAN_FAMILY.names as { readonly ja: "ポーランドの若年成人"; readonly en: "Polish young adults" };

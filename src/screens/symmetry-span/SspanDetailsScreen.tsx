@@ -1,97 +1,55 @@
 import { useMemo } from "react";
-import { Page } from "../../components/layout/Page.tsx";
 import { RETAKE_DAYS } from "../../config.ts";
-import { isOutsideClaim, sspanNotes } from "../../core/symmetry-span/conditions.ts";
+import { isOutsideClaim, sspanNotes, type SspanNote } from "../../core/symmetry-span/conditions.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
-import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
-import { experimental } from "../../core/symmetry-span/schemas.ts";
-import { useT } from "../../i18n/index.ts";
-import { buttonClass } from "../../components/ui/Button.tsx";
-import { Link } from "../../router/router.tsx";
+import { computeSspanResult, type SspanResult } from "../../core/symmetry-span/engine.ts";
+import type { SspanData } from "../../core/symmetry-span/schemas.ts";
+import { useT, type Translate } from "../../i18n/index.ts";
 import { useTestState } from "../AppState.tsx";
-import { formatPercent, formatSeconds, formatTheta, formatThetaBound } from "../format.ts";
-import shared from "../screen.module.css";
+import { formatPercent, formatSeconds } from "../format.ts";
+import { Section } from "../Section.tsx";
+import { DetailsPage, ExperimentalSection, IntervalSection, NormSection, ThetaSection } from "../task/details.tsx";
 import { sspanPaths, taskVars } from "./paths.ts";
 import { conditionText } from "./result.ts";
+
+/** The text of a flag's note on the details screen, with its values. */
+function noteText(t: Translate, note: SspanNote, result: SspanResult, data: SspanData): string {
+  switch (note) {
+    case "processing":
+      return t("sspan.details.processing", {
+        correct: result.processing.correct,
+        total: result.processing.total,
+        threshold: formatPercent(data.model.conditions.processing.minAccuracy),
+      });
+    case "interrupted":
+      return t("sspan.details.interrupted", { restarts: result.interrupted.restarts, forfeited: result.interrupted.forfeited });
+    case "retake":
+      return t("details.interval.retake", { retakeDays: RETAKE_DAYS });
+  }
+}
 
 export function SspanDetailsScreen() {
   const t = useT();
   const { data, session } = useTestState(SYMMETRY_SPAN_CORE);
   const result = useMemo(() => (session ? computeSspanResult(session, data) : null), [session, data]);
   if (!session || !result?.corrected) return null;
-  const corrected = result.corrected;
-  const outside = isOutsideClaim(result);
   const norms = data.scale.norms;
   const { model } = data;
-  const threshold = formatPercent(model.conditions.processing.minAccuracy);
 
   return (
-    <Page title={t("details.title")}>
-      <section className={shared.section} aria-labelledby="sspan-details-theta">
-        <h2 id="sspan-details-theta" className={shared.sectionTitle}>
-          {t("details.theta.heading")}
-        </h2>
-        <p>{t("sspan.details.theta.body")}</p>
-        <p data-theta-values>
-          {t(outside ? "details.theta.values.outside" : "details.theta.values", {
-            theta: formatThetaBound(corrected.theta, t),
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
-            eap: formatTheta(result.eap),
-          })}
-        </p>
-      </section>
+    <DetailsPage resultPath={sspanPaths.result}>
+      <ThetaSection prefix="sspan" corrected={result.corrected} eap={result.eap} outside={isOutsideClaim(result)} />
 
-      <section className={shared.section} aria-labelledby="sspan-details-interval">
-        <h2 id="sspan-details-interval" className={shared.sectionTitle}>
-          {t("details.interval.heading")}
-        </h2>
-        <p>{t("sspan.details.interval.body", taskVars(data, session.form))}</p>
-        {sspanNotes(result).map((note) => {
-          if (note === "processing") {
-            return (
-              <p key={note} data-interval-note={note}>
-                {t("sspan.details.processing", { correct: result.processing.correct, total: result.processing.total, threshold })}
-              </p>
-            );
-          }
-          if (note === "interrupted") {
-            return (
-              <p key={note} data-interval-note={note}>
-                {t("sspan.details.interrupted", { restarts: result.interrupted.restarts, forfeited: result.interrupted.forfeited })}
-              </p>
-            );
-          }
-          return (
-            <p key={note} data-interval-note={note}>
-              {t("details.interval.retake", { retakeDays: RETAKE_DAYS })}
-            </p>
-          );
-        })}
-      </section>
+      <IntervalSection
+        prefix="sspan"
+        body={<p>{t("sspan.details.interval.body", taskVars(data, session.form))}</p>}
+        notes={sspanNotes(result)}
+        noteText={(note) => noteText(t, note, result, data)}
+      />
 
-      {experimental(data.status) && (
-        <section className={shared.section} aria-labelledby="sspan-details-experimental" data-experimental>
-          <h2 id="sspan-details-experimental" className={shared.sectionTitle}>
-            {t("sspan.details.experimental.heading")}
-          </h2>
-          <p>{t("sspan.details.experimental.body")}</p>
-          <ul className={shared.list}>
-            {data.status.conditions
-              .filter((c) => !c.met)
-              .map((c) => (
-                <li key={c.id} data-missed={c.id}>
-                  {conditionText(t, c)}
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
+      <ExperimentalSection prefix="sspan" conditions={data.status.conditions} conditionText={(c) => conditionText(t, c)} />
 
-      <section className={shared.section} aria-labelledby="sspan-details-conditions">
-        <h2 id="sspan-details-conditions" className={shared.sectionTitle}>
-          {t("details.conditions.heading")}
-        </h2>
+      <Section id="sspan-details-conditions" heading={t("details.conditions.heading")}>
         <p>{t("sspan.details.conditions.body")}</p>
         <p>{t("sspan.details.patterns")}</p>
         <p data-procedure>
@@ -103,28 +61,13 @@ export function SspanDetailsScreen() {
             maxSeconds: formatSeconds(model.processingLimit.maxMs),
           })}
         </p>
-      </section>
+      </Section>
 
       {norms && (
-        <section className={shared.section} aria-labelledby="sspan-details-norm" data-norms>
-          <h2 id="sspan-details-norm" className={shared.sectionTitle}>
-            {t("sspan.details.norm.heading")}
-          </h2>
-          <p>{t("sspan.details.norm.body", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax, threshold })}</p>
-          <p data-not-comparable>{t("sspan.details.notComparable")}</p>
-        </section>
+        <NormSection prefix="sspan">
+          {t("sspan.details.norm.body", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax, threshold: formatPercent(model.conditions.processing.minAccuracy) })}
+        </NormSection>
       )}
-
-      <div className={shared.actions}>
-        <Link to="/sources" className={shared.textLink}>
-          {t("details.sourcesLink")}
-        </Link>
-      </div>
-      <div className={shared.actions}>
-        <Link to={sspanPaths.result} className={buttonClass("secondary")}>
-          {t("details.back")}
-        </Link>
-      </div>
-    </Page>
+    </DetailsPage>
   );
 }

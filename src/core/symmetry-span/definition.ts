@@ -21,8 +21,8 @@ export const SSPAN_ID = "symmetry-span";
  * 5 positions on a 16-cell grid); `check` holds the exact bounds against the
  * loaded data. They only keep an oversized entry from reaching the checks.
  */
-export const MAX_STORED_TRIALS = 64;
-export const MAX_STORED_POSITIONS = 64;
+const MAX_STORED_TRIALS = 64;
+const MAX_STORED_POSITIONS = 64;
 const MAX_STORED_CELL = 10_000;
 
 const Int = (min: number, max: number) => v.pipe(v.number(), v.integer(), v.minValue(min), v.maxValue(max));

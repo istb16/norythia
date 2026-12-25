@@ -18,11 +18,11 @@ import { SC_SCHEMA_VERSION, type ScData, type ScModel } from "./schemas.ts";
  */
 
 export const SCODE_FORMS = ["standard"] as const;
-export type ScodeForm = (typeof SCODE_FORMS)[number];
+type ScodeForm = (typeof SCODE_FORMS)[number];
 
 /** The phases of a sitting, in the order they are reached. */
 export const SCODE_PHASES = ["practice", "ready", "running", "finished"] as const;
-export type ScodePhase = (typeof SCODE_PHASES)[number];
+type ScodePhase = (typeof SCODE_PHASES)[number];
 
 /** The input a response came from: `k` a keyboard, `p` the on-screen keypad. */
 export const SCODE_SOURCES = ["k", "p"] as const;
@@ -32,14 +32,14 @@ export type ScodeSource = (typeof SCODE_SOURCES)[number];
 export const MAX_EVENT_COUNT = 99;
 
 /** One recorded response: the digit, the time from the start rounded down (never below the previous one), and its input. */
-export interface ScodeResponse {
+interface ScodeResponse {
   digit: number;
   atMs: number;
   via: ScodeSource;
 }
 
 /** The timed part, once started. */
-export interface ScodeBlock {
+interface ScodeBlock {
   startedAt: number;
   /** Always `startedAt` + `blockSeconds` × 1,000. */
   deadlineAt: number;
@@ -144,7 +144,7 @@ export function markClock(session: ScodeSession): ScodeSession {
 const isInt = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
 
 /** True when a stored timed part is consistent with the limit and the response bound. */
-export function blockOk(block: ScodeBlock, model: ModelPart): boolean {
+function blockOk(block: ScodeBlock, model: ModelPart): boolean {
   const limit = blockLimitMs(model);
   // `startedAt` is not compared with the save time: the device clock may be set back during a sitting.
   if (!Number.isSafeInteger(block.startedAt) || block.startedAt < 0 || block.deadlineAt !== block.startedAt + limit) return false;
@@ -244,7 +244,7 @@ export interface ScodeResult {
 }
 
 /** The number of correct responses: those whose digit is the one the sequence asked for. Every stored response lies before the deadline. */
-export function correctCount(seed: number, responses: readonly Pick<ScodeResponse, "digit">[]): number {
+function correctCount(seed: number, responses: readonly Pick<ScodeResponse, "digit">[]): number {
   const asked = sequence(seed, responses.length);
   let n = 0;
   responses.forEach((r, i) => {

@@ -24,6 +24,7 @@ import { useT } from "../../i18n/index.ts";
 import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
+import { watchHidden } from "../task/watchHidden.ts";
 import { mrotPaths } from "./paths.ts";
 import styles from "./mental-rotation.module.css";
 import { TrialView } from "./TrialView.tsx";
@@ -66,7 +67,7 @@ export function MrotTestScreen() {
   const anomalyRef = useRef(false);
   // Blocks this page started: their first sight is not an interruption.
   const startedHere = useRef(new Set<string>());
-  // Set while the page unloads: browsers then report the page as hidden, but the next page counts that reload when it first sees the block.
+  // Set while the page unloads (`watchHidden`).
   const unloading = useRef(false);
   const limit = blockLimitMs(data.model);
   const tolerance = data.model.clockToleranceMs;
@@ -142,27 +143,11 @@ export function MrotTestScreen() {
     onSight(running);
     const first = window.setTimeout(onTick, 0);
     const timer = window.setInterval(onTick, TICK_MS);
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden" && !unloading.current) onHidden(running);
-    };
-    const onPageHide = () => {
-      unloading.current = true;
-    };
-    // A page restored from the back/forward cache was hidden meanwhile and is not read again: count it here.
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!unloading.current) return;
-      unloading.current = false;
-      if (event.persisted) onHidden(running);
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", onPageHide);
-    window.addEventListener("pageshow", onPageShow);
+    const unwatch = watchHidden(unloading, () => onHidden(running));
     return () => {
       window.clearTimeout(first);
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", onPageHide);
-      window.removeEventListener("pageshow", onPageShow);
+      unwatch();
     };
   }, [running]);
 

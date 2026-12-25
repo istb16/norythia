@@ -14,13 +14,13 @@ export const SHAPES = ["circle", "square", "triangle", "cross", "arrow"] as cons
 export const SIZES = ["xs", "s", "m", "l"] as const;
 export const FILLS = ["outline", "hatch", "solid"] as const;
 export const TONES = ["ink", "accent", "warm"] as const;
-export const DISTRACTOR_TYPES = ["md", "pd"] as const;
+const DISTRACTOR_TYPES = ["md", "pd"] as const;
 
-export const CELL_COUNT = 8;
+const CELL_COUNT = 8;
 export const OPTION_COUNT = 4;
 /** Largest lattice coordinate. A centre lies at 12.5·(1 + n) in the 100×100 cell. */
-export const LATTICE_MAX = 6;
-export const MAX_ELEMENTS = 4;
+const LATTICE_MAX = 6;
+const MAX_ELEMENTS = 4;
 
 /** The version entries every data file of a test carries, for that test's schema version. */
 export function versioned<const N extends number>(schemaVersion: N) {
@@ -66,7 +66,7 @@ export type DataFileKey = keyof Manifest["files"];
 
 // Items
 
-export const FigureLayerSchema = v.strictObject({
+const FigureLayerSchema = v.strictObject({
   shape: v.picklist(SHAPES),
   size: v.picklist(SIZES),
   fill: v.picklist(FILLS),
@@ -77,7 +77,7 @@ export const FigureLayerSchema = v.strictObject({
 export type FigureLayer = v.InferOutput<typeof FigureLayerSchema>;
 
 /** Every layer is one figure (one element of the item's structure). */
-export const LayerSchema = FigureLayerSchema;
+const LayerSchema = FigureLayerSchema;
 export type Layer = FigureLayer;
 
 export const CellSchema = v.strictObject({
@@ -89,7 +89,7 @@ export type Cell = v.InferOutput<typeof CellSchema>;
  * Within one item the tone must be a function of the fill, so a colour
  * difference always comes with a fill difference (WCAG 1.4.1).
  */
-export function toneFollowsFill(cells: readonly Cell[]): boolean {
+function toneFollowsFill(cells: readonly Cell[]): boolean {
   const toneByFill = new Map<string, string>();
   for (const layer of cells.flatMap((cell) => cell.layers)) {
     const seen = toneByFill.get(layer.fill);
@@ -108,7 +108,7 @@ const Code = Integer(0, 2);
  * How each attribute of one element changes over the matrix, following the
  * MaRs-IB structure codes: 0 constant, 1 along one axis, 2 along both.
  */
-export const ElementCodesSchema = v.strictObject({
+const ElementCodesSchema = v.strictObject({
   color: Code,
   shape: Code,
   posTri: Code,
@@ -117,14 +117,13 @@ export const ElementCodesSchema = v.strictObject({
   size: Code,
 });
 export type ElementCodes = v.InferOutput<typeof ElementCodesSchema>;
-export type Attribute = keyof ElementCodes;
 
-export const StructureSchema = v.strictObject({
+const StructureSchema = v.strictObject({
   elements: v.pipe(v.array(ElementCodesSchema), v.minLength(1), v.maxLength(MAX_ELEMENTS)),
 });
 export type Structure = v.InferOutput<typeof StructureSchema>;
 
-export const ItemSourceSchema = v.strictObject({
+const ItemSourceSchema = v.strictObject({
   /** Structure (item) number in the dataset. */
   template: Integer(1, 1000),
   distractor: v.picklist(DISTRACTOR_TYPES),
@@ -149,7 +148,7 @@ const fillToneCheck = <T extends { cells: Cell[]; options: Cell[] }>() =>
   );
 
 /** Every cell and option draws one layer per element of the structure. */
-export function layersMatchStructure(item: { structure: Structure; cells: readonly Cell[]; options: readonly Cell[] }): boolean {
+function layersMatchStructure(item: { structure: Structure; cells: readonly Cell[]; options: readonly Cell[] }): boolean {
   const count = item.structure.elements.length;
   return [...item.cells, ...item.options].every((cell) => cell.layers.length === count);
 }
@@ -191,17 +190,16 @@ const uniqueIds = <T extends { id: string }>() =>
   );
 
 /** Where the item parameters come from, with the dataset's licence text. */
-export const ParameterSourceSchema = v.strictObject({
+const ParameterSourceSchema = v.strictObject({
   dataset: v.pipe(v.string(), v.regex(/^ds-\d{3}$/)),
   doi: v.pipe(v.string(), v.regex(/^10\.\d{4,9}\/\S+$/)),
   model: v.literal("3PL"),
   applied: v.literal("approximate"),
   license: v.pipe(v.string(), v.minLength(1)),
 });
-export type ParameterSource = v.InferOutput<typeof ParameterSourceSchema>;
 
 /** Each (template, distractor) pair appears at most once in the bank. */
-export function uniqueTemplatePairs(list: readonly { source: Pick<ItemSource, "template" | "distractor"> }[]): boolean {
+function uniqueTemplatePairs(list: readonly { source: Pick<ItemSource, "template" | "distractor"> }[]): boolean {
   return new Set(list.map((i) => `${i.source.template}:${i.source.distractor}`)).size === list.length;
 }
 
@@ -301,10 +299,10 @@ const normGroupEntries = {
   sdRelSe: NonNegative,
   corr: v.pipe(v.number(), v.finite(), v.minValue(-1), v.maxValue(1)),
 };
-export const NormGroupSchema = v.strictObject(normGroupEntries);
+const NormGroupSchema = v.strictObject(normGroupEntries);
 export type NormGroup = v.InferOutput<typeof NormGroupSchema>;
 
-export const AgeGroupSchema = v.pipe(
+const AgeGroupSchema = v.pipe(
   v.strictObject({
     id: v.pipe(v.string(), v.regex(/^[a-z0-9-]+$/)),
     ageMin: Age,
@@ -358,7 +356,7 @@ const BridgeChainSchema = v.strictObject({
  * Age bands must be listed from youngest to oldest, follow each other without
  * gaps or overlaps, and together span exactly the population's age range.
  */
-export function ageBandsCoverPopulation(
+function ageBandsCoverPopulation(
   population: { ageMin: number; ageMax: number },
   bands: readonly { ageMin: number; ageMax: number }[],
 ): boolean {
@@ -369,7 +367,7 @@ export function ageBandsCoverPopulation(
 }
 
 /** Reference populations a scale may carry. Each id is its country code in lower case. */
-export const REFERENCE_IDS = ["jp", "us"] as const;
+const REFERENCE_IDS = ["jp", "us"] as const;
 export type ReferenceId = (typeof REFERENCE_IDS)[number];
 const REFERENCE_COUNTRIES = ["JP", "US"] as const;
 
@@ -378,7 +376,7 @@ const REFERENCE_COUNTRIES = ["JP", "US"] as const;
  * `meanSe` built with an allowance that differs from the stored one by more
  * than about 0.0003 θ is rejected; a smaller difference cannot be detected.
  */
-export const ROUNDING_TOLERANCE = 2e-4;
+const ROUNDING_TOLERANCE = 2e-4;
 /** Allowances are written as given, so their sums must hold up to float noise. */
 const ALLOWANCE_TOLERANCE = 1e-9;
 
@@ -388,7 +386,7 @@ const ALLOWANCE_TOLERANCE = 1e-9;
  * of the mean), so no group may have a smaller `meanSe`. `ageGroups` may be
  * empty; when present they must span the population.
  */
-export const NormReferenceSchema = v.pipe(
+const NormReferenceSchema = v.pipe(
   v.strictObject({
     id: v.picklist(REFERENCE_IDS),
     population: v.pipe(
@@ -506,7 +504,7 @@ export type Scale = v.InferOutput<typeof ScaleSchema>;
 // Correction of the EAP per form
 
 /** Hashes in the correction file: 16 lower-case hex digits. */
-export const CORRECTION_HASH_PATTERN = /^[0-9a-f]{16}$/;
+const CORRECTION_HASH_PATTERN = /^[0-9a-f]{16}$/;
 
 const CorrectionHash = v.pipe(v.string(), v.regex(CORRECTION_HASH_PATTERN));
 const PositiveInteger = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
@@ -579,3 +577,13 @@ export const DATA_FILE_SCHEMAS = {
   scale: ScaleSchema,
   correction: CorrectionFileSchema,
 } as const;
+
+/** The matrix test's files, validated and checked against one another (`loadAllData`). */
+export interface LoadedData {
+  manifest: Manifest;
+  items: ItemsFile;
+  practice: PracticeFile;
+  model: Model;
+  scale: Scale;
+  correction: CorrectionFile;
+}

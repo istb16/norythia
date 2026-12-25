@@ -8,6 +8,7 @@ import { useTestState } from "../screens/AppState.tsx";
 import shared from "../screens/screen.module.css";
 import { scodePaths, scodeRetiredPaths, taskVars } from "../screens/symbol-coding/paths.ts";
 import type { TestDefinition } from "./context.ts";
+import { TaskTopNote } from "./TaskTop.tsx";
 
 /** The start entry: what the task is, its length, and the start link. */
 function ScodeTopEntry({ idPrefix }: { readonly idPrefix: string }) {
@@ -30,18 +31,8 @@ function ScodeTopEntry({ idPrefix }: { readonly idPrefix: string }) {
 
 /** The experimental notice and the note on the named estimate. */
 function ScodeTopNote() {
-  const t = useT();
   const { data } = useTestState(SYMBOL_CODING_CORE);
-  return (
-    <>
-      {experimental(data.status) && (
-        <p className={shared.notice} data-experimental>
-          {t("scode.top.experimental")}
-        </p>
-      )}
-      {data.scale.norms && <p data-scode-norm-note>{t("scode.top.estimate")}</p>}
-    </>
-  );
+  return <TaskTopNote prefix="scode" experimental={experimental(data.status)} estimated={data.scale.norms !== null} />;
 }
 
 /** The symbol coding task (#13): every address under `/symbol-coding`. */

@@ -81,6 +81,7 @@ const LAZY_PATTERNS: readonly RegExp[] = [
   /^src\/i18n\/messages\//,
   /^src\/screens\/NormScores\.tsx$/,
   /^src\/screens\/[^/]+\/result\.ts$/,
+  /^src\/screens\/task\//,
   /^src\/core\/share\//,
   /^src\/core\/[^/]+\/share\.ts$/,
   /^src\/components\/matrix\//,

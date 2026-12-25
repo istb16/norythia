@@ -22,7 +22,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 const dot = (a: readonly number[], b: readonly number[]) => (a[0] as number) * (b[0] as number) + (a[1] as number) * (b[1] as number) + (a[2] as number) * (b[2] as number);
 
 /** The unit vector toward the camera, and the screen's right and up vectors, in world coordinates. */
-export function cameraFrame(camera: { elevationDeg: number; azimuthDeg: number } = CAMERA): { toward: Vec; right: Vec; up: Vec } {
+function cameraFrame(camera: { elevationDeg: number; azimuthDeg: number } = CAMERA): { toward: Vec; right: Vec; up: Vec } {
   const e = rad(camera.elevationDeg);
   const a = rad(camera.azimuthDeg);
   return {
@@ -44,7 +44,7 @@ export function mirrored(cubes: readonly Cube[]): Cube[] {
 }
 
 /** The cubes moved so that the mean of their centres is the origin. */
-export function centred(cubes: readonly Cube[]): Vec[] {
+function centred(cubes: readonly Cube[]): Vec[] {
   const n = cubes.length;
   const m = [0, 1, 2].map((k) => cubes.reduce((s, c) => s + (c[k] as number), 0) / n);
   return cubes.map((c) => [c[0] - (m[0] as number), c[1] - (m[1] as number), c[2] - (m[2] as number)]);

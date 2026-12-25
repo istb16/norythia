@@ -2,7 +2,8 @@ import { RETAKE_DAYS } from "../../config.ts";
 import { MAX_ATTEMPT } from "../../core/symmetry-span/engine.ts";
 import { formLength, formModel, missedConditions, type SspanData } from "../../core/symmetry-span/schemas.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal, formatPercent } from "../format.ts";
+import { formatPercent } from "../format.ts";
+import { estimationVars, thetaNormVars } from "../methodVars.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the symmetry span task in display order; the last three need norms. */
@@ -61,7 +62,7 @@ export function sspanMethodVars(t: Translate, data: SspanData): FormatVars {
   const missed = missedConditions(status)
     .map((id) => t(`sspan.conditionName.${id}`))
     .join(t("sspan.conditionName.separator"));
-  const base: FormatVars = {
+  return {
     ...taskVars(data),
     order,
     shortOrder,
@@ -69,11 +70,7 @@ export function sspanMethodVars(t: Translate, data: SspanData): FormatVars {
     shortOccurrences: short.occurrencesPerSetSize,
     squareMs: model.timing.squareMs,
     gapMs: model.timing.gapMs,
-    gridMin: model.quadrature.min,
-    gridMax: model.quadrature.max,
-    gridPoints: model.quadrature.points,
-    thetaMin: correction.theta[0] ?? NaN,
-    thetaMax: correction.theta[correction.theta.length - 1] ?? NaN,
+    ...estimationVars(model.quadrature, correction.theta),
     practiceJudgments: model.processingLimit.practiceJudgments,
     sdKind: t(`sspan.method.sd.${model.processingLimit.sdKind}`),
     sdMultiplier: model.processingLimit.sdMultiplier,
@@ -84,21 +81,6 @@ export function sspanMethodVars(t: Translate, data: SspanData): FormatVars {
     retakeDays: RETAKE_DAYS,
     n: items.parameterSource.n,
     missed,
-  };
-  const norms = data.scale.norms;
-  if (!norms) return base;
-  const { reference } = norms;
-  return {
-    ...base,
-    normN: reference.n,
-    mean: formatDecimal(reference.overall.mean),
-    sd: formatDecimal(reference.overall.sd),
-    iqMean: norms.scores.iq.mean,
-    iqSd: norms.scores.iq.sd,
-    allowance: reference.allowance,
-    zMin: norms.display.zMin,
-    zMax: norms.display.zMax,
-    ageMin: reference.ageMin,
-    ageMax: reference.ageMax,
+    ...thetaNormVars(data.scale.norms),
   };
 }

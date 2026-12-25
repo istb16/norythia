@@ -17,10 +17,9 @@ import { format, type Locale, type Translate } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { formatThetaBound, referenceName, thetaInterval } from "./format.ts";
-import { cardFor as mrotCard, shareFor as mrotShare } from "./mental-rotation/result.ts";
 import { estimateCard, thetaCard } from "./shareCard.ts";
 import { cardFor as scodeCard, shareFor as scodeShare } from "./symbol-coding/result.ts";
-import { cardFor as sspanCard, shareFor as sspanShare } from "./symmetry-span/result.ts";
+import { thetaShare, thetaShareCard } from "./task/thetaResult.ts";
 import { finishedSession, mrotShippedData, scodeShippedData, shippedData, sspanShippedData } from "./testing.tsx";
 
 const CATALOGS = { ja, en } as const;
@@ -81,20 +80,18 @@ describe("share image cards (#47)", () => {
     const sspanResult = computeSspanResult(sspanSession, sspanData);
     const mrotResult = computeMrotResult(playMrot(mrotData, 7, NOW, { play: MROT_WRONG }), mrotData);
     const cases = [
-      ["sspan", sspanResult.corrected, sspanSession.trials.length, sspanExperimental(sspanData.status), sspanCard, sspanShare, sspanData],
-      ["mrot", mrotResult.corrected, mrotResult.reached.total, mrotExperimental(mrotData.status), mrotCard, mrotShare, mrotData],
+      ["sspan", sspanResult.corrected, sspanSession.trials.length, sspanExperimental(sspanData.status), sspanData],
+      ["mrot", mrotResult.corrected, mrotResult.reached.total, mrotExperimental(mrotData.status), mrotData],
     ] as const;
-    for (const [key, corrected, count, isExperimental, card, share, data] of cases) {
+    for (const [key, corrected, count, isExperimental, data] of cases) {
       if (!corrected) throw new Error(`${key}: no corrected estimate`);
       for (const locale of LOCALES) {
         const t = tr(locale);
         for (const [includeTheta, includeEstimate] of BOXES) {
           const options = { count, includeTheta, includeEstimate, outside: false, experimental: isExperimental };
           const label = `${key} ${locale} θ:${includeTheta} estimate:${includeEstimate}`;
-          // @ts-expect-error -- each case pairs its own data with its own builders.
-          const c: ShareCard = card(t, data, corrected, options);
-          // @ts-expect-error -- as above.
-          const text: string = share(t, data, corrected, options).text;
+          const c = thetaShareCard(t, key, data, corrected, options);
+          const { text } = thetaShare(t, key, data, corrected, options);
           expectClean(c, `${key}.share.image.card`, label);
           for (const note of c.notes) expect(text, label).toContain(note);
           expect(c.axis !== null, label).toBe(includeEstimate);
