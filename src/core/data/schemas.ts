@@ -579,3 +579,13 @@ export const DATA_FILE_SCHEMAS = {
   scale: ScaleSchema,
   correction: CorrectionFileSchema,
 } as const;
+
+/** The matrix test's files, validated and checked against one another (`loadAllData`). */
+export interface LoadedData {
+  manifest: Manifest;
+  items: ItemsFile;
+  practice: PracticeFile;
+  model: Model;
+  scale: Scale;
+  correction: CorrectionFile;
+}

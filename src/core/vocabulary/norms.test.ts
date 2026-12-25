@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CorrectedEstimate } from "../irt/correction.ts";
-import { estimateNormed } from "../norms/norms.ts";
-import { normedIq } from "./norms.ts";
+import { estimateNormed, normedIq } from "../norms/norms.ts";
 import type { VocabNorms } from "./schemas.ts";
 import { vocabShippedFiles } from "./testing.ts";
 

@@ -2,7 +2,7 @@ import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 import { sessionSchemaOf } from "../battery/schema.ts";
 import { correctEstimate } from "../irt/correction.ts";
-import { estimateNormed } from "../norms/norms.ts";
+import { estimateNormed, normedIq } from "../norms/norms.ts";
 import type { Norms } from "../data/schemas.ts";
 import { interruptedFlag, isOutsideClaim, processingFlag, sspanNotes } from "./conditions.ts";
 import { SYMMETRY_SPAN_CORE } from "./definition.ts";
@@ -27,7 +27,6 @@ import {
   withProcessingLimit,
   type SspanSession,
 } from "./engine.ts";
-import { normedIq } from "./norms.ts";
 import type { SspanData } from "./schemas.ts";
 import { PERFECT, playSspan, restartTimes, sspanShippedFiles } from "./testing.ts";
 

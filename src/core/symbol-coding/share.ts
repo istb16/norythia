@@ -1,5 +1,5 @@
-import { HASHTAG, SITE_URL } from "../../config.ts";
-import { MAX_WEIGHTED_LENGTH, weightedLength } from "../share/share.ts";
+import { SITE_URL } from "../../config.ts";
+import { buildTaskShare } from "../share/taskShare.ts";
 
 /** The translated parts of the symbol coding share text. */
 export interface ScodeShareParts {
@@ -29,40 +29,12 @@ export interface ScodeShare {
   readonly z: boolean;
 }
 
-function assemble(line: string | null, value: string | null, qualifications: string, url: string): string {
-  const lines = [line, value, qualifications].filter((l): l is string => l !== null && l !== "");
-  return `${lines.join("\n")}\n${url} ${HASHTAG}`;
-}
-
 /**
- * The share text, built as the mental rotation task's: without the value line
- * it is line 1 (with the Gs z when asked) and the qualifications. With it,
- * the value line and every qualification are always kept, and line 1 gives
- * way until the text fits `MAX_WEIGHTED_LENGTH`: first the short form, then
- * the z is left out, then line 1 itself (the limits line names the task). The
- * last form is returned even if it does not fit.
+ * The share text, built as the other tasks' (`buildTaskShare`), with the Gs z
+ * in the place of θ: it is what gives way after the short form of line 1.
  */
 export function buildScodeShare(parts: ScodeShareParts, includeZ: boolean, url: string = SITE_URL): ScodeShare {
-  const qualifications = parts.qualifications.join(parts.separator);
-  if (parts.value === null) {
-    return { text: assemble(includeZ ? parts.lineWithZ : parts.line, null, qualifications, url), line: "full", z: includeZ };
-  }
-  const steps: readonly { readonly line: ScodeShare["line"]; readonly z: boolean }[] = includeZ
-    ? [
-        { line: "full", z: true },
-        { line: "short", z: true },
-        { line: "short", z: false },
-        { line: null, z: false },
-      ]
-    : [
-        { line: "full", z: false },
-        { line: "short", z: false },
-        { line: null, z: false },
-      ];
-  const candidates = steps.map(({ line, z }) => {
-    const first = line === "full" ? (z ? parts.lineWithZ : parts.line) : line === "short" ? (z ? parts.lineShortWithZ : parts.lineShort) : null;
-    return { line, z, text: assemble(first, parts.value, qualifications, url) };
-  });
-  const fit = candidates.find((c) => weightedLength(c.text) <= MAX_WEIGHTED_LENGTH) ?? (candidates[candidates.length - 1] as (typeof candidates)[number]);
-  return { text: fit.text, line: fit.line, z: fit.z };
+  const { lineWithZ, lineShortWithZ, ...rest } = parts;
+  const { text, line, theta } = buildTaskShare({ ...rest, lineWithTheta: lineWithZ, lineShortWithTheta: lineShortWithZ }, includeZ, url);
+  return { text, line, z: theta };
 }

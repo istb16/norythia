@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { correctEstimate, type CorrectedEstimate } from "../../core/irt/correction.ts";
 import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { eapFromTotals, makeTotalsEap } from "../../core/symmetry-span/eap.ts";
-import { buildSspanShare } from "../../core/symmetry-span/share.ts";
+import { buildTaskShare } from "../../core/share/taskShare.ts";
 import { sspanShippedFiles } from "../../core/symmetry-span/testing.ts";
 import { format, type Locale, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
@@ -105,22 +105,22 @@ describe("share fallback", () => {
   const url = "https://example.org";
 
   it("keeps the full line when it fits", () => {
-    expect(buildSspanShare(parts("V", 0), true, url)).toMatchObject({ line: "full", theta: true });
-    expect(buildSspanShare(parts("V", 0), false, url)).toMatchObject({ line: "full", theta: false });
+    expect(buildTaskShare(parts("V", 0), true, url)).toMatchObject({ line: "full", theta: true });
+    expect(buildTaskShare(parts("V", 0), false, url)).toMatchObject({ line: "full", theta: false });
   });
 
   it("shortens line 1 first, keeping θ", () => {
-    const share = buildSspanShare(parts("V", 270), true, url);
+    const share = buildTaskShare(parts("V", 270), true, url);
     expect(share).toMatchObject({ line: "short", theta: true });
     expect(share.text.split("\n")).toEqual(["ST", "V", "Q1 Q2", `${url} #NORYTHIA`]);
   });
 
   it("then leaves θ out, then line 1, never the value or the qualifications", () => {
     // With a 23-weight URL and the hashtag, "ST" + 237 value characters is exactly at the limit.
-    expect(buildSspanShare(parts("v".repeat(237), 270), true, url)).toMatchObject({ line: "short", theta: true });
-    expect(buildSspanShare(parts("v".repeat(238), 270), true, url)).toMatchObject({ line: "short", theta: false });
+    expect(buildTaskShare(parts("v".repeat(237), 270), true, url)).toMatchObject({ line: "short", theta: true });
+    expect(buildTaskShare(parts("v".repeat(238), 270), true, url)).toMatchObject({ line: "short", theta: false });
     const longer = "v".repeat(239);
-    const share = buildSspanShare(parts(longer, 270), true, url);
+    const share = buildTaskShare(parts(longer, 270), true, url);
     expect(share).toMatchObject({ line: null, theta: false });
     expect(share.text.split("\n")).toEqual([longer, "Q1 Q2", `${url} #NORYTHIA`]);
   });

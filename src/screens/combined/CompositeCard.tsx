@@ -8,8 +8,7 @@ import type { CompositeData, CompositeModel } from "../../core/composite/schemas
 import { mrotNotes } from "../../core/mental-rotation/conditions.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
-import { normedIq as mrotIq } from "../../core/mental-rotation/norms.ts";
-import { defaultReference, estimateNormed, type NormedScore } from "../../core/norms/norms.ts";
+import { defaultReference, estimateNormed, normedIq, type NormedScore } from "../../core/norms/norms.ts";
 import { claimNotes } from "../../core/session/conditions.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { computeResult } from "../../core/session/engine.ts";
@@ -19,11 +18,9 @@ import { computeScodeResult } from "../../core/symbol-coding/engine.ts";
 import { sspanNotes } from "../../core/symmetry-span/conditions.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
-import { normedIq as sspanIq } from "../../core/symmetry-span/norms.ts";
 import { vocabNotes } from "../../core/vocabulary/conditions.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { computeVocabResult } from "../../core/vocabulary/engine.ts";
-import { normedIq as vocabIq } from "../../core/vocabulary/norms.ts";
 import { useLocale, useT, type Translate } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useAppState, useTestState, useTestStates } from "../AppState.tsx";
@@ -77,14 +74,14 @@ function useParts(weights: CompositeModel["weights"]): ReadonlyMap<string, Part>
     if (sspan.session?.status === "finished" && sspan.data.scale.norms) {
       const r = computeSspanResult(sspan.session, sspan.data);
       if (r.corrected) {
-        const normed = sspanIq(r.corrected, sspan.data.scale.norms);
+        const normed = normedIq(r.corrected, sspan.data.scale.norms);
         parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["symmetry-span"][sspan.session.form] }, iq: normed, reasons: sspanNotes(r).map((note) => SSPAN_REASONS[note]), detailed: sspan.session.form === "standard" });
       }
     }
     if (mrot.session?.status === "finished" && mrot.data.scale.norms) {
       const r = computeMrotResult(mrot.session, mrot.data);
       if (r.corrected) {
-        const normed = mrotIq(r.corrected, mrot.data.scale.norms);
+        const normed = normedIq(r.corrected, mrot.data.scale.norms);
         parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["mental-rotation"][mrot.session.form] }, iq: normed, reasons: mrotNotes(r).map((note) => MROT_REASONS[note]), detailed: mrot.session.form === "standard" });
       }
     }
@@ -95,7 +92,7 @@ function useParts(weights: CompositeModel["weights"]): ReadonlyMap<string, Part>
     if (vocab.session?.status === "finished" && vocab.data.scale.norms) {
       const r = computeVocabResult(vocab.session, vocab.data);
       if (r.corrected) {
-        const normed = vocabIq(r.corrected, vocab.data.scale.norms);
+        const normed = normedIq(r.corrected, vocab.data.scale.norms);
         parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.vocabulary[vocab.session.form] }, iq: normed, reasons: vocabNotes(r).map((note) => VOCAB_REASONS[note]), detailed: vocab.session.form === "standard" });
       }
     }
