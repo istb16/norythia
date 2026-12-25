@@ -20,9 +20,6 @@ export const STORAGE_PREFIX = "norythia.";
 /** An unfinished session expires this long after its `updatedAt`. */
 export const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** A finished session (the result) expires this long after its `updatedAt`. */
-export const RESULT_TTL_MS = 60 * 60 * 1000;
-
 /**
  * A test finished in this browser within this many days marks a new test as
  * a retake. Also how long the completion date record is kept: it is removed
@@ -33,3 +30,7 @@ export const RETAKE_DAYS = 90;
 
 /** Milliseconds in a UTC day; `floor(ms / DAY_MS)` is the UTC day number. */
 export const DAY_MS = 86_400_000;
+
+/** A finished session (the result) expires this many days after its `updatedAt` (owner's decision 2026-12-25; one hour before). */
+export const RESULT_DAYS = 30;
+export const RESULT_TTL_MS = RESULT_DAYS * DAY_MS;

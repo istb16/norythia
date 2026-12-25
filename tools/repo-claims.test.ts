@@ -207,9 +207,9 @@ describe("repo claims", () => {
     expect(description).toBeTruthy();
     expect(og).toBe(description);
     const text = description ?? "";
-    expect(text).toContain("推定 IQ（参考値・日本の成人基準）");
-    expect(text).toContain("推定 IQ（参考値・米国の成人基準）");
-    expect(text).toContain("区間");
+    expect(text).toContain("推定IQテスト");
+    expect(text).toContain("公開データから推定した参考値");
+    expect(text).toContain("標準化した IQ テストではありません");
     for (const pattern of ALLOWED_PHRASES.short) {
       expect(text).not.toMatch(new RegExp(pattern.source));
     }
@@ -239,8 +239,21 @@ describe("repo claims", () => {
     const ogUrl = metas.filter((m) => m.property === "og:url");
     expect(ogUrl).toHaveLength(1);
     expect(ogUrl[0]?.content).toBe(SITE_URL);
-    expect(metas.some((m) => m.property === "og:image" || m.name === "og:image")).toBe(false);
-    expect(indexHtml).not.toMatch(/og:image/);
+  });
+
+  it("share card: one common PNG of the stated size, with nothing of a result", () => {
+    const metas = metaTags(indexHtml);
+    const of = (property: string) => metas.find((m) => m.property === property)?.content;
+    expect(of("og:image")).toBe(`${SITE_URL}/og-image.png`);
+    expect(metas.find((m) => m.name === "twitter:card")?.content).toBe("summary_large_image");
+    const png = readFileSync(new URL("../public/og-image.png", import.meta.url));
+    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)].map(String)).toEqual([of("og:image:width"), of("og:image:height")]);
+    // Its source's words carry no value.
+    const words = [...readRootFile("public/og-image.svg").matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).join("\n");
+    expect(words).toContain("推定IQテスト");
+    expect(words).not.toMatch(/[0-9０-９]/);
+    expect(findUnqualifiedTerms(words, "value", "block")).toEqual([]);
   });
 
   it("practice keys", () => {

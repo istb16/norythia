@@ -10,12 +10,12 @@ import { experimental } from "../../core/symmetry-span/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
-import { formatThetaBound } from "../format.ts";
+import { formatThetaBound, intervalText, thetaInterval } from "../format.ts";
 import { NormScore } from "../NormScores.tsx";
 import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { sspanPaths } from "./paths.ts";
-import { cardFor, conditionText, iqOf, shareFor } from "./result.ts";
+import { cardFor, iqOf, shareFor } from "./result.ts";
 import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
@@ -50,23 +50,35 @@ export function SspanResultScreen() {
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
+  // Under the first value shown: what makes its interval a guide only, and that the task is experimental (its details name the conditions).
+  const marks = (
+    <>
+      {sspanNotes(result).map((note) => (
+        <p key={note} className={shared.muted} data-interval-note={note}>
+          {t(NOTE_KEYS[note])}
+        </p>
+      ))}
+      {isExperimental && (
+        <p className={shared.muted} data-experimental>
+          {t("result.experimental")}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <Page title={t("result.titleNamed", { name: t("test.symmetrySpan.name") })}>
-      {isExperimental && (
-        <section className={shared.notice} aria-labelledby="sspan-experimental" data-experimental>
-          <h2 id="sspan-experimental" className={shared.sectionTitle}>
-            {t("sspan.result.experimental.heading")}
+      {norms && iq && (
+        <section className={styles.score} aria-labelledby="sspan-norms" data-norms>
+          <h2 id="sspan-norms" className={styles.scoreLabel}>
+            {t("sspan.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
           </h2>
-          <p>{t("sspan.result.experimental.body")}</p>
-          <ul className={shared.list}>
-            {data.status.conditions
-              .filter((c) => !c.met)
-              .map((c) => (
-                <li key={c.id} data-missed={c.id}>
-                  {conditionText(t, c)}
-                </li>
-              ))}
-          </ul>
+          <NormScore label={t("sspan.result.iq")} score={iq} kind="iq" outside={outside} />
+          {marks}
+          <p data-norm-limits>
+            {t("sspan.result.norm.limits", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
+          </p>
+          <p className={shared.muted}>{t("sspan.result.norm.note")}</p>
         </section>
       )}
 
@@ -78,16 +90,9 @@ export function SspanResultScreen() {
           {formatThetaBound(corrected.theta, t)}
         </p>
         <p data-theta-interval>
-          {t(outside ? "result.interval.outside" : "result.interval", {
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
-          })}
+          {intervalText(thetaInterval(corrected, t), outside, t)}
         </p>
-        {sspanNotes(result).map((note) => (
-          <p key={note} className={shared.muted} data-interval-note={note}>
-            {t(NOTE_KEYS[note])}
-          </p>
-        ))}
+        {!iq && marks}
         <p className={shared.muted} data-squares>
           {t("sspan.result.squares", { score: result.squares.score, total: result.squares.total, count })}
         </p>
@@ -96,19 +101,6 @@ export function SspanResultScreen() {
         </p>
         <p className={shared.muted}>{t("sspan.result.referenceNote")}</p>
       </section>
-
-      {norms && iq && (
-        <section className={styles.score} aria-labelledby="sspan-norms" data-norms>
-          <h2 id="sspan-norms" className={styles.scoreLabel}>
-            {t("sspan.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </h2>
-          <NormScore label={t("sspan.result.iq")} score={iq} kind="iq" outside={outside} />
-          <p data-norm-limits>
-            {t("sspan.result.norm.limits", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </p>
-          <p className={shared.muted}>{t("sspan.result.norm.note")}</p>
-        </section>
-      )}
 
       <p>
         <Link to={sspanPaths.details} className={shared.textLink}>

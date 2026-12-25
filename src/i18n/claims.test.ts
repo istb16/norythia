@@ -7,6 +7,7 @@ import {
   GENERAL_ESTIMATE_KEYS,
   NAMING_STATEMENT,
   NORM_FAMILIES,
+  EDGE_TEXTS,
   PLAIN_VALUE_KEYS,
   REFERENCE_NAMES,
   SPAN_JUXTAPOSITION_KEYS,
@@ -666,6 +667,16 @@ describe("the composite family (#18)", () => {
     expect(findCatalogViolations([["composite.value", `${IQ}: 104。`]]).map((v) => v.reason)).toContain("value");
     expect(findCatalogViolations([["result.share.value", jaText]]).length).toBeGreaterThan(0);
     expect(findCatalogViolations([["scode.share.value", enText]]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the edge texts in place of an interval (2026-12-25)", () => {
+  it("count as the interval after a named value, and only after it", () => {
+    for (const edge of [...EDGE_TEXTS, "{edge}"]) {
+      expect(findCatalogViolations([["norm.share.line", `推定 IQ（参考値・日本の成人基準）: 145 以上（${edge}）`]]), edge).toEqual([]);
+      expect(findCatalogViolations([["norm.share.line", `${edge}。推定 IQ（参考値・日本の成人基準）: 145 以上`]]).map((v) => v.reason), edge).toContain("value");
+      expect(findCatalogViolations([["norm.share.line", `推定 IQ: 145 以上（${edge}）`]]).length, edge).toBeGreaterThan(0);
+    }
   });
 });
 

@@ -18,7 +18,16 @@ export function Footer({ sitting = false, action }: FooterProps) {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerInner}>
-        <p>{t("disclaimer.main")}</p>
+        <p>
+          {t("disclaimer.main")}
+          {/* No links during a sitting, so it is not left by accident. */}
+          {!sitting && (
+            <>
+              {" "}
+              <Link to="/about">{t("footer.more")}</Link>
+            </>
+          )}
+        </p>
         {sitting ? (
           action && <div className={styles.footerAction}>{action}</div>
         ) : (

@@ -1,13 +1,9 @@
 import type { CompositeScale } from "../../core/composite/compute.ts";
 import type { NormedScore } from "../../core/norms/norms.ts";
-import { useT, type Translate } from "../../i18n/index.ts";
+import { useT } from "../../i18n/index.ts";
 import { formatScore, formatScoreBound } from "../format.ts";
 import styles from "./CompositeCard.module.css";
-
-/** A value with its interval, as one line: "about 95%" normally, "rough" when a mark makes it a guide only. */
-function rangeText(t: Translate, score: NormedScore, outside: boolean): string {
-  return t(outside ? "std.result.rangeOutside" : "std.result.range", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) });
-}
+import { rangeText } from "./share.ts";
 
 /** The shown span of a scale: its mean and SD over the display's z range. */
 type LineRange = { readonly min: number; readonly max: number };

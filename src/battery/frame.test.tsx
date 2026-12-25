@@ -645,7 +645,7 @@ describe("tasks page with two tests (#18: the cards moved off the top page)", ()
       </>,
       { matrix: short },
     );
-    vi.setSystemTime(short.updatedAt + 60 * 60 * 1000);
+    vi.setSystemTime(short.updatedAt + RESULT_TTL_MS);
     fireEvent.click(screen.getByRole("button", { name: "Extend" }));
     const card = container.querySelector('[data-test-card="matrix"]');
     expect(card?.querySelector('[role="status"]')?.textContent).toBe(en["notice.resultExpired"]);

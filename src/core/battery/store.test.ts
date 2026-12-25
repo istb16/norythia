@@ -388,19 +388,21 @@ describe("versions", () => {
 
 describe("results kept by the run of the tests (#18)", () => {
   const finishedAt = NOW - RESULT_TTL_MS - 1000;
+  /** A run begun with that result and still open: it last moved within the session period. */
+  const openRun = (seed: number) => withBegun(newRun(finishedAt - 1000), FIXTURE_ID, { seed, dataVersion: "fixture-1" }, NOW - 1000);
   function storedResult(seed: number): unknown {
     return { ...finishedFixture(seed, "standard", finishedAt), updatedAt: finishedAt, completedDay: TODAY };
   }
 
   it("keeps a result past its own expiry while the run names it, and drops it once the run ends", () => {
     writeFixture(storedResult(5));
-    saveRun(withBegun(newRun(finishedAt - 1000), FIXTURE_ID, { seed: 5, dataVersion: "fixture-1" }, finishedAt - 1000));
+    saveRun(openRun(5));
     purgeStored(NOW, BOTH);
     expect(store.getItem(FIXTURE_KEY)).not.toBeNull();
     expect(store.getItem(RUN_KEY)).not.toBeNull();
     expect(loadStoredSession(FIXTURE_CORE, NOW, FIXTURE_DATA)?.seed).toBe(5);
 
-    const ended = finishedAt - 1000 + SESSION_TTL_MS;
+    const ended = NOW - 1000 + SESSION_TTL_MS;
     purgeStored(ended, BOTH);
     expect(store.getItem(RUN_KEY)).toBeNull();
     expect(store.getItem(FIXTURE_KEY)).toBeNull();

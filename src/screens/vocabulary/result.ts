@@ -6,7 +6,7 @@ import { normedIq } from "../../core/vocabulary/norms.ts";
 import type { VocabData, VocabStatus } from "../../core/vocabulary/schemas.ts";
 import { buildVocabShare, type VocabShare } from "../../core/vocabulary/share.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal, formatScoreBound, formatThetaBound } from "../format.ts";
+import { edgeText, formatDecimal, formatScoreBound, formatThetaBound, thetaInterval } from "../format.ts";
 import { estimateCard, thetaCard } from "../shareCard.ts";
 
 /** The text of one missed condition: its value and threshold, and the failed-refit share when that caused the miss. */
@@ -39,13 +39,16 @@ function ages(data: VocabData): FormatVars {
 export function shareFor(t: Translate, data: VocabData, corrected: CorrectedEstimate, options: ShareOptions): VocabShare {
   const theta = formatThetaBound(corrected.theta, t);
   const iq = options.includeEstimate ? iqOf(data, corrected) : null;
+  const edge = iq ? edgeText(iq.lo, iq.hi, t) : null;
   const value =
     iq && data.scale.norms
-      ? t(options.outside ? "vocab.share.value.outside" : "vocab.share.value", {
-          iq: formatScoreBound(iq.value, t),
-          lo: formatScoreBound(iq.lo, t),
-          hi: formatScoreBound(iq.hi, t),
-        })
+      ? edge !== null
+        ? t("vocab.share.value.edge", { iq: formatScoreBound(iq.value, t), edge })
+        : t(options.outside ? "vocab.share.value.outside" : "vocab.share.value", {
+            iq: formatScoreBound(iq.value, t),
+            lo: formatScoreBound(iq.lo, t),
+            hi: formatScoreBound(iq.hi, t),
+          })
       : null;
   // The norm's limits and the comparison note qualify the named value; without it neither applies.
   return buildVocabShare(
@@ -83,8 +86,7 @@ export function cardFor(t: Translate, data: VocabData, corrected: CorrectedEstim
           t("vocab.result.scoreLabel"),
           {
             value: formatThetaBound(corrected.theta, t),
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
+            ...thetaInterval(corrected, t),
           },
           options.outside,
         )

@@ -10,6 +10,8 @@ import { SESSION_KEY } from "./core/session/storage.ts";
 import { digitAt, practiceDigits } from "./core/symbol-coding/content.ts";
 import { SCODE_ID, SYMBOL_CODING_CORE } from "./core/symbol-coding/definition.ts";
 import { startScodeSession } from "./core/symbol-coding/engine.ts";
+import { RESULT_DAYS } from "./config.ts";
+import { format } from "./i18n/index.ts";
 import { en } from "./i18n/messages/en.ts";
 import { navigate } from "./router/router.tsx";
 import {
@@ -134,7 +136,7 @@ describe("the frame during a sitting", () => {
       expectFull(window.location.pathname);
     });
 
-    it("on the test path with a finished sitting: the result in the full frame, never a delete button", () => {
+    it("on the test path with a finished sitting: the result in the full frame, with the delete button under it and never in the footer", () => {
       const sessions = c.finished(NOW);
       const shown = everShowsDelete(() => {
         renderFrame(c.test, sessions);
@@ -142,8 +144,9 @@ describe("the frame during a sitting", () => {
       expect(window.location.pathname).toBe(c.result);
       expect(shown).toBe(false);
       expectFull(c.result);
-      expect(dialog()).toBeNull();
-      expect(frameStatus()).toBeNull();
+      const kept = document.querySelector("[data-result-kept]") as HTMLElement;
+      expect(kept.textContent).toContain(format(en["result.kept.body"], { resultDays: RESULT_DAYS }));
+      expect(within(kept).getByRole("button", { name: en["common.deleteData"] })).toBeTruthy();
     });
   });
 
@@ -161,7 +164,6 @@ describe("the frame during a sitting", () => {
     ["/", () => ({})],
     ["/start", () => ({})],
     ["/about", () => ({})],
-    ["/result", () => ({ session: finishedSession(shippedData()) })],
   ] as const)("%s keeps the full frame with no dialog and no frame status line", (path, sessions) => {
     renderFrame(path, sessions());
     expect(window.location.pathname).toBe(path);

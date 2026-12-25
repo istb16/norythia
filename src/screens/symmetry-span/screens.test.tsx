@@ -503,8 +503,8 @@ describe("result", () => {
   it("shows θ with its interval, the named value with its interval, and the experimental notice", () => {
     const { container } = renderAt(sspanPaths.result, done());
     expect(screen.getByRole("heading", { name: en["sspan.result.scoreLabel"] })).toBeTruthy();
-    expect(container.querySelector("[data-experimental]")).not.toBeNull();
-    for (const c of data.status.conditions.filter((x) => !x.met)) expect(container.querySelector(`[data-missed="${c.id}"]`)).not.toBeNull();
+    expect(container.querySelector("[data-norms] [data-experimental]")?.textContent).toBe(en["result.experimental"]);
+    expect(container.querySelector("[data-missed]")).toBeNull();
     expect(screen.getAllByText(en["sspan.result.iq"]).length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/percentile|百分位/i);
   });

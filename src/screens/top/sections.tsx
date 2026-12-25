@@ -1,5 +1,5 @@
 import { useVisibleTests, type AnyTestDefinition } from "../../battery/context.ts";
-import { RESULT_TTL_MS, SESSION_TTL_MS } from "../../config.ts";
+import { RESULT_DAYS, SESSION_TTL_MS } from "../../config.ts";
 import { correctEstimate } from "../../core/irt/correction.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { defaultReference, estimateNormed } from "../../core/norms/norms.ts";
@@ -21,8 +21,7 @@ import { taskVars as vocabVars } from "../vocabulary/paths.ts";
 import { SAMPLE_EAP } from "./examples.ts";
 import styles from "./TopGuide.module.css";
 
-const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 60 * MS_PER_MINUTE;
+const MS_PER_HOUR = 3_600_000;
 
 /** The text of the practice and test steps of one task. */
 type FlowSteps = { readonly practice: readonly string[]; readonly test: readonly string[] };
@@ -87,7 +86,7 @@ function TaskFlow({ test, useTaskSteps }: { readonly test: AnyTestDefinition; re
   const t = useT();
   // Each TaskFlow is keyed by its test, so it always calls the same hook.
   const { practice, test: run } = useTaskSteps(t);
-  const result = [t("guide.flow.result.body", { resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE })];
+  const result = [t("guide.flow.result.body", { resultDays: RESULT_DAYS })];
   const columns: readonly [MessageKey, readonly string[]][] = [
     ["guide.flow.practice", practice],
     ["guide.flow.test", run],
@@ -292,7 +291,7 @@ export function PrivacySection() {
       <p>
         {t("guide.privacy.periods", {
           sessionHours: SESSION_TTL_MS / MS_PER_HOUR,
-          resultMinutes: RESULT_TTL_MS / MS_PER_MINUTE,
+          resultDays: RESULT_DAYS,
         })}
       </p>
       <div className={shared.actions}>

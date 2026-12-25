@@ -3,17 +3,21 @@ import { runStartPath, useVisibleTests, type AnyTestDefinition } from "../batter
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog.tsx";
 import { Progress } from "../components/ui/Progress.tsx";
+import { SESSION_TTL_MS } from "../config.ts";
 import { newRun, nextInRun, RUN_PATHS, runIds, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
 import { useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate, Redirect } from "../router/router.tsx";
 import { useRun, useTestStates } from "./AppState.tsx";
-import { runMinutes } from "./run/RunMinutes.tsx";
+import { aboutMinutes, runMinutes } from "./run/RunMinutes.tsx";
 import styles from "./RunScreen.module.css";
 import shared from "./screen.module.css";
 import start from "./StartScreen.module.css";
 import { TASK_LINES } from "./TopScreen.tsx";
 import { TaskArt } from "./top/TopArt.tsx";
+
+const MS_PER_HOUR = 3_600_000;
 
 const STEP_KEYS = {
   todo: "run.step.todo",
@@ -156,6 +160,38 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
   );
 }
 
+/**
+ * On the finished run: back to the top page, where the mode is chosen. The
+ * result stays for days, so without this there would be no way to start
+ * again; it asks first, as this result page is gone afterwards.
+ */
+function TakeAgain() {
+  const t = useT();
+  const { endRun } = useRun();
+  const [open, setOpen] = useState(false);
+
+  function again() {
+    endRun();
+    navigate("/", { replace: true });
+  }
+
+  return (
+    <div className={shared.actions} data-run-again>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        {t("std.run.again")}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title={t("std.run.again.title")}
+        body={t("std.run.again.body")}
+        confirmLabel={t("std.run.again")}
+        onCancel={() => setOpen(false)}
+        onConfirm={again}
+      />
+    </div>
+  );
+}
+
 export type RunScreenProps = {
   /** The mode this page is for. */
   readonly plan: RunPlan;
@@ -199,6 +235,7 @@ export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreen
           {doneText ?? t("std.run.done")}
         </p>
         {doneContent}
+        <TakeAgain />
       </Page>
     );
   }
@@ -207,7 +244,7 @@ export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreen
     return (
       <Page title={t(TITLES[plan])}>
         <p className={shared.lead} data-run-minutes>
-          {lead ?? t("std.run.lead", { count, minutes: runMinutes(rows)[0] })}
+          {lead ?? t("std.run.lead", { count, minutes: aboutMinutes(runMinutes(rows)[0]), sessionHours: SESSION_TTL_MS / MS_PER_HOUR })}
         </p>
         <RunBegin plan={plan} first={rows.find(({ test }) => test.core.id === next)?.test} busy={anyInProgress} />
       </Page>

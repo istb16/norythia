@@ -10,11 +10,12 @@ import { experimental } from "../../core/symbol-coding/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { intervalText } from "../format.ts";
 import { NormScore } from "../NormScores.tsx";
 import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { scodePaths, taskVars } from "./paths.ts";
-import { cardFor, conditionText, formatZ, referenceVars, shareFor } from "./result.ts";
+import { cardFor, formatZ, referenceVars, shareFor, zInterval } from "./result.ts";
 import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
@@ -49,23 +50,34 @@ export function ScodeResultScreen() {
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
+  // Under the first value shown: what makes its interval a guide only, and that the task is experimental (its details name the conditions).
+  const marks = (
+    <>
+      {scodeNotes(result).map((note) => (
+        <p key={note} className={shared.muted} data-interval-note={note}>
+          {t(NOTE_KEYS[note])}
+        </p>
+      ))}
+      {isExperimental && (
+        <p className={shared.muted} data-experimental>
+          {t("result.experimental")}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <Page title={t("result.titleNamed", { name: t("test.symbolCoding.name") })}>
-      {isExperimental && (
-        <section className={shared.notice} aria-labelledby="scode-experimental" data-experimental>
-          <h2 id="scode-experimental" className={shared.sectionTitle}>
-            {t("scode.result.experimental.heading")}
+      {norms && pooled && (
+        <section className={styles.score} aria-labelledby="scode-norms" data-norms>
+          <h2 id="scode-norms" className={styles.scoreLabel}>
+            {t("scode.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
           </h2>
-          <p>{t("scode.result.experimental.body")}</p>
-          <ul className={shared.list}>
-            {data.status.conditions
-              .filter((c) => !c.met)
-              .map((c) => (
-                <li key={c.id} data-missed={c.id}>
-                  {conditionText(t, c)}
-                </li>
-              ))}
-          </ul>
+          <NormScore label={t("scode.result.iq")} score={pooled.iq} kind="iq" outside={outside} />
+          {marks}
+          <p data-norm-limits>{t("scode.result.norm.limits", referenceVars(norms))}</p>
+          <p data-age-note>{t("scode.result.age")}</p>
+          <p className={shared.muted}>{t("scode.result.norm.note")}</p>
         </section>
       )}
 
@@ -79,15 +91,11 @@ export function ScodeResultScreen() {
               {formatZ(pooled.z, t)}
             </p>
             <p data-z-interval>
-              {t(outside ? "result.interval.outside" : "result.interval", { lo: formatZ(pooled.zLo, t), hi: formatZ(pooled.zHi, t) })}
+              {intervalText(zInterval(pooled, t), outside, t)}
             </p>
           </>
         )}
-        {scodeNotes(result).map((note) => (
-          <p key={note} className={shared.muted} data-interval-note={note}>
-            {t(NOTE_KEYS[note])}
-          </p>
-        ))}
+        {!(norms && pooled) && marks}
         <p className={shared.muted} data-count>
           {t("scode.result.count", { ...taskVars(data), count: result.count, responses: result.responses })}
         </p>
@@ -99,18 +107,6 @@ export function ScodeResultScreen() {
           {t("scode.result.device")}
         </p>
       </section>
-
-      {norms && pooled && (
-        <section className={styles.score} aria-labelledby="scode-norms" data-norms>
-          <h2 id="scode-norms" className={styles.scoreLabel}>
-            {t("scode.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </h2>
-          <NormScore label={t("scode.result.iq")} score={pooled.iq} kind="iq" outside={outside} />
-          <p data-norm-limits>{t("scode.result.norm.limits", referenceVars(norms))}</p>
-          <p data-age-note>{t("scode.result.age")}</p>
-          <p className={shared.muted}>{t("scode.result.norm.note")}</p>
-        </section>
-      )}
 
       <p>
         <Link to={scodePaths.details} className={shared.textLink}>

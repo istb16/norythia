@@ -16,7 +16,7 @@ import { findCatalogViolations } from "../i18n/claims.ts";
 import { format, type Locale, type Translate } from "../i18n/index.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
-import { formatThetaBound, referenceName } from "./format.ts";
+import { formatThetaBound, referenceName, thetaInterval } from "./format.ts";
 import { cardFor as mrotCard, shareFor as mrotShare } from "./mental-rotation/result.ts";
 import { estimateCard, thetaCard } from "./shareCard.ts";
 import { cardFor as scodeCard, shareFor as scodeShare } from "./symbol-coding/result.ts";
@@ -61,7 +61,7 @@ describe("share image cards (#47)", () => {
             ? estimateCard(t, t("norm.result.iq", { reference: referenceName(t, reference) }), overall.iq, outside, iqRange(norms))
             : null,
           theta: withTheta
-            ? thetaCard(t, t("result.scoreLabel"), { value: formatThetaBound(corrected.theta, t), lo: formatThetaBound(corrected.lo, t), hi: formatThetaBound(corrected.hi, t) }, outside)
+            ? thetaCard(t, t("result.scoreLabel"), { value: formatThetaBound(corrected.theta, t), ...thetaInterval(corrected, t) }, outside)
             : null,
           notes: [],
         });

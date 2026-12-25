@@ -35,6 +35,30 @@ export function formatScoreBound(point: ScorePoint, t: Translate): string {
   return value;
 }
 
+/**
+ * What stands in for an interval whose two ends are the same open end
+ * ("145 or above to 145 or above" says nothing): that the value is the highest
+ * or lowest this test can show. Null for every other interval.
+ */
+export function edgeText(lo: Pick<ScorePoint, "bound">, hi: Pick<ScorePoint, "bound">, t: Translate): string | null {
+  if (lo.bound === null || lo.bound !== hi.bound) return null;
+  return t(`norm.result.edge.${lo.bound}`);
+}
+
+/** The interval line of a θ or z result, or the edge text in its place. */
+export function intervalText(
+  interval: { readonly lo: string; readonly hi: string; readonly edge: string | null },
+  outside: boolean,
+  t: Translate,
+): string {
+  return interval.edge ?? t(outside ? "result.interval.outside" : "result.interval", { lo: interval.lo, hi: interval.hi });
+}
+
+/** A corrected θ's interval, for `intervalText`. */
+export function thetaInterval(corrected: { readonly lo: ThetaPoint; readonly hi: ThetaPoint }, t: Translate): Parameters<typeof intervalText>[0] {
+  return { lo: formatThetaBound(corrected.lo, t), hi: formatThetaBound(corrected.hi, t), edge: edgeText(corrected.lo, corrected.hi, t) };
+}
+
 /** A θ point, with the bound text ("+4.00 or above") when it stands for everything beyond it. */
 export function formatThetaBound(point: ThetaPoint, t: Translate): string {
   const value = formatTheta(point.value);

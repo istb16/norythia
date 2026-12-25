@@ -6,7 +6,7 @@ import { formLength, maxFormMinutes, type SessionMode } from "../core/session/en
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState, useRun, useTestStates } from "./AppState.tsx";
-import { runMinutes } from "./run/RunMinutes.tsx";
+import { aboutMinutes, runMinutes } from "./run/RunMinutes.tsx";
 import { RUN_PATHS, runIds, runTakes } from "../core/battery/run.ts";
 import { referenceName } from "./format.ts";
 import shared from "./screen.module.css";
@@ -334,7 +334,7 @@ export function TopScreen() {
             </Link>
             <Link to={RUN_PATHS.combined} className={styles.mode} data-top-mode="combined">
               <strong>{t("std.run.title")}</strong>
-              <span>{t("std.hero.meta", { count: combined.length, minutes: runMinutes(combined)[0] })}</span>
+              <span>{t("std.hero.meta", { count: combined.length, minutes: aboutMinutes(runMinutes(combined)[0]) })}</span>
             </Link>
           </div>
         )}

@@ -8,6 +8,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
+import { RESULT_DAYS } from "./config.ts";
 import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, RUN_PATHS, runIds, runTakes, stepOf } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
@@ -21,6 +22,8 @@ import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/rou
 import { AboutScreen } from "./screens/AboutScreen.tsx";
 import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } from "./screens/AppState.tsx";
 import runStyles from "./screens/RunScreen.module.css";
+import { aboutMinutes, runMinutes } from "./screens/run/RunMinutes.tsx";
+import shared from "./screens/screen.module.css";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { LocaleOnlyScreen } from "./screens/LocaleOnlyScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
@@ -192,8 +195,8 @@ export function RunNext() {
   );
 }
 
-/** On a task's start page while the run takes it: the task and its place among the run's; null elsewhere. */
-function useRunPlace(): { readonly id: string; readonly index: number; readonly total: number } | null {
+/** On a task's start page while the run takes it: the task, its place among the run's, and what is left; null elsewhere. */
+function useRunPlace(): { readonly id: string; readonly index: number; readonly total: number; readonly done: number; readonly minutes: number } | null {
   const { path } = useRoute();
   const tests = useVisibleTests();
   const states = useTestStates();
@@ -206,13 +209,18 @@ function useRunPlace(): { readonly id: string; readonly index: number; readonly 
   const ids = runIds(tests.map((test) => test.core.id), run.plan);
   const index = ids.indexOf(owner.core.id);
   if (index < 0) return null;
-  return { id: owner.core.id, index: index + 1, total: ids.length };
+  const left = tests.flatMap((test) => {
+    const state = states.find((s) => s.id === test.core.id);
+    return state && ids.includes(test.core.id) && stepOf(run, test.core.id, state.session) !== "finished" ? [{ test, state }] : [];
+  });
+  return { id: owner.core.id, index: index + 1, total: ids.length, done: ids.length - left.length, minutes: aboutMinutes(runMinutes(left)[0]) };
 }
 
 /**
  * On a task's start page while the run takes it: which of the run's tasks
- * this is, and the way back to the run's list, so the start does not feel
- * like a page of its own (#18). A run of one task has no list to go back to.
+ * this is (from the second on, how many are done and the time left), and the
+ * way back to the run's list, so the start does not feel like a page of its
+ * own (#18). A run of one task has no list to go back to.
  */
 export function RunContext() {
   const t = useT();
@@ -220,12 +228,28 @@ export function RunContext() {
   if (place === null || place.total < 2) return null;
   return (
     <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-context={place.id}>
-      <p>{t("std.context.body", { index: place.index, total: place.total })}</p>
+      <p>
+        {place.done === 0
+          ? t("std.context.body", { index: place.index, total: place.total })
+          : t("std.context.left", { done: place.done, total: place.total, minutes: place.minutes })}
+      </p>
       <Link to={RUN_PATH} className={runStyles.nextLink}>
         {t("std.context.back")}
       </Link>
     </nav>
   );
+}
+
+/** True while the page shows a result kept in this browser: a finished task's, or the finished run's. */
+function useResultShown(): boolean {
+  const { path } = useRoute();
+  const tests = useTests();
+  const states = useTestStates();
+  const { run } = useRun();
+  const next = useNextInRun();
+  if (run !== null && path === RUN_PATHS[run.plan]) return next === null;
+  const owner = tests.find((test) => test.roles.resultPath === path);
+  return owner !== undefined && states.find((s) => s.id === owner.core.id)?.session?.status === "finished";
 }
 
 export type FrameProps = {
@@ -235,7 +259,8 @@ export type FrameProps = {
 /**
  * The shell once data has loaded. During a sitting the header and footer are
  * reduced, so practice or the test is not left by accident, and the footer
- * holds only "delete saved data", confirmed in a dialog. Deleting goes to
+ * holds only "delete saved data", confirmed in a dialog. Under a result it
+ * says how long the result stays, with the same button. Deleting goes to
  * the top page, which says so until the path next leaves it.
  */
 export function Frame({ children }: FrameProps) {
@@ -246,6 +271,7 @@ export function Frame({ children }: FrameProps) {
   const { deleteAll } = useAppState();
   const sitting = isSitting(tests, states, path);
   const inRunStart = useRunPlace() !== null;
+  const resultShown = useResultShown();
   const [open, setOpen] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [shownPath, setShownPath] = useState(path);
@@ -253,7 +279,7 @@ export function Frame({ children }: FrameProps) {
     setShownPath(path);
     if (path !== "/") setDeleted(false);
   }
-  const opener = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const restoreFocus = useRef(false);
 
   // After a cancel, once the dialog has closed: back to the opener, or to the
@@ -279,14 +305,14 @@ export function Frame({ children }: FrameProps) {
 
   // Mounted (empty) for as long as a deletion can follow, so its text is announced.
   const status =
-    sitting || open || deleted ? (
+    sitting || resultShown || open || deleted ? (
       <p role="status" className={layout.frameStatus}>
         {deleted ? t("common.deleted") : ""}
       </p>
     ) : undefined;
   // Kept open if the sitting ends meanwhile (time running out), until the user answers it.
   const dialog =
-    sitting || open ? (
+    sitting || resultShown || open ? (
       <ConfirmDialog
         open={open}
         title={t("common.deleteConfirm.title")}
@@ -297,7 +323,15 @@ export function Frame({ children }: FrameProps) {
       />
     ) : undefined;
   const action = (
-    <button ref={opener} type="button" className={buttonClass("secondary")} onClick={() => setOpen(true)}>
+    <button
+      type="button"
+      className={buttonClass("secondary")}
+      onClick={(event) => {
+        // The very button pressed: the one under a result is not the footer's.
+        opener.current = event.currentTarget;
+        setOpen(true);
+      }}
+    >
       {t("common.deleteData")}
     </button>
   );
@@ -306,6 +340,15 @@ export function Frame({ children }: FrameProps) {
       <RunNext />
       <RunContext />
       {children}
+      {resultShown && (
+        <section className={`${shared.section} ${layout.resultKept}`} aria-labelledby="result-kept" data-result-kept>
+          <h2 id="result-kept" className={shared.sectionTitle}>
+            {t("result.kept.heading")}
+          </h2>
+          <p>{t("result.kept.body", { resultDays: RESULT_DAYS })}</p>
+          <div className={shared.actions}>{action}</div>
+        </section>
+      )}
     </Shell>
   );
 }

@@ -114,7 +114,7 @@ describe("app flow", () => {
     expect(screen.queryByText(/deviation score/i)).toBeNull();
     expect(main().queryByRole("combobox")).toBeNull();
 
-    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+    expect(main().getByRole("button", { name: /delete/i })).toBeTruthy();
 
     fireEvent.click(footerNav().getByRole("link", { name: "Privacy and terms" }));
     expect(window.location.pathname).toBe("/privacy");
@@ -132,7 +132,7 @@ describe("app flow", () => {
     expect(main().queryByRole("heading", { name: en["top.resume.heading"] })).toBeNull();
   });
 
-  it("has the delete button only on /privacy, and in the footer during practice and the test", async () => {
+  it("has the delete button only on /privacy, under a result, and in the footer during practice and the test", async () => {
     const paths = ["/", "/start", "/start/short", "/practice", "/test", "/about", "/sources", "/result", "/result/details"];
     for (const [locale, label] of [
       ["en", en["common.deleteData"]],
@@ -147,8 +147,10 @@ describe("app flow", () => {
         await screen.findByRole("heading", { level: 1 });
         const where = `${locale} ${path}`;
         const found = screen.queryAllByRole("button", { name: new RegExp(`${label}|delete|削除`, "i") });
-        if (path === "/privacy") {
+        if (path === "/privacy" || path === "/result") {
+          expect(window.location.pathname, where).toBe(path);
           expect(found, where).toHaveLength(1);
+          expect(screen.getByRole("contentinfo").contains(found[0]!), where).toBe(false);
         } else if (path === "/practice" || path === "/test") {
           expect(window.location.pathname, where).toBe(path);
           expect(found, where).toHaveLength(1);

@@ -136,6 +136,11 @@
   padding: 24px 16px;
 }
 
+/* Under a result: how long it stays, and the delete button. */
+.resultKept {
+  margin-top: 24px;
+}
+
 .footerLinks {
   display: flex;
   flex-wrap: wrap;

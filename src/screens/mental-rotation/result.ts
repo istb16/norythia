@@ -6,7 +6,7 @@ import { buildMrotShare, type MrotShare } from "../../core/mental-rotation/share
 import type { NormedScore } from "../../core/norms/norms.ts";
 import { buildShareCard, iqRange, type ShareCard } from "../../core/share/card.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal, formatScoreBound, formatThetaBound } from "../format.ts";
+import { edgeText, formatDecimal, formatScoreBound, formatThetaBound, thetaInterval } from "../format.ts";
 import { estimateCard, thetaCard } from "../shareCard.ts";
 
 /** The text of one missed condition: its value and threshold, and the failed-refit share when that caused the miss. */
@@ -37,13 +37,16 @@ export function shareFor(
   const theta = formatThetaBound(corrected.theta, t);
   const iq = options.includeEstimate ? iqOf(data, corrected) : null;
   const norms = data.scale.norms;
+  const edge = iq ? edgeText(iq.lo, iq.hi, t) : null;
   const value =
     iq && norms
-      ? t(options.outside ? "mrot.share.value.outside" : "mrot.share.value", {
-          iq: formatScoreBound(iq.value, t),
-          lo: formatScoreBound(iq.lo, t),
-          hi: formatScoreBound(iq.hi, t),
-        })
+      ? edge !== null
+        ? t("mrot.share.value.edge", { iq: formatScoreBound(iq.value, t), edge })
+        : t(options.outside ? "mrot.share.value.outside" : "mrot.share.value", {
+            iq: formatScoreBound(iq.value, t),
+            lo: formatScoreBound(iq.lo, t),
+            hi: formatScoreBound(iq.hi, t),
+          })
       : null;
   // The norm's limits and the comparison note qualify the named value; without it neither applies.
   const ages: FormatVars = norms ? { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax } : {};
@@ -88,8 +91,7 @@ export function cardFor(
           t("mrot.result.scoreLabel"),
           {
             value: formatThetaBound(corrected.theta, t),
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
+            ...thetaInterval(corrected, t),
           },
           options.outside,
         )

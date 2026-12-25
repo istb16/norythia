@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../App.tsx";
-import { RESULT_TTL_MS, RETAKE_DAYS, SESSION_TTL_MS } from "../config.ts";
+import { RESULT_DAYS, RETAKE_DAYS, SESSION_TTL_MS } from "../config.ts";
 import { HISTORY_KEY, PREFS_KEY, recordCompletion, utcDay } from "../core/session/storage.ts";
 import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
@@ -41,23 +41,23 @@ describe("PrivacyScreen", () => {
     expect(container.textContent).not.toMatch(/shared device/i);
     const storage = storageParagraph(en["privacy.storage.heading"]);
     expect(storage).toContain(`${SESSION_TTL_MS / 3_600_000} hours`);
-    expect(storage).toContain(`${RESULT_TTL_MS / 60_000} minutes`);
+    expect(storage).toContain(`${RESULT_DAYS} days`);
     expect(storage).toMatch(/next time you open/);
     const record = container.querySelector("[data-retake-record]")?.textContent ?? "";
     expect(record).toBe(en["privacy.storage.retake"].replace("{retakeDays}", String(RETAKE_DAYS)));
     expect(storage).toContain("completion date record");
   });
 
-  it("the configured periods are whole hours and minutes", () => {
+  it("the configured periods are whole hours and days", () => {
     expect(Number.isInteger(SESSION_TTL_MS / 3_600_000)).toBe(true);
-    expect(Number.isInteger(RESULT_TTL_MS / 60_000)).toBe(true);
+    expect(Number.isInteger(RESULT_DAYS)).toBe(true);
   });
 
   it("ja states the periods and removal at the next visit", () => {
     const { container } = renderScreen(<PrivacyScreen />, { path: "/privacy", locale: "ja" });
     const storage = storageParagraph(ja["privacy.storage.heading"]);
     expect(storage).toContain(`${SESSION_TTL_MS / 3_600_000} 時間`);
-    expect(storage).toContain(`${RESULT_TTL_MS / 60_000} 分`);
+    expect(storage).toContain(`${RESULT_DAYS} 日`);
     expect(storage).toMatch(/次にこのサイトを開いたとき/);
     expect(container.textContent).not.toMatch(/\{\w+\}/);
     expect(container.textContent).not.toMatch(/共有の端末/);

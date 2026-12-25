@@ -3,7 +3,7 @@ import type { NormedScore } from "../../core/norms/norms.ts";
 import { buildShareCard, iqRange, type CardValue, type ShareCard } from "../../core/share/card.ts";
 import { HASHTAG, SITE_URL } from "../../config.ts";
 import type { Translate } from "../../i18n/index.ts";
-import { formatScore, formatScoreBound } from "../format.ts";
+import { edgeText, formatScore, formatScoreBound } from "../format.ts";
 
 /**
  * The share text and image of a mode's result (#18): its
@@ -33,6 +33,8 @@ export type ShareOptions = {
 
 function valueLine(t: Translate, key: "std.share.iq" | "std.share.deviation", score: NormedScore, { outside, detailed }: ShareOptions): string {
   if (!detailed) return t(`${key}Plain`, { value: formatScoreBound(score.value, t) });
+  const edge = edgeText(score.lo, score.hi, t);
+  if (edge !== null) return t(`${key}Edge`, { value: formatScoreBound(score.value, t), edge });
   return t(outside ? `${key}Outside` : key, {
     value: formatScoreBound(score.value, t),
     lo: formatScoreBound(score.lo, t),
@@ -40,11 +42,19 @@ function valueLine(t: Translate, key: "std.share.iq" | "std.share.deviation", sc
   });
 }
 
+/** A value's interval as one line: "about 95%" normally, "rough" when a mark makes it a guide only. */
+export function rangeText(t: Translate, score: NormedScore, outside: boolean): string {
+  return (
+    edgeText(score.lo, score.hi, t) ??
+    t(outside ? "std.result.rangeOutside" : "std.result.range", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) })
+  );
+}
+
 function cardValue(t: Translate, label: string, score: NormedScore, outside: boolean): CardValue {
   return {
     label,
     value: formatScoreBound(score.value, t),
-    interval: t(outside ? "std.result.rangeOutside" : "std.result.range", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) }),
+    interval: rangeText(t, score, outside),
   };
 }
 
