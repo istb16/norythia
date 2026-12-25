@@ -221,10 +221,9 @@ describe("practice", () => {
       recall(content.squares);
       advance(PRACTICE_ADVANCE_MS);
     }
-    expect(screen.getByRole("heading", { level: 2, name: en["sspan.practice.done.heading"] })).toBeTruthy();
+    // Straight to the test's ready screen, with no page in between (2026-12-25).
     expect(stored()?.processingLimitMs).toBe(limit);
     expect(stored()?.trials).toEqual([]);
-    click(en["sspan.practice.toTest"]);
     expect(window.location.pathname).toBe(sspanPaths.test);
   });
 });
@@ -347,7 +346,6 @@ describe("practice commits", () => {
         recall(content.squares);
         advance(PRACTICE_ADVANCE_MS);
       }
-      click(en["sspan.practice.toTest"]);
       expect(window.location.pathname).toBe(sspanPaths.test);
     } finally {
       write.mockRestore();

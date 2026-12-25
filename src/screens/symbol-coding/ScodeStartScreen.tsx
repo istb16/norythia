@@ -9,6 +9,7 @@ import { experimental } from "../../core/symbol-coding/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { SimpleStart } from "../run/SimpleStart.tsx";
 import shared from "../screen.module.css";
 import { useStartConsent } from "../StartConsent.tsx";
 import { scodePaths, taskVars } from "./paths.ts";
@@ -24,10 +25,13 @@ const NOTICES = [
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
+/** The points of the short page within the standard mode's run. */
+const POINTS = ["std.start.scode.time", "std.start.scode.keyboard", "std.start.clock"] as const satisfies readonly MessageKey[];
+
 export function ScodeStartScreen() {
   const t = useT();
   const { data, beginSession } = useTestState(SYMBOL_CODING_CORE);
-  const { ready, field } = useStartConsent(SYMBOL_CODING_CORE.id, "scode.start.consent.unaided");
+  const { ready, covered, field } = useStartConsent(SYMBOL_CODING_CORE.id, "scode.start.consent.unaided");
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(SYMBOL_CODING_CORE, Date.now()) !== null);
   const vars = taskVars(data);
@@ -38,9 +42,8 @@ export function ScodeStartScreen() {
     navigate(scodePaths.practice, { replace: true });
   }
 
-  return (
-    <Page title={t("scode.start.title")}>
-      <p>{t("start.intro")}</p>
+  const notices = (
+    <>
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("scode.top.experimental")}
@@ -65,6 +68,28 @@ export function ScodeStartScreen() {
           </Link>
         </li>
       </ul>
+    </>
+  );
+
+  // Within the run, the short page: the notices are one press away.
+  if (covered) {
+    return (
+      <SimpleStart
+        id={SYMBOL_CODING_CORE.id}
+        title="std.task.symbolCoding"
+        what="std.start.scode.what"
+        points={POINTS}
+        vars={vars}
+        details={notices}
+        onBegin={begin}
+      />
+    );
+  }
+
+  return (
+    <Page title={t("scode.start.title")}>
+      <p>{t("start.intro")}</p>
+      {notices}
       {field}
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>

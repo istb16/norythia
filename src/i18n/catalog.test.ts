@@ -209,6 +209,7 @@ const DEVIATION_KEYS = [
   "std.result.deviation",
   "std.share.deviation",
   "std.share.deviationOutside",
+  "std.share.deviationPlain",
   "norm.details.what.deviation",
   "norm.details.what.deviationScale",
   "method.normsDeviation",

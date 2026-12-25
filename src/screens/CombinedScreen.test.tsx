@@ -16,6 +16,9 @@ import { en } from "../i18n/messages/en.ts";
 import { ja } from "../i18n/messages/ja.ts";
 import { SspanStartScreen } from "./symmetry-span/SspanStartScreen.tsx";
 import { StartScreen } from "./StartScreen.tsx";
+import { MrotStartScreen } from "./mental-rotation/MrotStartScreen.tsx";
+import { ScodeStartScreen } from "./symbol-coding/ScodeStartScreen.tsx";
+import { VocabStartScreen } from "./vocabulary/VocabStartScreen.tsx";
 import { CombinedScreen } from "./CombinedScreen.tsx";
 import { TASK_LINES } from "./TopScreen.tsx";
 import { resetCompositeData } from "./combined/CompositeCard.tsx";
@@ -104,13 +107,14 @@ function combinedRun(sessions: Partial<Finished>): Run {
 }
 
 describe("the standard mode, the estimated IQ test (#18)", () => {
-  it("before the run: the rows, then the two checks for the whole run and one start (owner's decision 2026-12-21)", () => {
+  it("before the run: one line, the two checks for the whole run and one start (owner's decision 2026-12-21)", () => {
     render(<CombinedScreen />);
     expect(screen.getByRole("heading", { level: 1, name: en["std.run.title"] })).toBeTruthy();
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(en["std.run.minutes"].replace("{minutes}", "38"));
-    const rows = [...document.querySelectorAll("[data-run-row]")].map((row) => row.getAttribute("data-run-row"));
-    expect(rows).toEqual(["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"]);
-    // Nothing is stored yet; no row offers a start of its own, and there is no run to end.
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(en["std.run.lead"], { count: 5, minutes: 38 }));
+    // The tasks are on the top page and in the run; here there is only the start (2026-12-25).
+    expect(document.querySelectorAll("[data-run-row]")).toHaveLength(0);
+    expect(document.querySelector("[data-run-conditions]")?.textContent).toBe(en["std.run.conditions"]);
+    // Nothing is stored yet, and there is no run to end.
     expect(readRun()).toBeNull();
     expect(document.querySelectorAll("[data-run-start]")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: en["run.end"] })).toBeNull();
@@ -140,6 +144,7 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
   });
 
   it("each row's picture, and the bar of tasks done from the start (2026-12-18)", () => {
+    saveRun(newRun(NOW, true));
     const { unmount } = render(<CombinedScreen />);
     expect(document.querySelector("[data-run-progress]")?.textContent).toBe(format(en["std.run.progress"], { done: 0, total: 5 }));
     unmount();
@@ -156,7 +161,11 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
 
   it("in the Japanese display takes the four tasks shown there: 34 minutes, no vocabulary", () => {
     render(<CombinedScreen />, { locale: "ja" });
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(ja["std.run.minutes"].replace("{minutes}", "34"));
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(ja["std.run.lead"], { count: 4, minutes: 34 }));
+    cleanup();
+    saveRun(newRun(NOW, true));
+    render(<CombinedScreen />, { locale: "ja" });
+    expect(document.querySelectorAll("[data-run-row]")).toHaveLength(4);
     expect(document.querySelector('[data-run-row="vocabulary"]')).toBeNull();
     expect(document.body.textContent).not.toContain(ja["test.vocabulary.name"]);
   });
@@ -212,7 +221,9 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const scode = within(card.querySelector('[data-composite-task="symbol-coding"]') as HTMLElement);
     expect(scode.getByRole("link", { name: `${en["std.result.details"]} ${en["test.symbolCoding.name"]}` }).getAttribute("href")).toBe("/symbol-coding/result");
     // The names, assumptions and limits are one step away, in the details.
-    const more = card.querySelector("details") as HTMLElement;
+    const more = card.querySelector("[data-composite-method]") as HTMLElement;
+    // Each task's value is folded, below sharing (2026-12-25).
+    expect((card.querySelector("[data-composite-tasks]") as HTMLDetailsElement).open).toBe(false);
     expect(within(more).getByText(en["composite.iq"])).toBeTruthy();
     expect(more.querySelector("[data-composite-assumptions]")?.textContent).toContain("0.4");
     expect(within(more).getByText(en["composite.experimental"])).toBeTruthy();
@@ -333,22 +344,45 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     expect(screen.queryByRole("button", { name: en["run.end"] })).toBeNull();
   });
 
-  it("a task's start page within the run recalls the checks given for it instead of asking again", () => {
+  it("a task's start page within the run is short, with its notices folded (2026-12-25)", () => {
+    saveRun(newRun(NOW, true));
+    const starts = [
+      [<StartScreen key="m" mode="short" />, "/start/short", "std.task.matrix", "start.notice.vision"],
+      [<SspanStartScreen key="s" form="short" />, "/symmetry-span/start/short", "std.task.symmetrySpan", "sspan.start.notice.vision"],
+      [<MrotStartScreen key="r" form="short" />, "/mental-rotation/start/short", "std.task.mentalRotation", "mrot.start.notice.vision"],
+      [<ScodeStartScreen key="c" />, "/symbol-coding/start", "std.task.symbolCoding", "scode.start.notice.vision"],
+      [<VocabStartScreen key="v" form="short" />, "/vocabulary/start/short", "std.task.vocabulary", "vocab.start.notice.language"],
+    ] as const;
+    for (const [ui, path, title, notice] of starts) {
+      const { unmount } = render(ui, { path });
+      expect(screen.getByRole("heading", { level: 1, name: en[title] })).toBeTruthy();
+      expect(document.querySelectorAll("[data-simple-points] li").length, path).toBeLessThanOrEqual(3);
+      expect(document.body.textContent).not.toMatch(/\{\w+\}/);
+      const details = document.querySelector("[data-simple-details]") as HTMLDetailsElement;
+      expect(details.open).toBe(false);
+      expect(details.textContent).toContain(en[notice]);
+      act(() => fireEvent.click(screen.getByRole("button", { name: en["std.start.begin"] })));
+      expect(window.location.pathname).toMatch(/practice$/);
+      unmount();
+    }
+  });
+
+  it("a task's start page within the run does not ask for the checks again", () => {
     saveRun(newRun(NOW, true));
     const first = render(<SspanStartScreen form="short" />, { path: "/symmetry-span/start/short" });
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(document.querySelector("[data-consent-covered]")?.textContent).toBe(en["std.consent.covered"]);
-    expect((screen.getByRole("button", { name: en["sspan.start.begin"] }) as HTMLButtonElement).disabled).toBe(false);
-    // The environment line stays on the start page.
-    expect(document.querySelector("[data-environment]")).not.toBeNull();
+    expect((screen.getByRole("button", { name: en["std.start.begin"] }) as HTMLButtonElement).disabled).toBe(false);
     first.unmount();
     // The figural task's start no longer names its form within the run.
     const second = render(<StartScreen mode="short" />, { path: "/start/short" });
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.body.textContent).not.toContain(en["form.short.name"]);
     second.unmount();
-    // Its Detailed form, started while the run is open, still names itself and its item count.
+    // Its Detailed form, started while the run is open, keeps the full page: it names itself and recalls the checks.
     const detailed = render(<StartScreen mode="standard" />, { path: "/start" });
+    expect(document.querySelector("[data-simple-start]")).toBeNull();
+    expect(document.querySelector("[data-consent-covered]")?.textContent).toBe(en["std.consent.covered"]);
+    expect(document.querySelector("[data-environment]")).not.toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(document.body.textContent).toContain(en["form.standard.name"]);
     detailed.unmount();
@@ -365,6 +399,7 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
   });
 
   it("each row says in one line what the task asks, with its standard form's time, adding up to the total (2026-12-21)", () => {
+    saveRun(newRun(NOW, true));
     render(<CombinedScreen />);
     let sum = 0;
     for (const row of document.querySelectorAll("[data-run-row]")) {

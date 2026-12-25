@@ -8,14 +8,13 @@ import { useT } from "../../i18n/index.ts";
 import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { useAutoAdvance } from "../practiceAdvance.ts";
-import { formatSeconds } from "../format.ts";
 import shared from "../screen.module.css";
 import { PatternFigure } from "./figures.tsx";
 import { sspanPaths, taskVars } from "./paths.ts";
 import styles from "./symmetry-span.module.css";
 import { ANSWER_SELECTOR, TrialRun, useFocusOnShow, type Judgment } from "./TrialRun.tsx";
 
-type Part = "squares" | "judgments" | "combined" | "done";
+type Part = "squares" | "judgments" | "combined";
 
 /** What the person sees after an item: a recall score, a judgment, or a combined trial. */
 type Feedback =
@@ -91,7 +90,8 @@ export function SspanPracticeScreen() {
     }
     if (part === "squares") nextPart("judgments");
     else if (part === "judgments") finishJudgments();
-    else nextPart("done");
+    // The test's ready screen says what comes next, so nothing stands between it and the last practice trial.
+    else navigate(sspanPaths.test, { replace: true });
   }
 
   function finishJudgments() {
@@ -125,20 +125,7 @@ export function SspanPracticeScreen() {
   } as const;
 
   let body;
-  if (part === "done") {
-    body = (
-      <section className={shared.section} aria-labelledby="sspan-practice-done" data-practice-done>
-        <h2 id="sspan-practice-done" className={shared.sectionTitle}>
-          {t("sspan.practice.done.heading")}
-        </h2>
-        {limitMs !== null && <p>{t("sspan.practice.limit", { seconds: formatSeconds(limitMs) })}</p>}
-        <p>{t("sspan.practice.toTestNote", vars)}</p>
-        <div className={shared.actions}>
-          <Button size="large" onClick={() => navigate(sspanPaths.test, { replace: true })}>{t("sspan.practice.toTest")}</Button>
-        </div>
-      </section>
-    );
-  } else if (!started) {
+  if (!started) {
     body = (
       <div className={shared.actions}>
         <Button onClick={begin}>{t("sspan.practice.start")}</Button>
@@ -215,16 +202,15 @@ export function SspanPracticeScreen() {
 
   return (
     <Page title={t("sspan.practice.title")} focusKey={`${part}:${started ? index : "intro"}:${feedback ? "f" : ""}`}>
-      <p>{t("sspan.practice.intro")}</p>
-      {part !== "done" && (
-        <section className={shared.section} aria-labelledby="sspan-practice-part" data-practice-part={part}>
-          <h2 id="sspan-practice-part" className={shared.sectionTitle}>
-            {t(headings[part][0])}
-          </h2>
-          <p>{t(headings[part][1], { ...vars, trials: total, judgments: model.practice.judgments })}</p>
-        </section>
-      )}
-      {started && part !== "done" && <p className={shared.muted}>{t("sspan.practice.progress", { current: index + 1, total })}</p>}
+      {part === "squares" && !started && <p>{t("sspan.practice.intro")}</p>}
+      <section className={shared.section} aria-labelledby="sspan-practice-part" data-practice-part={part}>
+        <h2 id="sspan-practice-part" className={shared.sectionTitle}>
+          {t(headings[part][0])}
+        </h2>
+        {/* Read before the part begins; while it runs only the task is on the page. */}
+        {!started && <p>{t(headings[part][1], { ...vars, trials: total, judgments: model.practice.judgments })}</p>}
+      </section>
+      {started && <p className={shared.muted}>{t("sspan.practice.progress", { current: index + 1, total })}</p>}
       {saveFailed && (
         <p className={shared.notice} role="alert">
           {t("test.saveFailed")}

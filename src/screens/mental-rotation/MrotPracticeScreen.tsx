@@ -37,11 +37,7 @@ export function MrotPracticeScreen() {
   // A fully right answer moves on by itself; otherwise "Next" stays.
   useAutoAdvance(
     revealed && lastBlock !== undefined && lastTrial !== undefined && trialScore(lastTrial, selected.padEnd(lastTrial.alternatives.length, "0")) === correctCount(lastBlock),
-    () => {
-      setIndex((i) => i + 1);
-      setSelected("");
-      setRevealed(false);
-    },
+    next,
     index,
   );
 
@@ -49,7 +45,6 @@ export function MrotPracticeScreen() {
   // Going back during a block must not show practice while the block's time runs.
   if (mrotStarted(session)) return <Redirect to={mrotPaths.test} />;
   const vars = taskVars(data);
-  const done = index >= content.length;
   const block = content[index];
   const trial = block?.trials[0];
 
@@ -62,61 +57,46 @@ export function MrotPracticeScreen() {
   }
 
   function next() {
+    // The test's ready screen says what comes next, so nothing stands between it and the last practice trial.
+    if (index + 1 >= content.length) {
+      navigate(mrotPaths.test, { replace: true });
+      return;
+    }
     setIndex(index + 1);
     setSelected("");
     setRevealed(false);
   }
-
-  let body;
-  if (done || !block || !trial) {
-    body = (
-      <section className={shared.section} aria-labelledby="mrot-practice-done" data-practice-done>
-        <h2 id="mrot-practice-done" className={shared.sectionTitle}>
-          {t("mrot.practice.done.heading")}
-        </h2>
-        <p>{t("mrot.practice.toTestNote", vars)}</p>
-        <div className={shared.actions}>
-          <Button size="large" onClick={() => navigate(mrotPaths.test, { replace: true })}>{t("mrot.practice.toTest")}</Button>
-        </div>
-      </section>
-    );
-  } else {
-    const figure = data.figures.figures[trial.figure];
-    const bits = selected.padEnd(trial.alternatives.length, "0");
-    body = (
-      <>
-        <p className={shared.muted}>{t("mrot.practice.progress", { current: index + 1, total: content.length })}</p>
-        {figure && (
-          <TrialView
-            cubes={figure.cubes}
-            trial={trial}
-            block={block}
-            rows={block.alternatives === 2 ? data.model.layout.rows2 : data.model.layout.rows8}
-            selected={bits}
-            reveal={revealed}
-            trialKey={`practice:${index}`}
-            onToggle={toggle}
-            onConfirm={() => setRevealed(true)}
-          />
-        )}
-        {revealed && (
-          <div data-feedback ref={feedbackRef}>
-            <p className={styles.feedback} role="status">
-              {t("mrot.practice.feedback", { selected: selectionCount(bits), correct: trialScore(trial, bits), needed: correctCount(block) })}
-            </p>
-            <div className={shared.actions}>
-              <Button onClick={next}>{t("mrot.practice.next")}</Button>
-            </div>
-          </div>
-        )}
-      </>
-    );
-  }
+  if (!block || !trial) return null;
+  const figure = data.figures.figures[trial.figure];
+  const bits = selected.padEnd(trial.alternatives.length, "0");
 
   return (
-    <Page title={t("mrot.practice.title")} focusKey={done ? "done" : `practice:${index}`}>
-      <p>{t("mrot.practice.intro", vars)}</p>
-      {body}
+    <Page title={t("mrot.practice.title")} focusKey={`practice:${index}`}>
+      {index === 0 && <p>{t("mrot.practice.intro", vars)}</p>}
+      <p className={shared.muted}>{t("mrot.practice.progress", { current: index + 1, total: content.length })}</p>
+      {figure && (
+        <TrialView
+          cubes={figure.cubes}
+          trial={trial}
+          block={block}
+          rows={block.alternatives === 2 ? data.model.layout.rows2 : data.model.layout.rows8}
+          selected={bits}
+          reveal={revealed}
+          trialKey={`practice:${index}`}
+          onToggle={toggle}
+          onConfirm={() => setRevealed(true)}
+        />
+      )}
+      {revealed && (
+        <div data-feedback ref={feedbackRef}>
+          <p className={styles.feedback} role="status">
+            {t("mrot.practice.feedback", { selected: selectionCount(bits), correct: trialScore(trial, bits), needed: correctCount(block) })}
+          </p>
+          <div className={shared.actions}>
+            <Button onClick={next}>{t("mrot.practice.next")}</Button>
+          </div>
+        </div>
+      )}
     </Page>
   );
 }

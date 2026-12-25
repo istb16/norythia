@@ -25,12 +25,33 @@ const CASES = {
 
 describe("the standard mode's share text and image (#18)", () => {
   for (const locale of ["ja", "en"] as const) {
+    it(`${locale}: without a Detailed form, the values alone: no interval, no caution, nothing in parentheses (2026-12-25)`, () => {
+      const t = tr(locale);
+      for (const composite of Object.values(CASES)) {
+        for (const outside of [false, true]) {
+          const { text, card } = compositeShare(t, locale, composite, scale, { outside, detailed: false }, "https://example.test");
+          const [first, iq, ...rest] = text.split("\n");
+          expect(first).toBe(t("std.share.line"));
+          expect(iq).toBe(`${t("std.result.iq")} ${card.primary?.value ?? "-"}`);
+          expect(rest).toEqual([
+            ...(locale === "ja" ? [`${ja["std.result.deviation"]} ${card.secondary?.value ?? "-"}`] : []),
+            "https://example.test #NORYTHIA",
+          ]);
+          expect(text).not.toMatch(/[()（）]/);
+          expect(findCatalogViolations([["std.share.iqPlain", text]])).toEqual([]);
+          // The image keeps the interval and the caution.
+          expect(card.notes).toEqual([t("std.share.caution")]);
+          expect(cardTexts(card).join("\n")).toMatch(outside ? /目安の区間|Rough interval/ : /95%/);
+        }
+      }
+    });
+
     for (const [name, composite] of Object.entries(CASES)) {
       for (const outside of [false, true]) {
-        const label = `${locale} ${name} outside:${outside}`;
+        const label = `${locale} ${name} detailed outside:${outside}`;
         it(`${label}: the composite in the short words, the caution, within the limit, and clean`, () => {
           const t = tr(locale);
-          const { text, card } = compositeShare(t, locale, composite, scale, outside, "https://example.test");
+          const { text, card } = compositeShare(t, locale, composite, scale, { outside, detailed: true }, "https://example.test");
           const lines = text.split("\n");
           expect(lines[0]).toBe(t("std.share.line"));
           // The value line: the short name, the value as the image shows it, and the interval kind.
@@ -59,7 +80,7 @@ describe("the standard mode's share text and image (#18)", () => {
 
   it("an open end reads as such in the text", () => {
     const t = tr("en");
-    const { text } = compositeShare(t, "en", CASES.open, scale, false);
+    const { text } = compositeShare(t, "en", CASES.open, scale, { outside: false, detailed: false });
     expect(text).toContain(en["norm.result.atOrAbove"].replace("{value}", "").trim());
   });
 });

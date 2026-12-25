@@ -9,15 +9,25 @@ import { formatScore, formatScoreBound } from "../format.ts";
  * The share text and image of the standard mode's result (#18): the
  * composite in the standard mode's own short words, as the result card shows
  * it (the deviation-style value too in the Japanese display), with the
- * caution line. No task's value and no reference name: those stay on the
- * result screens.
+ * caution line on the image. The post text holds the values alone (owner's
+ * decision 2026-12-25); once a task was taken in its Detailed form it adds
+ * each interval and the caution line. No task's value and no reference name:
+ * those stay on the result screens.
  */
 export interface CompositeShare {
   readonly text: string;
   readonly card: ShareCard;
 }
 
-function valueLine(t: Translate, key: "std.share.iq" | "std.share.deviation", score: NormedScore, outside: boolean): string {
+export type ShareOptions = {
+  /** A mark makes the intervals a rough guide only. */
+  readonly outside: boolean;
+  /** A task of the composite was taken in its Detailed form. */
+  readonly detailed: boolean;
+};
+
+function valueLine(t: Translate, key: "std.share.iq" | "std.share.deviation", score: NormedScore, { outside, detailed }: ShareOptions): string {
+  if (!detailed) return t(`${key}Plain`, { value: formatScoreBound(score.value, t) });
   return t(outside ? `${key}Outside` : key, {
     value: formatScoreBound(score.value, t),
     lo: formatScoreBound(score.lo, t),
@@ -33,13 +43,14 @@ function cardValue(t: Translate, label: string, score: NormedScore, outside: boo
   };
 }
 
-export function compositeShare(t: Translate, locale: Locale, composite: Composite, scale: CompositeScale, outside: boolean, url: string = SITE_URL): CompositeShare {
+export function compositeShare(t: Translate, locale: Locale, composite: Composite, scale: CompositeScale, options: ShareOptions, url: string = SITE_URL): CompositeShare {
+  const { outside, detailed } = options;
   const withDeviation = locale === "ja";
   const lines = [
     t("std.share.line"),
-    valueLine(t, "std.share.iq", composite.iq, outside),
-    ...(withDeviation ? [valueLine(t, "std.share.deviation", composite.deviation, outside)] : []),
-    t("std.share.caution"),
+    valueLine(t, "std.share.iq", composite.iq, options),
+    ...(withDeviation ? [valueLine(t, "std.share.deviation", composite.deviation, options)] : []),
+    ...(detailed ? [t("std.share.caution")] : []),
   ];
   const range = iqRange(scale);
   const iq = composite.iq;

@@ -6,9 +6,11 @@ import styles from "./layout.module.css";
 export type HeaderProps = {
   /** During practice or the test: the wordmark only, so the sitting is not left by accident. */
   readonly sitting?: boolean;
+  /** Leaves out the start button (a task's start page within the run has its own). */
+  readonly hideStart?: boolean;
 };
 
-export function Header({ sitting = false }: HeaderProps) {
+export function Header({ sitting = false, hideStart = false }: HeaderProps) {
   const t = useT();
   const [locale, setLocale] = useLocale();
   const { pendingLocale, switchFailed } = useLocaleSwitch();
@@ -25,7 +27,7 @@ export function Header({ sitting = false }: HeaderProps) {
             </Link>
             <div className={styles.headerEnd}>
               {/* The estimated IQ test is the way to take it (#18): its start is on every page outside a sitting, but its own. */}
-              {path !== "/combined" && (
+              {path !== "/combined" && !hideStart && (
                 <Link to="/combined" className={`${buttonClass()} ${styles.headerStart}`} data-header-start>
                   {t("std.header.start")}
                 </Link>

@@ -9,9 +9,11 @@ import { newSeed } from "../../core/session/engine.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { SimpleStart } from "../run/SimpleStart.tsx";
 import shared from "../screen.module.css";
 import { useStartConsent } from "../StartConsent.tsx";
 import { mrotPaths, taskVars } from "./paths.ts";
+import { RotationExample } from "./RotationExample.tsx";
 
 const NOTICES = [
   "mrot.start.notice.what",
@@ -22,6 +24,9 @@ const NOTICES = [
   "mrot.start.notice.clock",
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
+
+/** The points of the short page within the standard mode's run. */
+const POINTS = ["std.start.mrot.time", "std.start.clock"] as const satisfies readonly MessageKey[];
 
 export type MrotStartScreenProps = { readonly form?: MrotForm };
 
@@ -39,14 +44,8 @@ export function MrotStartScreen({ form = "standard" }: MrotStartScreenProps) {
     navigate(mrotPaths.practice, { replace: true });
   }
 
-  return (
-    <Page title={t(form === "short" ? "mrot.start.titleShort" : "mrot.start.title")}>
-      <p>{t("start.intro")}</p>
-      {form === "short" && !covered && (
-        <p className={shared.notice} data-form-short>
-          {t("task.start.short")}
-        </p>
-      )}
+  const notices = (
+    <>
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("mrot.top.experimental")}
@@ -71,6 +70,35 @@ export function MrotStartScreen({ form = "standard" }: MrotStartScreenProps) {
           </Link>
         </li>
       </ul>
+    </>
+  );
+
+  // Within the run, the short page: the notices are one press away.
+  if (covered && form === "short") {
+    return (
+      <SimpleStart
+        id={MENTAL_ROTATION_CORE.id}
+        title="std.task.mentalRotation"
+        what="std.start.mrot.what"
+        points={POINTS}
+        vars={vars}
+        example={<RotationExample />}
+        details={notices}
+        onBegin={begin}
+      />
+    );
+  }
+
+  return (
+    <Page title={t(form === "short" ? "mrot.start.titleShort" : "mrot.start.title")}>
+      <p>{t("start.intro")}</p>
+      {form === "short" && (
+        <p className={shared.notice} data-form-short>
+          {t("task.start.short")}
+        </p>
+      )}
+      <RotationExample />
+      {notices}
       {field}
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>

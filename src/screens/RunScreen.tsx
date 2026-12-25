@@ -40,12 +40,10 @@ type RunRowProps = {
   readonly row: Row;
   readonly run: Run;
   readonly next: boolean;
-  /** True once the run's record exists, so the next task's start is offered on its row. */
-  readonly begun: boolean;
   readonly t: Translate;
 };
 
-function RunRow({ row, run, next, begun, t }: RunRowProps) {
+function RunRow({ row, run, next, t }: RunRowProps) {
   const { test, state } = row;
   const id = test.core.id;
   const step = stepOf(run, id, state.session);
@@ -54,7 +52,7 @@ function RunRow({ row, run, next, begun, t }: RunRowProps) {
   const line = TASK_LINES[id];
   const minutes = test.runMinutes?.(state.data)?.[0];
   return (
-    <li className={styles.row} data-run-row={id} data-run-step={step} aria-current={next && begun ? "step" : undefined}>
+    <li className={styles.row} data-run-row={id} data-run-step={step} aria-current={next ? "step" : undefined}>
       <div className={styles.rowHead}>
         <TaskArt id={id} />
         <div className={styles.rowTitle}>
@@ -72,8 +70,8 @@ function RunRow({ row, run, next, begun, t }: RunRowProps) {
           )}
         </div>
       </div>
-      {begun && <p data-run-state>{t(STEP_KEYS[step])}</p>}
-      {begun && next && step === "in-progress" && (
+      <p data-run-state>{t(STEP_KEYS[step])}</p>
+      {next && step === "in-progress" && (
         <div className={shared.actions}>
           <Button size="large" onClick={() => navigate(test.roles.testPath)}>
             {t("top.resume.continue")}
@@ -81,14 +79,14 @@ function RunRow({ row, run, next, begun, t }: RunRowProps) {
         </div>
       )}
       {/* A start replaces nothing: never offered while any test is in progress. */}
-      {begun && next && step === "todo" && !anyInProgress && (
+      {next && step === "todo" && !anyInProgress && (
         <div className={shared.actions}>
           <Link to={runStartPath(test)} className={buttonClass("primary", "large")} data-run-start>
             {t("run.step.start")}
           </Link>
         </div>
       )}
-      {begun && next && step === "todo" && anyInProgress && <p className={shared.muted}>{t("run.top.busy")}</p>}
+      {next && step === "todo" && anyInProgress && <p className={shared.muted}>{t("run.top.busy")}</p>}
       {step === "finished" && (
         <p className={shared.actions}>
           <span className={shared.muted}>{t("std.row.done")}</span>
@@ -121,19 +119,10 @@ function RunBegin({ first, busy }: { readonly first: AnyTestDefinition | undefin
   }
 
   return (
-    <section className={shared.section} aria-labelledby="run-begin" data-run-begin>
-      <h2 id="run-begin" className={shared.sectionTitle}>
-        {t("std.consent.heading")}
-      </h2>
-      <p>
-        {t("start.notice.local")}
-        {t("start.notice.separator")}
-        <Link to="/privacy" className={shared.textLink}>
-          {t("start.notice.privacyLink")}
-        </Link>
-      </p>
+    <section className={shared.section} aria-label={t("std.consent.heading")} data-run-begin>
+      <p data-run-conditions>{t("std.run.conditions")}</p>
       <fieldset className={start.consent}>
-        <legend className={start.legend}>{t("start.consent.legend")}</legend>
+        <legend className={start.legend}>{t("std.consent.heading")}</legend>
         {CONSENTS.map((key) => (
           <Checkbox
             key={key}
@@ -156,6 +145,13 @@ function RunBegin({ first, busy }: { readonly first: AnyTestDefinition | undefin
           {t("std.run.begin")}
         </Button>
       </div>
+      <p className={shared.muted}>
+        {t("start.notice.local")}
+        {t("start.notice.separator")}
+        <Link to="/privacy" className={shared.textLink}>
+          {t("start.notice.privacyLink")}
+        </Link>
+      </p>
     </section>
   );
 }
@@ -166,8 +162,9 @@ export type RunScreenProps = {
 };
 
 /**
- * The standard mode's run (#18): before it begins, the tasks, the two checks
- * and one start; while it runs, each task's state with the next one's start;
+ * The standard mode's run (#18): before it begins, one line about it, the two
+ * checks and one start, without the tasks (the top page shows them; owner's
+ * decision 2026-12-25); while it runs, each task's state with the next one's start;
  * once every task is finished, the composite alone (`done`).
  */
 export function RunScreen({ done: doneContent }: RunScreenProps) {
@@ -195,15 +192,19 @@ export function RunScreen({ done: doneContent }: RunScreenProps) {
     );
   }
 
+  if (run === null) {
+    return (
+      <Page title={t("std.run.title")}>
+        <p className={shared.lead} data-run-minutes>
+          {t("std.run.lead", { count, minutes: runMinutes(rows)[0] })}
+        </p>
+        <RunBegin first={rows.find(({ test }) => test.core.id === next)?.test} busy={anyInProgress} />
+      </Page>
+    );
+  }
+
   return (
     <Page title={t("std.run.title")}>
-      <p className={shared.lead}>{t("std.run.lead", { count })}</p>
-      <p className={shared.notice} data-run-not-comparable>
-        {t("std.run.note")}
-      </p>
-      <p className={shared.muted} data-run-minutes>
-        {t("std.run.minutes", { minutes: runMinutes(rows)[0] })}
-      </p>
       <div data-run-progress>
         <Progress
           label={t("std.run.progressLabel")}
@@ -214,21 +215,17 @@ export function RunScreen({ done: doneContent }: RunScreenProps) {
       </div>
       <ol className={styles.rows}>
         {rows.map((row) => (
-          <RunRow key={row.test.core.id} row={row} run={shown} next={row.test.core.id === next} begun={run !== null} t={t} />
+          <RunRow key={row.test.core.id} row={row} run={run} next={row.test.core.id === next} t={t} />
         ))}
       </ol>
-      {run === null ? (
-        <RunBegin first={rows.find(({ test }) => test.core.id === next)?.test} busy={anyInProgress} />
-      ) : (
-        <section className={shared.section}>
-          <p className={shared.muted}>{t("run.end.note")}</p>
-          <div className={shared.actions}>
-            <Button variant="secondary" onClick={endRun}>
-              {t("run.end")}
-            </Button>
-          </div>
-        </section>
-      )}
+      <section className={shared.section}>
+        <p className={shared.muted}>{t("run.end.note")}</p>
+        <div className={shared.actions}>
+          <Button variant="secondary" onClick={endRun}>
+            {t("run.end")}
+          </Button>
+        </div>
+      </section>
     </Page>
   );
 }

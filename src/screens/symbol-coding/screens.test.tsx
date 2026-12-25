@@ -35,6 +35,7 @@ import { scodePaths } from "./paths.ts";
 import { formatShareBound, formatZ, shareFor } from "./result.ts";
 import { ScodeDetailsScreen } from "./ScodeDetailsScreen.tsx";
 import { ScodePracticeScreen } from "./ScodePracticeScreen.tsx";
+import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { ScodeResultScreen } from "./ScodeResultScreen.tsx";
 
 // Test screens load on demand (#74); load them once so routes render at once.
@@ -165,7 +166,9 @@ describe("practice", () => {
     });
     expect(document.querySelector("[data-practice-done]")).not.toBeNull();
     expect(localStorage.getItem(KEY)).toBe(before);
-    click(en["scode.practice.toTest"]);
+    // A right last answer stays a moment, with nothing to press, and then leads to the test's ready screen (2026-12-25).
+    expect(screen.queryByRole("button", { name: en["scode.practice.toTest"] })).toBeNull();
+    advance(PRACTICE_ADVANCE_MS);
     expect(window.location.pathname).toBe(scodePaths.test);
     expect(stored()?.phase).toBe("ready");
   });

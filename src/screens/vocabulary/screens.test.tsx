@@ -169,8 +169,7 @@ describe("practice", () => {
     expect(document.querySelector("[data-feedback] [data-result]")?.textContent).toBe(en["vocab.practice.correct"]);
     expect(stored()?.phase).toBe("practice");
     click(en["vocab.practice.next"]);
-    expect(document.querySelector("[data-practice-done]")).not.toBeNull();
-    click(en["vocab.practice.toTest"]);
+    // Straight to the test's ready screen, with no page in between (2026-12-25).
     expect(stored()).toMatchObject({ phase: "ready", responses: [] });
     expect(window.location.pathname).toBe(vocabPaths.test);
   });

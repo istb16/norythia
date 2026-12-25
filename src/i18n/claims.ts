@@ -159,6 +159,13 @@ export const STANDARD_FAMILY: NormFamily = {
   juxtapositionKeys: [],
 };
 
+/**
+ * The lines of the standard mode's post text that give a value without its
+ * interval (owner's decision 2026-12-25): the short label and the value alone.
+ * Only these keys are excused from the interval, and only for that label.
+ */
+export const PLAIN_VALUE_KEYS: readonly string[] = ["std.share.iqPlain", "std.share.deviationPlain"];
+
 /** The family whose prefix a catalog key has, or null. */
 export function familyOfKey(key: string): NormFamily | null {
   if (key.startsWith(STANDARD_FAMILY.keyPrefix)) return STANDARD_FAMILY;
@@ -594,7 +601,8 @@ export function juxtaposesNorms(text: string): boolean {
  * A family's full labels count as full labels only in its own keys (the key
  * prefix, `NORM_FAMILIES`); there a block may not hold labels of two groups
  * (`juxtaposed`) unless its key is in the family's `juxtapositionKeys`, where
- * the full labels of every family count.
+ * the full labels of every family count. The keys in `PLAIN_VALUE_KEYS` may
+ * give a value after the short label without an interval.
  */
 export function findCatalogViolations(
   entries: Iterable<readonly [key: string, text: string]>,
@@ -605,7 +613,8 @@ export function findCatalogViolations(
     // A juxtaposition key states that the labels are not comparable, so it may name every family's label.
     const extraFull = family ? (family.juxtapositionKeys.includes(key) ? FAMILY_FULL : family.full) : [];
     const scope: Scope = family === null && isGeneralEstimateKey(key) ? "general" : "value";
-    for (const hit of findValueUses(text, "block", extraFull)) {
+    const guarded = PLAIN_VALUE_KEYS.includes(key) ? STANDARD_FAMILY.full.reduce((s, p) => blank(s, p), text) : text;
+    for (const hit of findValueUses(guarded, "block", extraFull)) {
       violations.push({ key, term: hit.term, reason: "value" });
     }
     if (scope === "value") {
