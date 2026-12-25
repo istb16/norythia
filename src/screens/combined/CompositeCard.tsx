@@ -1,9 +1,8 @@
-import { use, useId, useMemo, useState } from "react";
+import { use, useMemo } from "react";
 import { useVisibleTests, type AnyTestDefinition } from "../../battery/context.ts";
-import { ShareImage } from "../../components/share/ShareImage.tsx";
 import { buttonClass } from "../../components/ui/Button.tsx";
 import { scodeComponent, thetaComponent } from "../../core/composite/components.ts";
-import { compositeOf, type Composite, type CompositeScale, type WeightedComponent } from "../../core/composite/compute.ts";
+import { compositeOf, type WeightedComponent } from "../../core/composite/compute.ts";
 import { loadCompositeData } from "../../core/composite/load.ts";
 import type { CompositeData, CompositeModel } from "../../core/composite/schemas.ts";
 import { isOutsideClaim as mrotOutside } from "../../core/mental-rotation/conditions.ts";
@@ -11,7 +10,6 @@ import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
 import { normedIq as mrotIq } from "../../core/mental-rotation/norms.ts";
 import { defaultReference, estimateNormed, type NormedScore } from "../../core/norms/norms.ts";
-import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { computeResult, isOutsideClaim } from "../../core/session/engine.ts";
 import { isOutsideClaim as scodeOutside } from "../../core/symbol-coding/conditions.ts";
@@ -25,15 +23,14 @@ import { isOutsideClaim as vocabOutside } from "../../core/vocabulary/conditions
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { computeVocabResult } from "../../core/vocabulary/engine.ts";
 import { normedIq as vocabIq } from "../../core/vocabulary/norms.ts";
-import { useLocale, useT, type Translate } from "../../i18n/index.ts";
+import { useLocale, useT } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useAppState, useTestState, useTestStates } from "../AppState.tsx";
-import { formatScore, formatScoreBound } from "../format.ts";
-import results from "../ResultScreen.module.css";
+import { formatScoreBound } from "../format.ts";
 import shared from "../screen.module.css";
 import styles from "./CompositeCard.module.css";
-import { compositeShare } from "./share.ts";
-import { PostLink } from "../PostLink.tsx";
+import { BigValue, lineRange } from "./BigValue.tsx";
+import { ShareSection } from "./ShareSection.tsx";
 
 let dataPromise: Promise<CompositeData> | null = null;
 
@@ -104,61 +101,6 @@ function useParts(weights: CompositeModel["weights"]): ReadonlyMap<string, Part>
   }, [locale, weights, matrix, sspan, mrot, scode, vocab]);
 }
 
-/** A value with its interval, as one line: "about 95%" normally, "rough" when a mark makes it a guide only. */
-function rangeText(t: Translate, score: NormedScore, outside: boolean): string {
-  return t(outside ? "std.result.rangeOutside" : "std.result.range", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) });
-}
-
-/** The shown span of a scale: its mean and SD over the display's z range. */
-type LineRange = { readonly min: number; readonly max: number };
-
-function lineRange(score: { readonly mean: number; readonly sd: number }, display: CompositeScale["display"]): LineRange {
-  return { min: score.mean + display.zMin * score.sd, max: score.mean + display.zMax * score.sd };
-}
-
-const LINE_WIDTH = 300;
-const LINE_PAD = 20;
-
-/**
- * The value on its line (#18): the display's span with its two ends, the
- * interval as a band and the value as a dot. It repeats the words above it,
- * so it is hidden from assistive technology.
- */
-function ValueLine({ score, range, kind }: { readonly score: NormedScore; readonly range: LineRange; readonly kind: string }) {
-  const x = (v: number) => LINE_PAD + Math.min(LINE_WIDTH, Math.max(0, ((v - range.min) / (range.max - range.min)) * LINE_WIDTH));
-  const lo = x(score.lo.value);
-  const hi = x(score.hi.value);
-  return (
-    <svg className={styles.line} viewBox={`0 0 ${LINE_WIDTH + LINE_PAD * 2} 64`} aria-hidden="true" focusable="false" data-composite-line={kind}>
-      <line className={styles.lineAxis} x1={LINE_PAD} y1={28} x2={LINE_WIDTH + LINE_PAD} y2={28} strokeWidth={2} strokeLinecap="round" />
-      {[LINE_PAD, LINE_WIDTH + LINE_PAD].map((end) => (
-        <line key={end} className={styles.lineAxis} x1={end} y1={22} x2={end} y2={34} strokeWidth={2} strokeLinecap="round" />
-      ))}
-      <rect className={styles.lineBand} x={lo} y={16} width={Math.max(4, hi - lo)} height={24} rx={6} strokeWidth={1.5} data-composite-band />
-      <circle className={styles.lineDot} cx={x(score.value.value)} cy={28} r={9} strokeWidth={3} data-composite-dot />
-      <text className={styles.lineEnd} x={LINE_PAD} y={58} textAnchor="middle">
-        {formatScore(range.min)}
-      </text>
-      <text className={styles.lineEnd} x={LINE_WIDTH + LINE_PAD} y={58} textAnchor="middle">
-        {formatScore(range.max)}
-      </text>
-    </svg>
-  );
-}
-
-/** The big value of the composite: its label, the number, its line and its interval. */
-function BigValue({ label, score, outside, kind, range }: { readonly label: string; readonly score: NormedScore; readonly outside: boolean; readonly kind: string; readonly range: LineRange }) {
-  const t = useT();
-  return (
-    <div className={styles.big} data-composite-value={kind}>
-      <p className={styles.bigLabel}>{label}</p>
-      <p className={styles.bigNumber}>{formatScoreBound(score.value, t)}</p>
-      <ValueLine score={score} range={range} kind={kind} />
-      <p className={styles.bigRange}>{rangeText(t, score, outside)}</p>
-    </div>
-  );
-}
-
 /**
  * The standard mode's result (#18, owner's decision 2026-12-17): the
  * composite of the visible tasks it combines, on the IQ-style scale and, in
@@ -210,7 +152,7 @@ export function CompositeCard() {
       )}
 
       {/* Sharing is the main next step, so it follows the value; each task and the longer forms come after (2026-12-21). */}
-      {!busy && <CompositeShareSection composite={composite} scale={norms} outside={outside} detailed={detailed} />}
+      {!busy && <ShareSection scores={{ iq: composite.iq, deviation: locale === "ja" ? composite.deviation : null }} scale={norms} outside={outside} detailed={detailed} />}
 
       {/* Folded: the combined value and sharing are the main way on (owner's decision 2026-12-25). */}
       <details className={styles.more} data-composite-tasks>
@@ -281,50 +223,6 @@ export function CompositeCard() {
         </ul>
         <p className={shared.muted}>{t("composite.limits")}</p>
       </details>
-    </section>
-  );
-}
-
-/**
- * Sharing the composite (#18): the post text, editable, with its weighted
- * length and the link to X's post screen, and the image. Both say the
- * composite in the standard mode's short words; the details stay on the site.
- * The text follows the value again when the value changes.
- */
-function CompositeShareSection({ composite, scale, outside, detailed }: { readonly composite: Composite; readonly scale: CompositeScale; readonly outside: boolean; readonly detailed: boolean }) {
-  const t = useT();
-  const [locale] = useLocale();
-  const textId = useId();
-  const counterId = useId();
-  const share = compositeShare(t, locale, composite, scale, { outside, detailed });
-  const [edited, setEdited] = useState<{ readonly base: string; readonly text: string } | null>(null);
-  const text = edited && edited.base === share.text ? edited.text : share.text;
-  const length = weightedLength(text);
-  const tooLong = length > MAX_WEIGHTED_LENGTH;
-  return (
-    <section className={styles.share} aria-labelledby="composite-share" data-composite-share>
-      <h3 id="composite-share" className={styles.eachHeading}>
-        {t("result.share.heading")}
-      </h3>
-      <label htmlFor={textId} className={results.fieldLabel}>
-        {t("result.share.textLabel")}
-      </label>
-      <textarea
-        id={textId}
-        className={results.textarea}
-        rows={5}
-        value={text}
-        aria-describedby={counterId}
-        onChange={(event) => setEdited({ base: share.text, text: event.currentTarget.value })}
-      />
-      <p id={counterId} className={tooLong ? results.counterOver : results.counter} aria-live="polite">
-        {t("result.share.counter", { count: length, max: MAX_WEIGHTED_LENGTH })}
-        {tooLong && ` ${t("result.share.tooLong")}`}
-      </p>
-      <div className={shared.actions}>
-        <PostLink text={text} disabled={tooLong} />
-      </div>
-      <ShareImage card={share.card} text={text} disabled={tooLong} />
     </section>
   );
 }

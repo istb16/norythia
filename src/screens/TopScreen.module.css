@@ -136,6 +136,36 @@
   margin-top: 8px;
 }
 
+/* The two modes on the band (2026-12-25): the same weight, each with what it takes. */
+.modes {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 22rem);
+  margin-top: 8px;
+}
+
+.mode {
+  display: grid;
+  gap: 4px;
+  min-height: 68px;
+  padding: 14px 24px;
+  border: 2px solid var(--color-hero-text);
+  border-radius: 8px;
+  background: var(--color-hero-text);
+  color: var(--color-hero-bg);
+  text-align: center;
+  text-decoration: none;
+}
+
+.mode strong {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+.mode:hover strong {
+  text-decoration: underline;
+}
+
 /* The top page's start (#18): larger still than a page's main action. */
 .big {
   min-width: min(100%, 20rem);

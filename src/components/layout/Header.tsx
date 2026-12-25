@@ -1,7 +1,11 @@
+import { RUN_PATH, SIMPLE_PATH } from "../../core/battery/run.ts";
 import { LOCALES, useLocale, useLocaleSwitch, useT } from "../../i18n/index.ts";
 import { Link, useRoute } from "../../router/router.tsx";
 import { buttonClass } from "../ui/Button.tsx";
 import styles from "./layout.module.css";
+
+/** The pages with their own start: the top page, where the mode is chosen, and each mode's page. */
+const OWN_START: readonly string[] = ["/", RUN_PATH, SIMPLE_PATH];
 
 export type HeaderProps = {
   /** During practice or the test: the wordmark only, so the sitting is not left by accident. */
@@ -26,9 +30,9 @@ export function Header({ sitting = false, hideStart = false }: HeaderProps) {
               {t("app.name")}
             </Link>
             <div className={styles.headerEnd}>
-              {/* The estimated IQ test is the way to take it (#18): its start is on every page outside a sitting, but its own. */}
-              {path !== "/combined" && !hideStart && (
-                <Link to="/combined" className={`${buttonClass()} ${styles.headerStart}`} data-header-start>
+              {/* The start leads to the top page, where the mode is chosen or the run goes on (owner's decision 2026-12-25). */}
+              {!OWN_START.includes(path) && !hideStart && (
+                <Link to="/" className={`${buttonClass()} ${styles.headerStart}`} data-header-start>
                   {t("std.header.start")}
                 </Link>
               )}

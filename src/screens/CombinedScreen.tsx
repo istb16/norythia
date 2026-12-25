@@ -41,7 +41,7 @@ class CardBoundary extends Component<{ readonly children?: ReactNode }, { readon
 
 function CardFailed() {
   const t = useT();
-  const tests = useVisibleTests().filter((test) => runTakes(test.core.id));
+  const tests = useVisibleTests().filter((test) => runTakes(test.core.id, "combined"));
   return (
     <section className={shared.section} data-composite-failed>
       <p className={shared.muted}>{t("composite.loadFailed")}</p>
@@ -63,10 +63,11 @@ function CardLoading() {
   return <p className={shared.muted}>{t("composite.loading")}</p>;
 }
 
-/** The standard mode, the estimated IQ test (#18): every task's short form in a row, then the combined result. */
+/** The normal mode (#18): every task's short form in a row, then the combined result. */
 export function CombinedScreen() {
   return (
     <RunScreen
+      plan="combined"
       done={
         <CardBoundary>
           <Suspense fallback={<CardLoading />}>

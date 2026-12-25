@@ -145,8 +145,8 @@ export const NORM_FAMILIES: readonly NormFamily[] = [
 const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;
 
 /**
- * The standard mode's plain texts (#18, owner's decision 2026-12-17): on the
- * top page and in the standard mode (`std.*` keys) the estimates are named
+ * The simple and the normal mode's plain texts (#18, owner's decision 2026-12-17): on the
+ * top page and in both modes (`std.*` keys) the estimates are named
  * with the short labels alone, without a reference population's name; the
  * names, assumptions and limits stay on the detailed pages. Kept out of
  * `NORM_FAMILIES`, so the documents never take these labels as full ones.
@@ -154,7 +154,7 @@ const SPAN_FAMILY = NORM_FAMILIES[0] as NormFamily;
 export const STANDARD_FAMILY: NormFamily = {
   id: "standard",
   keyPrefix: "std.",
-  names: { ja: "標準モード", en: "standard mode" },
+  names: { ja: "ノーマルモード", en: "normal mode" },
   full: [/推定 IQ/g, /推定偏差値/g, /\b[Ee]stimated IQ\b/g],
   juxtapositionKeys: [],
 };

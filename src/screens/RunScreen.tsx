@@ -4,9 +4,9 @@ import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { Progress } from "../components/ui/Progress.tsx";
-import { newRun, nextInRun, runIds, stepOf, type Run, type RunStep } from "../core/battery/run.ts";
+import { newRun, nextInRun, RUN_PATHS, runIds, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
 import { useT, type MessageKey, type Translate } from "../i18n/index.ts";
-import { Link, navigate } from "../router/router.tsx";
+import { Link, navigate, Redirect } from "../router/router.tsx";
 import { useRun, useTestStates } from "./AppState.tsx";
 import { runMinutes } from "./run/RunMinutes.tsx";
 import styles from "./RunScreen.module.css";
@@ -27,9 +27,9 @@ const CONSENTS = ["start.consent.adult", "std.consent.unaided"] as const satisfi
 type SlotState = ReturnType<typeof useTestStates>[number];
 type Row = { readonly test: AnyTestDefinition; readonly state: SlotState };
 
-/** Each visible test the run takes, with its state, in registry order. */
-export function rowsOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[]): Row[] {
-  const ids = runIds(tests.map((test) => test.core.id));
+/** Each visible test a run of `plan` takes, with its state, in registry order. */
+export function rowsOf(tests: readonly AnyTestDefinition[], states: readonly SlotState[], plan: RunPlan): Row[] {
+  const ids = runIds(tests.map((test) => test.core.id), plan);
   return tests.filter((test) => ids.includes(test.core.id)).flatMap((test) => {
     const state = states.find((s) => s.id === test.core.id);
     return state ? [{ test, state }] : [];
@@ -104,7 +104,7 @@ function RunRow({ row, run, next, t }: RunRowProps) {
  * which records them and goes to the first task's start page (owner's
  * decision 2026-12-21). Nothing is offered while a test is in progress.
  */
-function RunBegin({ first, busy }: { readonly first: AnyTestDefinition | undefined; readonly busy: boolean }) {
+function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly first: AnyTestDefinition | undefined; readonly busy: boolean }) {
   const t = useT();
   const { startRun } = useRun();
   const [checked, setChecked] = useState<ReadonlySet<MessageKey>>(new Set());
@@ -113,7 +113,7 @@ function RunBegin({ first, busy }: { readonly first: AnyTestDefinition | undefin
 
   function begin() {
     if (!ready || first === undefined) return;
-    startRun(true);
+    startRun(true, plan);
     // Replaced, so the stack does not hold this page twice once the run comes back to it.
     navigate(runStartPath(first), { replace: true });
   }
@@ -157,35 +157,46 @@ function RunBegin({ first, busy }: { readonly first: AnyTestDefinition | undefin
 }
 
 export type RunScreenProps = {
-  /** Shown once every task of the run is finished: the composite. */
+  /** The mode this page is for. */
+  readonly plan: RunPlan;
+  /** The line before the run begins; by default the number of tasks and their time. */
+  readonly lead?: string;
+  /** The line once every task is finished. */
+  readonly doneText?: string;
+  /** Shown once every task of the run is finished: its result. */
   readonly done?: ReactNode;
 };
 
+const TITLES = { simple: "std.simple.title", combined: "std.run.title" } as const satisfies Record<RunPlan, MessageKey>;
+
 /**
- * The standard mode's run (#18): before it begins, one line about it, the two
+ * A mode's run (#18): before it begins, one line about it, the two
  * checks and one start, without the tasks (the top page shows them; owner's
  * decision 2026-12-25); while it runs, each task's state with the next one's start;
- * once every task is finished, the composite alone (`done`).
+ * once every task is finished, its result alone (`done`). There is one run at a
+ * time: while it is of the other mode, this page leads to that mode's.
  */
-export function RunScreen({ done: doneContent }: RunScreenProps) {
+export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreenProps) {
   const t = useT();
   const tests = useVisibleTests();
   const states = useTestStates();
   const { run, endRun } = useRun();
-  const rows = rowsOf(tests, states);
+  const rows = rowsOf(tests, states, plan);
   // Before its record exists, the rows show as a run not yet begun.
-  const shown = run ?? newRun(0);
+  const shown = run ?? newRun(0, false, plan);
   const next = nextInRun(shown, rows.map(({ test, state }) => ({ id: test.core.id, session: state.session })));
   const done = run !== null && next === null;
   const anyInProgress = states.some((s) => s.session?.status === "in-progress");
   const count = rows.length;
   const finishedCount = rows.filter(({ test, state }) => stepOf(shown, test.core.id, state.session) === "finished").length;
 
+  if (run !== null && run.plan !== plan) return <Redirect to={RUN_PATHS[run.plan]} />;
+
   if (done) {
     return (
       <Page title={t("std.run.doneTitle")}>
         <p role="status" data-run-done>
-          {t("std.run.done")}
+          {doneText ?? t("std.run.done")}
         </p>
         {doneContent}
       </Page>
@@ -194,25 +205,27 @@ export function RunScreen({ done: doneContent }: RunScreenProps) {
 
   if (run === null) {
     return (
-      <Page title={t("std.run.title")}>
+      <Page title={t(TITLES[plan])}>
         <p className={shared.lead} data-run-minutes>
-          {t("std.run.lead", { count, minutes: runMinutes(rows)[0] })}
+          {lead ?? t("std.run.lead", { count, minutes: runMinutes(rows)[0] })}
         </p>
-        <RunBegin first={rows.find(({ test }) => test.core.id === next)?.test} busy={anyInProgress} />
+        <RunBegin plan={plan} first={rows.find(({ test }) => test.core.id === next)?.test} busy={anyInProgress} />
       </Page>
     );
   }
 
   return (
-    <Page title={t("std.run.title")}>
-      <div data-run-progress>
-        <Progress
-          label={t("std.run.progressLabel")}
-          text={t("std.run.progress", { done: finishedCount, total: count })}
-          value={finishedCount}
-          max={count}
-        />
-      </div>
+    <Page title={t(TITLES[plan])}>
+      {count > 1 && (
+        <div data-run-progress>
+          <Progress
+            label={t("std.run.progressLabel")}
+            text={t("std.run.progress", { done: finishedCount, total: count })}
+            value={finishedCount}
+            max={count}
+          />
+        </div>
+      )}
       <ol className={styles.rows}>
         {rows.map((row) => (
           <RunRow key={row.test.core.id} row={row} run={run} next={row.test.core.id === next} t={t} />

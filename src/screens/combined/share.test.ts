@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compositeOf, type WeightedComponent } from "../../core/composite/compute.ts";
+import { compositeOf, type Composite, type WeightedComponent } from "../../core/composite/compute.ts";
 import { cardTexts } from "../../core/share/card.ts";
 import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { findCatalogViolations } from "../../i18n/claims.ts";
@@ -7,7 +7,7 @@ import { format, type Locale, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
 import { shippedData } from "../testing.tsx";
-import { compositeShare } from "./share.ts";
+import { compositeShare, type ShareScores } from "./share.ts";
 
 const CATALOGS = { ja, en } as const;
 const tr = (locale: Locale): Translate => (key, vars) => format(CATALOGS[locale][key], vars);
@@ -18,6 +18,8 @@ const scale = (() => {
   return norms;
 })();
 const component = (z: number): WeightedComponent => ({ z, lo: z - 0.6, hi: z + 0.6, open: null, weight: 1 });
+/** The deviation-style value goes with the Japanese display, as on the result card. */
+const scoresOf = (locale: Locale, { iq, deviation }: Composite): ShareScores => ({ iq, deviation: locale === "ja" ? deviation : null });
 const CASES = {
   middle: compositeOf([component(0.2), component(-0.1), component(0.4), component(0.1)], MODEL, scale),
   open: compositeOf([{ z: 3, lo: 2.2, hi: Infinity, open: "atOrAbove", weight: 1 }, component(1), component(1.5)], MODEL, scale),
@@ -29,7 +31,7 @@ describe("the standard mode's share text and image (#18)", () => {
       const t = tr(locale);
       for (const composite of Object.values(CASES)) {
         for (const outside of [false, true]) {
-          const { text, card } = compositeShare(t, locale, composite, scale, { outside, detailed: false }, "https://example.test");
+          const { text, card } = compositeShare(t, scoresOf(locale, composite), scale, { outside, detailed: false }, "https://example.test");
           const [first, iq, ...rest] = text.split("\n");
           expect(first).toBe(t("std.share.line"));
           expect(iq).toBe(`${t("std.result.iq")} ${card.primary?.value ?? "-"}`);
@@ -51,7 +53,7 @@ describe("the standard mode's share text and image (#18)", () => {
         const label = `${locale} ${name} detailed outside:${outside}`;
         it(`${label}: the composite in the short words, the caution, within the limit, and clean`, () => {
           const t = tr(locale);
-          const { text, card } = compositeShare(t, locale, composite, scale, { outside, detailed: true }, "https://example.test");
+          const { text, card } = compositeShare(t, scoresOf(locale, composite), scale, { outside, detailed: true }, "https://example.test");
           const lines = text.split("\n");
           expect(lines[0]).toBe(t("std.share.line"));
           // The value line: the short name, the value as the image shows it, and the interval kind.
@@ -80,7 +82,7 @@ describe("the standard mode's share text and image (#18)", () => {
 
   it("an open end reads as such in the text", () => {
     const t = tr("en");
-    const { text } = compositeShare(t, "en", CASES.open, scale, { outside: false, detailed: false });
+    const { text } = compositeShare(t, scoresOf("en", CASES.open), scale, { outside: false, detailed: false });
     expect(text).toContain(en["norm.result.atOrAbove"].replace("{value}", "").trim());
   });
 });

@@ -7,14 +7,17 @@ import { Header } from "./Header.tsx";
 afterEach(() => cleanup());
 
 describe("Header", () => {
-  it("leads to the estimated IQ test from every page but its own (#18)", () => {
-    for (const path of ["/", "/tasks", "/guide", "/start/short", "/sources"]) {
+  it("leads to the top page, where the mode is chosen, from every page without a start of its own (2026-12-25)", () => {
+    for (const path of ["/tasks", "/guide", "/start/short", "/sources"]) {
       renderScreen(<Header />, { path });
-      expect(document.querySelector("[data-header-start]")?.getAttribute("href"), path).toBe("/combined");
+      expect(document.querySelector("[data-header-start]")?.getAttribute("href"), path).toBe("/");
       cleanup();
     }
-    renderScreen(<Header />, { path: "/combined" });
-    expect(document.querySelector("[data-header-start]")).toBeNull();
+    for (const path of ["/", "/simple", "/combined"]) {
+      renderScreen(<Header />, { path });
+      expect(document.querySelector("[data-header-start]"), path).toBeNull();
+      cleanup();
+    }
   });
 
   it("keeps only the wordmark during a sitting", () => {

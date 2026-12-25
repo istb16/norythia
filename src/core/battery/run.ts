@@ -10,10 +10,11 @@ import type { BaseSession } from "./types.ts";
  * `norythia.run.v1`. It holds only when the run began and last moved, when
  * its last test finished, and the seed and data version of the session each
  * test began during the run. No answers, results or times of the tests.
- * The order of the tests is the registry's and is not stored. `plan` is
- * always `"combined"`: the standard mode, the composite's tasks only. The run
- * of every registered test (absent `plan`) was retired (2026-12-21); such a
- * record no longer parses and is removed on load. `consentedAt` is when the
+ * The order of the tests is the registry's and is not stored. `plan` is the
+ * mode: `"combined"`, the normal mode, takes the composite's tasks;
+ * `"simple"`, the simple mode, takes the figural task alone (owner's decision
+ * 2026-12-25). The run of every registered test (absent `plan`) was retired
+ * (2026-12-21); such a record no longer parses and is removed on load. `consentedAt` is when the
  * two checks were given once for the whole run, before its first task; a
  * task's start page within the run then asks for them no more.
  */
@@ -31,15 +32,28 @@ const MemberSchema = v.strictObject({
 
 const TimeSchema = v.pipe(v.number(), v.finite(), v.minValue(0));
 
-/** The page of the run: the standard mode (#18). */
+/** The modes of a run. */
+export const RUN_PLANS = ["simple", "combined"] as const;
+export type RunPlan = (typeof RUN_PLANS)[number];
+
+/** The page of the normal mode's run (#18). */
 export const RUN_PATH = "/combined";
+
+/** The page of the simple mode's run: the figural task alone (owner's decision 2026-12-25). */
+export const SIMPLE_PATH = "/simple";
+
+/** Each mode's page. */
+export const RUN_PATHS: Readonly<Record<RunPlan, string>> = { simple: SIMPLE_PATH, combined: RUN_PATH };
+
+/** The tasks the simple mode takes. */
+const SIMPLE_TEST_IDS: readonly string[] = ["matrix"];
 
 /** The frame path that leads on from a task finished in the run: the next task's start, or the run's page. */
 export const RUN_NEXT_PATH = "/combined/next";
 
 export const RunSchema = v.strictObject({
   schemaVersion: v.literal(1),
-  plan: v.literal("combined"),
+  plan: v.picklist(RUN_PLANS),
   startedAt: TimeSchema,
   /** When the two checks were given for the whole run; absent in a run begun before that (2026-12-21). */
   consentedAt: v.optional(TimeSchema),
@@ -56,19 +70,28 @@ export type Run = v.InferOutput<typeof RunSchema>;
 export type RunMember = v.InferOutput<typeof MemberSchema>;
 
 /** A new run that no test has begun in yet; `consented` records the two checks given for the whole run. */
-export function newRun(now: number, consented = false): Run {
-  const run: Run = { schemaVersion: 1, plan: "combined", startedAt: now, updatedAt: now, finishedAt: null, tests: {} };
+export function newRun(now: number, consented = false, plan: RunPlan = "combined"): Run {
+  const run: Run = { schemaVersion: 1, plan, startedAt: now, updatedAt: now, finishedAt: null, tests: {} };
   return consented ? { ...run, consentedAt: now } : run;
 }
 
-/** True when the run takes test `id`. */
-export function runTakes(id: string): boolean {
-  return (COMPOSITE_TEST_IDS as readonly string[]).includes(id);
+/**
+ * The simple mode's run carried on as the normal mode's: the figural task it
+ * finished stays in it, so only the other tasks are still to take, and the
+ * two checks given for it still cover them.
+ */
+export function asCombined(run: Run, now: number): Run {
+  return { ...run, plan: "combined", updatedAt: now, finishedAt: null };
 }
 
-/** The ids of `ids` (registry order) that the run takes. */
-export function runIds(ids: readonly string[]): string[] {
-  return ids.filter((id) => runTakes(id));
+/** True when a run of `plan` takes test `id`. */
+export function runTakes(id: string, plan: RunPlan): boolean {
+  return (plan === "simple" ? SIMPLE_TEST_IDS : (COMPOSITE_TEST_IDS as readonly string[])).includes(id);
+}
+
+/** The ids of `ids` (registry order) that a run of `plan` takes. */
+export function runIds(ids: readonly string[], plan: RunPlan): string[] {
+  return ids.filter((id) => runTakes(id, plan));
 }
 
 /**
@@ -77,7 +100,7 @@ export function runIds(ids: readonly string[]): string[] {
  * test is finished, or it has expired, a start page asks again.
  */
 export function consentCovers(run: Run | null, id: string, now: number): boolean {
-  return run !== null && run.consentedAt !== undefined && runTakes(id) && run.finishedAt === null && !runExpired(run, now);
+  return run !== null && run.consentedAt !== undefined && runTakes(id, run.plan) && run.finishedAt === null && !runExpired(run, now);
 }
 
 /** The run parsed from a stored string, or null (also over the length cap). */
@@ -141,7 +164,7 @@ export function stepOf(run: Run, id: string, session: BaseSession | null): RunSt
 
 /** The first test the run takes, in registry order, that it has not finished; null when all are finished. */
 export function nextInRun(run: Run, tests: readonly { readonly id: string; readonly session: BaseSession | null }[]): string | null {
-  return tests.find((test) => runTakes(test.id) && stepOf(run, test.id, test.session) !== "finished")?.id ?? null;
+  return tests.find((test) => runTakes(test.id, run.plan) && stepOf(run, test.id, test.session) !== "finished")?.id ?? null;
 }
 
 function storage(): Storage {
