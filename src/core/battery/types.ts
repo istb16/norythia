@@ -1,6 +1,6 @@
 import type * as v from "valibot";
 import type { FetchLike } from "../data/load.ts";
-import type { BaseSessionEntries } from "./schema.ts";
+import type { BaseSessionEntries } from "./base.ts";
 
 export type SessionStatus = "in-progress" | "finished";
 
