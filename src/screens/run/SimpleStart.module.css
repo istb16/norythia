@@ -1,0 +1,18 @@
+/* A task's start page within the standard mode's run: picture and sentence, then the folded notices. */
+.what {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.details {
+  display: grid;
+  gap: 8px;
+}
+
+.details summary {
+  min-height: var(--touch-target);
+  align-content: center;
+  cursor: pointer;
+  color: var(--color-primary);
+}

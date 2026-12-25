@@ -9,6 +9,7 @@ import { useT } from "../../i18n/index.ts";
 import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import shared from "../screen.module.css";
+import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { CodingView } from "./CodingView.tsx";
 import { isTyping } from "./keys.ts";
 import { scodePaths, taskVars } from "./paths.ts";
@@ -21,8 +22,10 @@ const HINT_AFTER = 2;
  * The practice: `practiceTrials` symbols with the test's key, untimed and
  * unscored. A recognised digit (keyboard or button) shows right or wrong for
  * that symbol and moves on; other typing does not move on, and after a few in
- * a row the half-width hint appears. Nothing but the end of practice enters
- * the session.
+ * a row the half-width hint appears. After the last symbol a right answer
+ * leads to the test's ready screen by itself; a wrong one waits for the
+ * button, so the right digit can be read. Nothing but the end of practice
+ * enters the session.
  */
 export function ScodePracticeScreen() {
   const t = useT();
@@ -61,14 +64,26 @@ export function ScodePracticeScreen() {
     return () => window.removeEventListener("keydown", listener);
   }, [done]);
 
+  const onLastRight = useEffectEvent(() => toTest());
+  const lastRight = done && last !== null && last.given === last.asked;
+  useEffect(() => {
+    if (!lastRight) return undefined;
+    // Every answer here moves on by itself. After the last one the wait also keeps a quick second press off the test's start.
+    const id = setTimeout(() => onLastRight(), PRACTICE_ADVANCE_MS);
+    return () => clearTimeout(id);
+  }, [lastRight]);
+
   if (!session) return null;
-  if (session.phase === "running" || session.phase === "finished") return <Redirect to={scodePaths.test} />;
+  // Started, or practice already ended (a return to this address): on to the test.
+  if (session.phase !== "practice") return <Redirect to={scodePaths.test} />;
   const vars = taskVars(data);
 
   function toTest() {
     const latest = session;
     if (!latest) return;
-    if (commitSession(finishPractice(latest)) !== "failed") navigate(scodePaths.test, { replace: true });
+    // Also when it could not be saved: the session in memory has moved on, and the test says so.
+    commitSession(finishPractice(latest));
+    navigate(scodePaths.test, { replace: true });
   }
 
   const feedback = last && (
@@ -81,16 +96,14 @@ export function ScodePracticeScreen() {
     <Page title={t("scode.practice.title")} focusKey={done ? "done" : "practice"}>
       <p>{t("scode.practice.intro", vars)}</p>
       {done ? (
-        <section className={shared.section} aria-labelledby="scode-practice-done" data-practice-done>
+        <div className={shared.section} data-practice-done>
           {feedback}
-          <h2 id="scode-practice-done" className={shared.sectionTitle}>
-            {t("scode.practice.done.heading")}
-          </h2>
-          <p>{t("scode.practice.toTestNote", vars)}</p>
-          <div className={shared.actions}>
-            <Button size="large" onClick={toTest}>{t("scode.practice.toTest")}</Button>
-          </div>
-        </section>
+          {!lastRight && (
+            <div className={shared.actions}>
+              <Button size="large" onClick={toTest}>{t("scode.practice.toTest")}</Button>
+            </div>
+          )}
+        </div>
       ) : (
         <>
           <p className={shared.muted} data-practice-progress>

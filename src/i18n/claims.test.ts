@@ -7,6 +7,7 @@ import {
   GENERAL_ESTIMATE_KEYS,
   NAMING_STATEMENT,
   NORM_FAMILIES,
+  PLAIN_VALUE_KEYS,
   REFERENCE_NAMES,
   SPAN_JUXTAPOSITION_KEYS,
   SPAN_NORM_FULL,
@@ -665,5 +666,19 @@ describe("the composite family (#18)", () => {
     expect(findCatalogViolations([["composite.value", `${IQ}: 104。`]]).map((v) => v.reason)).toContain("value");
     expect(findCatalogViolations([["result.share.value", jaText]]).length).toBeGreaterThan(0);
     expect(findCatalogViolations([["scode.share.value", enText]]).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the plain value lines of the standard mode's post text (2026-12-25)", () => {
+  it("only their keys may give a value without an interval, and only after the short label", () => {
+    expect(PLAIN_VALUE_KEYS).toEqual(["std.share.iqPlain", "std.share.deviationPlain"]);
+    for (const text of ["推定 IQ 104", "推定偏差値 53", "Estimated IQ 104"]) {
+      expect(findCatalogViolations([["std.share.iqPlain", text]])).toEqual([]);
+      expect(findCatalogViolations([["std.share.iq", text]]).map((v) => v.reason)).toContain("value");
+      expect(findCatalogViolations([["std.result.iq", text]]).map((v) => v.reason)).toContain("value");
+    }
+    for (const text of ["IQ 104", "偏差値 53", "推定IQテスト 104"]) {
+      expect(findCatalogViolations([["std.share.iqPlain", text]]).length, text).toBeGreaterThan(0);
+    }
   });
 });

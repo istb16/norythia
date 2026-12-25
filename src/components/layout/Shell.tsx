@@ -11,6 +11,8 @@ export type ShellProps = {
    * and no language switch, and the footer `footerAction` in place of its links.
    */
   readonly sitting?: boolean;
+  /** On a page of the standard mode's own way through, whose own button starts the next step: no start in the header. */
+  readonly hideStart?: boolean;
   /** The footer's one control during a sitting. */
   readonly footerAction?: ReactNode;
   /** Shown under the header, outside `<main>`. */
@@ -25,11 +27,11 @@ export type ShellProps = {
  * height when the page fits itself to it (`Page`'s `fit`); the footer follows
  * below the fold. Outside a sitting the markup has no wrapper.
  */
-export function Shell({ children, sitting = false, footerAction, status, dialog }: ShellProps) {
+export function Shell({ children, sitting = false, hideStart = false, footerAction, status, dialog }: ShellProps) {
   const t = useT();
   const body = (
     <>
-      <Header sitting={sitting} />
+      <Header sitting={sitting} hideStart={hideStart} />
       {status}
       <main id="main" className={styles.main}>
         {children}

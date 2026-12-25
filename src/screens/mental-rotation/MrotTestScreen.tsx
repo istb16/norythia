@@ -26,7 +26,6 @@ import { useTestState, type CommitResult } from "../AppState.tsx";
 import shared from "../screen.module.css";
 import { mrotPaths } from "./paths.ts";
 import styles from "./mental-rotation.module.css";
-import { RotationExample } from "./RotationExample.tsx";
 import { TrialView } from "./TrialView.tsx";
 import { useFinish } from "../run/finish.ts";
 
@@ -212,13 +211,13 @@ export function MrotTestScreen() {
         <h2 id="mrot-ready" className={shared.sectionTitle}>
           {t("mrot.test.readyHeading", { current: number })}
         </h2>
-        {current.block > 0 && (
+        {current.block > 0 ? (
           <p className={shared.notice} role="status" data-previous-done>
             {t("mrot.test.previousDone")}
           </p>
+        ) : (
+          <p data-practice-over>{t("test.practiceOver")}</p>
         )}
-        <p>{t("guide.example.rotation.body")}</p>
-        <RotationExample />
         <p>
           {t("mrot.test.ready", {
             trials: content.trials.length,
@@ -228,7 +227,7 @@ export function MrotTestScreen() {
           })}
         </p>
         <div className={shared.actions}>
-          <Button onClick={begin}>{t("mrot.test.begin")}</Button>
+          <Button size="large" onClick={begin}>{t("mrot.test.begin")}</Button>
         </div>
       </section>
     );

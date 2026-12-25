@@ -189,13 +189,8 @@ export function RunNext() {
   );
 }
 
-/**
- * On a task's start page while the run takes it: which of the run's tasks
- * this is, and the way back to the run's list, so the start does not feel
- * like a page of its own (#18).
- */
-export function RunContext() {
-  const t = useT();
+/** On a task's start page while the run takes it: the task and its place among the run's; null elsewhere. */
+function useRunPlace(): { readonly id: string; readonly index: number; readonly total: number } | null {
   const { path } = useRoute();
   const tests = useVisibleTests();
   const states = useTestStates();
@@ -208,9 +203,21 @@ export function RunContext() {
   const ids = runIds(tests.map((test) => test.core.id));
   const index = ids.indexOf(owner.core.id);
   if (index < 0) return null;
+  return { id: owner.core.id, index: index + 1, total: ids.length };
+}
+
+/**
+ * On a task's start page while the run takes it: which of the run's tasks
+ * this is, and the way back to the run's list, so the start does not feel
+ * like a page of its own (#18).
+ */
+export function RunContext() {
+  const t = useT();
+  const place = useRunPlace();
+  if (place === null) return null;
   return (
-    <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-context={owner.core.id}>
-      <p>{t("std.context.body", { index: index + 1, total: ids.length })}</p>
+    <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-context={place.id}>
+      <p>{t("std.context.body", { index: place.index, total: place.total })}</p>
       <Link to={RUN_PATH} className={runStyles.nextLink}>
         {t("std.context.back")}
       </Link>
@@ -235,6 +242,7 @@ export function Frame({ children }: FrameProps) {
   const states = useTestStates();
   const { deleteAll } = useAppState();
   const sitting = isSitting(tests, states, path);
+  const inRunStart = useRunPlace() !== null;
   const [open, setOpen] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [shownPath, setShownPath] = useState(path);
@@ -291,7 +299,7 @@ export function Frame({ children }: FrameProps) {
     </button>
   );
   return (
-    <Shell sitting={sitting} footerAction={action} status={status} dialog={dialog}>
+    <Shell sitting={sitting} hideStart={inRunStart} footerAction={action} status={status} dialog={dialog}>
       <RunNext />
       <RunContext />
       {children}

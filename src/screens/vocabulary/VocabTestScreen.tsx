@@ -184,9 +184,10 @@ export function VocabTestScreen() {
   if (session.phase === "ready") {
     body = (
       <section className={shared.section} data-ready>
+        <p data-practice-over>{t("test.practiceOver")}</p>
         <p>{t("vocab.test.ready", taskVars(data, session.form))}</p>
         <div className={shared.actions}>
-          <Button onClick={begin}>{t("vocab.test.begin")}</Button>
+          <Button size="large" onClick={begin}>{t("vocab.test.begin")}</Button>
         </div>
       </section>
     );

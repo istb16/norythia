@@ -6,6 +6,7 @@ import { recentCompletion } from "../core/session/storage.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
+import { SimpleStart } from "./run/SimpleStart.tsx";
 import shared from "./screen.module.css";
 import { useStartConsent } from "./StartConsent.tsx";
 import { MATRIX_CORE } from "../core/session/definition.ts";
@@ -20,7 +21,10 @@ const NOTICES = [
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
 
-/** The notices of the version, in order: the short form adds its own after the order, outside the run. */
+/** The points of the short page within the standard mode's run. */
+const POINTS = ["std.start.matrix.time", "std.start.matrix.back"] as const satisfies readonly MessageKey[];
+
+/** The notices of the version, in order: the short form adds its own after the order, outside the run's short page. */
 function noticesFor(mode: SessionMode, inRun: boolean): readonly MessageKey[] {
   if (mode === "standard" || inRun) return NOTICES;
   const at = NOTICES.indexOf("start.notice.order") + 1;
@@ -49,11 +53,8 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
     navigate("/practice", { replace: true });
   }
 
-  return (
-    <Page title={t("start.title")}>
-      <p>{t("start.intro")}</p>
-      {/* The run's own step is the short form; a Detailed form taken from the composite still names itself. */}
-      {!(covered && mode === "short") && <p>{t("start.version", { version: t(`form.${mode}.name`), count })}</p>}
+  const notices = (
+    <>
       {repeat && (
         <p className={shared.notice} data-retake-notice>
           {t("start.notice.retake")}
@@ -71,6 +72,29 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
           </Link>
         </li>
       </ul>
+    </>
+  );
+
+  // Within the run, the short page: the notices are one press away.
+  if (covered && mode === "short") {
+    return (
+      <SimpleStart
+        id={MATRIX_CORE.id}
+        title="std.task.matrix"
+        what="std.start.matrix.what"
+        points={POINTS}
+        vars={noticeVars}
+        details={notices}
+        onBegin={begin}
+      />
+    );
+  }
+
+  return (
+    <Page title={t("start.title")}>
+      <p>{t("start.intro")}</p>
+      <p>{t("start.version", { version: t(`form.${mode}.name`), count })}</p>
+      {notices}
       {field}
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>

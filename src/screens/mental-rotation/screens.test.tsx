@@ -203,9 +203,8 @@ describe("practice", () => {
       expect(screen.getAllByText(i === 0 ? en["mrot.trial.wrong"] : en["mrot.trial.correct"]).length).toBeGreaterThan(0);
       click(en["mrot.practice.next"]);
     });
-    expect(document.querySelector("[data-practice-done]")).not.toBeNull();
+    // Straight to the test's ready screen, with no page in between (2026-12-25).
     expect(localStorage.getItem(KEY)).toBe(before);
-    click(en["mrot.practice.toTest"]);
     expect(window.location.pathname).toBe(mrotPaths.test);
   });
 
@@ -224,7 +223,7 @@ describe("practice", () => {
     advance(PRACTICE_ADVANCE_MS - 1);
     expect(progress(2)).toBeTruthy();
     advance(1);
-    expect(progress(3) ?? document.querySelector("[data-practice-done]")).toBeTruthy();
+    expect(progress(3) !== null || window.location.pathname === mrotPaths.test).toBe(true);
     expect(screen.queryByRole("button", { name: en["mrot.practice.next"] })).toBeNull();
   });
 

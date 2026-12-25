@@ -9,6 +9,7 @@ import { experimental, type SspanForm } from "../../core/symmetry-span/schemas.t
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { SimpleStart } from "../run/SimpleStart.tsx";
 import shared from "../screen.module.css";
 import { useStartConsent } from "../StartConsent.tsx";
 import { sspanPaths, taskVars } from "./paths.ts";
@@ -23,6 +24,9 @@ const NOTICES = [
   "sspan.start.notice.restart",
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
+
+/** The points of the short page within the standard mode's run. */
+const POINTS = ["std.start.sspan.practice", "std.start.sspan.leave"] as const satisfies readonly MessageKey[];
 
 export type SspanStartScreenProps = { readonly form?: SspanForm };
 
@@ -40,14 +44,8 @@ export function SspanStartScreen({ form = "standard" }: SspanStartScreenProps) {
     navigate(sspanPaths.practice, { replace: true });
   }
 
-  return (
-    <Page title={t(form === "short" ? "sspan.start.titleShort" : "sspan.start.title")}>
-      <p>{t("start.intro")}</p>
-      {form === "short" && !covered && (
-        <p className={shared.notice} data-form-short>
-          {t("task.start.short")}
-        </p>
-      )}
+  const notices = (
+    <>
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("sspan.top.experimental")}
@@ -70,6 +68,33 @@ export function SspanStartScreen({ form = "standard" }: SspanStartScreenProps) {
           </Link>
         </li>
       </ul>
+    </>
+  );
+
+  // Within the run, the short page: the notices are one press away.
+  if (covered && form === "short") {
+    return (
+      <SimpleStart
+        id={SYMMETRY_SPAN_CORE.id}
+        title="std.task.symmetrySpan"
+        what="std.start.sspan.what"
+        points={POINTS}
+        vars={vars}
+        details={notices}
+        onBegin={begin}
+      />
+    );
+  }
+
+  return (
+    <Page title={t(form === "short" ? "sspan.start.titleShort" : "sspan.start.title")}>
+      <p>{t("start.intro")}</p>
+      {form === "short" && (
+        <p className={shared.notice} data-form-short>
+          {t("task.start.short")}
+        </p>
+      )}
+      {notices}
       {field}
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>

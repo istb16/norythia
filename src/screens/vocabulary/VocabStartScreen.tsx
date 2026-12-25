@@ -9,6 +9,7 @@ import { experimental, type VocabForm } from "../../core/vocabulary/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
+import { SimpleStart } from "../run/SimpleStart.tsx";
 import shared from "../screen.module.css";
 import { useStartConsent } from "../StartConsent.tsx";
 import { taskVars, vocabPaths } from "./paths.ts";
@@ -21,6 +22,9 @@ const NOTICES = [
   "vocab.start.notice.clock",
   "start.notice.repeat",
 ] as const satisfies readonly MessageKey[];
+
+/** The points of the short page within the standard mode's run. */
+const POINTS = ["std.start.vocab.time", "std.start.vocab.language", "std.start.clock"] as const satisfies readonly MessageKey[];
 
 export type VocabStartScreenProps = { readonly form?: VocabForm };
 
@@ -38,14 +42,8 @@ export function VocabStartScreen({ form = "standard" }: VocabStartScreenProps) {
     navigate(vocabPaths.practice, { replace: true });
   }
 
-  return (
-    <Page title={t(form === "short" ? "vocab.start.titleShort" : "vocab.start.title")}>
-      <p>{t("start.intro")}</p>
-      {form === "short" && !covered && (
-        <p className={shared.notice} data-form-short>
-          {t("task.start.short")}
-        </p>
-      )}
+  const notices = (
+    <>
       {experimental(data.status) && (
         <p className={shared.notice} data-experimental>
           {t("vocab.top.experimental")}
@@ -70,6 +68,33 @@ export function VocabStartScreen({ form = "standard" }: VocabStartScreenProps) {
           </Link>
         </li>
       </ul>
+    </>
+  );
+
+  // Within the run, the short page: the notices are one press away.
+  if (covered && form === "short") {
+    return (
+      <SimpleStart
+        id={VOCABULARY_CORE.id}
+        title="std.task.vocabulary"
+        what="std.start.vocab.what"
+        points={POINTS}
+        vars={vars}
+        details={notices}
+        onBegin={begin}
+      />
+    );
+  }
+
+  return (
+    <Page title={t(form === "short" ? "vocab.start.titleShort" : "vocab.start.title")}>
+      <p>{t("start.intro")}</p>
+      {form === "short" && (
+        <p className={shared.notice} data-form-short>
+          {t("task.start.short")}
+        </p>
+      )}
+      {notices}
       {field}
       <p data-environment>{t("start.environment")}</p>
       <div className={shared.actions}>

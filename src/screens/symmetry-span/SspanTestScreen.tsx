@@ -8,6 +8,7 @@ import { completeTrial, restartTrial, setSizesFor, trialCount, withPhase, type S
 import { useT } from "../../i18n/index.ts";
 import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
+import { formatSeconds } from "../format.ts";
 import shared from "../screen.module.css";
 import { sspanPaths } from "./paths.ts";
 import { TrialRun, type Judgment } from "./TrialRun.tsx";
@@ -130,9 +131,14 @@ export function SspanTestScreen() {
             {t("sspan.test.restarted")}
           </p>
         )}
+        {current.index === 0 && !restarted && (
+          <p data-practice-over>
+            {t("test.practiceOver")} {t("sspan.practice.limit", { seconds: formatSeconds(limitMs) })}
+          </p>
+        )}
         <p>{t("sspan.test.ready")}</p>
         <div className={shared.actions}>
-          <Button onClick={begin}>{t("sspan.test.begin")}</Button>
+          <Button size="large" onClick={begin}>{t("sspan.test.begin")}</Button>
         </div>
       </section>
     );

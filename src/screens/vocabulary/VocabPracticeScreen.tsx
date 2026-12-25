@@ -32,10 +32,7 @@ export function VocabPracticeScreen() {
   // A right answer moves on by itself; a wrong one waits for "Next".
   useAutoAdvance(
     current !== undefined && chosen !== null && chosen === answerIndex(current),
-    () => {
-      setIndex((i) => i + 1);
-      setChosen(null);
-    },
+    next,
     index,
   );
 
@@ -45,9 +42,16 @@ export function VocabPracticeScreen() {
   const vars = taskVars(data);
   const words = data.items.practice;
   const word = words[index];
-  const done = session.phase !== "practice" || word === undefined;
+  // Practice already ended (a return to this address): on to the test, not practice again.
+  if (session.phase !== "practice") return <Redirect to={vocabPaths.test} />;
+  if (!word) return null;
 
   function next() {
+    // The test's ready screen says what comes next, so nothing stands between it and the last practice word.
+    if (index + 1 >= data.items.practice.length) {
+      toTest();
+      return;
+    }
     setIndex(index + 1);
     setChosen(null);
   }
@@ -55,48 +59,29 @@ export function VocabPracticeScreen() {
   function toTest() {
     const latest = session;
     if (!latest) return;
-    if (commitSession(finishPractice(latest)) !== "failed") navigate(vocabPaths.test, { replace: true });
+    // Also when it could not be saved: the session in memory has moved on, and the test says so.
+    commitSession(finishPractice(latest));
+    navigate(vocabPaths.test, { replace: true });
   }
 
-  let body;
-  if (done || !word) {
-    body = (
-      <section className={shared.section} aria-labelledby="vocab-practice-done" data-practice-done>
-        <h2 id="vocab-practice-done" className={shared.sectionTitle}>
-          {t("vocab.practice.done.heading")}
-        </h2>
-        <p>{t("vocab.practice.toTestNote", vars)}</p>
-        <div className={shared.actions}>
-          <Button size="large" onClick={toTest}>{t("vocab.practice.toTest")}</Button>
-        </div>
-      </section>
-    );
-  } else {
-    const right = chosen !== null && chosen === answerIndex(word);
-    body = (
-      <>
-        <p className={shared.muted} data-practice-progress>
-          {t("vocab.practice.progress", { current: index + 1, total: words.length })}
-        </p>
-        <WordView word={word} revealed={chosen} wordKey={`practice:${index}`} onChoose={setChosen} />
-        {chosen !== null && (
-          <div data-feedback ref={feedbackRef}>
-            <p className={styles.feedback} role="status" data-result={right ? "correct" : "wrong"}>
-              {right ? t("vocab.practice.correct") : t("vocab.practice.wrong", { answer: word.answer })}
-            </p>
-            <div className={shared.actions}>
-              <Button onClick={next}>{t("vocab.practice.next")}</Button>
-            </div>
-          </div>
-        )}
-      </>
-    );
-  }
-
+  const right = chosen !== null && chosen === answerIndex(word);
   return (
-    <Page title={t("vocab.practice.title")} focusKey={done ? "done" : `practice:${index}`}>
-      <p>{t("vocab.practice.intro", vars)}</p>
-      {body}
+    <Page title={t("vocab.practice.title")} focusKey={`practice:${index}`}>
+      {index === 0 && <p>{t("vocab.practice.intro", vars)}</p>}
+      <p className={shared.muted} data-practice-progress>
+        {t("vocab.practice.progress", { current: index + 1, total: words.length })}
+      </p>
+      <WordView word={word} revealed={chosen} wordKey={`practice:${index}`} onChoose={setChosen} />
+      {chosen !== null && (
+        <div data-feedback ref={feedbackRef}>
+          <p className={styles.feedback} role="status" data-result={right ? "correct" : "wrong"}>
+            {right ? t("vocab.practice.correct") : t("vocab.practice.wrong", { answer: word.answer })}
+          </p>
+          <div className={shared.actions}>
+            <Button onClick={next}>{t("vocab.practice.next")}</Button>
+          </div>
+        </div>
+      )}
     </Page>
   );
 }

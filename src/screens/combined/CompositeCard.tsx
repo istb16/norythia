@@ -51,8 +51,8 @@ export function resetCompositeData(): void {
   dataPromise = null;
 }
 
-/** One task's part of the composite: its component with the weight of the form taken, its own estimate on the IQ-style scale and its marks. */
-type Part = { readonly id: string; readonly component: WeightedComponent; readonly iq: NormedScore; readonly outside: boolean };
+/** One task's part of the composite: its component with the weight of the form taken, its own estimate on the IQ-style scale, its marks, and whether it was taken in its Detailed form (never for a task with one form). */
+type Part = { readonly id: string; readonly component: WeightedComponent; readonly iq: NormedScore; readonly outside: boolean; readonly detailed: boolean };
 
 /**
  * Each finished task's part, by id; a task without a value to combine has
@@ -72,32 +72,32 @@ function useParts(weights: CompositeModel["weights"]): ReadonlyMap<string, Part>
       const norms = matrix.data.scale.norms;
       if (r.corrected) {
         const normed = estimateNormed(r.corrected, defaultReference(norms, locale).overall, norms);
-        parts.set(MATRIX_CORE.id, { id: MATRIX_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.matrix[matrix.session.mode] }, iq: normed.iq, outside: isOutsideClaim(r) });
+        parts.set(MATRIX_CORE.id, { id: MATRIX_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.matrix[matrix.session.mode] }, iq: normed.iq, outside: isOutsideClaim(r), detailed: matrix.session.mode === "standard" });
       }
     }
     if (sspan.session?.status === "finished" && sspan.data.scale.norms) {
       const r = computeSspanResult(sspan.session, sspan.data);
       if (r.corrected) {
         const normed = sspanIq(r.corrected, sspan.data.scale.norms);
-        parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["symmetry-span"][sspan.session.form] }, iq: normed, outside: sspanOutside(r) });
+        parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["symmetry-span"][sspan.session.form] }, iq: normed, outside: sspanOutside(r), detailed: sspan.session.form === "standard" });
       }
     }
     if (mrot.session?.status === "finished" && mrot.data.scale.norms) {
       const r = computeMrotResult(mrot.session, mrot.data);
       if (r.corrected) {
         const normed = mrotIq(r.corrected, mrot.data.scale.norms);
-        parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["mental-rotation"][mrot.session.form] }, iq: normed, outside: mrotOutside(r) });
+        parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["mental-rotation"][mrot.session.form] }, iq: normed, outside: mrotOutside(r), detailed: mrot.session.form === "standard" });
       }
     }
     if (scode.session?.status === "finished") {
       const r = computeScodeResult(scode.session, scode.data);
-      if (r.pooled) parts.set(SYMBOL_CODING_CORE.id, { id: SYMBOL_CODING_CORE.id, component: { ...scodeComponent(r.pooled), weight: weights["symbol-coding"][scode.session.form] }, iq: r.pooled.iq, outside: scodeOutside(r) });
+      if (r.pooled) parts.set(SYMBOL_CODING_CORE.id, { id: SYMBOL_CODING_CORE.id, component: { ...scodeComponent(r.pooled), weight: weights["symbol-coding"][scode.session.form] }, iq: r.pooled.iq, outside: scodeOutside(r), detailed: false });
     }
     if (vocab.session?.status === "finished" && vocab.data.scale.norms) {
       const r = computeVocabResult(vocab.session, vocab.data);
       if (r.corrected) {
         const normed = vocabIq(r.corrected, vocab.data.scale.norms);
-        parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.vocabulary[vocab.session.form] }, iq: normed, outside: vocabOutside(r) });
+        parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.vocabulary[vocab.session.form] }, iq: normed, outside: vocabOutside(r), detailed: vocab.session.form === "standard" });
       }
     }
     return parts;
@@ -181,6 +181,8 @@ export function CompositeCard() {
   if (!norms || combined.length < 2 || ready.some((p) => p === undefined)) return null;
   const list = ready as Part[];
   const outside = list.some((p) => p.outside);
+  // Any task taken in its Detailed form (one that also has a shorter form) brings the intervals into the post text.
+  const detailed = list.some((p) => p.detailed);
   const composite = compositeOf(
     list.map((p) => p.component),
     model,
@@ -208,57 +210,60 @@ export function CompositeCard() {
       )}
 
       {/* Sharing is the main next step, so it follows the value; each task and the longer forms come after (2026-12-21). */}
-      {!busy && <CompositeShareSection composite={composite} scale={norms} outside={outside} />}
+      {!busy && <CompositeShareSection composite={composite} scale={norms} outside={outside} detailed={detailed} />}
 
-      <h3 className={styles.eachHeading}>{t("std.result.each")}</h3>
-      <ul className={styles.each} data-composite-each>
-        {combined.map((test, i) => {
-          const part = list[i] as Part;
-          const id = test.core.id;
-          // The longer form is offered only where the task has a shorter one: a task with a single form was already taken in full.
-          const [standard, shorter] = test.roles.startPaths;
-          return (
-            <li key={id} className={styles.row} data-composite-task={id}>
-              <span className={styles.rowName} id={`composite-${id}-name`}>
-                {test.name(t)}
-              </span>
-              <span className={styles.rowValue} data-composite-task-value>
-                {t(part.outside ? "std.result.taskValueOutside" : "std.result.taskValue", {
-                  value: formatScoreBound(part.iq.value, t),
-                  lo: formatScoreBound(part.iq.lo, t),
-                  hi: formatScoreBound(part.iq.hi, t),
-                })}
-              </span>
-              <span className={styles.rowLinks}>
-                <Link
-                  id={`composite-${id}-result`}
-                  to={test.roles.resultPath}
-                  className={shared.textLink}
-                  aria-labelledby={`composite-${id}-result composite-${id}-name`}
-                >
-                  {t("std.result.details")}
-                </Link>
-                {!busy && standard && shorter && (
+      {/* Folded: the combined value and sharing are the main way on (owner's decision 2026-12-25). */}
+      <details className={styles.more} data-composite-tasks>
+        <summary>{t("std.result.each")}</summary>
+        <ul className={styles.each} data-composite-each>
+          {combined.map((test, i) => {
+            const part = list[i] as Part;
+            const id = test.core.id;
+            // The longer form is offered only where the task has a shorter one: a task with a single form was already taken in full.
+            const [standard, shorter] = test.roles.startPaths;
+            return (
+              <li key={id} className={styles.row} data-composite-task={id}>
+                <span className={styles.rowName} id={`composite-${id}-name`}>
+                  {test.name(t)}
+                </span>
+                <span className={styles.rowValue} data-composite-task-value>
+                  {t(part.outside ? "std.result.taskValueOutside" : "std.result.taskValue", {
+                    value: formatScoreBound(part.iq.value, t),
+                    lo: formatScoreBound(part.iq.lo, t),
+                    hi: formatScoreBound(part.iq.hi, t),
+                  })}
+                </span>
+                <span className={styles.rowLinks}>
                   <Link
-                    id={`composite-${id}-standard`}
-                    to={standard}
-                    className={buttonClass("secondary")}
-                    aria-labelledby={`composite-${id}-standard composite-${id}-name`}
-                    data-composite-standard
+                    id={`composite-${id}-result`}
+                    to={test.roles.resultPath}
+                    className={shared.textLink}
+                    aria-labelledby={`composite-${id}-result composite-${id}-name`}
                   >
-                    {t("std.result.standard")}
+                    {t("std.result.details")}
                   </Link>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className={shared.muted} data-composite-standard-note>
-        {t("std.result.standardNote")}
-      </p>
+                  {!busy && standard && shorter && (
+                    <Link
+                      id={`composite-${id}-standard`}
+                      to={standard}
+                      className={buttonClass("secondary")}
+                      aria-labelledby={`composite-${id}-standard composite-${id}-name`}
+                      data-composite-standard
+                    >
+                      {t("std.result.standard")}
+                    </Link>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className={shared.muted} data-composite-standard-note>
+          {t("std.result.standardNote")}
+        </p>
+      </details>
 
-      <details className={styles.more}>
+      <details className={styles.more} data-composite-method>
         <summary>{t("std.result.more")}</summary>
         <p data-composite-label>{t("composite.iq")}</p>
         <p className={shared.muted} data-composite-experimental>
@@ -286,12 +291,12 @@ export function CompositeCard() {
  * composite in the standard mode's short words; the details stay on the site.
  * The text follows the value again when the value changes.
  */
-function CompositeShareSection({ composite, scale, outside }: { readonly composite: Composite; readonly scale: CompositeScale; readonly outside: boolean }) {
+function CompositeShareSection({ composite, scale, outside, detailed }: { readonly composite: Composite; readonly scale: CompositeScale; readonly outside: boolean; readonly detailed: boolean }) {
   const t = useT();
   const [locale] = useLocale();
   const textId = useId();
   const counterId = useId();
-  const share = compositeShare(t, locale, composite, scale, outside);
+  const share = compositeShare(t, locale, composite, scale, { outside, detailed });
   const [edited, setEdited] = useState<{ readonly base: string; readonly text: string } | null>(null);
   const text = edited && edited.base === share.text ? edited.text : share.text;
   const length = weightedLength(text);

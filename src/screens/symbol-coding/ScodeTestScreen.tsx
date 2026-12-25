@@ -194,9 +194,10 @@ export function ScodeTestScreen() {
   if (session.phase === "ready" || !session.block) {
     body = (
       <section className={shared.section} data-ready>
+        <p data-practice-over>{t("test.practiceOver")}</p>
         <p>{t("scode.test.ready", taskVars(data))}</p>
         <div className={shared.actions}>
-          <Button onClick={begin}>{t("scode.test.begin")}</Button>
+          <Button size="large" onClick={begin}>{t("scode.test.begin")}</Button>
         </div>
       </section>
     );
