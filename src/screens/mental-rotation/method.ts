@@ -8,7 +8,7 @@ import { estimationVars, thetaNormVars } from "../methodVars.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the mental rotation task in display order; the last three need norms. */
-export const MROT_METHOD_SECTIONS = [
+const MROT_METHOD_SECTIONS = [
   "task",
   "short",
   "scoring",

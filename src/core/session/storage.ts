@@ -2,7 +2,6 @@ import * as v from "valibot";
 import { PREFS_KEY, historyKey, sessionKey } from "../battery/keys.ts";
 import {
   clearAll,
-  isExpired,
   loadStoredSession,
   peekStoredSession,
   purgeStored,
@@ -23,7 +22,7 @@ import type { Session, SessionData, SessionMode } from "./engine.ts";
 
 export { checkAgainstBank, pathKey } from "./check.ts";
 export { MAX_STORED_ITEM_ID_LENGTH, MAX_STORED_RESPONSES } from "./definition.ts";
-export { PREFS_KEY, clearAll, isExpired, utcDay, type DiscardReason };
+export { PREFS_KEY, clearAll, utcDay, type DiscardReason };
 
 /** The matrix session: `norythia.session.v1`. */
 export const SESSION_KEY = sessionKey("matrix");

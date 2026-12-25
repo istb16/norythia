@@ -4,7 +4,7 @@ import { HASHTAG, SITE_URL } from "../../config.ts";
 export const MAX_WEIGHTED_LENGTH = 280;
 
 /** Every URL counts as this many, whatever its length. */
-export const URL_WEIGHT = 23;
+const URL_WEIGHT = 23;
 
 const INTENT_BASE = "https://x.com/intent/tweet?text=";
 

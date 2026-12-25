@@ -33,7 +33,7 @@ export const MATRIX_ROLES: TestRoles<Session> = {
  * Where to send the user instead of `path` of a test with these roles, or
  * null when the path may be shown with the test's session.
  */
-export function roleRedirect<S extends BaseSession>(roles: TestRoles<S>, path: string, session: S | null): string | null {
+function roleRedirect<S extends BaseSession>(roles: TestRoles<S>, path: string, session: S | null): string | null {
   if (roles.consentPaths.includes(path)) {
     if (session?.consent !== true) return roles.startPaths[0] ?? "/";
     if (path === roles.testPath && session.status === "finished") return roles.resultPath;

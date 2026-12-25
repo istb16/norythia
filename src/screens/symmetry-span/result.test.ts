@@ -8,7 +8,8 @@ import { format, type Locale, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
 import type { SspanStatus } from "../../core/symmetry-span/schemas.ts";
-import { conditionText, iqOf, shareFor } from "./result.ts";
+import { iqOf, thetaShare } from "../task/thetaResult.ts";
+import { conditionText } from "./result.ts";
 
 const data = sspanShippedFiles();
 const count = data.items.setSizes.length * data.model.occurrencesPerSetSize;
@@ -48,7 +49,7 @@ describe("symmetry span share", () => {
     for (const corrected of estimates) {
       for (const includeTheta of [false, true]) {
         for (const outside of [false, true]) {
-          const share = shareFor(t, data, corrected, { count, includeTheta, includeEstimate: true, outside, experimental: true });
+          const share = thetaShare(t, "sspan", data, corrected, { count, includeTheta, includeEstimate: true, outside, experimental: true });
           longest = Math.max(longest, weightedLength(share.text));
           expect(weightedLength(share.text)).toBeLessThanOrEqual(MAX_WEIGHTED_LENGTH);
           expect(share.text).toContain(t("sspan.share.limits", { ageMin: data.scale.norms?.reference.ageMin ?? 0, ageMax: data.scale.norms?.reference.ageMax ?? 0 }));
@@ -64,8 +65,8 @@ describe("symmetry span share", () => {
   it.each(["ja", "en"] as const)("the experimental line appears only when experimental (%s)", (locale) => {
     const t = translator(locale);
     for (const includeEstimate of [false, true]) {
-      const on = shareFor(t, data, sample, { count, includeTheta: false, includeEstimate, outside: false, experimental: true });
-      const off = shareFor(t, data, sample, { count, includeTheta: false, includeEstimate, outside: false, experimental: false });
+      const on = thetaShare(t, "sspan", data, sample, { count, includeTheta: false, includeEstimate, outside: false, experimental: true });
+      const off = thetaShare(t, "sspan", data, sample, { count, includeTheta: false, includeEstimate, outside: false, experimental: false });
       expect(on.text).toContain(t("sspan.share.experimental"));
       expect(off.text).not.toContain(t("sspan.share.experimental"));
     }
@@ -73,7 +74,7 @@ describe("symmetry span share", () => {
 
   it.each(["ja", "en"] as const)("without the value there is no named value, limits or comparison note (%s)", (locale) => {
     const t = translator(locale);
-    const share = shareFor(t, data, sample, { count, includeTheta: true, includeEstimate: false, outside: false, experimental: false });
+    const share = thetaShare(t, "sspan", data, sample, { count, includeTheta: true, includeEstimate: false, outside: false, experimental: false });
     expect(share.line).toBe("full");
     expect(share.theta).toBe(true);
     expect(share.text).not.toMatch(/IQ/);
@@ -86,8 +87,8 @@ describe("symmetry span share", () => {
       const iq = iqOf(data, e);
       return iq !== null && iq.lo.bound === null && iq.hi.bound === null;
     }) as CorrectedEstimate;
-    const plain = shareFor(t, data, sample, { count, includeTheta: false, includeEstimate: true, outside: false, experimental: false });
-    const outside = shareFor(t, data, sample, { count, includeTheta: false, includeEstimate: true, outside: true, experimental: false });
+    const plain = thetaShare(t, "sspan", data, sample, { count, includeTheta: false, includeEstimate: true, outside: false, experimental: false });
+    const outside = thetaShare(t, "sspan", data, sample, { count, includeTheta: false, includeEstimate: true, outside: true, experimental: false });
     expect(plain.text).not.toBe(outside.text);
   });
 });

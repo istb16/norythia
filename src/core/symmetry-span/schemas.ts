@@ -19,7 +19,7 @@ import { validCategoryMap } from "./gpcm.ts";
 export const SSPAN_SCHEMA_VERSION = 1;
 
 /** Version of the exact-table rule; part of `inputsHash`. */
-export const SSPAN_TABLE_RULE_VERSION = "symmetry-span-exact-1";
+const SSPAN_TABLE_RULE_VERSION = "symmetry-span-exact-1";
 
 /** The forms: the pre-registered one and the short one added outside the pre-registration (#18). */
 export const SSPAN_FORMS = ["standard", "short"] as const;
@@ -61,7 +61,7 @@ const SetSizeSchema = v.pipe(
   v.check((s) => validCategoryMap(s.k, s.categoryOf, s.b.length), "categoryOf must start at 0, never fall, step by at most 1 and end at m = b.length"),
 );
 
-export const SspanItemsSchema = v.strictObject({
+const SspanItemsSchema = v.strictObject({
   ...Versioned,
   setSizes: v.pipe(
     v.array(SetSizeSchema),
@@ -82,7 +82,7 @@ export type SspanItems = v.InferOutput<typeof SspanItemsSchema>;
 
 // Model
 
-export const TRIAL_ORDERS = ["fixed", "blocked", "shuffled"] as const;
+const TRIAL_ORDERS = ["fixed", "blocked", "shuffled"] as const;
 
 /** How many times each value occurs in a list. */
 function occurrences(list: readonly number[]): Map<number, number> {
@@ -106,7 +106,7 @@ export function patternAdmitsLeftHalf(p: { readonly size: number; readonly minBl
   return half >= 2 && p.minBlackHalf <= p.maxBlackHalf && p.maxBlackHalf >= p.size && p.minBlackHalf <= p.size * (half - 1);
 }
 
-export const SspanModelSchema = v.pipe(
+const SspanModelSchema = v.pipe(
   v.strictObject({
     ...Versioned,
     quadrature: v.pipe(
@@ -193,7 +193,7 @@ export type SspanModel = v.InferOutput<typeof SspanModelSchema>;
 
 export const SSPAN_REFERENCE_ID = "pl-young-adults";
 
-export const SspanScaleSchema = v.strictObject({
+const SspanScaleSchema = v.strictObject({
   ...Versioned,
   type: v.literal("theta"),
   normed: v.literal(false),
@@ -230,7 +230,7 @@ export type SspanScale = v.InferOutput<typeof SspanScaleSchema>;
 
 // Correction
 
-export const SspanCorrectionSchema = v.pipe(
+const SspanCorrectionSchema = v.pipe(
   v.strictObject({
     ...Versioned,
     method: v.strictObject({
@@ -263,7 +263,7 @@ const FitCondition = (id: "A1" | "A2") =>
   v.strictObject({ id: v.literal(id), value: Finite, threshold: Finite, direction: v.picklist(["min", "max"]), refits: Refits, maxFailedShare: Finite, met: v.boolean() });
 const ValueCondition = (id: "A3" | "A4") => v.strictObject({ id: v.literal(id), value: Finite, threshold: Finite, direction: v.picklist(["min", "max"]), met: v.boolean() });
 
-export const SspanStatusSchema = v.pipe(
+const SspanStatusSchema = v.pipe(
   v.strictObject({
     ...Versioned,
     conditions: v.array(v.union([FitCondition("A1"), FitCondition("A2"), ValueCondition("A3"), ValueCondition("A4")])),

@@ -8,7 +8,7 @@ import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { VOCABULARY } from "./vocabulary.tsx";
 
 /** Paths the frame owns; never guarded. */
-export const FRAME_PATHS = ["/", "/about", "/sources", "/privacy", "/battery", "/simple", "/combined", "/guide", "/tasks"] as const;
+const FRAME_PATHS = ["/", "/about", "/sources", "/privacy", "/battery", "/simple", "/combined", "/guide", "/tasks"] as const;
 
 /** Static directories of the site that a test id must not shadow. */
 const STATIC_DIRECTORIES = ["data", "assets"] as const;

@@ -9,7 +9,7 @@ import type { AnyTestDefinition, TestScreens } from "./context.ts";
 export const LOADING_TEXT_DELAY_MS = 300;
 
 /** A test's screens could not be fetched (a network error or a chunk gone after an update). */
-export class ScreenLoadError extends Error {
+class ScreenLoadError extends Error {
   readonly testId: string;
   constructor(testId: string, options?: { readonly cause?: unknown }) {
     super(`the screens of test "${testId}" could not be loaded`, options);
@@ -38,7 +38,7 @@ const mounted = new Map<AnyTestDefinition, number>();
  * Starts loading `test`'s screens unless they are loaded, loading or failed,
  * and returns the cache entry. The loader runs at most once per entry.
  */
-export function startScreens(test: AnyTestDefinition): Entry {
+function startScreens(test: AnyTestDefinition): Entry {
   const current = cache.get(test);
   if (current) return current;
   const promise: TrackedPromise = test.loadScreens().then(
@@ -74,7 +74,7 @@ export function startScreensForPath(path: string, tests: readonly AnyTestDefinit
 }
 
 /** Forgets a failed load of `test`, so entering the test again tries once more. */
-export function forgetFailedScreens(test: AnyTestDefinition): void {
+function forgetFailedScreens(test: AnyTestDefinition): void {
   if (cache.get(test)?.status === "failed") cache.delete(test);
 }
 

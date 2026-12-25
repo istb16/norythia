@@ -10,13 +10,13 @@ import { OPTION_COUNT, type Model } from "../data/schemas.ts";
 import { optionOrder, type SessionResponse } from "./options.ts";
 
 /** A count of items and the count at which the rule flags. */
-export interface PatternCount {
+interface PatternCount {
   readonly count: number;
   readonly threshold: number;
 }
 
 /** The longest run of one display position and the run at which the rule flags. */
-export interface PatternRun {
+interface PatternRun {
   readonly run: number;
   readonly threshold: number;
 }

@@ -2,7 +2,7 @@ import type * as v from "valibot";
 import type { FetchLike } from "../data/load.ts";
 import type { BaseSessionEntries } from "./base.ts";
 
-export type SessionStatus = "in-progress" | "finished";
+type SessionStatus = "in-progress" | "finished";
 
 /**
  * The fields every test's stored session has. The frame owns their schema
@@ -40,9 +40,9 @@ export interface ProgressHead {
  * `session` the total time of the sitting (taken from storage whenever it is
  * the same session).
  */
-export type ElapsedScope = "step" | "session";
+type ElapsedScope = "step" | "session";
 
-export interface ElapsedClock<S, D> {
+interface ElapsedClock<S, D> {
   readonly scope: ElapsedScope;
   of(session: S): number;
   with(session: S, ms: number): S;

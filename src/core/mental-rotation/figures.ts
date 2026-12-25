@@ -75,7 +75,7 @@ function dot3(a: Vec, b: Cube): number {
 }
 
 /** The cubes moved so that every coordinate's minimum is 0, sorted (x, then y, then z). */
-export function normalise(cubes: readonly Cube[]): Cube[] {
+function normalise(cubes: readonly Cube[]): Cube[] {
   const min = [0, 1, 2].map((k) => Math.min(...cubes.map((c) => c[k] as number)));
   return cubes
     .map((c) => [c[0] - (min[0] as number), c[1] - (min[1] as number), c[2] - (min[2] as number)] as Cube)

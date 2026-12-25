@@ -6,7 +6,7 @@ import { estimationVars, thetaNormVars } from "../methodVars.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the vocabulary task in display order; the last three need norms. */
-export const VOCAB_METHOD_SECTIONS = [
+const VOCAB_METHOD_SECTIONS = [
   "task",
   "short",
   "scoring",

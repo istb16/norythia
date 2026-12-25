@@ -16,7 +16,7 @@ import {
 
 export type { LoadedData };
 
-export const DATA_BASE_PATH = "/data/";
+const DATA_BASE_PATH = "/data/";
 export const MANIFEST_FILE = "manifest.json";
 
 export type DataLoadErrorReason = "network" | "not-json" | "file-name" | "version" | "schema";

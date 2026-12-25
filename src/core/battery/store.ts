@@ -91,7 +91,7 @@ export function utcDay(ms: number): number {
  * `RETAKE_DAYS`. The record therefore goes at the UTC midnight that starts day
  * `day + RETAKE_DAYS + 1`, between 90 and 91 elapsed days after completion.
  */
-export function isRecentDay(day: number, now: number): boolean {
+function isRecentDay(day: number, now: number): boolean {
   const elapsed = utcDay(now) - day;
   return elapsed >= 0 && elapsed <= RETAKE_DAYS;
 }

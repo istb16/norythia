@@ -34,7 +34,7 @@ import { ShareSection } from "./ShareSection.tsx";
 let dataPromise: Promise<CompositeData> | null = null;
 
 /** The composite's data, fetched once; a failed fetch is dropped so the next visit tries again. */
-export function compositeData(): Promise<CompositeData> {
+function compositeData(): Promise<CompositeData> {
   dataPromise ??= loadCompositeData((input, init) => fetch(input, init)).catch((error: unknown) => {
     dataPromise = null;
     throw error;

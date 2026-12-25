@@ -36,7 +36,7 @@ import { BLOCK_IDS, type BlockId } from "./totals.ts";
  */
 
 /** One alternative: its angle about the vertical axis, and whether it shows the mirror image (a mirrored alternative is wrong). */
-export interface Alternative {
+interface Alternative {
   readonly angle: number;
   readonly mirrored: boolean;
 }
@@ -98,7 +98,7 @@ export function blockOrder(data: Pick<ContentData, "model">, seed: number, form:
 }
 
 /** The block of the items file with this id. */
-export function blockSpec(data: Pick<ContentData, "items">, id: BlockId): ContentData["items"]["blocks"][number] {
+function blockSpec(data: Pick<ContentData, "items">, id: BlockId): ContentData["items"]["blocks"][number] {
   const block = data.items.blocks.find((b) => b.id === id);
   if (!block) throw new RangeError(`no block ${id}`);
   return block;

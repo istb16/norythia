@@ -21,13 +21,13 @@ export { MROT_FORMS, type MrotForm } from "./schemas.ts";
 
 /** The phases of a block, in the order they are reached. */
 export const MROT_PHASES = ["ready", "running"] as const;
-export type MrotPhase = (typeof MROT_PHASES)[number];
+type MrotPhase = (typeof MROT_PHASES)[number];
 
 /** The largest count of `hidden` and `clock` per block. A storage bound, not a measurement value. */
 export const MAX_EVENT_COUNT = 99;
 
 /** One recorded (confirmed) trial: the selections as a bit string in display order, and the time of its last action from the block's start. */
-export interface MrotTrialRecord {
+interface MrotTrialRecord {
   selected: string;
   atMs: number;
 }
@@ -50,7 +50,7 @@ export interface MrotBlockRecord {
   open: string | null;
 }
 
-export interface MrotCurrent {
+interface MrotCurrent {
   block: number;
   phase: MrotPhase;
 }
@@ -374,7 +374,7 @@ export function blockScore(block: Pick<MrotBlockRecord, "trials" | "open">, cont
 }
 
 /** Number of successive recorded trials of a block closer than `minStepMs`. */
-export function quickSteps(blocks: readonly Pick<MrotBlockRecord, "trials">[], minStepMs: number): number {
+function quickSteps(blocks: readonly Pick<MrotBlockRecord, "trials">[], minStepMs: number): number {
   let n = 0;
   for (const b of blocks) {
     for (let i = 1; i < b.trials.length; i++) {

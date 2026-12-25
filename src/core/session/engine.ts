@@ -11,7 +11,7 @@ export { optionOrder, type SessionResponse };
 /** The parts of the loaded data a session needs. `LoadedData` satisfies it. */
 export type SessionData = Pick<LoadedData, "manifest" | "items" | "model" | "correction">;
 
-export type SessionStatus = "in-progress" | "finished";
+type SessionStatus = "in-progress" | "finished";
 
 /**
  * Version of the test: the standard version gives one item of every

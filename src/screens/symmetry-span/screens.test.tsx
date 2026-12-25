@@ -20,7 +20,7 @@ import { PRACTICE_ADVANCE_MS } from "../practiceAdvance.ts";
 import { sspanPaths } from "./paths.ts";
 import { TRIAL_LEAD_MS } from "./SspanTestScreen.tsx";
 import { formatPercent } from "../format.ts";
-import { shareFor } from "./result.ts";
+import { thetaShare } from "../task/thetaResult.ts";
 import { isOutsideClaim } from "../../core/symmetry-span/conditions.ts";
 import { experimental } from "../../core/symmetry-span/schemas.ts";
 import type { Translate } from "../../i18n/index.ts";
@@ -632,8 +632,8 @@ describe("result", () => {
       if (!result.corrected) throw new Error("no corrected estimate");
       const t: Translate = (key, vars) => format(en[key], vars);
       const options = { count: session.trials.length, includeTheta: true, outside: isOutsideClaim(result), experimental: experimental(data.status) };
-      expect(shareFor(t, data, result.corrected, { ...options, includeEstimate: false }).theta).toBe(true);
-      expect(shareFor(t, data, result.corrected, { ...options, includeEstimate: true }).theta).toBe(false);
+      expect(thetaShare(t, "sspan", data, result.corrected, { ...options, includeEstimate: false }).theta).toBe(true);
+      expect(thetaShare(t, "sspan", data, result.corrected, { ...options, includeEstimate: true }).theta).toBe(false);
 
       const { container } = renderAt(sspanPaths.result, session);
       // The estimate is in by default (#46); take it out first.

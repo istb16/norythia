@@ -14,11 +14,11 @@ import { manifestBaseEntries, ManifestFileName, versioned } from "../data/schema
  * from a person's answers.
  */
 
-export const COMPOSITE_SCHEMA_VERSION = 1;
+const COMPOSITE_SCHEMA_VERSION = 1;
 
 /** The ids a composite may combine. */
 export const COMPOSITE_TEST_IDS = ["matrix", "symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"] as const;
-export type CompositeTestId = (typeof COMPOSITE_TEST_IDS)[number];
+type CompositeTestId = (typeof COMPOSITE_TEST_IDS)[number];
 
 const Weight = v.pipe(v.number(), v.finite(), v.gtValue(0), v.maxValue(2));
 const TwoForms = v.strictObject({ standard: Weight, short: Weight });
@@ -38,7 +38,7 @@ export const CompositeManifestSchema = v.strictObject({
   ...manifestBaseEntries(COMPOSITE_SCHEMA_VERSION),
   files: v.strictObject({ model: ManifestFileName }),
 });
-export type CompositeManifest = v.InferOutput<typeof CompositeManifestSchema>;
+type CompositeManifest = v.InferOutput<typeof CompositeManifestSchema>;
 
 export const CompositeModelSchema = v.pipe(
   v.strictObject({

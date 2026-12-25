@@ -23,7 +23,7 @@ export const RUN_KEY = `${STORAGE_PREFIX}run.v1`;
 /** Longest stored run string read; far above the largest valid record. */
 export const MAX_STORED_RUN_LENGTH = 8192;
 /** Most tests a stored run may name (the id pattern alone would allow any number). */
-export const MAX_RUN_TESTS = 64;
+const MAX_RUN_TESTS = 64;
 
 const MemberSchema = v.strictObject({
   seed: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(0xffffffff)),
@@ -33,7 +33,7 @@ const MemberSchema = v.strictObject({
 const TimeSchema = v.pipe(v.number(), v.finite(), v.minValue(0));
 
 /** The modes of a run. */
-export const RUN_PLANS = ["simple", "combined"] as const;
+const RUN_PLANS = ["simple", "combined"] as const;
 export type RunPlan = (typeof RUN_PLANS)[number];
 
 /** The page of the normal mode's run (#18). */
@@ -51,7 +51,7 @@ const SIMPLE_TEST_IDS: readonly string[] = ["matrix"];
 /** The frame path that leads on from a task finished in the run: the next task's start, or the run's page. */
 export const RUN_NEXT_PATH = "/combined/next";
 
-export const RunSchema = v.strictObject({
+const RunSchema = v.strictObject({
   schemaVersion: v.literal(1),
   plan: v.picklist(RUN_PLANS),
   startedAt: TimeSchema,
@@ -67,7 +67,6 @@ export const RunSchema = v.strictObject({
 });
 
 export type Run = v.InferOutput<typeof RunSchema>;
-export type RunMember = v.InferOutput<typeof MemberSchema>;
 
 /** A new run that no test has begun in yet; `consented` records the two checks given for the whole run. */
 export function newRun(now: number, consented = false, plan: RunPlan = "combined"): Run {

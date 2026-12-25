@@ -176,7 +176,7 @@ function paintFor(layer: FigureLayer, hatch: HatchIds): ShapePaint {
   }
 }
 
-export const HATCH_SPACING = 4;
+const HATCH_SPACING = 4;
 
 /** Diagonal hatch patterns for every tone. Place once inside each `<svg>`. */
 export function HatchDefs({ ids }: { readonly ids: HatchIds }) {

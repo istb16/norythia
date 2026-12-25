@@ -21,19 +21,19 @@ export { VOCAB_FORMS, type VocabForm } from "./schemas.ts";
 
 /** The phases of a sitting, in the order they are reached. */
 export const VOCAB_PHASES = ["practice", "ready", "running", "finished"] as const;
-export type VocabPhase = (typeof VOCAB_PHASES)[number];
+type VocabPhase = (typeof VOCAB_PHASES)[number];
 
 /** The largest count of `hidden` and `clock`. A storage bound, not a measurement value. */
 export const MAX_EVENT_COUNT = 99;
 
 /** One recorded word: the option chosen (its index in the fixed order), or null for a timeout, and the time taken, rounded down. A timeout's time is the deadline. */
-export interface VocabResponse {
+interface VocabResponse {
   choice: number | null;
   rtMs: number;
 }
 
 /** The word on screen: its index, and its start and deadline. */
-export interface VocabShown {
+interface VocabShown {
   index: number;
   startedAt: number;
   /** Always `startedAt` + `deadlineMs`. */
@@ -58,7 +58,7 @@ type ModelPart = Pick<VocabModel, "deadlineMs">;
 type DataPart = { readonly model: ModelPart; readonly items: { readonly items: readonly { readonly options: readonly string[] }[] } };
 
 /** The number of words of `form`. */
-export function wordCount(data: Pick<DataPart, "items">, form: VocabForm = "standard"): number {
+function wordCount(data: Pick<DataPart, "items">, form: VocabForm = "standard"): number {
   return formWords(data.items, form).length;
 }
 
@@ -154,7 +154,7 @@ export function vocabStarted(session: Pick<VocabSession, "phase">): boolean {
 const isInt = (x: number, min: number, max: number) => Number.isInteger(x) && x >= min && x <= max;
 
 /** True when a stored response is consistent with its word and the deadline: a choice is an option index taken before the deadline, a timeout is null at the deadline. */
-export function responseOk(response: VocabResponse, options: number, model: ModelPart): boolean {
+function responseOk(response: VocabResponse, options: number, model: ModelPart): boolean {
   if (response.choice === null) return response.rtMs === model.deadlineMs;
   return isInt(response.choice, 0, options - 1) && isInt(response.rtMs, 0, model.deadlineMs - 1);
 }
@@ -254,7 +254,7 @@ export interface VocabResult {
 }
 
 /** The number of correct choices, the responses being to `form`'s words in order. */
-export function correctCount(responses: readonly Pick<VocabResponse, "choice">[], data: Pick<VocabData, "items">, form: VocabForm = "standard"): number {
+function correctCount(responses: readonly Pick<VocabResponse, "choice">[], data: Pick<VocabData, "items">, form: VocabForm = "standard"): number {
   const words = formWords(data.items, form);
   let n = 0;
   responses.forEach((r, i) => {
