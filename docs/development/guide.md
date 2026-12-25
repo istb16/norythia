@@ -8,7 +8,7 @@ NORYTHIA の開発環境、コマンド、テスト、データの再生成な�
 |---|---|
 | UI フレームワーク | React 19 |
 | ビルドツール | Vite 8 |
-| 言語 | TypeScript 6 |
+| 言語 | TypeScript 7（ESLint だけ 6） |
 | データ検証 | valibot 1 |
 | フォント | Inter Variable（@fontsource で同梱。日本語はシステムフォント） |
 | テスト | Vitest 5（jsdom / Playwright の Chromium） |
@@ -64,11 +64,11 @@ npm run typecheck
 npm run lint
 ```
 
-### TypeScript 7 への移行条件
+### TypeScript 6 を残している理由
 
-TypeScript は 6.0 系（`~6.0.3`）に据え置き、Dependabot でも `typescript >=6.1` は上げない。以下が対応したら上げる。
+型チェックとビルドの前の確かめは TypeScript 7 の `tsc` で行う。`typescript-eslint` の peerDependencies が `typescript >=4.8.4 <6.1.0` で 7 系を含まないため、`typescript` は 6.0 系（`~6.0.3`）を残し、7 系は `@typescript/native` という別名で並べて入れている。Dependabot でも `typescript >=6.1` は上げない。
 
-- `typescript-eslint`: peerDependencies が `typescript >=4.8.4 <6.1.0` で、6.1 以降を含まない
+- `typescript-eslint` が 7 系に対応したら、`typescript` を 7 系に上げて `@typescript/native` と Dependabot の除外を外し、スクリプトを `tsc` に戻す
 - 確認方法: `npm view typescript-eslint peerDependencies`
 
 ## テスト
