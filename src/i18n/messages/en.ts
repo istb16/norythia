@@ -26,6 +26,7 @@ export const en: Record<MessageKey, string> = {
   "header.locale.failed": "The language could not be changed. Please check your connection and reload the page.",
 
   "footer.label": "Site information",
+  "footer.more": "More about this",
   "footer.guide": "What it measures",
   "footer.tasks": "Take the tasks one at a time",
   "footer.about": "About the measurement",
@@ -33,8 +34,7 @@ export const en: Record<MessageKey, string> = {
   "footer.privacy": "Privacy and terms",
   "footer.version": "Version {version}",
 
-  "disclaimer.main":
-    "The Estimated IQ Test shows values estimated from public data; it is not an IQ test, because it has not been normed or validated. It is not for medical or clinical diagnosis. Item parameters are approximate values from a calibration in another group, and the scale is not normed. It shows an Estimated IQ (reference only) with an interval as a reference and, in the result details, with the name of its reference population, its assumptions and limits.",
+  "disclaimer.main": "Values are estimates from public data, for reference only. This is not a normed IQ test, and it is not for medical or clinical diagnosis.",
   "disclaimer.estimate":
     "The Estimated IQ (reference only) is an estimate shown with the name of its reference population, derived by chaining public data. It is not guaranteed. It is not a value measured by an intelligence test, and it is not for any medical or clinical diagnosis.",
 
@@ -91,7 +91,7 @@ export const en: Record<MessageKey, string> = {
   "std.mode.choose": "Choose a mode to start.",
   "std.simple.title": "Simple mode",
   "std.simple.meta": "{count} shape puzzles · about {minutes} minutes",
-  "std.simple.lead": "You will answer {count} shape puzzles. Answering takes about {minutes} minutes, not counting instructions and practice.",
+  "std.simple.lead": "You will answer {count} shape puzzles. It takes about {minutes} minutes, practice included.",
   "std.simple.image.title": "Result from the shape puzzles",
   "std.simple.done": "Well done.",
   "std.simple.more.heading": "Try the other tasks too",
@@ -99,9 +99,13 @@ export const en: Record<MessageKey, string> = {
   "std.simple.more.start": "Go on to Normal mode",
   "std.simple.scope": "This value is estimated from the shape puzzles alone. Normal mode combines the other tasks too, so the value may change.",
   "std.run.doneTitle": "Your result",
-  "std.run.lead": "You will do {count} tasks. Answering takes about {minutes} minutes in all, not counting instructions and practice.",
+  "std.run.lead":
+    "You will do {count} tasks in about {minutes} minutes, practice included. If you stop partway, you can pick up where you left off within {sessionHours} hours.",
   "std.run.conditions": "You answer by looking at figures and symbols, so the tasks cannot be done with a screen reader. Find a quiet place, use a large screen if you can, and keep going without a break.",
   "std.run.done": "Well done. You have finished every task.",
+  "std.run.again": "Take it again",
+  "std.run.again.title": "Take the test again?",
+  "std.run.again.body": "You go back to the first page, and this result page is gone. To keep the result, save the image first.",
   "std.consent.heading": "Before you start",
   "std.consent.unaided": "In every task I will not use notes, photos, a dictionary, translation, search, AI or help from other people",
   "std.consent.covered": "Please keep to what you confirmed at the start in this task too.",
@@ -118,7 +122,7 @@ export const en: Record<MessageKey, string> = {
   "std.start.mrot.time": "The test has {blocks} parts of {blockSeconds} seconds each. What you answer in time counts.",
   "std.start.scode.what": "Look at the key and enter the digit that goes with each symbol.",
   "std.start.scode.time": "The test lasts {limitSeconds} seconds. The number of right answers in that time counts.",
-  "std.start.scode.keyboard": "If you have a keyboard, answer with the number keys. If you use the on-screen buttons, the interval of the result is a rough guide.",
+  "std.start.scode.keyboard": "If you have a keyboard, answer with the digit keys. If not, use the buttons on screen.",
   "std.start.vocab.what": "Choose the word closest in meaning to the word shown.",
   "std.start.vocab.time": "There are {count} words, up to {deadlineSeconds} seconds each.",
   "std.start.vocab.language": "This task is made for native speakers of English.",
@@ -129,6 +133,7 @@ export const en: Record<MessageKey, string> = {
   "std.row.about": "{line} · about\u00a0{minutes}\u00a0min",
   "std.row.minutes": "About\u00a0{minutes}\u00a0min",
   "std.context.body": "Task {index} of {total}",
+  "std.context.left": "{done} of {total} done. About {minutes} minutes left.",
   "std.context.back": "Back to the list of tasks",
   "std.run.progress": "{done} of {total} tasks done",
   "std.run.progressLabel": "Progress through the tasks",
@@ -139,9 +144,19 @@ export const en: Record<MessageKey, string> = {
   "std.result.range": "About 95% interval: {lo} to {hi}",
   "std.result.rangeOutside": "Rough interval: {lo} to {hi}",
   "std.result.caution": "An estimate from public data, for reference only, with no guarantee.",
+  "std.result.reason.buttons": "Some answers were given with the buttons on screen, so the interval is rough.",
+  "std.result.reason.paused": "A task was interrupted or the clock was off, so the interval is rough.",
+  "std.result.reason.timeouts": "Some items ran out of time, so the interval is rough.",
+  "std.result.reason.fast": "Many answers came very quickly, so the interval is rough.",
+  "std.result.reason.accuracy": "One task had few correct answers, so the interval is rough.",
+  "std.result.reason.position": "The same position was chosen many times in a row, so the interval is rough.",
+  "std.result.reason.limit": "A task reached the number of answers that can be stored, so the interval is rough.",
+  "std.result.reason.continued": "A task was continued after its result was seen, so the interval is rough.",
+  "std.result.reason.retake": "A task had been taken before, so the interval is rough.",
   "std.result.each": "Each task's result",
   "std.result.taskValue": "{value} (about 95% interval {lo} to {hi})",
   "std.result.taskValueOutside": "{value} (rough interval {lo} to {hi})",
+  "std.result.taskValueEdge": "{value} ({edge})",
   "std.result.details": "About this result",
   "std.result.standard": "Take the Detailed form",
   "std.result.standardNote": "If you take a task's Detailed form, that task's result is recomputed from it.",
@@ -151,8 +166,10 @@ export const en: Record<MessageKey, string> = {
   "std.share.deviationPlain": "Estimated IQ {value}",
   "std.share.iq": "Estimated IQ {value} (about 95% interval {lo} to {hi})",
   "std.share.iqOutside": "Estimated IQ {value} (rough interval {lo} to {hi})",
+  "std.share.iqEdge": "Estimated IQ {value} ({edge})",
   "std.share.deviation": "Estimated IQ {value} (about 95% interval {lo} to {hi})",
   "std.share.deviationOutside": "Estimated IQ {value} (rough interval {lo} to {hi})",
+  "std.share.deviationEdge": "Estimated IQ {value} ({edge})",
   "std.share.caution": "An estimate from public data, for reference only.",
   "std.share.image.title": "The tasks, combined",
   "std.guide.title": "What the tasks measure",
@@ -218,7 +235,7 @@ export const en: Record<MessageKey, string> = {
   "guide.flow.symbolCoding.test": "{limitSeconds} seconds. The score is the number of correct answers given in time.",
   "guide.flow.vocabulary.practice": "{practice} words. Not scored and not timed.",
   "guide.flow.vocabulary.test": "{count} words. Each word has a time limit of {deadlineSeconds} seconds; the score is the number of words answered correctly in time.",
-  "guide.flow.result.body": "When you finish, the results page opens right away. The result stays in this browser for {resultMinutes} minutes after you finish.",
+  "guide.flow.result.body": "When you finish, the results page opens right away. The result stays in this browser for {resultDays} days after you finish.",
   "guide.result.heading": "How results are shown",
   "guide.result.body": "The figural reasoning result shows θ and an estimate named with its reference, each as a point with an approximate 95% interval.",
   "guide.result.sample": "Sample",
@@ -235,7 +252,7 @@ export const en: Record<MessageKey, string> = {
   "guide.privacy.site.logs": "The hosting provider receives standard access logs (such as IP addresses)",
   "guide.privacy.toBrowser": "Item data",
   "guide.privacy.notSent": "Answers and results are not sent",
-  "guide.privacy.periods": "Progress expires {sessionHours} hours after its last update and results {resultMinutes} minutes after you finish; expired data is deleted the next time you open this site.",
+  "guide.privacy.periods": "Progress expires {sessionHours} hours after its last update and results {resultDays} days after you finish; expired data is deleted the next time you open this site.",
   "top.end.sources": "References",
   "test.matrix.name": "Figural reasoning tasks",
   "test.symmetrySpan.name": "Symmetry span task",
@@ -260,7 +277,6 @@ export const en: Record<MessageKey, string> = {
   "run.next.done": "You have finished all the tasks.",
   "composite.iq": "Estimated IQ (reference only, approximate composite of the tasks)",
   "composite.experimental": "It includes experimental tasks, so this value is shown as experimental too.",
-  "composite.outside": "It includes a task with a response pattern or retake mark, so the interval is indicative.",
   "composite.assumptions": "Assumptions: a correlation of {rho} between the tasks (the interval covers {rhoLo} to {rhoHi}), and each reference population off by up to {tau} of its SD. Differences in age and country are treated roughly within that.",
   "composite.limits": "This is neither a standardized test value nor a value checked with people's answers. Read each task's values and the notes on its result page too.",
   "composite.formula": "Each task's value is turned into its place within the task's reference, multiplied by the task's weight and added up, and the sum is brought back to the spread of one score using the assumed correlation. The interval adds each task's error and the assumed shift of the reference populations, and takes the widest result over the assumed range of the correlation. When a task's interval is open at an end, the composite's interval is open on that side too.",
@@ -457,6 +473,10 @@ export const en: Record<MessageKey, string> = {
   "result.referenceNote":
     "θ uses item parameters from a calibration with US adults recruited online, applied approximately. They have not been verified for NORYTHIA's items, and the scale is not normed. Values for each reference population are shown separately as estimates (reference only), with the name of the reference population.",
   "result.details": "Detailed explanation",
+  "result.experimental": "This task is experimental: it does not meet some of the conditions fixed beforehand (listed in the detailed explanation).",
+  "result.kept.heading": "Keeping this result",
+  "result.kept.body":
+    "The result stays in this browser for {resultDays} days after you finish. To keep it longer, save the image.",
   "result.extend.heading": "Continue with the remaining items",
   "result.extend.body":
     "Answering the remaining {count} items gives the Detailed result from all {total} items (at most {maxMinutes} more minutes of answering). Once you start, the Standard result is not shown again until the remaining items are finished. An interrupted session can be resumed for {sessionHours} hours. You can continue only while this result is kept.",
@@ -484,6 +504,8 @@ export const en: Record<MessageKey, string> = {
   "norm.result.deviation": "Estimated deviation score (reference only, {reference})",
   "norm.result.interval": "About 95% interval: {lo} to {hi}",
   "norm.result.interval.outside": "Indicative interval: {lo} to {hi}",
+  "norm.result.edge.atOrAbove": "Highest value this test can show",
+  "norm.result.edge.atOrBelow": "Lowest value this test can show",
   "norm.result.note":
     "The values shown are estimates derived by chaining public data, and they are not guaranteed. They are not values measured by an intelligence test.",
   "norm.result.ageRow": "Estimated values relative to {reference} aged {ageMin} to {ageMax} (reference only)",
@@ -498,6 +520,7 @@ export const en: Record<MessageKey, string> = {
   "norm.share.include": "Include the Estimated IQ (reference only, {reference})",
   "norm.share.line": "Estimated IQ (reference only, {reference}): {iq} (about 95% interval {lo} to {hi})",
   "norm.share.line.outside": "Estimated IQ (reference only, {reference}): {iq} (indicative interval {lo} to {hi})",
+  "norm.share.line.edge": "Estimated IQ (reference only, {reference}): {iq} ({edge})",
   "norm.share.scope": "Even if you choose an age group, the shared text uses the value relative to all adults.",
 
   "details.title": "Detailed explanation",
@@ -732,9 +755,6 @@ export const en: Record<MessageKey, string> = {
   "sspan.result.norm.limits":
     "The reference is {n} self-selected people aged {ageMin} to {ageMax} in Poland, mostly women, tested online without supervision. This value is not comparable with the estimates of the figural reasoning tasks.",
   "sspan.result.norm.note": "The value shown is an estimate and is not guaranteed. It is not a value measured by an intelligence test.",
-  "sspan.result.experimental.heading": "This task is experimental",
-  "sspan.result.experimental.body":
-    "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "sspan.share.include": "Include the Estimated IQ (reference only, Polish young adults)",
   "sspan.share.image.title": "Symmetry span task ({count} trials)",
   "sspan.share.line": "Tried the NORYTHIA symmetry span task ({count} trials).",
@@ -745,6 +765,7 @@ export const en: Record<MessageKey, string> = {
     "Estimated IQ (reference only, Polish young adults): {iq} (about 95% interval {lo} to {hi}).",
   "sspan.share.value.outside":
     "Estimated IQ (reference only, Polish young adults): {iq} (indicative interval {lo} to {hi}).",
+  "sspan.share.value.edge": "Estimated IQ (reference only, Polish young adults): {iq} ({edge}).",
   "sspan.share.limits": "Symmetry span norm: Polish volunteers {ageMin}–{ageMax}, mostly women, online.",
   "sspan.share.notComparable": "Not comparable to figural results.",
   "sspan.share.experimental": "Experimental.",
@@ -900,9 +921,6 @@ export const en: Record<MessageKey, string> = {
   "mrot.result.norm.limits":
     "The reference is {n} unsupervised members of online panels in German-speaking countries, aged {ageMin} to {ageMax}, about half women. This value is not comparable with the estimates of the figural reasoning tasks or the symmetry span task.",
   "mrot.result.norm.note": "The value shown is an estimate and is not guaranteed. It is not a value measured by an intelligence test.",
-  "mrot.result.experimental.heading": "This task is experimental",
-  "mrot.result.experimental.body":
-    "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "mrot.share.include": "Include the Estimated IQ (reference only, German-speaking online sample)",
   "mrot.share.image.title": "Mental rotation task ({count} trials)",
   "mrot.share.line": "Tried the NORYTHIA mental rotation task ({count} trials).",
@@ -913,6 +931,7 @@ export const en: Record<MessageKey, string> = {
     "Estimated IQ (reference only, German-speaking online sample): {iq} (about 95% interval {lo} to {hi}).",
   "mrot.share.value.outside":
     "Estimated IQ (reference only, German-speaking online sample): {iq} (indicative interval {lo} to {hi}).",
+  "mrot.share.value.edge": "Estimated IQ (reference only, German-speaking online sample): {iq} ({edge}).",
   "mrot.share.limits": "Mental rotation, German-speaking online panels, {ageMin}–{ageMax}, unsupervised.",
   "mrot.share.notComparable": "Not comparable across tasks.",
   "mrot.share.experimental": "Experimental.",
@@ -1064,9 +1083,6 @@ export const en: Record<MessageKey, string> = {
   "scode.result.norm.limits":
     "The reference is the unsupervised records of {n} people aged {ageMin} to {ageMax} who use an online training service in the US, Canada, Australia and New Zealand; about {women} are women and the median age is {ageMedian}. This value is not comparable with the estimates of the figural reasoning tasks, the symmetry span task or the mental rotation task.",
   "scode.result.norm.note": "The value shown is an estimate and is not guaranteed. It is not a value measured by an intelligence test.",
-  "scode.result.experimental.heading": "This task is experimental",
-  "scode.result.experimental.body":
-    "Of the conditions fixed before any value was computed, this task does not meet the following, so it is shown as experimental.",
   "scode.share.include": "Include the Estimated IQ (reference only, English-speaking online sample)",
   "scode.share.image.title": "Symbol coding task ({limitSeconds} seconds)",
   "scode.share.includeZ": "Include the Gs z value",
@@ -1078,6 +1094,7 @@ export const en: Record<MessageKey, string> = {
     "Estimated IQ (reference only, English-speaking online sample): {iq} (about 95% interval {lo} to {hi}).",
   "scode.share.value.outside":
     "Estimated IQ (reference only, English-speaking online sample): {iq} (indicative interval {lo} to {hi}).",
+  "scode.share.value.edge": "Estimated IQ (reference only, English-speaking online sample): {iq} ({edge}).",
   "scode.share.atOrAbove": "≥{value}",
   "scode.share.atOrBelow": "≤{value}",
   "scode.share.limits": "Symbol coding, online sample {ageMin}–{ageMax}.",
@@ -1255,9 +1272,6 @@ export const en: Record<MessageKey, string> = {
   "vocab.result.norm.limits":
     "The reference is {n} people aged {ageMin} to {ageMax} in the UK with British English as their first language, mostly women, tested online without supervision. This value is not comparable with the estimates of the other tasks.",
   "vocab.result.norm.note": "The values shown are estimates and are not guaranteed. They were not measured with an intelligence test.",
-  "vocab.result.experimental.heading": "This task is experimental",
-  "vocab.result.experimental.body":
-    "This task does not meet the following conditions fixed before any value was computed, so it is shown as experimental.",
   "vocab.share.include": "Include the Estimated IQ (reference only, UK online sample)",
   "vocab.share.image.title": "Vocabulary task ({count} words)",
   "vocab.share.line": "I tried the NORYTHIA English vocabulary task ({count} words).",
@@ -1268,6 +1282,7 @@ export const en: Record<MessageKey, string> = {
     "Estimated IQ (reference only, UK online sample): {iq} (about 95% interval {lo} to {hi}).",
   "vocab.share.value.outside":
     "Estimated IQ (reference only, UK online sample): {iq} (indicative interval {lo} to {hi}).",
+  "vocab.share.value.edge": "Estimated IQ (reference only, UK online sample): {iq} ({edge}).",
   "vocab.share.limits": "Vocabulary task reference: UK online sample, ages {ageMin} to {ageMax}, unsupervised.",
   "vocab.share.notComparable": "Not comparable with other tasks' estimates.",
   "vocab.share.experimental": "Experimental task.",
@@ -1314,7 +1329,7 @@ export const en: Record<MessageKey, string> = {
   "privacy.local.body": "Your answers and results are processed in your browser and are never sent to any server.",
   "privacy.storage.heading": "What is stored",
   "privacy.storage.body":
-    "Unfinished progress, a finished result, your language setting, whether you allow visit measurement and the completion date record are stored in this browser's localStorage. Progress expires {sessionHours} hours after its last update and a result {resultMinutes} minutes after the test ends; expired data is removed the next time you open this site. While you take the tasks in a row, that record (when it began and which tasks were taken) is stored too, and finished results are kept for the same period as progress, counted from when you last began or finished a task. Once all are finished, the record and the results expire after the same period as a result.",
+    "Unfinished progress, a finished result, your language setting, whether you allow visit measurement and the completion date record are stored in this browser's localStorage. Progress expires {sessionHours} hours after its last update and a result {resultDays} days after the test ends; expired data is removed the next time you open this site. While you take the tasks in a row, that record (when it began and which tasks were taken) is stored too, for the same period as progress, counted from when you last began or finished a task. Once all are finished, the record and the results stay together for the same period as a result.",
   "privacy.storage.retake":
     "The completion date record is there to recognise repeats. It keeps only the date (UTC) and the version of the last finished test, with no answers or results. It expires at the first UTC midnight after {retakeDays} days have passed since that date, and is removed the next time you open this site. Finishing another test within that period replaces it with the new date. Discarding an unfinished test on the top page keeps the record; the delete button below removes it.",
   "privacy.logs.heading": "Access logs",

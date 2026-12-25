@@ -6,7 +6,7 @@ import type { Position } from "../../core/symbol-coding/table.ts";
 import type { ScorePoint } from "../../core/norms/norms.ts";
 import { buildShareCard, iqRange, type ShareCard } from "../../core/share/card.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
-import { formatDecimal, formatInteger, formatScore, formatTheta } from "../format.ts";
+import { edgeText, formatDecimal, formatInteger, formatScore, formatTheta, type intervalText } from "../format.ts";
 import { estimateCard, thetaCard } from "../shareCard.ts";
 import { formatCount, womenShare } from "./method.ts";
 import { taskVars } from "./paths.ts";
@@ -17,6 +17,12 @@ export function formatZ(position: Position, t: Translate): string {
   if (position.kind === "high") return t("norm.result.atOrAbove", { value });
   if (position.kind === "low") return t("norm.result.atOrBelow", { value });
   return value;
+}
+
+/** The z's interval, for `intervalText`. */
+export function zInterval(pooled: Pick<ScodeReading, "zLo" | "zHi">, t: Translate): Parameters<typeof intervalText>[0] {
+  const bound = (p: Position) => ({ bound: p.kind === "high" ? "atOrAbove" : p.kind === "low" ? "atOrBelow" : null }) as const;
+  return { lo: formatZ(pooled.zLo, t), hi: formatZ(pooled.zHi, t), edge: edgeText(bound(pooled.zLo), bound(pooled.zHi), t) };
 }
 
 /** An estimated score in the share text: the short bound form ("≥145") at a display bound, so the longest case fits the length limit. */
@@ -59,13 +65,16 @@ export function shareFor(
   const z = formatZ(pooled.z, t);
   const norms = data.scale.norms;
   const outside = options.notes.length > 0;
+  const edge = edgeText(pooled.iq.lo, pooled.iq.hi, t);
   const value =
     options.includeEstimate && norms
-      ? t(outside ? "scode.share.value.outside" : "scode.share.value", {
-          iq: formatShareBound(pooled.iq.value, t),
-          lo: formatShareBound(pooled.iq.lo, t),
-          hi: formatShareBound(pooled.iq.hi, t),
-        })
+      ? edge !== null
+        ? t("scode.share.value.edge", { iq: formatShareBound(pooled.iq.value, t), edge })
+        : t(outside ? "scode.share.value.outside" : "scode.share.value", {
+            iq: formatShareBound(pooled.iq.value, t),
+            lo: formatShareBound(pooled.iq.lo, t),
+            hi: formatShareBound(pooled.iq.hi, t),
+          })
       : null;
   const qualifications = qualificationsFor(t, data, { hasValue: value !== null, notes: options.notes, experimental: options.experimental });
   const vars = taskVars(data);
@@ -131,7 +140,7 @@ export function cardFor(
       ? thetaCard(
           t,
           t("scode.result.scoreLabel"),
-          { value: formatZ(pooled.z, t), lo: formatZ(pooled.zLo, t), hi: formatZ(pooled.zHi, t) },
+          { value: formatZ(pooled.z, t), ...zInterval(pooled, t) },
           outside,
         )
       : null,

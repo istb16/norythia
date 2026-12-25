@@ -10,12 +10,12 @@ import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
-import { formatThetaBound } from "../format.ts";
+import { formatThetaBound, intervalText, thetaInterval } from "../format.ts";
 import { NormScore } from "../NormScores.tsx";
 import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
 import { mrotPaths } from "./paths.ts";
-import { cardFor, conditionText, iqOf, shareFor } from "./result.ts";
+import { cardFor, iqOf, shareFor } from "./result.ts";
 import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
@@ -52,23 +52,35 @@ export function MrotResultScreen() {
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
+  // Under the first value shown: what makes its interval a guide only, and that the task is experimental (its details name the conditions).
+  const marks = (
+    <>
+      {mrotNotes(result).map((note) => (
+        <p key={note} className={shared.muted} data-interval-note={note}>
+          {t(NOTE_KEYS[note])}
+        </p>
+      ))}
+      {isExperimental && (
+        <p className={shared.muted} data-experimental>
+          {t("result.experimental")}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <Page title={t("result.titleNamed", { name: t("test.mentalRotation.name") })}>
-      {isExperimental && (
-        <section className={shared.notice} aria-labelledby="mrot-experimental" data-experimental>
-          <h2 id="mrot-experimental" className={shared.sectionTitle}>
-            {t("mrot.result.experimental.heading")}
+      {norms && iq && (
+        <section className={styles.score} aria-labelledby="mrot-norms" data-norms>
+          <h2 id="mrot-norms" className={styles.scoreLabel}>
+            {t("mrot.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
           </h2>
-          <p>{t("mrot.result.experimental.body")}</p>
-          <ul className={shared.list}>
-            {data.status.conditions
-              .filter((c) => !c.met)
-              .map((c) => (
-                <li key={c.id} data-missed={c.id}>
-                  {conditionText(t, c)}
-                </li>
-              ))}
-          </ul>
+          <NormScore label={t("mrot.result.iq")} score={iq} kind="iq" outside={outside} />
+          {marks}
+          <p data-norm-limits>
+            {t("mrot.result.norm.limits", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
+          </p>
+          <p className={shared.muted}>{t("mrot.result.norm.note")}</p>
         </section>
       )}
 
@@ -80,16 +92,9 @@ export function MrotResultScreen() {
           {formatThetaBound(corrected.theta, t)}
         </p>
         <p data-theta-interval>
-          {t(outside ? "result.interval.outside" : "result.interval", {
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
-          })}
+          {intervalText(thetaInterval(corrected, t), outside, t)}
         </p>
-        {mrotNotes(result).map((note) => (
-          <p key={note} className={shared.muted} data-interval-note={note}>
-            {t(NOTE_KEYS[note])}
-          </p>
-        ))}
+        {!iq && marks}
         <p className={shared.muted} data-selections>
           {t("mrot.result.selections", { score, max, reached: result.reached.trials, count })}
         </p>
@@ -104,19 +109,6 @@ export function MrotResultScreen() {
           {t("mrot.result.device")}
         </p>
       </section>
-
-      {norms && iq && (
-        <section className={styles.score} aria-labelledby="mrot-norms" data-norms>
-          <h2 id="mrot-norms" className={styles.scoreLabel}>
-            {t("mrot.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </h2>
-          <NormScore label={t("mrot.result.iq")} score={iq} kind="iq" outside={outside} />
-          <p data-norm-limits>
-            {t("mrot.result.norm.limits", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </p>
-          <p className={shared.muted}>{t("mrot.result.norm.note")}</p>
-        </section>
-      )}
 
       <p>
         <Link to={mrotPaths.details} className={shared.textLink}>

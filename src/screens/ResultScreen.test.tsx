@@ -177,15 +177,15 @@ describe("ResultScreen", () => {
     expect(screen.getByText(`Version: Detailed (${formLength(data, "standard")} items answered)`)).toBeTruthy();
     expect(screen.getByText(en["result.referenceNote"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/band/i);
-    // The score, the estimate and the share sections have headings.
+    // The estimate, the score and the share sections have headings.
     const us = fixtureReference(data, "us");
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      en["result.scoreLabel"],
       format(en["norm.result.heading"], {
         reference: refName("en", "us"),
         ageMin: us.population.ageMin,
         ageMax: us.population.ageMax,
       }),
+      en["result.scoreLabel"],
       en["result.share.heading"],
     ]);
     cleanup();

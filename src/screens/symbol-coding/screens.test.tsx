@@ -460,7 +460,8 @@ describe("result", () => {
     expect(container.querySelector("[data-norm-limits]")?.textContent).toContain(`${formatInteger(norms.reference.n)} people`);
     expect(container.querySelector("[data-norm-limits]")?.textContent).not.toContain(String(norms.reference.n));
     expect(container.querySelector("[data-age-note]")?.textContent).toBe(en["scode.result.age"]);
-    for (const c of data.status.conditions) expect(container.querySelector(`[data-missed="${c.id}"]`) !== null).toBe(!c.met);
+    expect(container.querySelector("[data-norms] [data-experimental]")?.textContent).toBe(en["result.experimental"]);
+    expect(container.querySelector("[data-missed]")).toBeNull();
     expect(container.textContent).not.toMatch(/percentile|百分位|\{\w+\}/i);
   });
 
@@ -477,8 +478,10 @@ describe("result", () => {
       "pointer",
       "retake",
     ]);
-    expect(container.querySelector("[data-z-interval]")?.textContent).toMatch(/^Indicative interval/);
-    expect(container.querySelector('[data-norm="iq"]')?.textContent).toContain("Indicative");
+    // Nothing correct: both ends are the lowest the table can show, which is said in place of the interval.
+    expect(container.querySelector("[data-z-interval]")?.textContent).toBe(en["norm.result.edge.atOrBelow"]);
+    expect(container.querySelector('[data-norm="iq"]')?.textContent).toContain(en["norm.result.edge.atOrBelow"]);
+    expect(container.textContent).not.toMatch(/interval: (\S+ or below) to \1/);
   });
 
   it("hides the named value and the share without norms", () => {
@@ -641,7 +644,7 @@ describe("share", () => {
         const label = `${locale} z:${includeZ}`;
         expect(weightedLength(share.text), label).toBeLessThanOrEqual(MAX_WEIGHTED_LENGTH);
         expect(share.text, label).toContain(
-          tr("scode.share.value.outside", { iq: formatShareBound(pooled.iq.value, tr), lo: formatShareBound(pooled.iq.lo, tr), hi: formatShareBound(pooled.iq.hi, tr) }),
+          tr("scode.share.value.edge", { iq: formatShareBound(pooled.iq.value, tr), edge: tr("norm.result.edge.atOrAbove") }),
         );
         expect(share.text, label).toContain(tr("scode.share.limits", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax }));
         expect(share.text, label).toContain(tr("scode.share.notComparable"));
@@ -675,7 +678,9 @@ describe("share", () => {
         const share = shareFor(tr, d, pooled, { includeZ: false, includeEstimate: true, notes: scodeNotes(result), experimental: experimental(d.status) });
         const label = `${locale} ${note}`;
         expect(share.text, label).toContain(
-          tr("scode.share.value.outside", { iq: formatShareBound(pooled.iq.value, tr), lo: formatShareBound(pooled.iq.lo, tr), hi: formatShareBound(pooled.iq.hi, tr) }),
+          pooled.iq.lo.bound === "atOrBelow" && pooled.iq.hi.bound === "atOrBelow"
+            ? tr("scode.share.value.edge", { iq: formatShareBound(pooled.iq.value, tr), edge: tr("norm.result.edge.atOrBelow") })
+            : tr("scode.share.value.outside", { iq: formatShareBound(pooled.iq.value, tr), lo: formatShareBound(pooled.iq.lo, tr), hi: formatShareBound(pooled.iq.hi, tr) }),
         );
         expect(share.text, label).toContain(tr("scode.share.notes", { notes: tr(`scode.share.note.${note}`) }));
         expect(weightedLength(share.text), label).toBeLessThanOrEqual(MAX_WEIGHTED_LENGTH);

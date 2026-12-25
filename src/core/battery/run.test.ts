@@ -61,7 +61,7 @@ describe("run record", () => {
     expect(parseRun(JSON.stringify({ ...newRun(NOW), tests: { m: { seed: -1, dataVersion: "d" } } }))).toBeNull();
   });
 
-  it("ends 24 hours after it last moved, or 1 hour after its last test finished", () => {
+  it("ends 24 hours after it last moved, or after the result period once its last test finished", () => {
     const open = newRun(NOW);
     expect(runExpired(open, NOW + SESSION_TTL_MS - 1)).toBe(false);
     expect(runExpired(open, NOW + SESSION_TTL_MS)).toBe(true);
@@ -93,7 +93,7 @@ describe("membership", () => {
   });
 
   it("keeps only the run's own session while the run has not ended", () => {
-    expect(keptByRun(run, "matrix", session(7, "finished"), NOW + RESULT_TTL_MS * 5)).toBe(true);
+    expect(keptByRun(run, "matrix", session(7, "finished"), NOW + SESSION_TTL_MS - 1)).toBe(true);
     expect(keptByRun(run, "matrix", session(8, "finished"), NOW)).toBe(false);
     expect(keptByRun(run, "matrix", session(7, "finished"), NOW + SESSION_TTL_MS)).toBe(false);
     expect(keptByRun(null, "matrix", session(7, "finished"), NOW)).toBe(false);

@@ -13,7 +13,7 @@ import { ja } from "../i18n/messages/ja.ts";
 import { CombinedScreen } from "./CombinedScreen.tsx";
 import { SimpleScreen } from "./SimpleScreen.tsx";
 import { StartScreen } from "./StartScreen.tsx";
-import { finishedSession, preloadScreens, renderScreen, shippedData } from "./testing.tsx";
+import { finishedSession, preloadScreens, renderScreen, retakeSession, shippedData } from "./testing.tsx";
 
 beforeAll(() => preloadScreens());
 
@@ -46,7 +46,7 @@ describe("the simple mode (owner's decision 2026-12-25)", () => {
   it("before the run: the items and time, the two checks and one start, which leads to the 24-item form", () => {
     renderScreen(<SimpleScreen />, { path: "/simple" });
     expect(screen.getByRole("heading", { level: 1, name: en["std.simple.title"] })).toBeTruthy();
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(en["std.simple.lead"], { count: 24, minutes: 12 }));
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(en["std.simple.lead"], { count: 24, minutes: 8 }));
     for (const box of screen.getAllByRole("checkbox")) act(() => fireEvent.click(box));
     act(() => fireEvent.click(screen.getByRole("button", { name: en["std.run.begin"] })));
     expect(readRun()).toMatchObject({ plan: "simple", consentedAt: NOW, tests: {} });
@@ -95,11 +95,18 @@ describe("the simple mode (owner's decision 2026-12-25)", () => {
     }
   });
 
+  it("says why the interval is rough in the same plain sentences as the normal mode", () => {
+    const session = retakeSession(shippedData(), 7, "short");
+    saveRun({ ...withBegun(newRun(NOW - 60_000, true, "simple"), "matrix", session, NOW - 50_000), finishedAt: NOW });
+    renderScreen(<SimpleScreen />, { path: "/simple", session });
+    expect([...document.querySelectorAll("[data-composite-outside]")].map((p) => p.textContent)).toEqual([en["std.result.reason.retake"]]);
+  });
+
   it("goes on to the normal mode with the other tasks only, keeping the figural one", () => {
     const card = renderDone();
     const more = card.querySelector("[data-simple-more]") as HTMLElement;
-    // 7 + 10 + 5 + 4 minutes: every task but the figural one.
-    expect(more.textContent).toContain(format(en["std.simple.more.body"], { count: 4, minutes: 26 }));
+    // 7 + 10 + 5 + 4 minutes, to the nearest 5: every task but the figural one.
+    expect(more.textContent).toContain(format(en["std.simple.more.body"], { count: 4, minutes: 25 }));
     const before = readRun();
     act(() => fireEvent.click(within(more).getByRole("button", { name: en["std.simple.more.start"] })));
     expect(readRun()).toMatchObject({ plan: "combined", finishedAt: null, consentedAt: before?.consentedAt, tests: before?.tests });

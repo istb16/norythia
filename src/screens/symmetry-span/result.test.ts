@@ -8,7 +8,7 @@ import { format, type Locale, type Translate } from "../../i18n/index.ts";
 import { en } from "../../i18n/messages/en.ts";
 import { ja } from "../../i18n/messages/ja.ts";
 import type { SspanStatus } from "../../core/symmetry-span/schemas.ts";
-import { conditionText, shareFor } from "./result.ts";
+import { conditionText, iqOf, shareFor } from "./result.ts";
 
 const data = sspanShippedFiles();
 const count = data.items.setSizes.length * data.model.occurrencesPerSetSize;
@@ -82,6 +82,10 @@ describe("symmetry span share", () => {
 
   it.each(["ja", "en"] as const)("the indicative interval wording follows the flags (%s)", (locale) => {
     const t = translator(locale);
+    const sample = estimates.find((e) => {
+      const iq = iqOf(data, e);
+      return iq !== null && iq.lo.bound === null && iq.hi.bound === null;
+    }) as CorrectedEstimate;
     const plain = shareFor(t, data, sample, { count, includeTheta: false, includeEstimate: true, outside: false, experimental: false });
     const outside = shareFor(t, data, sample, { count, includeTheta: false, includeEstimate: true, outside: true, experimental: false });
     expect(plain.text).not.toBe(outside.text);

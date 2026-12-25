@@ -10,7 +10,7 @@ import { renderScreen } from "./testing.tsx";
 vi.mock("../config.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../config.ts")>()),
   SESSION_TTL_MS: 48 * 60 * 60 * 1000,
-  RESULT_TTL_MS: 30 * 60 * 1000,
+  RESULT_DAYS: 12,
   RETAKE_DAYS: 45,
 }));
 
@@ -26,14 +26,14 @@ describe("PrivacyScreen periods", () => {
     const { container } = renderScreen(<PrivacyScreen />, { path: "/privacy" });
     const storage = storageParagraph(en["privacy.storage.heading"]);
     expect(storage).toContain("48 hours");
-    expect(storage).toContain("30 minutes");
+    expect(storage).toContain("12 days");
     expect(container.textContent).not.toMatch(/24|60/);
     cleanup();
 
     const view = renderScreen(<PrivacyScreen />, { path: "/privacy", locale: "ja" });
     const jaStorage = storageParagraph(ja["privacy.storage.heading"]);
     expect(jaStorage).toContain("48 時間");
-    expect(jaStorage).toContain("30 分");
+    expect(jaStorage).toContain("12 日");
     expect(view.container.textContent).not.toMatch(/24|60/);
   });
 

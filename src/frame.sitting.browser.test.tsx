@@ -170,6 +170,15 @@ function storedClockAnomalies(): number {
   return total;
 }
 
+it("a confirmation dialog opens in the middle of the screen, not in its corner", async () => {
+  const [, testPath, , sitting] = EXPIRING[0]!;
+  renderFrame(testPath, sitting());
+  await openDialog();
+  const box = dialog()!.getBoundingClientRect();
+  expect(Math.abs(box.left - (document.documentElement.clientWidth - box.right))).toBeLessThan(2);
+  expect(Math.abs(box.top - (window.innerHeight - box.bottom))).toBeLessThan(2);
+});
+
 describe.each(EXPIRING)("%s: time runs out while the delete dialog is open", (_id, testPath, resultPath, sitting) => {
   beforeEach(() => {
     // `Date` and `performance.now` are frozen together and moved together by `runOut`, so the
@@ -184,7 +193,7 @@ describe.each(EXPIRING)("%s: time runs out while the delete dialog is open", (_i
     vi.useRealTimers();
   });
 
-  it("the dialog stays open on the result; cancel then focuses the result heading and unmounts the dialog", async () => {
+  it("the dialog stays open on the result; cancel then focuses the result heading, not the button under the result", async () => {
     renderFrame(testPath, sitting());
     await openDialog();
     expect(dialog()?.contains(document.activeElement)).toBe(true);
@@ -196,11 +205,12 @@ describe.each(EXPIRING)("%s: time runs out while the delete dialog is open", (_i
     expect(dialog()?.contains(document.activeElement)).toBe(true);
 
     await clickInDialog(en["common.cancel"]);
-    await expect.poll(dialog).toBeNull();
+    await expect.poll(() => dialog()?.open).toBe(false);
     const heading = document.querySelector("#main h1");
     expect(heading).not.toBeNull();
     await expect.poll(() => document.activeElement).toBe(heading);
-    expect(frameStatus()).toBeNull();
+    // The live region stays for the button under the result.
+    expect(frameStatus()?.textContent).toBe("");
     expect(window.location.pathname).toBe(resultPath);
   });
 

@@ -13,7 +13,7 @@ import { MAX_WEIGHTED_LENGTH, buildShareText, weightedLength } from "../core/sha
 import { useLocale, useT, type Translate } from "../i18n/index.ts";
 import { Link, navigate } from "../router/router.tsx";
 import { useAppState } from "./AppState.tsx";
-import { formatScoreBound, formatThetaBound, referenceName } from "./format.ts";
+import { edgeText, formatScoreBound, formatThetaBound, intervalText, referenceName, thetaInterval } from "./format.ts";
 import { NormScores } from "./NormScores.tsx";
 import { estimateCard, thetaCard } from "./shareCard.ts";
 import styles from "./ResultScreen.module.css";
@@ -24,6 +24,10 @@ const MS_PER_HOUR = 3_600_000;
 
 /** The share line for the reference's whole population; never an age group's value. */
 function normShareLine(t: Translate, reference: NormReference, estimate: NormedEstimate, outside: boolean): string {
+  const edge = edgeText(estimate.iq.lo, estimate.iq.hi, t);
+  if (edge !== null) {
+    return t("norm.share.line.edge", { reference: referenceName(t, reference), iq: formatScoreBound(estimate.iq.value, t), edge });
+  }
   return t(outside ? "norm.share.line.outside" : "norm.share.line", {
     reference: referenceName(t, reference),
     iq: formatScoreBound(estimate.iq.value, t),
@@ -105,7 +109,7 @@ export function ResultScreen() {
       ? thetaCard(
           t,
           t("result.scoreLabel"),
-          { value: theta, lo: formatThetaBound(corrected.lo, t), hi: formatThetaBound(corrected.hi, t) },
+          { value: theta, ...thetaInterval(corrected, t) },
           outside,
         )
       : null,
@@ -114,34 +118,15 @@ export function ResultScreen() {
   const length = weightedLength(text);
   const tooLong = length > MAX_WEIGHTED_LENGTH;
 
+  // Under the first value shown: what makes its interval a guide only.
+  const marks = claimNotes(result.outsideClaim).map((note) => (
+    <p key={note} className={shared.muted} data-interval-note={note}>
+      {t(`result.interval.note.${note}`)}
+    </p>
+  ));
+
   return (
     <Page title={t("result.titleNamed", { name: t("test.matrix.name") })}>
-      <section className={styles.score} aria-labelledby="result-score">
-        <h2 id="result-score" className={styles.scoreLabel}>
-          {t("result.scoreLabel")}
-        </h2>
-        <p className={styles.scoreValue} data-theta>
-          {theta}
-        </p>
-        <p data-theta-interval>
-          {t(outside ? "result.interval.outside" : "result.interval", {
-            lo: formatThetaBound(corrected.lo, t),
-            hi: formatThetaBound(corrected.hi, t),
-          })}
-        </p>
-        {claimNotes(result.outsideClaim).map((note) => (
-          <p key={note} className={shared.muted} data-interval-note={note}>
-            {t(`result.interval.note.${note}`)}
-          </p>
-        ))}
-        <p className={shared.muted} data-item-count>
-          {t("result.itemCount", { version, count: result.itemCount })}
-        </p>
-        <p className={shared.muted} data-reference-note>
-          {t("result.referenceNote")}
-        </p>
-      </section>
-
       {reference && overall && (
         <section className={styles.score} aria-labelledby="result-norms" data-norms>
           <h2 id="result-norms" className={styles.scoreLabel}>
@@ -152,6 +137,7 @@ export function ResultScreen() {
             })}
           </h2>
           <NormScores estimate={overall} reference={reference} showDeviation={deviation} outside={outside} />
+          {marks}
           <p className={shared.muted}>{t("norm.result.note")}</p>
           {other && (
             <p className={shared.muted} data-norm-other>
@@ -212,6 +198,25 @@ export function ResultScreen() {
 
         </section>
       )}
+
+      <section className={styles.score} aria-labelledby="result-score">
+        <h2 id="result-score" className={styles.scoreLabel}>
+          {t("result.scoreLabel")}
+        </h2>
+        <p className={styles.scoreValue} data-theta>
+          {theta}
+        </p>
+        <p data-theta-interval>
+          {intervalText(thetaInterval(corrected, t), outside, t)}
+        </p>
+        {!overall && marks}
+        <p className={shared.muted} data-item-count>
+          {t("result.itemCount", { version, count: result.itemCount })}
+        </p>
+        <p className={shared.muted} data-reference-note>
+          {t("result.referenceNote")}
+        </p>
+      </section>
 
       <div className={shared.actions}>
         <Link to="/result/details" className={buttonClass("secondary")} data-details-link>

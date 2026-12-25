@@ -1,18 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="NORYTHIA">
-  <!-- Source for a future PNG share card; not referenced by og:image. -->
-  <rect width="1200" height="630" fill="#F7F8FA"/>
-  <g transform="translate(152 200) scale(10)" fill="#2B3A8C">
-    <circle cx="3" cy="3" r="1.75"/>
-    <circle cx="8" cy="3" r="1.75"/>
-    <circle cx="13" cy="3" r="1.75"/>
-    <circle cx="3" cy="8" r="1.75"/>
-    <circle cx="8" cy="8" r="1.75"/>
-    <circle cx="13" cy="8" r="1.75"/>
-    <circle cx="3" cy="13" r="1.75"/>
-    <circle cx="8" cy="13" r="1.75"/>
-    <circle cx="13" cy="13" r="1.25" fill="none" stroke="#2B3A8C" stroke-width="1"/>
-  </g>
-  <g transform="translate(368 240) scale(5)" fill="none" stroke="#141B2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Source of og-image.png, the site's share card. No result and no test item is on it. -->
+  <rect width="1200" height="630" fill="#2B3A8C"/>
+  <g transform="translate(72 84) scale(3.5)" fill="#FFFFFF"><circle cx="3" cy="3" r="1.75"/><circle cx="8" cy="3" r="1.75"/><circle cx="13" cy="3" r="1.75"/><circle cx="3" cy="8" r="1.75"/><circle cx="8" cy="8" r="1.75"/><circle cx="13" cy="8" r="1.75"/><circle cx="3" cy="13" r="1.75"/><circle cx="8" cy="13" r="1.75"/><circle cx="13" cy="13" r="1.25" fill="none" stroke="#FFFFFF" stroke-width="1"/></g>
+  <g transform="translate(150 92) scale(2.5)" fill="none" stroke="#D6DCF5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M0 16V0L12 16V0"/>
     <circle cx="27" cy="8" r="8"/>
     <path d="M42 16V0H48A4 4 0 0 1 48 8H42M47 8L53 16"/>
@@ -22,9 +12,24 @@
     <path d="M117 0V16"/>
     <path d="M124 16L130 0L136 16M126.25 10H133.75"/>
   </g>
-  <line x1="152" y1="420.5" x2="1048" y2="420.5" stroke="#7A8497" stroke-width="1"/>
-  <g fill="#4A5468" font-size="32" font-family="'Inter Variable', Inter, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif">
-    <text x="152" y="484">Measure reasoning, honestly.</text>
-    <text x="152" y="536">思考のかたちを、誠実に測る。</text>
+  <g fill="#FFFFFF" font-family="'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif">
+    <text x="72" y="300" font-size="84" font-weight="700">推定IQテスト</text>
+    <text x="72" y="384" font-size="34">パズルのような問題で、</text>
+    <text x="72" y="434" font-size="34">考える力をはかってみよう。</text>
+    <text x="72" y="540" font-size="26" fill="#D6DCF5">登録なし・その場で結果</text>
+  </g>
+  <rect x="700" y="95" width="440" height="440" rx="28" fill="#FFFFFF"/>
+  <g>
+    <circle cx="790" cy="185" r="22" fill="#141B2D"/>
+    <circle cx="920" cy="185" r="30" fill="#141B2D"/>
+    <circle cx="1050" cy="185" r="38" fill="#141B2D"/>
+    <rect x="768" y="293" width="44" height="44" rx="4" fill="#0F766E"/>
+    <rect x="890" y="285" width="60" height="60" rx="4" fill="#0F766E"/>
+    <rect x="1012" y="277" width="76" height="76" rx="4" fill="#0F766E"/>
+    <path d="M790 423L812 467L768 467Z" fill="#141B2D"/>
+    <path d="M920 415L950 475L890 475Z" fill="#141B2D"/>
+    <rect x="1002" y="397" width="96" height="96" rx="12" fill="none" stroke="#0F766E" stroke-width="5" stroke-dasharray="14 10"/>
+    <path d="M1036 433a14 14 0 1 1 20 13q-6 4 -6 12" fill="none" stroke="#0F766E" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="1050" cy="473" r="5" fill="#0F766E"/>
   </g>
 </svg>

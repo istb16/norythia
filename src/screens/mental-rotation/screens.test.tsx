@@ -529,7 +529,7 @@ describe("result and details without a finished sitting", () => {
 });
 
 describe("result", () => {
-  it("shows θ with its interval, the selections, the timing and device notes, the named value and the experimental list", () => {
+  it("shows θ with its interval, the selections, the timing and device notes, the named value and the experimental line", () => {
     const session = done();
     const { container } = renderAt(mrotPaths.result, session);
     expect(screen.getByRole("heading", { name: en["mrot.result.scoreLabel"] })).toBeTruthy();
@@ -539,10 +539,9 @@ describe("result", () => {
     expect(container.querySelector("[data-selections]")?.textContent).toBe(
       format(en["mrot.result.selections"], { score: MAX_SCORE, max: MAX_SCORE, reached: TRIALS, count: TRIALS }),
     );
-    expect(container.querySelector("[data-experimental]")).not.toBeNull();
-    for (const c of data.status.conditions) {
-      expect(container.querySelector(`[data-missed="${c.id}"]`) !== null).toBe(!c.met);
-    }
+    // One line under the value; the missed conditions are on the details page.
+    expect(container.querySelector("[data-norms] [data-experimental]")?.textContent).toBe(en["result.experimental"]);
+    expect(container.querySelector("[data-missed]")).toBeNull();
     expect(screen.getAllByText(en["mrot.result.iq"]).length).toBeGreaterThan(0);
     const norms = data.scale.norms;
     expect(container.querySelector("[data-norm-limits]")?.textContent).toBe(

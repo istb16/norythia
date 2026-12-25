@@ -399,6 +399,18 @@ const INTERVAL = new RegExp(
   "gi",
 );
 
+/**
+ * What stands in for an interval whose two ends are the same open end: the
+ * catalog's edge texts, or their placeholder in a template.
+ */
+export const EDGE_TEXTS: readonly string[] = [
+  ja["norm.result.edge.atOrAbove"],
+  ja["norm.result.edge.atOrBelow"],
+  en["norm.result.edge.atOrAbove"],
+  en["norm.result.edge.atOrBelow"],
+];
+const EDGE = new RegExp([...EDGE_TEXTS.map(escapeRegExp), "\\{edge\\}"].join("|"), "g");
+
 type Phrase = { readonly start: number; readonly end: number; readonly full: boolean; readonly formula: boolean };
 
 function phraseMatches(block: string, extraFull: readonly RegExp[] = []): Phrase[] {
@@ -425,7 +437,8 @@ function blank(text: string, pattern: RegExp): string {
 
 /**
  * True when the span holds a value and, after it, a non-negated interval with
- * two bounds. Only the order is checked, not that the interval belongs to the value.
+ * two bounds, or the edge text in its place. Only the order is checked, not
+ * that the interval belongs to the value.
  */
 function hasValueThenInterval(block: string, copy: string, from: number, to: number): boolean {
   const span = copy.slice(from, to);
@@ -441,6 +454,9 @@ function hasValueThenInterval(block: string, copy: string, from: number, to: num
     if (!isNegated(block, { term: "interval", index: from + m.index, match: keyword })) {
       return true;
     }
+  }
+  for (const m of span.matchAll(EDGE)) {
+    if (m.index > valueAt) return true;
   }
   return false;
 }

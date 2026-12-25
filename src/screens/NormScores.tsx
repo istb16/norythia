@@ -1,7 +1,7 @@
 import type { NormReference } from "../core/data/schemas.ts";
 import type { NormedEstimate, NormedScore } from "../core/norms/norms.ts";
 import { useT } from "../i18n/index.ts";
-import { formatScoreBound, referenceName } from "./format.ts";
+import { edgeText, formatScoreBound, referenceName } from "./format.ts";
 import styles from "./NormScores.module.css";
 
 /** One labelled score with its interval, labelled as indicative when `outside`. */
@@ -22,7 +22,8 @@ export function NormScore({
       <p className={styles.normLabel}>{label}</p>
       <p className={styles.normValue}>{formatScoreBound(score.value, t)}</p>
       <p>
-        {t(outside ? "norm.result.interval.outside" : "norm.result.interval", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) })}
+        {edgeText(score.lo, score.hi, t) ??
+          t(outside ? "norm.result.interval.outside" : "norm.result.interval", { lo: formatScoreBound(score.lo, t), hi: formatScoreBound(score.hi, t) })}
       </p>
     </div>
   );

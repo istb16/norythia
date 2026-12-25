@@ -32,6 +32,7 @@ export const ja = {
   "header.locale.failed": "表示言語を切り替えられませんでした。通信状況を確認して、再読み込みしてください。",
 
   "footer.label": "サイト情報",
+  "footer.more": "くわしく",
   "footer.guide": "はかる力の説明",
   "footer.tasks": "課題をひとつずつ受ける",
   "footer.about": "測定について",
@@ -39,8 +40,7 @@ export const ja = {
   "footer.privacy": "プライバシーと利用条件",
   "footer.version": "版 {version}",
 
-  "disclaimer.main":
-    "推定IQテストは、公開データから推定した値を示すもので、標準化と妥当性の検証が済んだ IQ テストではありません。医療・臨床上の診断を目的とするものでもありません。項目パラメータは別の集団での較正から借りた近似値で、尺度は標準化されていません。そのうえで、推定 IQ（参考値）を区間とともに参考として示し、結果の詳細では基準の名前を添えて、前提と限界とともに示します。",
+  "disclaimer.main": "公開データから推定した参考値を示します。標準化した IQ テストではなく、医療・臨床上の診断に使えるものではありません。",
   "disclaimer.estimate":
     "推定 IQ（参考値）は、基準の名前を添えて示す推定値で、公開データをつなげて求めたものです。保証はありません。知能検査で測った値ではなく、医療・臨床上の診断に使えるものでもありません。",
 
@@ -97,7 +97,7 @@ export const ja = {
   "std.mode.choose": "モードをえらんではじめましょう。",
   "std.simple.title": "シンプルモード",
   "std.simple.meta": "図形の問題だけ {count} 問・約 {minutes} 分",
-  "std.simple.lead": "図形の問題に {count} 問答えます。答える時間は約 {minutes} 分です（説明と練習は別）。",
+  "std.simple.lead": "図形の問題に {count} 問答えます。練習も入れて、約 {minutes} 分です。",
   "std.simple.image.title": "図形の問題の結果",
   "std.simple.done": "おつかれさまでした。",
   "std.simple.more.heading": "ほかの課題も受けてみる",
@@ -105,9 +105,12 @@ export const ja = {
   "std.simple.more.start": "ノーマルモードへ続ける",
   "std.simple.scope": "図形の問題だけから推定した値です。ノーマルモードでは、ほかの課題もまとめて推定するので、値が変わることがあります。",
   "std.run.doneTitle": "あなたの結果",
-  "std.run.lead": "{count} つの課題に答えます。答える時間は全部で約 {minutes} 分です（説明と練習は別）。",
+  "std.run.lead": "{count} つの課題に答えます。練習も入れて、約 {minutes} 分です。途中でやめても、{sessionHours} 時間以内なら続きから受けられます。",
   "std.run.conditions": "図や記号を見て答えます（画面読み上げソフトでは答えられません）。静かな場所で、なるべく大きな画面で、続けて取り組んでください。",
   "std.run.done": "おつかれさまでした。全部の課題が終わりました。",
+  "std.run.again": "もう一度受ける",
+  "std.run.again.title": "もう一度受けますか",
+  "std.run.again.body": "はじめの画面に戻り、この結果のページは見られなくなります。残したいときは、先に画像を保存してください。",
   "std.consent.heading": "はじめる前に",
   "std.consent.unaided": "どの課題も、メモや写真、辞書や翻訳、検索、AI、ほかの人の手助けを使いません",
   "std.consent.covered": "はじめに確かめたことを、この課題でも守って取り組んでください。",
@@ -124,7 +127,7 @@ export const ja = {
   "std.start.mrot.time": "本番は {blocks} 回に分かれ、1 回 {blockSeconds} 秒です。時間内に答えた分が得点になります。",
   "std.start.scode.what": "対応表を見て、出てきた記号に合う数字を入れます。",
   "std.start.scode.time": "本番は {limitSeconds} 秒です。時間内に正しく答えた数が得点になります。",
-  "std.start.scode.keyboard": "キーボードがあれば、数字キーで答えてください。画面のボタンを使うと、結果の区間は目安になります。",
+  "std.start.scode.keyboard": "キーボードがあれば、数字キーで答えてください。なければ、画面のボタンで答えます。",
   "std.start.vocab.what": "見出しの英単語に、意味がいちばん近い語を選びます。",
   "std.start.vocab.time": "全部で {count} 語、1 語 {deadlineSeconds} 秒までです。",
   "std.start.vocab.language": "英語を母語とする人向けの課題です。",
@@ -135,6 +138,7 @@ export const ja = {
   "std.row.about": "{line}・約\u00a0{minutes}\u00a0分",
   "std.row.minutes": "約\u00a0{minutes}\u00a0分",
   "std.context.body": "{total} つの課題のうち {index} つ目です",
+  "std.context.left": "{total} つのうち {done} つ終わりました。あと約 {minutes} 分です。",
   "std.context.back": "課題の一覧へ戻る",
   "std.run.progress": "{done} / {total} の課題が終わりました",
   "std.run.progressLabel": "課題の進み具合",
@@ -145,9 +149,19 @@ export const ja = {
   "std.result.range": "約 95% 区間: {lo}〜{hi}",
   "std.result.rangeOutside": "目安の区間: {lo}〜{hi}",
   "std.result.caution": "公開データから推定した参考値で、保証はありません。",
+  "std.result.reason.buttons": "画面のボタンで答えた課題があるので、幅はおおよそです。",
+  "std.result.reason.paused": "途中で止まったか、時計がずれた課題があるので、幅はおおよそです。",
+  "std.result.reason.timeouts": "時間切れの問題があったので、幅はおおよそです。",
+  "std.result.reason.fast": "とても速い回答が多かったので、幅はおおよそです。",
+  "std.result.reason.accuracy": "正しい回答が少ない課題があるので、幅はおおよそです。",
+  "std.result.reason.position": "同じ位置の選択肢が長く続いたので、幅はおおよそです。",
+  "std.result.reason.limit": "保存できる回答の数に達した課題があるので、幅はおおよそです。",
+  "std.result.reason.continued": "結果を見てから続きを受けた課題があるので、幅はおおよそです。",
+  "std.result.reason.retake": "前にも受けたことのある課題があるので、幅はおおよそです。",
   "std.result.each": "課題ごとの結果",
   "std.result.taskValue": "{value}（約 95% 区間 {lo}〜{hi}）",
   "std.result.taskValueOutside": "{value}（目安の区間 {lo}〜{hi}）",
+  "std.result.taskValueEdge": "{value}（{edge}）",
   "std.result.details": "結果の説明",
   "std.result.standard": "詳細版で受ける",
   "std.result.standardNote": "詳細版を受けると、その課題の結果は詳細版で計算し直します。",
@@ -157,8 +171,10 @@ export const ja = {
   "std.share.deviationPlain": "推定偏差値 {value}",
   "std.share.iq": "推定 IQ {value}（約 95% 区間 {lo}〜{hi}）",
   "std.share.iqOutside": "推定 IQ {value}（目安の区間 {lo}〜{hi}）",
+  "std.share.iqEdge": "推定 IQ {value}（{edge}）",
   "std.share.deviation": "推定偏差値 {value}（約 95% 区間 {lo}〜{hi}）",
   "std.share.deviationOutside": "推定偏差値 {value}（目安の区間 {lo}〜{hi}）",
+  "std.share.deviationEdge": "推定偏差値 {value}（{edge}）",
   "std.share.caution": "公開データから推定した参考値です。",
   "std.share.image.title": "課題をまとめた結果",
   "std.guide.title": "どんな力をはかるのか",
@@ -224,7 +240,7 @@ export const ja = {
   "guide.flow.symbolCoding.test": "{limitSeconds} 秒。時間内に正しく答えた数が得点になります。",
   "guide.flow.vocabulary.practice": "{practice} 語。採点せず、時間も区切りません。",
   "guide.flow.vocabulary.test": "全 {count} 語。各語の制限時間は {deadlineSeconds} 秒で、時間内に正しく選んだ数が得点になります。",
-  "guide.flow.result.body": "終えると、すぐに結果の画面に移ります。結果は終了から {resultMinutes} 分、このブラウザに残ります。",
+  "guide.flow.result.body": "終えると、すぐに結果の画面に移ります。結果は終了から {resultDays} 日間、このブラウザに残ります。",
   "guide.result.heading": "結果の見え方",
   "guide.result.body": "図形の推理課題の結果は、θ と、基準の名前を添えた推定値を、それぞれ点と約 95% 区間で示します。",
   "guide.result.sample": "見本",
@@ -241,7 +257,7 @@ export const ja = {
   "guide.privacy.site.logs": "ホスティング事業者が、通常のアクセスログ（IP アドレスなど）を受け取ります",
   "guide.privacy.toBrowser": "問題のデータ",
   "guide.privacy.notSent": "回答と結果は送りません",
-  "guide.privacy.periods": "途中の進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultMinutes} 分で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。課題を続けて受けている間は、その記録（始めた時刻と、どの課題を受けたか）も保存し、終えた課題の結果を、最後に課題を始めたか終えたときから進行状況と同じ期間だけ残します。全部を終えたら、記録と結果は結果と同じ期間で期限切れになります。",
+  "guide.privacy.periods": "途中の進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultDays} 日で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。課題を続けて受けている間は、その記録（始めた時刻と、どの課題を受けたか）も、最後に課題を始めたか終えたときから進行状況と同じ期間だけ保存します。全部を終えたら、記録と課題ごとの結果は、いっしょに結果と同じ期間だけ残ります。",
   "top.end.sources": "参照資料",
   "test.matrix.name": "図形の推理課題",
   "test.symmetrySpan.name": "対称スパン課題",
@@ -266,7 +282,6 @@ export const ja = {
   "run.next.done": "すべての課題を終えました。",
   "composite.iq": "推定 IQ（参考値・課題を合成したおおよその値）",
   "composite.experimental": "試験的な課題を含むので、この値も試験的な値として示します。",
-  "composite.outside": "回答のパターンか再受検の印がある課題を含むので、区間は目安の区間です。",
   "composite.assumptions": "置いた仮定: 課題どうしの相関は {rho}（区間は {rhoLo}〜{rhoHi} の範囲で求めます）、各基準集団のずれは標準偏差の {tau} 倍まで。年齢や国の違いは、このずれに含めておおまかに扱います。",
   "composite.limits": "この値は、標準化した検査の値でも、人の回答で確かめた値でもありません。課題ごとの値と結果の画面の注記もあわせて読んでください。",
   "composite.formula": "各課題の値を、その課題の基準の中での位置に直し、課題ごとの重みを掛けて足し、課題どうしの相関を仮定して、ばらつきを一人分の大きさに戻します。区間には、各課題の誤差と基準集団のずれの仮定を足し、相関を仮定の範囲で動かしたときの外側をとります。どれかの課題の区間が端で開いているときは、合成の区間もその側を開きます。",
@@ -456,6 +471,9 @@ export const ja = {
   "result.referenceNote":
     "θ は、オンラインで募集した米国の成人による較正の項目パラメータを近似的に当てはめて求めています。NORYTHIA の問題での同等性は確かめておらず、尺度も標準化していません。基準にした集団ごとの値は、別に推定値（参考値）として、基準の名前を添えて示します。",
   "result.details": "結果の詳しい説明",
+  "result.experimental": "試験的な課題です。事前に決めた条件の一部を満たしていません（条件は「結果の詳しい説明」にあります）。",
+  "result.kept.heading": "結果の保存",
+  "result.kept.body": "結果は、終えてから {resultDays} 日間、このブラウザに残ります。長く残したいときは、画像を保存してください。",
   "result.extend.heading": "残りの問題を続ける",
   "result.extend.body":
     "残りの {count} 問に回答すると、全 {total} 問の詳細版の結果になります（回答時間は最大 {maxMinutes} 分）。続きを始めると、残りを終えるまで通常版の結果は表示されません。中断した測定は {sessionHours} 時間以内なら再開できます。続けられるのは、この結果が残っている間だけです。",
@@ -483,6 +501,8 @@ export const ja = {
   "norm.result.deviation": "推定偏差値（参考値・{reference}基準）",
   "norm.result.interval": "約 95% 区間: {lo} 〜 {hi}",
   "norm.result.interval.outside": "目安の区間: {lo} 〜 {hi}",
+  "norm.result.edge.atOrAbove": "この検査で示せる上の端の値",
+  "norm.result.edge.atOrBelow": "この検査で示せる下の端の値",
   "norm.result.note":
     "表示している値は、公開データをつなげて求めた推定値で、保証はありません。知能検査で測った値ではありません。",
   "norm.result.ageRow": "{ageMin}〜{ageMax} 歳の{reference}を基準にした推定値（参考値）",
@@ -497,6 +517,7 @@ export const ja = {
   "norm.share.include": "推定 IQ（参考値・{reference}基準）を含める",
   "norm.share.line": "推定 IQ（参考値・{reference}基準）: {iq}（約 95% 区間 {lo}〜{hi}）",
   "norm.share.line.outside": "推定 IQ（参考値・{reference}基準）: {iq}（目安の区間 {lo}〜{hi}）",
+  "norm.share.line.edge": "推定 IQ（参考値・{reference}基準）: {iq}（{edge}）",
   "norm.share.scope": "年齢層を選んでいても、共有する文には成人全体を基準にした値を入れます。",
 
   "details.title": "結果の詳しい説明",
@@ -726,9 +747,6 @@ export const ja = {
   "sspan.result.norm.limits":
     "基準は、ポーランドで自分で応募した {ageMin}〜{ageMax} 歳の {n} 人で、多くが女性、監督のないオンラインの受検です。この値は、図形の課題の推定値とは比べられません。",
   "sspan.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
-  "sspan.result.experimental.heading": "試験的な課題です",
-  "sspan.result.experimental.body":
-    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "sspan.share.include": "推定 IQ（参考値・ポーランドの若年成人基準）を含める",
   "sspan.share.image.title": "対称スパン課題（{count} 試行）",
   "sspan.share.line": "NORYTHIA の対称スパン課題に挑戦してみた（{count} 試行）。",
@@ -739,6 +757,7 @@ export const ja = {
     "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "sspan.share.value.outside":
     "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（目安の区間 {lo}〜{hi}）。",
+  "sspan.share.value.edge": "推定 IQ（参考値・ポーランドの若年成人基準）: {iq}（{edge}）。",
   "sspan.share.limits": "対称スパン課題の基準はポーランドで自ら応募した{ageMin}〜{ageMax}歳、主に女性、オンライン。",
   "sspan.share.notComparable": "図形の課題の推定値とは比べられません。",
   "sspan.share.experimental": "試験的な課題。",
@@ -893,9 +912,6 @@ export const ja = {
   "mrot.result.norm.limits":
     "基準は、ドイツ語圏のオンラインパネルで監督なしに受けた {ageMin}〜{ageMax} 歳の {n} 人で、女性と男性がほぼ半数ずつです。この値は、図形の課題や対称スパン課題の推定値とは比べられません。",
   "mrot.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
-  "mrot.result.experimental.heading": "試験的な課題です",
-  "mrot.result.experimental.body":
-    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "mrot.share.include": "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）を含める",
   "mrot.share.image.title": "心的回転課題（{count} 試行）",
   "mrot.share.line": "NORYTHIA の心的回転課題に挑戦してみた（{count} 試行）。",
@@ -906,6 +922,7 @@ export const ja = {
     "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "mrot.share.value.outside":
     "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。",
+  "mrot.share.value.edge": "推定 IQ（参考値・ドイツ語圏のオンライン標本基準）: {iq}（{edge}）。",
   "mrot.share.limits": "心的回転課題の基準はドイツ語圏のオンライン標本{ageMin}〜{ageMax}歳、監督なし。",
   "mrot.share.notComparable": "ほかの課題の推定値とは比べられません。",
   "mrot.share.experimental": "試験的な課題。",
@@ -1054,9 +1071,6 @@ export const ja = {
   "scode.result.norm.limits":
     "基準は、米国、カナダ、オーストラリア、ニュージーランドでオンラインの訓練サービスを使う {ageMin}〜{ageMax} 歳の {n} 人が監督なしに受けた記録で、女性が約 {women}、年齢の中央値は {ageMedian} 歳です。この値は、図形の課題、対称スパン課題、心的回転課題の推定値とは比べられません。",
   "scode.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
-  "scode.result.experimental.heading": "試験的な課題です",
-  "scode.result.experimental.body":
-    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "scode.share.include": "推定 IQ（参考値・英語圏のオンライン標本基準）を含める",
   "scode.share.image.title": "符号置換課題（{limitSeconds} 秒）",
   "scode.share.includeZ": "Gs z の値を含める",
@@ -1068,6 +1082,7 @@ export const ja = {
     "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "scode.share.value.outside":
     "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。",
+  "scode.share.value.edge": "推定 IQ（参考値・英語圏のオンライン標本基準）: {iq}（{edge}）。",
   "scode.share.atOrAbove": "≥{value}",
   "scode.share.atOrBelow": "≤{value}",
   "scode.share.limits": "符号置換の基準: 英語圏オンライン{ageMin}〜{ageMax}歳。",
@@ -1244,9 +1259,6 @@ export const ja = {
   "vocab.result.norm.limits":
     "基準は、英国のオンラインの受検で監督なしに受けた、英国英語を第一言語とする {ageMin}〜{ageMax} 歳の {n} 人で、女性が多い標本です。この値は、ほかの課題の推定値とは比べられません。",
   "vocab.result.norm.note": "表示している値は推定値で、保証はありません。知能検査で測った値ではありません。",
-  "vocab.result.experimental.heading": "試験的な課題です",
-  "vocab.result.experimental.body":
-    "この課題は、値を求める前に決めた条件のうち、次のものを満たしていないため、試験的なものとして示します。",
   "vocab.share.include": "推定 IQ（参考値・英国のオンライン標本基準）を含める",
   "vocab.share.image.title": "語彙の課題（{count} 語）",
   "vocab.share.line": "NORYTHIA の英語の語彙の課題に挑戦してみた（{count} 語）。",
@@ -1257,6 +1269,7 @@ export const ja = {
     "推定 IQ（参考値・英国のオンライン標本基準）: {iq}（約 95% 区間 {lo}〜{hi}）。",
   "vocab.share.value.outside":
     "推定 IQ（参考値・英国のオンライン標本基準）: {iq}（目安の区間 {lo}〜{hi}）。",
+  "vocab.share.value.edge": "推定 IQ（参考値・英国のオンライン標本基準）: {iq}（{edge}）。",
   "vocab.share.limits": "語彙の課題の基準は英国のオンライン標本{ageMin}〜{ageMax}歳、監督なし。",
   "vocab.share.notComparable": "ほかの課題の推定値とは比べられません。",
   "vocab.share.experimental": "試験的な課題。",
@@ -1304,7 +1317,7 @@ export const ja = {
     "回答と結果はお使いのブラウザ内で処理され、サーバーに送信されることはありません。",
   "privacy.storage.heading": "保存されるデータ",
   "privacy.storage.body":
-    "途中の進行状況、終了後の結果、表示言語の設定、アクセスの計測を許可するかどうか、完了日の記録は、このブラウザの localStorage に保存されます。進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultMinutes} 分で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。",
+    "途中の進行状況、終了後の結果、表示言語の設定、アクセスの計測を許可するかどうか、完了日の記録は、このブラウザの localStorage に保存されます。進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultDays} 日で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。",
   "privacy.storage.retake":
     "完了日の記録は、受け直しを見分けるためのもので、最後に測定を終えた日付（UTC）と版だけを残し、回答や結果は残しません。終えた日から {retakeDays} 日が過ぎたあと、最初に UTC の日付が変わった時点で期限切れになり、次にこのサイトを開いたときに削除されます。期間内にもう一度終えると、記録はその日付に置き換わります。トップで途中の測定を破棄しても記録は残り、下の削除のボタンで消せます。",
   "privacy.logs.heading": "アクセスログ",

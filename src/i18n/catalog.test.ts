@@ -43,6 +43,8 @@ const NORM_KEYS = [
     "deviation",
     "interval",
     "interval.outside",
+    "edge.atOrAbove",
+    "edge.atOrBelow",
     "note",
     "ageRow",
     "atOrAbove",
@@ -53,7 +55,7 @@ const NORM_KEYS = [
   "norm.ref.us.name",
   ...["legend", "option"].map((k) => `norm.switch.${k}`),
   ...["label", "none", "option", "hint"].map((k) => `norm.age.${k}`),
-  ...["include", "line", "line.outside", "scope"].map((k) => `norm.share.${k}`),
+  ...["include", "line", "line.outside", "line.edge", "scope"].map((k) => `norm.share.${k}`),
   "norm.details.ageNote",
   ...["heading", "body", "scale", "deviation", "deviationScale"].map((k) => `norm.details.what.${k}`),
   ...["chain", "assumptions", "limits", "population", "sensitivity"].flatMap((k) => [
@@ -209,6 +211,7 @@ const DEVIATION_KEYS = [
   "std.result.deviation",
   "std.share.deviation",
   "std.share.deviationOutside",
+  "std.share.deviationEdge",
   "std.share.deviationPlain",
   "norm.details.what.deviation",
   "norm.details.what.deviationScale",
@@ -276,24 +279,24 @@ describe("catalogs", () => {
   it("takes the retention periods on /privacy from placeholders", () => {
     for (const [name, catalog] of Object.entries(catalogs)) {
       const storage = catalog["privacy.storage.body"];
-      expect(placeholders(storage), name).toEqual(["resultMinutes", "sessionHours"]);
+      expect(placeholders(storage), name).toEqual(["resultDays", "sessionHours"]);
       expect(storage.replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);
       const entries = Object.entries(catalog);
       expect(
         entries
-          .filter(([, text]) => /(?:\d+|[０-９]+|\ban?|\bone)\s*(?:時間|分|hours?|minutes?|h\b)/i.test(text))
+          .filter(([, text]) => /(?:\d+|[０-９]+|\ban?|\bone)\s*(?:時間|分|日間|hours?|minutes?|days?|h\b)/i.test(text))
           .map(([key]) => key),
         name,
       ).toEqual([]);
       expect(
         entries
-          .filter(([, text]) => /\{(?:sessionHours|resultMinutes)\}/.test(text))
+          .filter(([, text]) => /\{(?:sessionHours|resultDays)\}/.test(text))
           .map(([key]) => key)
           .sort(),
         name,
-      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "result.extend.body"]);
+      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "result.extend.body", "result.kept.body", "std.run.lead"]);
       // The top page's explanation (#19) states the same periods from the same placeholders.
-      expect(placeholders(catalog["guide.privacy.periods"]), name).toEqual(["resultMinutes", "sessionHours"]);
+      expect(placeholders(catalog["guide.privacy.periods"]), name).toEqual(["resultDays", "sessionHours"]);
       expect(catalog["guide.flow.result.body"].replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);
     }
   });

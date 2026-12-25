@@ -232,11 +232,11 @@ describe("storage", () => {
 
   it("purge applies the result TTL and rejects future stamps", () => {
     const cases: [name: string, session: Session, savedAt: number, kept: boolean][] = [
-      ["result just inside 1 h", finished(), NOW - RESULT_TTL_MS + 1, true],
-      ["result just past 1 h", finished(), NOW - RESULT_TTL_MS - 1, false],
-      // The in-progress TTL must not be applied to a result.
-      ["result 2 h old", finished(), NOW - 2 * RESULT_TTL_MS, false],
-      ["in progress 2 h old", inProgress(), NOW - 2 * RESULT_TTL_MS, true],
+      ["result just inside its period", finished(), NOW - RESULT_TTL_MS + 1, true],
+      ["result just past its period", finished(), NOW - RESULT_TTL_MS - 1, false],
+      // Neither period may be applied to the other kind.
+      ["result past the in-progress period", finished(), NOW - SESSION_TTL_MS - 1, true],
+      ["in progress past its own period", inProgress(), NOW - SESSION_TTL_MS - 1, false],
       ["in progress just inside 24 h", inProgress(), NOW - SESSION_TTL_MS + 1, true],
       ["in progress from the future", inProgress(), NOW + 1, false],
       ["result from the future", finished(), NOW + 1, false],

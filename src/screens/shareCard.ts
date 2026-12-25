@@ -1,7 +1,7 @@
 import type { NormedScore } from "../core/norms/norms.ts";
 import type { CardAxis, CardInput, CardValue } from "../core/share/card.ts";
 import type { Translate } from "../i18n/index.ts";
-import { formatScore, formatScoreBound } from "./format.ts";
+import { edgeText, formatScore, formatScoreBound, intervalText } from "./format.ts";
 
 /**
  * The share image's estimate (#47) in the result screen's own words: the
@@ -27,10 +27,12 @@ export function estimateCard(
   return {
     label,
     value: formatScoreBound(iq.value, t),
-    interval: t(outside ? "norm.result.interval.outside" : "norm.result.interval", {
-      lo: formatScoreBound(iq.lo, t),
-      hi: formatScoreBound(iq.hi, t),
-    }),
+    interval:
+      edgeText(iq.lo, iq.hi, t) ??
+      t(outside ? "norm.result.interval.outside" : "norm.result.interval", {
+        lo: formatScoreBound(iq.lo, t),
+        hi: formatScoreBound(iq.hi, t),
+      }),
     axis,
   };
 }
@@ -39,12 +41,12 @@ export function estimateCard(
 export function thetaCard(
   t: Translate,
   label: string,
-  point: { readonly value: string; readonly lo: string; readonly hi: string },
+  point: { readonly value: string; readonly lo: string; readonly hi: string; readonly edge: string | null },
   outside: boolean,
 ): CardValue {
   return {
     label,
     value: point.value,
-    interval: t(outside ? "result.interval.outside" : "result.interval", { lo: point.lo, hi: point.hi }),
+    interval: intervalText(point, outside, t),
   };
 }

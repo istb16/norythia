@@ -10,11 +10,12 @@ import { useLocale, useT } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useAppState, useRun, useTestStates } from "../AppState.tsx";
 import { referenceName } from "../format.ts";
-import { runMinutes } from "../run/RunMinutes.tsx";
+import { aboutMinutes, runMinutes } from "../run/RunMinutes.tsx";
 import { rowsOf } from "../RunScreen.tsx";
 import shared from "../screen.module.css";
 import { BigValue, lineRange } from "./BigValue.tsx";
 import styles from "./CompositeCard.module.css";
+import { MATRIX_REASONS, outsideReasons } from "./reasons.ts";
 import { ShareSection } from "./ShareSection.tsx";
 
 /**
@@ -42,6 +43,7 @@ export function SimpleCard() {
   const { iq, deviation } = estimateNormed(result.corrected, reference.overall, norms);
   const withDeviation = showsDeviation(reference, locale);
   const outside = isOutsideClaim(result);
+  const reasons = outsideReasons([{ reasons: claimNotes(result.outsideClaim).map((note) => MATRIX_REASONS[note]) }]);
   const name = referenceName(t, reference);
   return (
     <section className={styles.card} aria-labelledby="simple-heading" data-simple-result>
@@ -55,9 +57,9 @@ export function SimpleCard() {
         )}
       </div>
       <p className={shared.muted}>{t("std.result.caution")}</p>
-      {claimNotes(result.outsideClaim).map((note) => (
-        <p key={note} className={shared.muted} data-interval-note={note}>
-          {t(`result.interval.note.${note}`)}
+      {reasons.map((reason) => (
+        <p key={reason} className={shared.muted} data-composite-outside={reason}>
+          {t(`std.result.reason.${reason}`)}
         </p>
       ))}
 
@@ -106,7 +108,7 @@ function CarryOn() {
       <h3 id="simple-more" className={styles.eachHeading}>
         {t("std.simple.more.heading")}
       </h3>
-      <p>{t("std.simple.more.body", { count: rest.length, minutes: runMinutes(rest)[0] })}</p>
+      <p>{t("std.simple.more.body", { count: rest.length, minutes: aboutMinutes(runMinutes(rest)[0]) })}</p>
       <div className={shared.actions}>
         <Button size="large" onClick={carryOn}>
           {t("std.simple.more.start")}

@@ -338,7 +338,7 @@ describe("result", () => {
     expect(container.querySelector("[data-theta]")).toBeNull();
   });
 
-  it("shows Gc θ with its interval, the count, the language note, the named value with its limits and the experimental list", () => {
+  it("shows Gc θ with its interval, the count, the language note, the named value with its limits and the experimental line", () => {
     const session = done({ play: firstRight(20) });
     const { container } = renderAt(vocabPaths.result, session);
     const result = computeVocabResult(session, data);
@@ -360,7 +360,8 @@ describe("result", () => {
     expect(container.querySelector("[data-norm-limits]")?.textContent).toBe(
       format(en["vocab.result.norm.limits"], { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax }),
     );
-    expect([...container.querySelectorAll("[data-missed]")].map((li) => li.getAttribute("data-missed"))).toEqual(missedConditions(data.status));
+    expect(norm?.querySelector("[data-experimental]")?.textContent).toBe(en["result.experimental"]);
+    expect(container.querySelector("[data-missed]")).toBeNull();
     expect(container.textContent).not.toMatch(/\{\w+\}/);
   });
 

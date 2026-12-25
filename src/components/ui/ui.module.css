@@ -89,6 +89,8 @@
 }
 
 .dialog {
+  /* The global reset takes the margin that centres a modal dialog. */
+  margin: auto;
   max-width: min(480px, calc(100vw - 32px));
   padding: 24px;
   border: var(--rule-width) solid var(--color-control-border);

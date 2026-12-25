@@ -5,31 +5,33 @@ import { scodeComponent, thetaComponent } from "../../core/composite/components.
 import { compositeOf, type WeightedComponent } from "../../core/composite/compute.ts";
 import { loadCompositeData } from "../../core/composite/load.ts";
 import type { CompositeData, CompositeModel } from "../../core/composite/schemas.ts";
-import { isOutsideClaim as mrotOutside } from "../../core/mental-rotation/conditions.ts";
+import { mrotNotes } from "../../core/mental-rotation/conditions.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
 import { normedIq as mrotIq } from "../../core/mental-rotation/norms.ts";
 import { defaultReference, estimateNormed, type NormedScore } from "../../core/norms/norms.ts";
+import { claimNotes } from "../../core/session/conditions.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
-import { computeResult, isOutsideClaim } from "../../core/session/engine.ts";
-import { isOutsideClaim as scodeOutside } from "../../core/symbol-coding/conditions.ts";
+import { computeResult } from "../../core/session/engine.ts";
+import { scodeNotes } from "../../core/symbol-coding/conditions.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { computeScodeResult } from "../../core/symbol-coding/engine.ts";
-import { isOutsideClaim as sspanOutside } from "../../core/symmetry-span/conditions.ts";
+import { sspanNotes } from "../../core/symmetry-span/conditions.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
 import { normedIq as sspanIq } from "../../core/symmetry-span/norms.ts";
-import { isOutsideClaim as vocabOutside } from "../../core/vocabulary/conditions.ts";
+import { vocabNotes } from "../../core/vocabulary/conditions.ts";
 import { VOCABULARY_CORE } from "../../core/vocabulary/definition.ts";
 import { computeVocabResult } from "../../core/vocabulary/engine.ts";
 import { normedIq as vocabIq } from "../../core/vocabulary/norms.ts";
-import { useLocale, useT } from "../../i18n/index.ts";
+import { useLocale, useT, type Translate } from "../../i18n/index.ts";
 import { Link } from "../../router/router.tsx";
 import { useAppState, useTestState, useTestStates } from "../AppState.tsx";
-import { formatScoreBound } from "../format.ts";
+import { edgeText, formatScoreBound } from "../format.ts";
 import shared from "../screen.module.css";
 import styles from "./CompositeCard.module.css";
 import { BigValue, lineRange } from "./BigValue.tsx";
+import { MATRIX_REASONS, MROT_REASONS, SCODE_REASONS, SSPAN_REASONS, VOCAB_REASONS, outsideReasons, type OutsideReason } from "./reasons.ts";
 import { ShareSection } from "./ShareSection.tsx";
 
 let dataPromise: Promise<CompositeData> | null = null;
@@ -48,8 +50,8 @@ export function resetCompositeData(): void {
   dataPromise = null;
 }
 
-/** One task's part of the composite: its component with the weight of the form taken, its own estimate on the IQ-style scale, its marks, and whether it was taken in its Detailed form (never for a task with one form). */
-type Part = { readonly id: string; readonly component: WeightedComponent; readonly iq: NormedScore; readonly outside: boolean; readonly detailed: boolean };
+/** One task's part of the composite: its component with the weight of the form taken, its own estimate on the IQ-style scale, why its interval is a guide only (none when it is not), and whether it was taken in its Detailed form (never for a task with one form). */
+type Part = { readonly id: string; readonly component: WeightedComponent; readonly iq: NormedScore; readonly reasons: readonly OutsideReason[]; readonly detailed: boolean };
 
 /**
  * Each finished task's part, by id; a task without a value to combine has
@@ -69,36 +71,48 @@ function useParts(weights: CompositeModel["weights"]): ReadonlyMap<string, Part>
       const norms = matrix.data.scale.norms;
       if (r.corrected) {
         const normed = estimateNormed(r.corrected, defaultReference(norms, locale).overall, norms);
-        parts.set(MATRIX_CORE.id, { id: MATRIX_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.matrix[matrix.session.mode] }, iq: normed.iq, outside: isOutsideClaim(r), detailed: matrix.session.mode === "standard" });
+        parts.set(MATRIX_CORE.id, { id: MATRIX_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.matrix[matrix.session.mode] }, iq: normed.iq, reasons: claimNotes(r.outsideClaim).map((note) => MATRIX_REASONS[note]), detailed: matrix.session.mode === "standard" });
       }
     }
     if (sspan.session?.status === "finished" && sspan.data.scale.norms) {
       const r = computeSspanResult(sspan.session, sspan.data);
       if (r.corrected) {
         const normed = sspanIq(r.corrected, sspan.data.scale.norms);
-        parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["symmetry-span"][sspan.session.form] }, iq: normed, outside: sspanOutside(r), detailed: sspan.session.form === "standard" });
+        parts.set(SYMMETRY_SPAN_CORE.id, { id: SYMMETRY_SPAN_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["symmetry-span"][sspan.session.form] }, iq: normed, reasons: sspanNotes(r).map((note) => SSPAN_REASONS[note]), detailed: sspan.session.form === "standard" });
       }
     }
     if (mrot.session?.status === "finished" && mrot.data.scale.norms) {
       const r = computeMrotResult(mrot.session, mrot.data);
       if (r.corrected) {
         const normed = mrotIq(r.corrected, mrot.data.scale.norms);
-        parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["mental-rotation"][mrot.session.form] }, iq: normed, outside: mrotOutside(r), detailed: mrot.session.form === "standard" });
+        parts.set(MENTAL_ROTATION_CORE.id, { id: MENTAL_ROTATION_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights["mental-rotation"][mrot.session.form] }, iq: normed, reasons: mrotNotes(r).map((note) => MROT_REASONS[note]), detailed: mrot.session.form === "standard" });
       }
     }
     if (scode.session?.status === "finished") {
       const r = computeScodeResult(scode.session, scode.data);
-      if (r.pooled) parts.set(SYMBOL_CODING_CORE.id, { id: SYMBOL_CODING_CORE.id, component: { ...scodeComponent(r.pooled), weight: weights["symbol-coding"][scode.session.form] }, iq: r.pooled.iq, outside: scodeOutside(r), detailed: false });
+      if (r.pooled) parts.set(SYMBOL_CODING_CORE.id, { id: SYMBOL_CODING_CORE.id, component: { ...scodeComponent(r.pooled), weight: weights["symbol-coding"][scode.session.form] }, iq: r.pooled.iq, reasons: scodeNotes(r).map((note) => SCODE_REASONS[note]), detailed: false });
     }
     if (vocab.session?.status === "finished" && vocab.data.scale.norms) {
       const r = computeVocabResult(vocab.session, vocab.data);
       if (r.corrected) {
         const normed = vocabIq(r.corrected, vocab.data.scale.norms);
-        parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.vocabulary[vocab.session.form] }, iq: normed, outside: vocabOutside(r), detailed: vocab.session.form === "standard" });
+        parts.set(VOCABULARY_CORE.id, { id: VOCABULARY_CORE.id, component: { ...thetaComponent(r.corrected, normed), weight: weights.vocabulary[vocab.session.form] }, iq: normed, reasons: vocabNotes(r).map((note) => VOCAB_REASONS[note]), detailed: vocab.session.form === "standard" });
       }
     }
     return parts;
   }, [locale, weights, matrix, sspan, mrot, scode, vocab]);
+}
+
+/** A task's value with its interval, in one line. */
+function taskValueText(t: Translate, { iq, reasons }: Part): string {
+  const value = formatScoreBound(iq.value, t);
+  const edge = edgeText(iq.lo, iq.hi, t);
+  if (edge !== null) return t("std.result.taskValueEdge", { value, edge });
+  return t(reasons.length > 0 ? "std.result.taskValueOutside" : "std.result.taskValue", {
+    value,
+    lo: formatScoreBound(iq.lo, t),
+    hi: formatScoreBound(iq.hi, t),
+  });
 }
 
 /**
@@ -122,7 +136,8 @@ export function CompositeCard() {
   const ready = combined.map((test) => parts.get(test.core.id));
   if (!norms || combined.length < 2 || ready.some((p) => p === undefined)) return null;
   const list = ready as Part[];
-  const outside = list.some((p) => p.outside);
+  const reasons = outsideReasons(list);
+  const outside = reasons.length > 0;
   // Any task taken in its Detailed form (one that also has a shorter form) brings the intervals into the post text.
   const detailed = list.some((p) => p.detailed);
   const composite = compositeOf(
@@ -145,11 +160,11 @@ export function CompositeCard() {
       <p className={shared.muted} data-composite-caution>
         {t("std.result.caution")}
       </p>
-      {outside && (
-        <p className={shared.muted} data-composite-outside>
-          {t("composite.outside")}
+      {reasons.map((reason) => (
+        <p key={reason} className={shared.muted} data-composite-outside={reason}>
+          {t(`std.result.reason.${reason}`)}
         </p>
-      )}
+      ))}
 
       {/* Sharing is the main next step, so it follows the value; each task and the longer forms come after (2026-12-21). */}
       {!busy && <ShareSection scores={{ iq: composite.iq, deviation: locale === "ja" ? composite.deviation : null }} scale={norms} outside={outside} detailed={detailed} />}
@@ -169,11 +184,7 @@ export function CompositeCard() {
                   {test.name(t)}
                 </span>
                 <span className={styles.rowValue} data-composite-task-value>
-                  {t(part.outside ? "std.result.taskValueOutside" : "std.result.taskValue", {
-                    value: formatScoreBound(part.iq.value, t),
-                    lo: formatScoreBound(part.iq.lo, t),
-                    hi: formatScoreBound(part.iq.hi, t),
-                  })}
+                  {taskValueText(t, part)}
                 </span>
                 <span className={styles.rowLinks}>
                   <Link

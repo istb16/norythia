@@ -982,7 +982,7 @@ describe("AppState completion date record", () => {
   });
 
   it("a short form continued and finished on a later day keeps its first completion day", () => {
-    vi.setSystemTime(noonOf(D) + DAY_MS / 2 - RESULT_TTL_MS / 2);
+    vi.setSystemTime(noonOf(D) + DAY_MS / 2 - 30 * 60_000);
     renderScreen(<RecordProbe />, { path: "/test" });
     click("Begin short");
     click("Finish");

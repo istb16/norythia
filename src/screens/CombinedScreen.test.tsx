@@ -4,7 +4,8 @@ import { SYMMETRY_SPAN } from "../battery/symmetry-span.tsx";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import manifestJson from "../../public/data/composite/manifest.json";
 import modelJson from "../../public/data/composite/model.v1.json";
-import { RunAdvance, RunContext, RunNext } from "../App.tsx";
+import { Frame, RunAdvance, RunContext, RunNext } from "../App.tsx";
+import { RESULT_DAYS } from "../config.ts";
 import { newRun, readRun, saveRun, withBegun, type Run } from "../core/battery/run.ts";
 import { utcDay } from "../core/battery/store.ts";
 import { playMrot } from "../core/mental-rotation/testing.ts";
@@ -110,7 +111,7 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
   it("before the run: one line, the two checks for the whole run and one start (owner's decision 2026-12-21)", () => {
     render(<CombinedScreen />);
     expect(screen.getByRole("heading", { level: 1, name: en["std.run.title"] })).toBeTruthy();
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(en["std.run.lead"], { count: 5, minutes: 38 }));
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(en["std.run.lead"], { count: 5, minutes: 35, sessionHours: 24 }));
     // The tasks are on the top page and in the run; here there is only the start (2026-12-25).
     expect(document.querySelectorAll("[data-run-row]")).toHaveLength(0);
     expect(document.querySelector("[data-run-conditions]")?.textContent).toBe(en["std.run.conditions"]);
@@ -159,9 +160,9 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     for (const row of document.querySelectorAll("[data-run-row]")) expect(row.querySelector(`[data-top-art="task-${row.getAttribute("data-run-row") ?? ""}"]`)).toBeTruthy();
   });
 
-  it("in the Japanese display takes the four tasks shown there: 34 minutes, no vocabulary", () => {
+  it("in the Japanese display takes the four tasks shown there: about 30 minutes, no vocabulary", () => {
     render(<CombinedScreen />, { locale: "ja" });
-    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(ja["std.run.lead"], { count: 4, minutes: 34 }));
+    expect(document.querySelector("[data-run-minutes]")?.textContent).toBe(format(ja["std.run.lead"], { count: 4, minutes: 30, sessionHours: 24 }));
     cleanup();
     saveRun(newRun(NOW, true));
     render(<CombinedScreen />, { locale: "ja" });
@@ -413,7 +414,43 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
       expect(about, id).toBe(format(en["std.row.about"], { line: en[line ?? "std.task.matrix"], minutes }));
       sum += minutes;
     }
-    expect(sum).toBe(38);
+    expect(sum).toBe(34);
+  });
+
+  it("says in one plain sentence why the interval is rough: answers given with the on-screen buttons", async () => {
+    const all = finishedAll();
+    const scode = { ...playScode(scodeShippedData(), 13, NOW - 3_600_000, { responses: 50, via: () => "p" }), completedDay: utcDay(NOW), updatedAt: NOW };
+    const sessions = { ...all, scode };
+    saveRun({ ...combinedRun(sessions), finishedAt: NOW });
+    render(<CombinedScreen />, { sessions });
+    await screen.findByText(en["std.result.reason.buttons"]);
+    expect([...document.querySelectorAll("[data-composite-outside]")].map((p) => p.getAttribute("data-composite-outside"))).toEqual(["buttons"]);
+  });
+
+  it("the finished run says how long the result stays, and asks before going back to choose a mode", async () => {
+    const sessions = finishedAll();
+    saveRun({ ...combinedRun(sessions), finishedAt: NOW });
+    // The value card loads on demand; the page answers clicks once it is there.
+    await act(async () => {
+      render(
+        <Frame>
+          <CombinedScreen />
+        </Frame>,
+        { sessions },
+      );
+    });
+    const kept = document.querySelector("[data-result-kept]") as HTMLElement;
+    expect(kept.textContent).toContain(format(en["result.kept.body"], { resultDays: RESULT_DAYS }));
+    expect(within(kept).getByRole("button", { name: en["common.deleteData"] })).toBeTruthy();
+    const again = document.querySelector("[data-run-again]") as HTMLElement;
+    fireEvent.click(within(again).getAllByRole("button", { name: en["std.run.again"] })[0] as HTMLElement);
+    expect(readRun()).not.toBeNull();
+    const dialog = within(again).getByRole("dialog");
+    expect(dialog.textContent).toContain(en["std.run.again.body"]);
+    act(() => fireEvent.click(within(dialog).getByRole("button", { name: en["std.run.again"] })));
+    expect(readRun()).toBeNull();
+    expect(window.location.pathname).toBe("/");
+    await act(async () => Promise.resolve());
   });
 
   it("a task's start page says which of the run's tasks it is, with the way back to the list (2026-12-21)", () => {
@@ -427,13 +464,13 @@ describe("the standard mode, the estimated IQ test (#18)", () => {
     const second = render(<RunContext />, { path: "/symmetry-span/start/short", sessions: { matrix } });
     const nav = screen.getByRole("navigation", { name: en["std.next.label"] });
     expect(nav.getAttribute("data-run-context")).toBe("symmetry-span");
-    expect(nav.textContent).toContain(format(en["std.context.body"], { index: 2, total: 5 }));
+    expect(nav.textContent).toContain(format(en["std.context.left"], { done: 1, total: 5, minutes: 25 }));
     expect(within(nav).getByRole("link", { name: en["std.context.back"] }).getAttribute("href")).toBe("/combined");
     second.unmount();
 
     // The Japanese display counts the four tasks shown there.
     const third = render(<RunContext />, { path: "/symbol-coding/start", sessions: { matrix }, locale: "ja" });
-    expect(document.querySelector("[data-run-context]")?.textContent).toContain(format(ja["std.context.body"], { index: 4, total: 4 }));
+    expect(document.querySelector("[data-run-context]")?.textContent).toContain(format(ja["std.context.left"], { done: 1, total: 4, minutes: 20 }));
     third.unmount();
 
     // A finished task's start (its longer form) and a page that is not a start show nothing.

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
+import { RESULT_DAYS, RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
 import { correctEstimate } from "../core/irt/correction.ts";
 import { estimateNormed } from "../core/norms/norms.ts";
 import { newRun, saveRun } from "../core/battery/run.ts";
@@ -303,7 +303,7 @@ describe("GuideScreen flow, results sample and privacy (#19)", () => {
       expect(flow).toContain(
         format(en["guide.flow.matrix.duration"], { standardMinutes: maxFormMinutes(d, "standard"), shortMinutes: maxFormMinutes(d, "short") }),
       );
-      expect(flow).toContain(format(en["guide.flow.result.body"], { resultMinutes: RESULT_TTL_MS / 60_000 }));
+      expect(flow).toContain(format(en["guide.flow.result.body"], { resultDays: RESULT_DAYS }));
       cleanup();
     }
   });
@@ -320,7 +320,7 @@ describe("GuideScreen flow, results sample and privacy (#19)", () => {
   it("states the retention periods from the settings, and links to /privacy", async () => {
     renderScreen(<GuideScreen />, { path: "/guide", locale: "ja" });
     const guide = await guideOf("ja");
-    expect(guide.textContent).toContain(format(ja["guide.privacy.periods"], { sessionHours: SESSION_TTL_MS / 3_600_000, resultMinutes: RESULT_TTL_MS / 60_000 }));
+    expect(guide.textContent).toContain(format(ja["guide.privacy.periods"], { sessionHours: SESSION_TTL_MS / 3_600_000, resultDays: RESULT_DAYS }));
     expect(guide.querySelector('a[href="/privacy"]')?.textContent).toBe(ja["start.notice.privacyLink"]);
     // Only answers and results are said not to be sent; the site's own data and logs are named.
     expect(guide.textContent).toContain(ja["guide.privacy.site.logs"]);
@@ -363,9 +363,9 @@ describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
     const modes = within(within(hero).getByRole("group", { name: en["std.mode.choose"] })).getAllByRole("link");
     expect(modes.map((a) => a.getAttribute("href"))).toEqual(["/simple", "/combined"]);
     expect(modes.map((a) => a.querySelector("strong")?.textContent)).toEqual([en["std.simple.title"], en["std.run.title"]]);
-    expect(modes[0]?.textContent).toContain(format(en["std.simple.meta"], { count: 24, minutes: 12 }));
-    // Every task's short form: 12 + 7 + 10 + 5 + 4 minutes in the English display.
-    expect(modes[1]?.textContent).toContain(format(en["std.hero.meta"], { count: 5, minutes: 38 }));
+    expect(modes[0]?.textContent).toContain(format(en["std.simple.meta"], { count: 24, minutes: 8 }));
+    // Every task's short form with its practice: 8 + 7 + 10 + 5 + 4 minutes in the English display, to the nearest 5.
+    expect(modes[1]?.textContent).toContain(format(en["std.hero.meta"], { count: 5, minutes: 35 }));
     expect([...container.querySelectorAll("[data-top-task]")].map((li) => li.getAttribute("data-top-task"))).toEqual([
       "matrix",
       "symmetry-span",
@@ -426,7 +426,7 @@ describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
 
   it("in the Japanese display leaves the English vocabulary task out: four tasks, no name", () => {
     const { container } = renderScreen(<TopScreen />, { path: "/", locale: "ja" });
-    expect(container.querySelector('[data-top-mode="combined"]')?.textContent).toContain(format(ja["std.hero.meta"], { count: 4, minutes: 34 }));
+    expect(container.querySelector('[data-top-mode="combined"]')?.textContent).toContain(format(ja["std.hero.meta"], { count: 4, minutes: 30 }));
     expect(container.querySelector('[data-top-task="vocabulary"]')).toBeNull();
     expect(container.textContent).not.toContain(ja["test.vocabulary.name"]);
   });
