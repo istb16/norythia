@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { AnalyticsConsent } from "./analytics/AnalyticsConsent.tsx";
 import { runStartPath, shownIn, TestsContext, useTests, useVisibleTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
@@ -8,6 +8,7 @@ import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
+import { FallbackBoundary } from "./components/ui/FallbackBoundary.tsx";
 import { RESULT_DAYS } from "./config.ts";
 import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, RUN_PATHS, runIds, runTakes, stepOf } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
@@ -37,19 +38,6 @@ const GuideScreen = lazy(() => import("./screens/GuideScreen.tsx").then((module)
 const TasksScreen = lazy(() => import("./screens/TasksScreen.tsx").then((module) => ({ default: module.TasksScreen })));
 const SimpleScreen = lazy(() => import("./screens/SimpleScreen.tsx").then((module) => ({ default: module.SimpleScreen })));
 const CombinedScreen = lazy(() => import("./screens/CombinedScreen.tsx").then((module) => ({ default: module.CombinedScreen })));
-
-/** A frame screen that could not be loaded shows the screen error, which offers a reload. */
-class FrameScreenBoundary extends Component<{ readonly onReload: () => void; readonly children?: ReactNode }, { readonly failed: boolean }> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError(): { readonly failed: boolean } {
-    return { failed: true };
-  }
-
-  override render() {
-    return this.state.failed ? <ScreenLoadErrorScreen onReload={this.props.onReload} /> : this.props.children;
-  }
-}
 
 /** The frame's own screens; never guarded, and never load a test's screens. */
 const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
@@ -99,11 +87,11 @@ export function AppRoutes({ onReload }: AppRoutesProps = {}) {
   const Screen = Object.hasOwn(FRAME_ROUTES, path) ? FRAME_ROUTES[path] : undefined;
   if (!Screen) return <NotFoundScreen key={path} />;
   return (
-    <FrameScreenBoundary key={path} onReload={onReload ?? (() => window.location.reload())}>
+    <FallbackBoundary key={path} fallback={<ScreenLoadErrorScreen onReload={onReload ?? (() => window.location.reload())} />}>
       <Suspense fallback={<ScreenFallback />}>
         <Screen />
       </Suspense>
-    </FrameScreenBoundary>
+    </FallbackBoundary>
   );
 }
 

@@ -1,22 +1,14 @@
-import { useId, useMemo, useState } from "react";
-import { Page } from "../../components/layout/Page.tsx";
-import { ShareImage } from "../../components/share/ShareImage.tsx";
-import { Checkbox } from "../../components/ui/Checkbox.tsx";
-import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
+import { useMemo } from "react";
 import { isOutsideClaim, sspanNotes } from "../../core/symmetry-span/conditions.ts";
 import { SYMMETRY_SPAN_CORE } from "../../core/symmetry-span/definition.ts";
 import { computeSspanResult } from "../../core/symmetry-span/engine.ts";
 import { experimental } from "../../core/symmetry-span/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
-import { Link } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
-import { formatThetaBound, intervalText, thetaInterval } from "../format.ts";
-import { NormScore } from "../NormScores.tsx";
-import styles from "../ResultScreen.module.css";
 import shared from "../screen.module.css";
+import { ResultMarks } from "../task/ResultMarks.tsx";
+import { ThetaResult } from "../task/ThetaResult.tsx";
 import { sspanPaths } from "./paths.ts";
-import { cardFor, iqOf, shareFor } from "./result.ts";
-import { PostLink } from "../PostLink.tsx";
 
 const NOTE_KEYS = {
   processing: "sspan.result.note.processing",
@@ -28,133 +20,27 @@ export function SspanResultScreen() {
   const t = useT();
   const { data, session } = useTestState(SYMMETRY_SPAN_CORE);
   const result = useMemo(() => (session ? computeSspanResult(session, data) : null), [session, data]);
-  const [includeTheta, setIncludeTheta] = useState(false);
-  // The estimate is in the post by default (#46); the box and the text area stay visible before posting.
-  const [includeEstimate, setIncludeEstimate] = useState(true);
-  const [edited, setEdited] = useState<string | null>(null);
-  const textId = useId();
-  const counterId = useId();
-
   if (!session || !result?.corrected) return null;
-  const corrected = result.corrected;
-  const outside = isOutsideClaim(result);
   const isExperimental = experimental(data.status);
-  const norms = data.scale.norms;
-  const iq = iqOf(data, corrected);
   const count = session.trials.length;
 
-  const shareOptions = { count, includeTheta, includeEstimate, outside, experimental: isExperimental };
-  const share = shareFor(t, data, corrected, shareOptions);
-  const card = cardFor(t, data, corrected, shareOptions);
-  const text = edited ?? share.text;
-  const length = weightedLength(text);
-  const tooLong = length > MAX_WEIGHTED_LENGTH;
-
-  // Under the first value shown: what makes its interval a guide only, and that the task is experimental (its details name the conditions).
-  const marks = (
-    <>
-      {sspanNotes(result).map((note) => (
-        <p key={note} className={shared.muted} data-interval-note={note}>
-          {t(NOTE_KEYS[note])}
-        </p>
-      ))}
-      {isExperimental && (
-        <p className={shared.muted} data-experimental>
-          {t("result.experimental")}
-        </p>
-      )}
-    </>
-  );
-
   return (
-    <Page title={t("result.titleNamed", { name: t("test.symmetrySpan.name") })}>
-      {norms && iq && (
-        <section className={styles.score} aria-labelledby="sspan-norms" data-norms>
-          <h2 id="sspan-norms" className={styles.scoreLabel}>
-            {t("sspan.result.norm.heading", { ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </h2>
-          <NormScore label={t("sspan.result.iq")} score={iq} kind="iq" outside={outside} />
-          {marks}
-          <p data-norm-limits>
-            {t("sspan.result.norm.limits", { n: norms.reference.n, ageMin: norms.reference.ageMin, ageMax: norms.reference.ageMax })}
-          </p>
-          <p className={shared.muted}>{t("sspan.result.norm.note")}</p>
-        </section>
-      )}
-
-      <section className={styles.score} aria-labelledby="sspan-score">
-        <h2 id="sspan-score" className={styles.scoreLabel}>
-          {t("sspan.result.scoreLabel")}
-        </h2>
-        <p className={styles.scoreValue} data-theta>
-          {formatThetaBound(corrected.theta, t)}
-        </p>
-        <p data-theta-interval>
-          {intervalText(thetaInterval(corrected, t), outside, t)}
-        </p>
-        {!iq && marks}
+    <ThetaResult
+      prefix="sspan"
+      name="test.symmetrySpan.name"
+      detailsPath={sspanPaths.details}
+      data={data}
+      corrected={result.corrected}
+      outside={isOutsideClaim(result)}
+      experimental={isExperimental}
+      marks={<ResultMarks notes={sspanNotes(result)} keys={NOTE_KEYS} experimental={isExperimental} />}
+      form={session.form}
+      count={count}
+      answered={
         <p className={shared.muted} data-squares>
           {t("sspan.result.squares", { score: result.squares.score, total: result.squares.total, count })}
         </p>
-        <p className={shared.muted} data-form={session.form}>
-          {t("task.form.taken", { version: t(`form.${session.form}.name`) })}
-        </p>
-        <p className={shared.muted}>{t("sspan.result.referenceNote")}</p>
-      </section>
-
-      <p>
-        <Link to={sspanPaths.details} className={shared.textLink}>
-          {t("result.details")}
-        </Link>
-      </p>
-
-      <section className={shared.section} aria-labelledby="sspan-share">
-        <h2 id="sspan-share" className={shared.sectionTitle}>
-          {t("result.share.heading")}
-        </h2>
-        <Checkbox
-          label={t("result.share.includeTheta")}
-          checked={includeTheta}
-          onChange={(value) => {
-            setIncludeTheta(value);
-            setEdited(null);
-          }}
-        />
-        {norms && (
-          <Checkbox
-            label={t("sspan.share.include")}
-            checked={includeEstimate}
-            onChange={(value) => {
-              setIncludeEstimate(value);
-              setEdited(null);
-            }}
-          />
-        )}
-        {includeTheta && !share.theta && edited === null && (
-          <p className={shared.muted} data-theta-dropped>
-            {t("sspan.share.thetaDropped")}
-          </p>
-        )}
-        <label htmlFor={textId} className={styles.fieldLabel}>
-          {t("result.share.textLabel")}
-        </label>
-        <textarea
-          id={textId}
-          className={styles.textarea}
-          rows={5}
-          value={text}
-          aria-describedby={counterId}
-          onChange={(event) => setEdited(event.currentTarget.value)}
-        />
-        <p id={counterId} className={tooLong ? styles.counterOver : styles.counter} aria-live="polite">
-          {t("result.share.counter", { count: length, max: MAX_WEIGHTED_LENGTH })}
-          {tooLong && ` ${t("result.share.tooLong")}`}
-        </p>
-        <div className={shared.actions}>
-          <PostLink text={text} disabled={tooLong} />
-        </div>
-        <ShareImage card={card} text={text} disabled={tooLong} />
-      </section>
-    </Page>
+      }
+    />
   );
 }

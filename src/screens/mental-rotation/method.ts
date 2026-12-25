@@ -4,6 +4,7 @@ import { formBlocks, formLength, missedConditions, type MrotData } from "../../c
 import { BLOCK_MAX } from "../../core/mental-rotation/totals.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatPercent } from "../format.ts";
+import { estimationVars, thetaNormVars } from "../methodVars.ts";
 import { taskVars } from "./paths.ts";
 
 /** The method sections of the mental rotation task in display order; the last three need norms. */
@@ -61,18 +62,14 @@ export function mrotMethodVars(t: Translate, data: MrotData): FormatVars {
   const missed = missedConditions(status)
     .map((id) => t(`mrot.conditionName.${id}`))
     .join(t("mrot.conditionName.separator"));
-  const base: FormatVars = {
+  return {
     ...taskVars(data),
     ...alternativeVars(data),
     cubes: figures.figures[0]?.cubes.length ?? NaN,
     figures: figures.figures.length,
     practice: model.practice.trials,
     blockMax: BLOCK_MAX,
-    gridMin: model.quadrature.min,
-    gridMax: model.quadrature.max,
-    gridPoints: model.quadrature.points,
-    thetaMin: correction.theta[0] ?? NaN,
-    thetaMax: correction.theta[correction.theta.length - 1] ?? NaN,
+    ...estimationVars(model.quadrature, correction.theta),
     sdTheta: formatDecimal(correction.method.figureMargin.sdTheta),
     minAccuracy: formatPercent(model.conditions.attemptedAccuracy.min),
     clockTolerance: model.clockToleranceMs,
@@ -85,21 +82,6 @@ export function mrotMethodVars(t: Translate, data: MrotData): FormatVars {
     shortBlockNames: formBlocks(items, "short")
       .map((b) => t("mrot.method.short.block", { alternatives: b.alternatives }))
       .join(t("mrot.method.short.separator")),
-  };
-  const norms = data.scale.norms;
-  if (!norms) return base;
-  const { reference } = norms;
-  return {
-    ...base,
-    normN: reference.n,
-    mean: formatDecimal(reference.overall.mean),
-    sd: formatDecimal(reference.overall.sd),
-    iqMean: norms.scores.iq.mean,
-    iqSd: norms.scores.iq.sd,
-    allowance: reference.allowance,
-    zMin: norms.display.zMin,
-    zMax: norms.display.zMax,
-    ageMin: reference.ageMin,
-    ageMax: reference.ageMax,
+    ...thetaNormVars(data.scale.norms),
   };
 }

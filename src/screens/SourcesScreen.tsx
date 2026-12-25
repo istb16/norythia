@@ -20,6 +20,7 @@ import { useAppState, useTestStates } from "./AppState.tsx";
 import { formatDecimal } from "./format.ts";
 import { mrotBodyKey, mrotMethodVars, mrotSections, type MrotMethodSection } from "./mental-rotation/method.ts";
 import shared from "./screen.module.css";
+import { Section } from "./Section.tsx";
 import styles from "./SourcesScreen.module.css";
 import { scodeBodyKey, scodeMethodVars, scodeSections, type ScodeMethodSection } from "./symbol-coding/method.ts";
 import { sspanBodyKey, sspanMethodVars, sspanSections, type SspanMethodSection } from "./symmetry-span/method.ts";
@@ -184,39 +185,6 @@ const SSPAN_SECTION_STEPS: Partial<Record<SspanMethodSection, SourceStep>> = {
   norms: "symmetrySpanParameters",
 };
 
-/** How the symmetry span task's scores are computed; shown only when the task is registered. */
-function SspanMethod({ data, sources }: { readonly data: SspanData; readonly sources: readonly SourceEntry[] }) {
-  const t = useT();
-  const vars = sspanMethodVars(t, data);
-  return (
-    <section className={shared.section} aria-labelledby="sources-sspan" data-method-group={SSPAN_ID}>
-      <h2 id="sources-sspan" className={shared.sectionTitle}>
-        {t("sources.sspan.heading")}
-      </h2>
-      <p>{t("sources.sspan.intro")}</p>
-      {sspanSections(data).map((section) => {
-        const heading: MessageKey = `sspan.section.${section}`;
-        const step = SSPAN_SECTION_STEPS[section];
-        const related = step === undefined ? [] : sourcesForStep(step, sources);
-        return (
-          <section key={section} className={styles.method} aria-labelledby={`sspan-method-${section}`} data-sspan-method={section}>
-            <h3 id={`sspan-method-${section}`} className={styles.methodTitle}>
-              {t(heading)}
-            </h3>
-            <p>{t(sspanBodyKey(section, data), vars)}</p>
-            {section === "reference" && <p data-sspan-attribution>{data.items.parameterSource.attribution}</p>}
-            {related.length > 0 && (
-              <p className={shared.muted}>
-                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
-              </p>
-            )}
-          </section>
-        );
-      })}
-    </section>
-  );
-}
-
 /** The source step each mental rotation method section cites. */
 const MROT_SECTION_STEPS: Partial<Record<MrotMethodSection, SourceStep>> = {
   task: "mentalRotationTask",
@@ -224,39 +192,6 @@ const MROT_SECTION_STEPS: Partial<Record<MrotMethodSection, SourceStep>> = {
   reference: "mentalRotationParameters",
   norms: "mentalRotationParameters",
 };
-
-/** How the mental rotation task's scores are computed; shown only when the task is registered. */
-function MrotMethod({ data, sources }: { readonly data: MrotData; readonly sources: readonly SourceEntry[] }) {
-  const t = useT();
-  const vars = mrotMethodVars(t, data);
-  return (
-    <section className={shared.section} aria-labelledby="sources-mrot" data-method-group={MROT_ID}>
-      <h2 id="sources-mrot" className={shared.sectionTitle}>
-        {t("sources.mrot.heading")}
-      </h2>
-      <p>{t("sources.mrot.intro")}</p>
-      {mrotSections(data).map((section) => {
-        const heading: MessageKey = `mrot.section.${section}`;
-        const step = MROT_SECTION_STEPS[section];
-        const related = step === undefined ? [] : sourcesForStep(step, sources);
-        return (
-          <section key={section} className={styles.method} aria-labelledby={`mrot-method-${section}`} data-mrot-method={section}>
-            <h3 id={`mrot-method-${section}`} className={styles.methodTitle}>
-              {t(heading)}
-            </h3>
-            <p>{t(mrotBodyKey(section, data), vars)}</p>
-            {section === "reference" && <p data-mrot-attribution>{data.items.parameterSource.attribution}</p>}
-            {related.length > 0 && (
-              <p className={shared.muted}>
-                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
-              </p>
-            )}
-          </section>
-        );
-      })}
-    </section>
-  );
-}
 
 /** The source step each symbol coding method section cites. */
 const SCODE_SECTION_STEPS: Partial<Record<ScodeMethodSection, SourceStep>> = {
@@ -267,38 +202,6 @@ const SCODE_SECTION_STEPS: Partial<Record<ScodeMethodSection, SourceStep>> = {
   normsScale: "symbolCodingNorm",
 };
 
-/** How the symbol coding task's scores are computed; shown only when the task is registered. */
-function ScodeMethod({ data, sources }: { readonly data: ScData; readonly sources: readonly SourceEntry[] }) {
-  const t = useT();
-  const vars = scodeMethodVars(t, data);
-  return (
-    <section className={shared.section} aria-labelledby="sources-scode" data-method-group={SCODE_ID}>
-      <h2 id="sources-scode" className={shared.sectionTitle}>
-        {t("sources.scode.heading")}
-      </h2>
-      <p>{t("sources.scode.intro")}</p>
-      {scodeSections(data).map((section) => {
-        const heading: MessageKey = `scode.section.${section}`;
-        const step = SCODE_SECTION_STEPS[section];
-        const related = step === undefined ? [] : sourcesForStep(step, sources);
-        return (
-          <section key={section} className={styles.method} aria-labelledby={`scode-method-${section}`} data-scode-method={section}>
-            <h3 id={`scode-method-${section}`} className={styles.methodTitle}>
-              {t(heading)}
-            </h3>
-            <p>{t(scodeBodyKey(section, data), vars)}</p>
-            {related.length > 0 && (
-              <p className={shared.muted}>
-                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
-              </p>
-            )}
-          </section>
-        );
-      })}
-    </section>
-  );
-}
-
 /** The source step each vocabulary method section cites. */
 const VOCAB_SECTION_STEPS: Partial<Record<VocabMethodSection, SourceStep>> = {
   task: "vocabularyTask",
@@ -308,36 +211,116 @@ const VOCAB_SECTION_STEPS: Partial<Record<VocabMethodSection, SourceStep>> = {
   norms: "vocabularyParameters",
 };
 
-/** How the vocabulary task's scores are computed; shown only when the task is registered. */
-function VocabMethod({ data, sources }: { readonly data: VocabData; readonly sources: readonly SourceEntry[] }) {
+type RelatedSourcesProps = { readonly step: SourceStep | null | undefined; readonly sources: readonly SourceEntry[] };
+
+/** The ids of the materials used at `step`; nothing when there are none. */
+function RelatedSources({ step, sources }: RelatedSourcesProps) {
   const t = useT();
-  const vars = vocabMethodVars(t, data);
+  const related = step ? sourcesForStep(step, sources) : [];
+  if (related.length === 0) return null;
+  return <p className={shared.muted}>{t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}</p>;
+}
+
+type TaskMethodProps<S extends string> = {
+  readonly id: string;
+  readonly prefix: "sspan" | "mrot" | "scode" | "vocab";
+  readonly sections: readonly S[];
+  readonly headingKey: (section: S) => MessageKey;
+  readonly bodyKey: (section: S) => MessageKey;
+  readonly vars: FormatVars;
+  readonly steps: Partial<Record<S, SourceStep>>;
+  /** The credit of the parameters' source, under the reference section. */
+  readonly attribution?: string;
+  readonly sources: readonly SourceEntry[];
+};
+
+/** How a later task's scores are computed; shown only when the task is registered. */
+function TaskMethod<S extends string>({ id, prefix, sections, headingKey, bodyKey, vars, steps, attribution, sources }: TaskMethodProps<S>) {
+  const t = useT();
   return (
-    <section className={shared.section} aria-labelledby="sources-vocab" data-method-group={VOCAB_ID}>
-      <h2 id="sources-vocab" className={shared.sectionTitle}>
-        {t("sources.vocab.heading")}
-      </h2>
-      <p>{t("sources.vocab.intro")}</p>
-      {vocabSections(data).map((section) => {
-        const heading: MessageKey = `vocab.section.${section}`;
-        const step = VOCAB_SECTION_STEPS[section];
-        const related = step === undefined ? [] : sourcesForStep(step, sources);
-        return (
-          <section key={section} className={styles.method} aria-labelledby={`vocab-method-${section}`} data-vocab-method={section}>
-            <h3 id={`vocab-method-${section}`} className={styles.methodTitle}>
-              {t(heading)}
-            </h3>
-            <p>{t(vocabBodyKey(section, data), vars)}</p>
-            {section === "reference" && <p data-vocab-attribution>{data.items.parameterSource.attribution}</p>}
-            {related.length > 0 && (
-              <p className={shared.muted}>
-                {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
-              </p>
-            )}
-          </section>
-        );
-      })}
-    </section>
+    <Section id={`sources-${prefix}`} heading={t(`sources.${prefix}.heading`)} data-method-group={id}>
+      <p>{t(`sources.${prefix}.intro`)}</p>
+      {sections.map((section) => (
+        <section key={section} className={styles.method} aria-labelledby={`${prefix}-method-${section}`} {...{ [`data-${prefix}-method`]: section }}>
+          <h3 id={`${prefix}-method-${section}`} className={styles.methodTitle}>
+            {t(headingKey(section))}
+          </h3>
+          <p>{t(bodyKey(section), vars)}</p>
+          {section === "reference" && attribution !== undefined && <p {...{ [`data-${prefix}-attribution`]: true }}>{attribution}</p>}
+          <RelatedSources step={steps[section]} sources={sources} />
+        </section>
+      ))}
+    </Section>
+  );
+}
+
+/** Each task's method: its files give the sections, the text values and the credit. */
+type MethodProps<D> = { readonly data: D; readonly sources: readonly SourceEntry[] };
+
+function SspanMethod({ data, sources }: MethodProps<SspanData>) {
+  const t = useT();
+  return (
+    <TaskMethod
+      id={SSPAN_ID}
+      prefix="sspan"
+      sections={sspanSections(data)}
+      headingKey={(section) => `sspan.section.${section}`}
+      bodyKey={(section) => sspanBodyKey(section, data)}
+      vars={sspanMethodVars(t, data)}
+      steps={SSPAN_SECTION_STEPS}
+      attribution={data.items.parameterSource.attribution}
+      sources={sources}
+    />
+  );
+}
+
+function MrotMethod({ data, sources }: MethodProps<MrotData>) {
+  const t = useT();
+  return (
+    <TaskMethod
+      id={MROT_ID}
+      prefix="mrot"
+      sections={mrotSections(data)}
+      headingKey={(section) => `mrot.section.${section}`}
+      bodyKey={(section) => mrotBodyKey(section, data)}
+      vars={mrotMethodVars(t, data)}
+      steps={MROT_SECTION_STEPS}
+      attribution={data.items.parameterSource.attribution}
+      sources={sources}
+    />
+  );
+}
+
+function ScodeMethod({ data, sources }: MethodProps<ScData>) {
+  const t = useT();
+  return (
+    <TaskMethod
+      id={SCODE_ID}
+      prefix="scode"
+      sections={scodeSections(data)}
+      headingKey={(section) => `scode.section.${section}`}
+      bodyKey={(section) => scodeBodyKey(section, data)}
+      vars={scodeMethodVars(t, data)}
+      steps={SCODE_SECTION_STEPS}
+      sources={sources}
+    />
+  );
+}
+
+function VocabMethod({ data, sources }: MethodProps<VocabData>) {
+  const t = useT();
+  return (
+    <TaskMethod
+      id={VOCAB_ID}
+      prefix="vocab"
+      sections={vocabSections(data)}
+      headingKey={(section) => `vocab.section.${section}`}
+      bodyKey={(section) => vocabBodyKey(section, data)}
+      vars={vocabMethodVars(t, data)}
+      steps={VOCAB_SECTION_STEPS}
+      attribution={data.items.parameterSource.attribution}
+      sources={sources}
+    />
   );
 }
 
@@ -366,10 +349,7 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
     <Page title={t("sources.title")}>
       <p>{t("sources.intro")}</p>
 
-      <section className={shared.section} aria-labelledby="sources-list">
-        <h2 id="sources-list" className={shared.sectionTitle}>
-          {t("sources.list.heading")}
-        </h2>
+      <Section id="sources-list" heading={t("sources.list.heading")}>
         <p>{t("sources.list.intro")}</p>
         {sources.length === 0 ? (
           <p className={shared.muted}>{t("sources.empty")}</p>
@@ -381,18 +361,14 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
           </ul>
         )}
         <p className={shared.notice}>{t("sources.note")}</p>
-      </section>
+      </Section>
 
-      <section className={shared.section} aria-labelledby="sources-method">
-        <h2 id="sources-method" className={shared.sectionTitle}>
-          {t("sources.method.heading")}
-        </h2>
+      <Section id="sources-method" heading={t("sources.method.heading")}>
         <p>{t("sources.method.intro")}</p>
         {hasNorms && <p className={shared.notice}>{t("disclaimer.estimate")}</p>}
         {sections.map(([section, step]) => {
           const heading: MessageKey = `sources.section.${section}`;
           const body: MessageKey = `method.${section}`;
-          const related = step === null ? [] : sourcesForStep(step, sources);
           return (
             <section key={section} className={styles.method} aria-labelledby={`method-${section}`} data-method={section}>
               <h3 id={`method-${section}`} className={styles.methodTitle}>
@@ -401,15 +377,11 @@ export function SourcesScreen({ sources = SOURCES }: SourcesScreenProps) {
               <p>{t(body, vars)}</p>
               {section === "normsDeviation" && <p>{t("method.normsDeviationScale", vars)}</p>}
               {section === "norms" && norms && <p data-attribution>{norms.attribution}</p>}
-              {related.length > 0 && (
-                <p className={shared.muted}>
-                  {t("sources.method.related", { ids: related.map((s) => s.id).join(", ") })}
-                </p>
-              )}
+              <RelatedSources step={step} sources={sources} />
             </section>
           );
         })}
-      </section>
+      </Section>
 
       {sspan && <SspanMethod data={sspan.data as SspanData} sources={sources} />}
       {mrot && <MrotMethod data={mrot.data as MrotData} sources={sources} />}

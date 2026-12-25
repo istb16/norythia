@@ -1,52 +1,27 @@
-import { buttonClass } from "../components/ui/Button.tsx";
 import { SYMMETRY_SPAN_CORE } from "../core/symmetry-span/definition.ts";
 import type { SspanSession } from "../core/symmetry-span/engine.ts";
 import { experimental, formModel, SSPAN_FORMS, type SspanData } from "../core/symmetry-span/schemas.ts";
 import { useT } from "../i18n/index.ts";
-import { Link } from "../router/router.tsx";
 import { useTestState } from "../screens/AppState.tsx";
-import shared from "../screens/screen.module.css";
 import { sspanPaths, sspanRetiredPaths, taskVars } from "../screens/symmetry-span/paths.ts";
 import type { TestDefinition } from "./context.ts";
+import { TaskTopEntry, TaskTopNote } from "./TaskTop.tsx";
 
 /** The start entry: what the task is, its length, and the start link. */
 function SspanTopEntry({ idPrefix }: { readonly idPrefix: string }) {
   const t = useT();
   const { data } = useTestState(SYMMETRY_SPAN_CORE);
   return (
-    <>
+    <TaskTopEntry idPrefix={idPrefix} prefix="sspan" paths={sspanPaths} forms={SSPAN_FORMS} vars={(form) => taskVars(data, form)}>
       <p>{t("sspan.top.what", taskVars(data))}</p>
-      <div className={shared.actions}>
-        <Link to={sspanPaths.start} className={buttonClass()} aria-describedby={`${idPrefix}-form-standard`}>
-          {t("sspan.top.begin")}
-        </Link>
-        <Link to={sspanPaths.startShort} className={buttonClass("secondary")} aria-describedby={`${idPrefix}-form-short`}>
-          {t("top.startShort")}
-        </Link>
-      </div>
-      {SSPAN_FORMS.map((form) => (
-        <p key={form} id={`${idPrefix}-form-${form}`} className={shared.muted}>
-          {t("sspan.top.length", { ...taskVars(data, form), version: t(`form.${form}.name`) })}
-        </p>
-      ))}
-    </>
+    </TaskTopEntry>
   );
 }
 
 /** The experimental notice and the note on the named estimate. */
 function SspanTopNote() {
-  const t = useT();
   const { data } = useTestState(SYMMETRY_SPAN_CORE);
-  return (
-    <>
-      {experimental(data.status) && (
-        <p className={shared.notice} data-experimental>
-          {t("sspan.top.experimental")}
-        </p>
-      )}
-      {data.scale.norms && <p data-sspan-norm-note>{t("sspan.top.estimate")}</p>}
-    </>
-  );
+  return <TaskTopNote prefix="sspan" experimental={experimental(data.status)} estimated={data.scale.norms !== null} />;
 }
 
 /** The symmetry span task (#13): every address under `/symmetry-span`. */
