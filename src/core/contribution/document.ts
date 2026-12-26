@@ -64,7 +64,7 @@ function taskLine({ core, session }: TakenTest): string {
  * any answer was collected: many answers too fast, many unanswered, a long
  * run of one position, or a retake (`administration-conditions.md`).
  */
-export function isExcluded(session: Session, data: Pick<SessionData, "items" | "model">): boolean {
+export function isExcluded(session: Pick<Session, "mode" | "seed" | "responses" | "retake">, data: Pick<SessionData, "items" | "model">): boolean {
   const flags = patternFlags(
     detectPatterns(session.responses, session.seed, data.model.conditions, formLength(data, session.mode)),
   );

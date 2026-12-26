@@ -233,6 +233,33 @@ describe("after the last task", () => {
     expect(record()?.current?.extra?.answers).toHaveLength(1);
   });
 
+  it("a device clock set back during the extra items neither loses the record nor keeps the person there", async () => {
+    finishRun(finishedSession(shippedData(), 7, "short"));
+    open("/simple");
+    await heading(en["contribute.extra.title"]);
+    fireEvent.click(button(en["contribute.extra.begin"]));
+    await heading("Extra item 1 of 8");
+    const real = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(real - 3_600_000);
+    fireEvent.click(screen.getByRole("radio", { name: "Option 1" }));
+    fireEvent.click(button(en["test.submit"]));
+    await heading("Extra item 2 of 8");
+    expect(record()?.current?.extra?.answers).toHaveLength(1);
+    clock.mockRestore();
+    fireEvent.click(button(en["contribute.extra.leave"]));
+    await screen.findByText(en["contribute.result.sent"]);
+  });
+
+  it("a stored record that can no longer be read ends the contribution instead of holding the person", async () => {
+    finishRun(finishedSession(shippedData(), 7, "short"));
+    open("/simple");
+    await heading(en["contribute.extra.title"]);
+    localStorage.setItem(CONTRIBUTION_KEY, "{");
+    fireEvent.click(button(en["contribute.extra.leave"]));
+    await heading(en["std.run.doneTitle"]);
+    expect(calls).toEqual([]);
+  });
+
   it("items that cannot be loaded are skipped", async () => {
     candidates = null;
     finishRun(finishedSession(shippedData(), 7, "short"));

@@ -9,7 +9,7 @@ import { SESSION_TTL_MS } from "../config.ts";
 import { beginContribution, contributionAvailable, useContribution } from "../contribution/contribution.ts";
 import { ContributionOffer } from "../contribution/ContributionOffer.tsx";
 import { ContributionResult } from "../contribution/ContributionResult.tsx";
-import { useSendingText } from "../contribution/texts.ts";
+import { LocalNotice } from "./LocalNotice.tsx";
 import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH, newRun, nextInRun, RUN_PATHS, runIds, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
 import { extrasDue } from "../core/contribution/document.ts";
 import { recentCompletion } from "../core/session/storage.ts";
@@ -115,7 +115,6 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
   const { startRun } = useRun();
   const [checked, setChecked] = useState<ReadonlySet<MessageKey>>(new Set());
   const ready = CONSENTS.every((key) => checked.has(key));
-  const sendingText = useSendingText();
   // Answers of a retake are never sent, so it is not asked then.
   const [offered] = useState(() => contributionAvailable() && recentCompletion(Date.now()) === null);
   const [contribute, setContribute] = useState(false);
@@ -158,11 +157,7 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
         </Button>
       </div>
       <p className={shared.muted}>
-        {sendingText("start.notice.local")}
-        {t("start.notice.separator")}
-        <Link to="/privacy" className={shared.textLink}>
-          {t("start.notice.privacyLink")}
-        </Link>
+        <LocalNotice />
       </p>
     </section>
   );

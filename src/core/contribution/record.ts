@@ -129,8 +129,9 @@ export function utcMonth(now: number): string {
   return new Date(now).toISOString().slice(0, 7);
 }
 
-function monthNumber(month: string): number {
-  return Number(month.slice(0, 4)) * 12 + Number(month.slice(5));
+/** A month as a count, so that two can be subtracted; also of a day such as `2026-12-31`. */
+export function monthNumber(month: string): number {
+  return Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
 }
 
 /** The record parsed from a stored string, or null. */
@@ -155,10 +156,10 @@ export function pruneContribution(record: ContributionRecord, run: Run | null, n
   };
 }
 
-/** Adds a number to the record, once; the oldest goes when there are too many. */
+/** Keeps a number with the month of its latest sending, once; the oldest goes when there are too many. */
 export function withNumber(record: ContributionRecord, number: string, now: number): ContributionRecord {
-  if (record.numbers.some((n) => n.number === number)) return record;
-  return { ...record, numbers: [...record.numbers, { number, month: utcMonth(now) }].slice(-MAX_NUMBERS) };
+  const others = withoutNumber(record, number).numbers;
+  return { ...record, numbers: [...others, { number, month: utcMonth(now) }].slice(-MAX_NUMBERS) };
 }
 
 export function withoutNumber(record: ContributionRecord, number: string): ContributionRecord {

@@ -41,6 +41,13 @@ describe("the contribution record (#11)", () => {
     expect(withoutNumber(record, number).numbers).toEqual([]);
   });
 
+  it("answers sent again later are kept track of from the later month", () => {
+    const number = newNumber();
+    const again = withNumber(withNumber(EMPTY_RECORD, number, NOW), number, Date.UTC(2027, 1, 1));
+    expect(again.numbers).toEqual([{ number, month: "2027-02" }]);
+    expect(pruneContribution(again, null, Date.UTC(2029, 1, 1)).numbers).toHaveLength(1);
+  });
+
   it("reads only a well-formed record", () => {
     const record = withNumber({ ...EMPTY_RECORD, current: newContribution(NOW) }, newNumber(), NOW);
     expect(parseContribution(JSON.stringify(record))).toEqual(record);
