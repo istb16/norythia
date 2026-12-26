@@ -1368,16 +1368,16 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### CI とデプロイ
 
-- ワークフローは `.github/workflows/ci.yml` の 1 本で、`pull_request` と `push` で動きます。Node 26 を使い、コマンドはリポジトリのルートで実行します。
+- ワークフローは `.github/workflows/ci.yml` の 1 本で、`pull_request`、ブランチへの `push`、GitHub Release の公開（`release` の `published`）で動きます。Node 26 を使い、コマンドはリポジトリのルートで実行します。
 - すべてのアクションをコミット SHA で固定し、バージョンのコメントを付けます。Dependabot（npm とアクション、週 1 回）が更新します。
 - 最上位の権限は `contents: read` です。
 - ジョブ `verify`: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → 3 つの事前の登録の固定（`prereg-check.ts`）→ Chromium の導入 → `npm run test:browser` → `npm run build` → `npm run check:build` → `dist` をアーティファクトとしてアップロード。長いシミュレーションと生成物の作り直しは CI では実行せず、`npm run check:data` で手で実行します。
 - ジョブ `deploy`:
-  - `verify` の成功後、`main` への push で、かつフォークでない場合だけ動きます。
+  - `verify` の成功後、GitHub Release の公開で、かつプレリリースでもフォークでもない場合だけ動き、リリースのタグのコミットをデプロイします。`main` への push ではデプロイしません（所有者の決定 2026-12-26）。
   - `environment: production`、権限は `contents: read` と `checks: write`。
   - サイト URL のガード: `src/config.ts` に `"https://${FIREBASE_PROJECT_ID}.web.app"` が含まれない場合（シークレットが空の場合を含む）は失敗します。
   - `dist` をダウンロードし、Firebase Hosting の live チャンネルへデプロイします。`firebase-tools` のバージョンは 1 つに固定します。
-- 初回の `main` への push は、2 つのシークレットが登録され、`SITE_URL` がプロジェクトと一致するまで deploy で失敗します。手順は [`deployment.md`](../development/deployment.md) にあります。
+- リリースを公開しても、環境 `production` がタグ `v*` からのデプロイを許可し、2 つのシークレットが登録され、`SITE_URL` がプロジェクトと一致するまで deploy で失敗します。手順は [`deployment.md`](../development/deployment.md) にあります。
 
 ### 項目パラメータの較正
 

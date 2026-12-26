@@ -2,7 +2,13 @@ name: CI
 
 on:
   pull_request:
+  # Branches only: a release creates its tag, and the release event below
+  # already runs for it.
   push:
+    branches: ["**"]
+  # Publishing a GitHub Release deploys the tagged commit.
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -43,7 +49,7 @@ jobs:
 
   deploy:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.repository.fork == false
+    if: github.event_name == 'release' && github.event.release.prerelease == false && github.event.repository.fork == false
     runs-on: ubuntu-latest
     environment: production
     permissions:
