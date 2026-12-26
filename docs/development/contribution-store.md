@@ -6,18 +6,18 @@
 
 ## 保存先を作る
 
-サイトの配信とは別の Firebase プロジェクトにします。配信の権限を持つ CI やほかの作業から、回答に触れられないようにするためです。
+サイトを配信している Firebase プロジェクト（`norythia-2453c`）に足します（所有者の希望 2026-12-26）。デプロイ用のサービスアカウントは [`deployment.md`](./deployment.md) の 3 つのロールだけなら回答を読めないので、ロールを足さないでください。
 
-1. [Firebase のコンソール](https://console.firebase.google.com/)で、新しいプロジェクトを Spark プラン（無料）で作ります。Google Analytics は付けません。
-2. Firestore を `(default)` の名前、Standard エディション、場所 `asia-northeast1`（東京）、本番モードで作ります。場所はあとから変えられません。同意の文は「東京」と書いているので、ほかの場所にするときは文も直します。
-3. 規則を入れます。リポジトリの `contribution-store/` で実行します。
+1. [Firestore の画面](https://console.firebase.google.com/project/norythia-2453c/firestore)で「データベースを作成」を押し、`(default)` の名前、Standard エディション、場所 `asia-northeast1`（東京）、本番環境モードで作ります。場所はあとから変えられません。同意の文は「東京」と書いているので、ほかの場所にするときは文も直します。
+2. 「ルール」タブの中身を、`contribution-store/firestore.rules` の中身に置き換えて公開します。コマンドで入れるときは、`contribution-store/` で次を実行します。
 
    ```bash
-   npx firebase-tools@16.0.1 deploy --only firestore:rules --project <プロジェクトの ID>
+   npx firebase-tools@16.0.1 deploy --only firestore:rules --project norythia-2453c
    ```
 
-4. プロジェクトにウェブアプリを足し、API キーを確かめます。Google Cloud のコンソールで、キーの API の制限を Cloud Firestore API だけにし、ウェブサイトの制限は付けません（送信のときに参照元を付けないため）。キーは秘密ではなく、守るのは規則です。
-5. プロジェクトを開ける人を所有者だけにし、2 段階認証を有効にします。
+3. [プロジェクトの設定](https://console.firebase.google.com/project/norythia-2453c/settings/general)の「マイアプリ」で、ウェブアプリの `apiKey` を確かめます（なければウェブアプリを足します）。キーは Firebase のサービスだけに限られていることを確かめ、ウェブサイトの制限は付けません（送信のときに参照元を付けないため）。キーは秘密ではなく、守るのは規則です。
+4. プロジェクトを開ける人を確かめ、2 段階認証を有効にします。
+5. プランが Spark なら、無料枠を超えても保存が止まるだけで請求はありません。Blaze なら、超えた分が請求されるので、予算のアラートを付けます。
 
 ## 公開するときに変えるもの
 

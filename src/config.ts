@@ -40,7 +40,7 @@ export const SIMPLE_GAP_POINTS = 10;
 
 /**
  * The Firestore database that keeps the answers people chose to contribute
- * (#11, owner's decision 2026-12-26), in a Firebase project of its own.
+ * (#11, owner's decision 2026-12-26), in the Firebase project that hosts the site.
  * Both values are public ids, not secrets. While it is null, contributing is
  * offered nowhere and nothing is sent; how to set it up and what has to change
  * with it: docs/development/contribution-store.md.

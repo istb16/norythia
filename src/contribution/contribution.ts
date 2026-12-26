@@ -5,6 +5,7 @@ import { readRun, type Run } from "../core/battery/run.ts";
 import { deleteDocument, sendDocument, type DeleteOutcome } from "../core/contribution/client.ts";
 import type { ContributionDocument, Device } from "../core/contribution/document.ts";
 import {
+  continued,
   EMPTY_RECORD,
   newContribution,
   pruneContribution,
@@ -76,6 +77,13 @@ export function updateContribution(number: string, change: Partial<Contribution>
   write({ ...stored, current: { ...stored.current, ...change } });
 }
 
+/** The simple mode's run goes on to the normal mode: its remaining tasks are to be sent too. */
+export function continueContribution(): void {
+  const stored = readContribution();
+  const next = continued(stored);
+  if (next !== stored) write(next);
+}
+
 let sending: Promise<boolean> | null = null;
 
 /** Sends the contribution once. The number is kept before the request, so it can be deleted even if the reply is lost. */
@@ -85,8 +93,13 @@ export function sendContribution(number: string, document: ContributionDocument)
   sending ??= (async () => {
     // Without the number in storage the person could not delete it later.
     if (!write(withNumber(readContribution(), number, Date.now()))) return false;
-    const sent = await sendDocument((input, init) => fetch(input, init), store, number, document);
-    if (sent) updateContribution(number, { state: "sent" });
+    const fetchImpl = (input: string, init?: RequestInit) => fetch(input, init);
+    // The store lets nothing be changed, so the earlier document is deleted and the fuller one added under its number.
+    const replaces = readContribution().current?.replaces === true;
+    if (replaces && (await deleteDocument(fetchImpl, store, number)) === "failed") return false;
+    const sent = await sendDocument(fetchImpl, store, number, document);
+    // Not when the run went on to the normal mode meanwhile: then the rest is still to come.
+    if (sent && readContribution().current?.replaces === replaces) updateContribution(number, { state: "sent" });
     return sent;
   })().finally(() => {
     sending = null;

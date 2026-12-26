@@ -6,12 +6,33 @@ import candidatesJson from "../../public/data/candidates/items.v1.json";
 import { App } from "../App.tsx";
 import { CONTRIBUTION_KEY, PREFS_KEY } from "../core/battery/keys.ts";
 import { newRun, readRun, saveRun, withBegun } from "../core/battery/run.ts";
+import type { BaseSession } from "../core/battery/types.ts";
 import { DOCUMENT_FIELDS, type DocumentField } from "../core/contribution/document.ts";
 import { parseContribution, showNumber } from "../core/contribution/record.ts";
+import { playMrot } from "../core/mental-rotation/testing.ts";
+import { playScode } from "../core/symbol-coding/testing.ts";
+import { playSspan } from "../core/symmetry-span/testing.ts";
+import { playVocab } from "../core/vocabulary/testing.ts";
 import type { Session } from "../core/session/engine.ts";
 import { recordCompletion, utcDay } from "../core/session/storage.ts";
 import { en } from "../i18n/messages/en.ts";
-import { finishedSession, preloadScreens, rapidSession, shippedData, sspanFetch } from "../screens/testing.tsx";
+import { CombinedScreen } from "../screens/CombinedScreen.tsx";
+import {
+  finishedSession,
+  mrotShippedData,
+  mrotSlot,
+  preloadScreens,
+  rapidSession,
+  renderScreen,
+  scodeShippedData,
+  scodeSlot,
+  shippedData,
+  sspanFetch,
+  sspanShippedData,
+  sspanSlot,
+  vocabShippedData,
+  vocabSlot,
+} from "../screens/testing.tsx";
 import { beginContribution, startContribution, updateContribution } from "./contribution.ts";
 
 vi.mock(import("../config.ts"), async (original) => ({ ...(await original()), CONTRIBUTION_STORE: { projectId: "p", apiKey: "k" } }));
@@ -148,6 +169,54 @@ describe("after the last task", () => {
     open("/simple");
     await screen.findByText(en["contribute.result.sent"]);
     expect(calls).toHaveLength(1);
+  });
+
+  it("going on to the normal mode replaces what was sent, under the same number, with the remaining tasks added", async () => {
+    const session = finishedSession(shippedData(), 7, "short");
+    finishRun(session);
+    const number = record()?.current?.number ?? "";
+    updateContribution(number, { extraDone: true });
+    open("/simple");
+    await screen.findByText(en["contribute.result.sent"]);
+    fireEvent.click(document.querySelector("[data-simple-more] button") as HTMLElement);
+    await waitFor(() => expect(readRun()?.plan).toBe("combined"));
+    expect(record()?.current).toMatchObject({ number, state: "open", replaces: true });
+    expect(calls).toHaveLength(1);
+
+    // The remaining tasks of the run, finished.
+    cleanup();
+    const run = readRun();
+    if (run === null) throw new Error("the run is gone");
+    const at = Date.now();
+    const done = { completedDay: utcDay(at), updatedAt: at };
+    const rest = [
+      { ...playSspan(sspanShippedData(), 11, at - 3_600_000), ...done },
+      { ...playMrot(mrotShippedData(), 12, at - 3_600_000, { form: "short", blocks: 2 }), ...done },
+      { ...playScode(scodeShippedData(), 13, at - 3_600_000, { responses: 50 }), ...done },
+      { ...playVocab(vocabShippedData(), 14, at - 3_600_000, { form: "short" }), ...done },
+    ] as const;
+    const ids = ["symmetry-span", "mental-rotation", "symbol-coding", "vocabulary"];
+    saveRun({ ...ids.reduce((all, id, i) => withBegun(all, id, rest[i] as BaseSession, at), run), finishedAt: at });
+    storeStatus = 503;
+    await act(async () => {
+      renderScreen(<CombinedScreen />, {
+        path: "/combined",
+        session,
+        locale: "en",
+        others: [sspanSlot(sspanShippedData(), rest[0]), mrotSlot(mrotShippedData(), rest[1]), scodeSlot(scodeShippedData(), rest[2]), vocabSlot(vocabShippedData(), rest[3])],
+      });
+    });
+    // The earlier answers could not be deleted, so nothing was added either.
+    await screen.findByText(en["contribute.result.failed"]);
+    expect(calls.map((call) => call.method)).toEqual(["POST", "DELETE"]);
+    storeStatus = 200;
+    fireEvent.click(button(en["contribute.result.retry"]));
+    await screen.findByText(en["contribute.result.sent"]);
+    expect(calls.map((call) => call.method)).toEqual(["POST", "DELETE", "DELETE", "POST"]);
+    expect(calls.at(-1)?.url).toContain(`documentId=${number}`);
+    const { fields } = JSON.parse(calls.at(-1)?.body ?? "") as { fields: Record<DocumentField, { stringValue: string }> };
+    for (const field of ["matrix", "symmetry_span", "mental_rotation", "symbol_coding", "vocabulary"] as const) expect(fields[field].stringValue, field).not.toBe("");
+    expect(record()).toMatchObject({ numbers: [{ number }], current: { state: "sent" } });
   });
 
   it("the extra items can be left for the result, keeping what was answered", async () => {

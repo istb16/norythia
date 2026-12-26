@@ -1368,7 +1368,7 @@ export const en: Record<MessageKey, string> = {
     "We receive your answers, the time each took, your age group and the like. We do not ask for your name or contact details. {count} unscored items are added at the end. You can delete your answers later.",
   "contribute.offer.more": "Details",
   "contribute.info.sent":
-    "Sent: the items shown, your answers, the time each took, how often you left the page, the version of the items and the number that decided which were shown, the month, the kind of device (phone, tablet or computer), the display language, and the age group, sex and education you give.",
+    "Sent: the items shown, your answers, the time each took, how often you left the page, the version of the items and the number that decided which were shown, the month, the kind of device (phone, tablet or computer), the display language, and the age group, sex and education you give. If you go on from the simple mode to the normal mode, your answers to the remaining tasks are sent too.",
   "contribute.info.notSent":
     "Not sent: your name, contact details, date of birth, device model, estimated values and the analytics number. Nothing is sent when, in the figural task, many answers were too fast or missing or one position was chosen again and again, or when it was a repeat.",
   "contribute.info.use":
@@ -1416,7 +1416,7 @@ export const en: Record<MessageKey, string> = {
   "contribute.delete.failed": "The answers could not be deleted. Please check your connection and try again.",
   "contribute.privacy.heading": "Contributing answers",
   "contribute.privacy.body":
-    "Only if you choose it before starting, your answers are sent once after you finish. Without it, what you take and your result stay the same. It is separate from allowing visit measurement. This browser keeps your choice, your answers to the extra items and the numbers that delete what was sent.",
+    "Only if you choose it before starting, your answers are sent after you finish. If you go on from the simple mode to the normal mode, they are replaced by ones that include the remaining tasks. Without it, what you take and your result stay the same. It is separate from allowing visit measurement. This browser keeps your choice, your answers to the extra items and the numbers that delete what was sent.",
   "contribute.privacy.input": "Delete by number",
 
   "notFound.title": "Page not found",

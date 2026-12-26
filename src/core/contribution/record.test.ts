@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newRun } from "../battery/run.ts";
-import { EMPTY_RECORD, newContribution, newNumber, parseContribution, pruneContribution, readNumber, showNumber, withNumber, withoutNumber } from "./record.ts";
+import { continued, EMPTY_RECORD, newContribution, newNumber, parseContribution, pruneContribution, readNumber, showNumber, withNumber, withoutNumber } from "./record.ts";
 
 const NOW = Date.UTC(2026, 11, 26);
 
@@ -19,6 +19,17 @@ describe("the contribution record (#11)", () => {
     expect(pruneContribution(record, newRun(NOW), NOW).current).toEqual(record.current);
     expect(pruneContribution(record, newRun(NOW + 1), NOW).current).toBeNull();
     expect(pruneContribution(record, null, NOW).current).toBeNull();
+  });
+
+  it("going on to the normal mode reopens what was sent or tried, not what was excluded or deleted", () => {
+    const current = newContribution(1);
+    const tried = withNumber({ ...EMPTY_RECORD, current: { ...current, state: "sent" } }, current.number, Date.now());
+    expect(continued(tried).current).toMatchObject({ state: "open", replaces: true });
+    expect(continued({ ...EMPTY_RECORD, current }).current).toEqual(current);
+    for (const state of ["excluded", "deleted"] as const) {
+      const over = { ...tried, current: { ...current, state } };
+      expect(continued(over)).toBe(over);
+    }
   });
 
   it("a number is kept as long as its answers can be in the store", () => {
