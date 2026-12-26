@@ -22,6 +22,7 @@
     "gen:piaac": "node tools/norms/piaac-cli.ts",
     "report:validation": "node tools/validation/cli.ts",
     "report:conditions": "node tools/conditions/report.ts",
+    "report:contributions": "node tools/contribution/report.ts",
     "gen:reestimate": "node tools/reestimate/cli.ts",
     "sim:baseline": "node tools/reestimate/baseline-cli.ts",
     "sim:simple-mode": "node tools/simple-mode/cli.ts",
