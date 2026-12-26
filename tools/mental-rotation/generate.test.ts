@@ -50,6 +50,7 @@ const FIGURES_BY_VERSION: Record<string, string> = {
   "2026.12.08-1": "56daa844ee0d985e57218da3bd27dca9549eab044df47b076d37681039a332b2",
   "2026.12.08-2": "56daa844ee0d985e57218da3bd27dca9549eab044df47b076d37681039a332b2",
   "2026.12.17-1": "56daa844ee0d985e57218da3bd27dca9549eab044df47b076d37681039a332b2",
+  "2026.12.26-1": "821fd84b4fbcd57d30e7846ad78374fdb5a1551559258d7f490594a1a37463b8",
 };
 
 // One table computation is shared, made on first use inside a test (so its time
@@ -113,7 +114,7 @@ describe("gen:mental-rotation", { timeout: 120_000 }, () => {
   it("the figure file is the generator's output, and a new figure file needs a new data version", () => {
     const committed = readFileSync(new URL(FILE_NAMES.figures, OUT_DIR), "utf8");
     expect(JSON.parse(committed)).toEqual(buildFigures().file);
-    expect((JSON.parse(committed) as { figures: unknown[] }).figures).toHaveLength(GENERATOR.COUNT);
+    expect((JSON.parse(committed) as { figures: unknown[] }).figures).toHaveLength(GENERATOR.COUNT + 45);
     expect((JSON.parse(committed) as { generator: { salt: string } }).generator.salt).toBe(SEEDS.FIGURES);
     const withoutVersion = committed.replace(/"dataVersion": "[^"]*"/, '"dataVersion": ""');
     expect(FIGURES_BY_VERSION[DATA_VERSION]).toBe(sha(withoutVersion));

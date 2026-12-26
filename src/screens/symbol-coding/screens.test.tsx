@@ -10,7 +10,7 @@ import { recordCompletionOf, saveStoredSession, utcDay } from "../../core/batter
 import { MAX_WEIGHTED_LENGTH, weightedLength } from "../../core/share/share.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { isOutsideClaim, SCODE_NOTES, scodeNotes, type ScodeNote } from "../../core/symbol-coding/conditions.ts";
-import { digitAt, mapping, practiceDigits } from "../../core/symbol-coding/content.ts";
+import { digitAt, mapping, practiceDigits, sittingGlyphs } from "../../core/symbol-coding/content.ts";
 import { SCODE_ID, SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import {
   bandResult,
@@ -206,7 +206,7 @@ describe("glyphs", () => {
     // The asked symbol is the glyph the mapping gives its digit.
     const order = mapping(SEED);
     const asked = digitAt(SEED, 0);
-    const glyph = data.glyphs.glyphs[order[asked - 1] as number];
+    const glyph = sittingGlyphs(data.glyphs, SEED)[order[asked - 1] as number];
     const target = screen.getByRole("img", { name: en["scode.trial.symbol"] });
     const lines = [...target.querySelectorAll("line")].map((l) => ["x1", "y1", "x2", "y2"].map((a) => Number(l.getAttribute(a))));
     expect(lines).toEqual(glyph?.segments);

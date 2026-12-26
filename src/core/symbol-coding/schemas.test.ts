@@ -14,6 +14,11 @@ function nineGlyphs(): number[] {
   return out;
 }
 
+/** The nine glyphs as a set of the data file. */
+function glyphSet() {
+  return nineGlyphs().map((m, i) => ({ id: `g${i + 1}`, segments: segmentsOf(m).map((s) => [...s]) }));
+}
+
 const table = (floor: number, ceiling: number, zLow: number, zHigh: number) => {
   const n = ceiling - floor - 1;
   return { floor, ceiling, zLow, zHigh, z: Array.from({ length: n }, (_, i) => Math.round((zLow + ((zHigh - zLow) * (i + 1)) / (n + 1)) * 1e4) / 1e4) };
@@ -40,7 +45,7 @@ function files(): Mutable & ScFiles {
   const value = (id: "A1" | "A2" | "A3", v: number, threshold: number, direction: "min" | "max") => ({ id, value: v, threshold, direction, met: conditionMet({ id, value: v }) });
   return {
     manifest: { schemaVersion: 1, dataVersion: dv, provisional: true, files: { glyphs: "glyphs.v1.json", model: "model.v1.json", scale: "scale.v1.json", status: "status.v1.json" } },
-    glyphs: { schemaVersion: 1, dataVersion: dv, generator: { version: "v", salt: "glyphs" }, glyphs: nineGlyphs().map((m, i) => ({ id: `g${i + 1}`, segments: segmentsOf(m).map((s) => [...s]) })) },
+    glyphs: { schemaVersion: 1, dataVersion: dv, generator: { version: "v", salt: "glyphs" }, glyphs: glyphSet(), extraSets: [{ salt: "glyphs:1", glyphs: glyphSet() }] },
     model: { schemaVersion: 1, dataVersion: dv, blockSeconds: 90, practiceTrials: 9, maxResponses: 900, estimatedMinutes: 5, minStepMs: 300, clockToleranceMs: 2000, conditions: { accuracy: { min: 0.8 } } },
     scale: {
       schemaVersion: 1,
@@ -178,6 +183,13 @@ describe("the symbol coding data files", () => {
     // A well-formed id in the wrong place, so only the order rule can fire.
     rejects((f) => { g(f)[0]!.id = "g2"; }, /^glyphs: glyph ids must be g1 to g9 in order$/);
     expect(orientations(nineGlyphs()[0] as number)).toHaveLength(8);
+  });
+
+  it("reject an extra glyph set that breaks a rule of a set, or repeats a salt", () => {
+    const extra = (f: Mutable) => (f.glyphs as { extraSets: { salt: string; glyphs: { id: string; segments: number[][] }[] }[] }).extraSets;
+    rejects((f) => { extra(f)[0]!.glyphs.pop(); }, /Invalid length: Expected 9 but received 8/);
+    rejects((f) => { extra(f)[0]!.glyphs[1]!.segments = extra(f)[0]!.glyphs[0]!.segments; }, /differ in at least 4/);
+    rejects((f) => { extra(f)[0]!.salt = "glyphs"; }, /every glyph set must have its own salt/);
   });
 
   it("reject a file whose dataVersion is not the manifest's", () => {

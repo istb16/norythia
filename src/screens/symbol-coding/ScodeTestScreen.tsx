@@ -5,7 +5,7 @@ import { modalOpen } from "../../components/ui/ConfirmDialog.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
 import { BLOCK_WARNING_LEFT_MS, TimeAnnouncement } from "../../components/ui/Timer.tsx";
 import { blockElapsed, seeBlock, type PageClock } from "../../core/symbol-coding/clock.ts";
-import { digitAt, digitOfKey, mapping } from "../../core/symbol-coding/content.ts";
+import { digitAt, digitOfKey, mapping, sittingGlyphs } from "../../core/symbol-coding/content.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import {
   blockLimitMs,
@@ -61,6 +61,7 @@ export function ScodeTestScreen() {
   const tolerance = data.model.clockToleranceMs;
   const seed = session?.seed ?? 0;
   const order = useMemo(() => mapping(seed), [seed]);
+  const glyphs = useMemo(() => sittingGlyphs(data.glyphs, seed), [data.glyphs, seed]);
 
   useLayoutEffect(() => {
     sessionRef.current = session;
@@ -200,7 +201,7 @@ export function ScodeTestScreen() {
           </p>
         )}
         <CodingView
-          glyphs={data.glyphs.glyphs}
+          glyphs={glyphs}
           order={order}
           asked={capped ? null : digitAt(session.seed, count)}
           askedKey={`${running ?? ""}:${count}`}

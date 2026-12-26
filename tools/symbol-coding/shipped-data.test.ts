@@ -50,6 +50,7 @@ describe("the shipped symbol coding data", () => {
     expect(data.glyphs.generator.salt).toBe(review.accepted);
     expect(record.glyphs.salt).toBe(review.accepted);
     expect(data.glyphs.glyphs).toEqual(glyphEntries(drawGlyphs(review.accepted as string)));
+    expect(data.glyphs.extraSets).toEqual(review.extra.map((salt) => ({ salt, glyphs: glyphEntries(drawGlyphs(salt)) })));
     expect(record.review).toEqual(review);
   });
 

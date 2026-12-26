@@ -60,7 +60,7 @@ describe("mental rotation data files", () => {
     expect(missedConditions(data.status)).toEqual(data.status.conditions.filter((c) => !c.met).map((c) => c.id));
     expect(formLength(data.items)).toBe(24 + 24 + 6 + 6);
     expect(data.correction.forms.standard.items).toBe(formLength(data.items));
-    expect(data.figures.figures).toHaveLength(12);
+    expect(data.figures.figures).toHaveLength(57);
   });
 
   it("a synthetic miss of each condition makes the files experimental; all met makes them not", () => {
@@ -133,8 +133,8 @@ describe("mental rotation data files", () => {
       f.figures.figures[0].cubes[9] = [50, 50, 50];
     }, /face-connected/);
     rejects((f) => {
-      f.figures.figures = f.figures.figures.slice(1);
-    }, /^figures: Invalid length: Expected 12 but received 11$/);
+      f.figures.figures = f.figures.figures.slice(0, 11);
+    }, /^figures: Invalid length: Expected >=12 but received 11$/);
     rejects((f) => {
       f.figures.figures[1].id = f.figures.figures[0].id;
     }, /^figures: figure ids must be distinct$/);

@@ -39,6 +39,13 @@ export function formBlockIds(form: MrotForm): readonly BlockId[] {
   return form === "short" ? MROT_SHORT_BLOCKS : BLOCK_IDS;
 }
 
+/**
+ * The figures one sitting shows: as many as the source's sittings and as the
+ * figure margin assumes (rule.ts `MARGIN.OWN_FIGURES`). The figure file may
+ * hold more; each sitting draws this many from it (`content.ts`).
+ */
+export const MROT_SITTING_FIGURES = 12;
+
 const Versioned = versioned(MROT_SCHEMA_VERSION);
 const Finite = v.pipe(v.number(), v.finite());
 const Positive = v.pipe(v.number(), v.finite(), v.gtValue(0));
@@ -124,7 +131,7 @@ export const MrotFiguresSchema = v.pipe(
           v.check((f) => connected(asCubes(f.cubes)), "a figure's 10 cubes must be face-connected"),
         ),
       ),
-      v.length(12),
+      v.minLength(MROT_SITTING_FIGURES),
     ),
   }),
   v.check((f) => new Set(f.figures.map((x) => x.id)).size === f.figures.length, "figure ids must be distinct"),

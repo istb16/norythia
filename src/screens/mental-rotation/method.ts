@@ -1,6 +1,6 @@
 import { RETAKE_DAYS } from "../../config.ts";
 import { correctCount } from "../../core/mental-rotation/content.ts";
-import { formBlocks, formLength, missedConditions, type MrotData } from "../../core/mental-rotation/schemas.ts";
+import { formBlocks, formLength, missedConditions, MROT_SITTING_FIGURES, type MrotData } from "../../core/mental-rotation/schemas.ts";
 import { BLOCK_MAX } from "../../core/mental-rotation/totals.ts";
 import type { FormatVars, MessageKey, Translate } from "../../i18n/index.ts";
 import { formatDecimal, formatPercent } from "../format.ts";
@@ -67,6 +67,7 @@ export function mrotMethodVars(t: Translate, data: MrotData): FormatVars {
     ...alternativeVars(data),
     cubes: figures.figures[0]?.cubes.length ?? NaN,
     figures: figures.figures.length,
+    sittingFigures: MROT_SITTING_FIGURES,
     practice: model.practice.trials,
     blockMax: BLOCK_MAX,
     ...estimationVars(model.quadrature, correction.theta),

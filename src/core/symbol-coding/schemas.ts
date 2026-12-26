@@ -64,25 +64,35 @@ function maskOrNull(segments: readonly (readonly number[])[]): Mask | null {
   }
 }
 
+/** Nine glyphs shown together: one draw of the generator. */
+const GlyphSetSchema = v.pipe(
+  v.array(v.strictObject({ id: v.pipe(v.string(), v.regex(/^g[1-9]$/)), segments: v.pipe(v.array(SegmentSchema), v.length(SEGMENTS_PER_GLYPH)) })),
+  v.length(GLYPH_COUNT),
+  v.check((set) => set.every((g, i) => g.id === `g${i + 1}`), "glyph ids must be g1 to g9 in order"),
+  v.check((set) => set.every((g) => {
+    const mask = maskOrNull(g.segments);
+    return mask !== null && inFamily(mask);
+  }), "every glyph must be four connected lattice segments spanning the box"),
+  v.check((set) => {
+    const masks = set.map((g) => maskOrNull(g.segments));
+    if (masks.some((m) => m === null)) return true;
+    return masks.every((a, i) => masks.every((b, j) => j <= i || difference(a as Mask, b as Mask) >= MIN_GLYPH_DIFFERENCE));
+  }, `every two glyphs must differ in at least ${MIN_GLYPH_DIFFERENCE} segments under every symmetry`),
+);
+
+/**
+ * `glyphs` is the pre-registered draw; `extraSets` are the further draws of
+ * the same generator, added outside the pre-registration. A sitting shows one
+ * set (`sittingGlyphs` in content.ts); glyphs of two sets are never mixed.
+ */
 export const ScGlyphsSchema = v.pipe(
   v.strictObject({
     ...Versioned,
     generator: v.strictObject({ version: Text, salt: Text }),
-    glyphs: v.pipe(
-      v.array(v.strictObject({ id: v.pipe(v.string(), v.regex(/^g[1-9]$/)), segments: v.pipe(v.array(SegmentSchema), v.length(SEGMENTS_PER_GLYPH)) })),
-      v.length(GLYPH_COUNT),
-    ),
+    glyphs: GlyphSetSchema,
+    extraSets: v.array(v.strictObject({ salt: Text, glyphs: GlyphSetSchema })),
   }),
-  v.check((f) => f.glyphs.every((g, i) => g.id === `g${i + 1}`), "glyph ids must be g1 to g9 in order"),
-  v.check((f) => f.glyphs.every((g) => {
-    const mask = maskOrNull(g.segments);
-    return mask !== null && inFamily(mask);
-  }), "every glyph must be four connected lattice segments spanning the box"),
-  v.check((f) => {
-    const masks = f.glyphs.map((g) => maskOrNull(g.segments));
-    if (masks.some((m) => m === null)) return true;
-    return masks.every((a, i) => masks.every((b, j) => j <= i || difference(a as Mask, b as Mask) >= MIN_GLYPH_DIFFERENCE));
-  }, `every two glyphs must differ in at least ${MIN_GLYPH_DIFFERENCE} segments under every symmetry`),
+  v.check((f) => new Set([f.generator.salt, ...f.extraSets.map((s) => s.salt)]).size === f.extraSets.length + 1, "every glyph set must have its own salt"),
 );
 export type ScGlyphs = v.InferOutput<typeof ScGlyphsSchema>;
 

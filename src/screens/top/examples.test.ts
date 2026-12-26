@@ -33,7 +33,7 @@ describe("top page examples (#19)", () => {
 
   it("the rotation example matches none of the task's figures, at any turn or mirrored", () => {
     const figures = mrotShippedData().figures.figures;
-    expect(figures.length).toBe(12);
+    expect(figures.length).toBe(57);
     const example = cubeCanonical(ROTATION_EXAMPLE.cubes).key;
     const mirror = cubeCanonical(ROTATION_EXAMPLE.cubes.map(([x, y, z]) => [-x, y, z] as Cube)).key;
     expect(example).not.toBe(mirror);
@@ -45,8 +45,9 @@ describe("top page examples (#19)", () => {
   });
 
   it("the coding example's symbols match none of the task's, under any symmetry", () => {
-    const glyphs = scodeShippedData().glyphs.glyphs;
-    expect(glyphs.length).toBe(9);
+    const file = scodeShippedData().glyphs;
+    const glyphs = [file.glyphs, ...file.extraSets.map((s) => s.glyphs)].flat();
+    expect(glyphs.length).toBe(8 * 9);
     const shipped = new Set(glyphs.map((g) => canonical(maskOf(g.segments as never))));
     for (const { segments } of CODING_EXAMPLE.key) {
       expect(shipped.has(canonical(maskOf(segments as never)))).toBe(false);

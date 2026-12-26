@@ -16,8 +16,10 @@ import { GENERATOR, GLYPH_EXCLUSIONS, SEEDS } from "./rule.ts";
  *
  * The review file `glyph-review.json` makes the draw reproducible: the
  * generator draws with the first salt not in `rejected`, and the data files
- * are written only when `accepted` names that salt (H5). Glyphs are never
- * picked or edited by hand.
+ * are written only when `accepted` names that salt (H5). `extra` lists the
+ * salts of the further sets (outside the pre-registration): each sitting
+ * shows one set. A set the owner turns down is left out of `extra`; glyphs
+ * are never picked or edited by hand.
  */
 
 /** The version written to `glyphs.v1.json`; change it when the draw rule changes. */
@@ -61,6 +63,7 @@ export const ReviewSchema = v.strictObject({
     }),
   ),
   accepted: v.nullable(v.pipe(v.string(), v.minLength(1))),
+  extra: v.optional(v.array(v.pipe(v.string(), v.regex(/^glyphs:[1-9][0-9]*$/))), []),
 });
 export type Review = v.InferOutput<typeof ReviewSchema>;
 
@@ -103,6 +106,11 @@ export function checkH5(review: Review): string {
   const salt = drawSalt(review);
   if (review.accepted === null) throw new HardStop("H5", `no draw is accepted; the owner reviews the draw with salt ${salt} (npm run gen:symbol-coding -- --preview <file>)`);
   if (review.accepted !== salt) throw new HardStop("H5", `the accepted salt ${review.accepted} is not ${salt}, the first salt not rejected`);
+  const others = new Set([salt, ...review.rejected.map((r) => r.salt)]);
+  for (const extra of review.extra) {
+    if (others.has(extra)) throw new HardStop("H5", `the extra salt ${extra} is listed twice, accepted or rejected`);
+    others.add(extra);
+  }
   return salt;
 }
 

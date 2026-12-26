@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { blockContent, blockOrder, practiceContent, sittingContent, trialScore, type BlockContent } from "./content.ts";
+import { blockContent, blockOrder, practiceContent, sittingContent, sittingFigures, trialScore, type BlockContent } from "./content.ts";
 import { canonical, reflect } from "./figures.ts";
 import type { Cube } from "./projection.ts";
+import { MROT_SITTING_FIGURES } from "./schemas.ts";
 import { mrotShippedFiles } from "./testing.ts";
 import { BLOCK_IDS } from "./totals.ts";
 
@@ -33,7 +34,7 @@ describe("mental rotation content", () => {
         const uses = new Map<number, number>();
         for (const t of b.trials) uses.set(t.figure, (uses.get(t.figure) ?? 0) + 1);
         if (b.alternatives === 2) {
-          expect(uses.size).toBe(data.figures.figures.length);
+          expect(uses.size).toBe(MROT_SITTING_FIGURES);
           expect([...uses.values()].every((n) => n === 2)).toBe(true);
         } else {
           expect(uses.size).toBe(b.trials.length);
@@ -62,6 +63,22 @@ describe("mental rotation content", () => {
         }
       }
     }
+  });
+
+  it("shows the sitting's 12 figures in every block, both forms and the practice, and every figure of the file in some sitting", () => {
+    const shown = new Set<number>();
+    for (const seed of SEEDS) {
+      const own = sittingFigures(data, seed);
+      expect(new Set(own).size).toBe(MROT_SITTING_FIGURES);
+      for (const f of own) shown.add(f);
+      const used = [...sittingContent(data, seed), ...sittingContent(data, seed, "short"), ...practiceContent(data, seed, 4)].flatMap((b) => b.trials.map((t) => t.figure));
+      expect(used.every((f) => own.includes(f))).toBe(true);
+    }
+    expect(shown.size).toBe(data.figures.figures.length);
+  });
+
+  it("refuses a figure file with fewer figures than a sitting needs", () => {
+    expect(() => sittingFigures({ figures: { ...data.figures, figures: data.figures.figures.slice(0, 11) } }, 1)).toThrow(/only 11 figures/);
   });
 
   it("follows the recorded angle schemes", () => {
@@ -140,12 +157,12 @@ describe("mental rotation content", () => {
         "8-paired",
         [
           [
-            10,
+            7,
             225,
             "m0 r0 m180 r180 m90 r270 m270 r90",
           ],
           [
-            9,
+            49,
             315,
             "r180 m180 m0 r0 r90 m270 m90 r270",
           ],
@@ -157,12 +174,12 @@ describe("mental rotation content", () => {
         "2-mixed",
         [
           [
-            1,
+            53,
             180,
             "r90 m225",
           ],
           [
-            2,
+            31,
             0,
             "m135 r45",
           ],
@@ -181,12 +198,12 @@ describe("content errors and the pinned block types", () => {
         "8-mixed",
         [
           [
-            9,
+            49,
             180,
             "r135 m135 r45 m270 r90 r0 m45 m0",
           ],
           [
-            0,
+            31,
             270,
             "r45 r180 m225 r225 m0 m180 m90 r0",
           ],
@@ -198,12 +215,12 @@ describe("content errors and the pinned block types", () => {
         "2-paired",
         [
           [
-            9,
+            49,
             135,
             "m180 r180",
           ],
           [
-            11,
+            22,
             45,
             "m270 r90",
           ],

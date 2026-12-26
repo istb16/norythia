@@ -1,4 +1,5 @@
 {
   "rejected": [],
-  "accepted": "glyphs"
+  "accepted": "glyphs",
+  "extra": ["glyphs:1", "glyphs:2", "glyphs:3", "glyphs:4", "glyphs:5", "glyphs:6", "glyphs:7"]
 }

@@ -32,7 +32,7 @@ function snapshot(): Record<string, string> {
 }
 
 const entry = (salt: string) => ({ salt, glyphs: glyphEntries(drawGlyphs(salt)).map((g) => g.segments), reason: "test" });
-const ACCEPT_FIRST = { rejected: [], accepted: "glyphs" };
+const ACCEPT_FIRST = { rejected: [], accepted: "glyphs", extra: [] };
 
 /** Runs the generator into a fresh folder, without the lock (lock-order.test.ts covers it); returns the code, the folder and the messages. */
 function run(options: RunGenerateOptions) {
@@ -174,14 +174,14 @@ describe("hard stops write nothing", () => {
   });
 
   it("H5: a review file that accepts nothing stops the normal run and --check", () => {
-    for (const check of [false, true]) expectStop(run({ check, review: { rejected: [], accepted: null } }), "H5");
-    expectStop(run({ review: { rejected: [entry("glyphs")], accepted: "glyphs" } }), "H5");
+    for (const check of [false, true]) expectStop(run({ check, review: { rejected: [], accepted: null, extra: [] } }), "H5");
+    expectStop(run({ review: { rejected: [entry("glyphs")], accepted: "glyphs", extra: [] } }), "H5");
   });
 
   it("a stop leaves the committed files under public/data/symbol-coding/ untouched", () => {
     const before = snapshot();
     const errors: string[] = [];
-    expect(runGenerate({ skipLock: true, review: { rejected: [], accepted: null }, log: () => {}, error: (l) => errors.push(l) })).toBe(1);
+    expect(runGenerate({ skipLock: true, review: { rejected: [], accepted: null, extra: [] }, log: () => {}, error: (l) => errors.push(l) })).toBe(1);
     expect(errors[0]).toMatch(/^hard stop H5/);
     expect(snapshot()).toEqual(before);
   });
@@ -197,7 +197,7 @@ describe("the committed review file and data files", () => {
 
 describe("a complete data set", () => {
   it("with the draw accepted after two rejections, written and reproduced by --check", () => {
-    const review = { rejected: [entry(saltAt(0)), entry(saltAt(1))], accepted: "glyphs:2" };
+    const review = { rejected: [entry(saltAt(0)), entry(saltAt(1))], accepted: "glyphs:2", extra: [] };
     const first = run({ review });
     expect(first.code).toBe(0);
     expect(readdirSync(first.dir).sort()).toEqual(["generation-record.json", "glyphs.v1.json", "manifest.json", "model.v1.json", "scale.v1.json", "status.v1.json"]);
@@ -210,7 +210,7 @@ describe("a complete data set", () => {
     const again = runGenerate({ skipLock: true, check: true, review, outDir: pathToFileURL(`${first.dir}/`), recordUrl: pathToFileURL(join(first.dir, "generation-record.json")), log: () => {}, error: () => {} });
     expect(again).toBe(0);
     // A changed byte is found.
-    const other = runGenerate({ skipLock: true, check: true, review: { rejected: [entry(saltAt(0))], accepted: "glyphs:1" }, outDir: pathToFileURL(`${first.dir}/`), recordUrl: pathToFileURL(join(first.dir, "generation-record.json")), log: () => {}, error: () => {} });
+    const other = runGenerate({ skipLock: true, check: true, review: { rejected: [entry(saltAt(0))], accepted: "glyphs:1", extra: [] }, outDir: pathToFileURL(`${first.dir}/`), recordUrl: pathToFileURL(join(first.dir, "generation-record.json")), log: () => {}, error: () => {} });
     expect(other).toBe(1);
   });
 
@@ -311,7 +311,7 @@ describe("--preview", () => {
     const dir = tempDir();
     const sheet = join(dir, "nested", "draw-glyphs.html");
     const before = snapshot();
-    const r = run({ preview: sheet, review: { rejected: [], accepted: null } });
+    const r = run({ preview: sheet, review: { rejected: [], accepted: null, extra: [] } });
     expect(r.code).toBe(0);
     expect(readdirSync(r.dir)).toEqual([]);
     expect(snapshot()).toEqual(before);
@@ -325,7 +325,7 @@ describe("--preview", () => {
     const dir = tempDir();
     const sheet = join(dir, "draw-glyphs.html");
     const read = (name: string) => (name === "sc-scores.csv" ? Buffer.from(readCommitted(name).toString("utf8").replace("score,ageBand\n", "score,ageBand\n17,1\n")) : readCommitted(name));
-    const r = run({ preview: sheet, read, review: { rejected: [], accepted: null } });
+    const r = run({ preview: sheet, read, review: { rejected: [], accepted: null, extra: [] } });
     expect(r.code).toBe(1);
     expect(r.errors[0]).toMatch(/^hard stop H1: /);
     expect(r.errors.at(-1)).toBe("nothing was written");
@@ -338,7 +338,7 @@ describe("--preview", () => {
     const target = fileURLToPath(new URL(`../../node_modules/.scode-preview-target-${process.pid}.txt`, import.meta.url));
     afterEach(() => rmSync(target, { force: true }));
     const refuses = (link: string) => {
-      const r = run({ preview: link, review: { rejected: [], accepted: null } });
+      const r = run({ preview: link, review: { rejected: [], accepted: null, extra: [] } });
       expect(r.code).toBe(2);
       expect(r.errors[0]).toMatch(/links to another file|inside the repository/);
       expect(readFileSync(target, "utf8")).toBe("keep");
@@ -358,7 +358,7 @@ describe("--preview", () => {
     it("refuses an existing entry that is not a plain file", () => {
       const dir = join(tempDir(), "sheet.html");
       mkdirSync(dir);
-      const r = run({ preview: dir, review: { rejected: [], accepted: null } });
+      const r = run({ preview: dir, review: { rejected: [], accepted: null, extra: [] } });
       expect(r.code).toBe(2);
       expect(r.errors[0]).toMatch(/not a plain file/);
     });
@@ -372,7 +372,7 @@ describe("--preview", () => {
       }
       // Dangling: the target does not exist yet, so writing would create it.
       expect(() => readlinkSync(link)).not.toThrow();
-      const r = run({ preview: link, review: { rejected: [], accepted: null } });
+      const r = run({ preview: link, review: { rejected: [], accepted: null, extra: [] } });
       expect(r.code).toBe(2);
       expect(existsSync(target)).toBe(false);
       writeFileSync(target, "keep");
