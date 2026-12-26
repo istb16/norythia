@@ -70,10 +70,17 @@ export function beginContribution(): boolean {
   return false;
 }
 
-/** Changes the contribution with this number; nothing when it is no longer the current one. */
+/**
+ * Changes the contribution with this number. When it is no longer the stored
+ * one, nothing is changed and the page follows storage, so a screen waiting
+ * for the change does not wait for ever.
+ */
 export function updateContribution(number: string, change: Partial<Contribution>): void {
   const stored = readContribution();
-  if (stored.current?.number !== number) return;
+  if (stored.current?.number !== number) {
+    set(stored);
+    return;
+  }
   write({ ...stored, current: { ...stored.current, ...change } });
 }
 
