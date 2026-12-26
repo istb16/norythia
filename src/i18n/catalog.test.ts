@@ -294,7 +294,7 @@ describe("catalogs", () => {
           .map(([key]) => key)
           .sort(),
         name,
-      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "result.extend.body", "result.kept.body", "std.run.lead"]);
+      ).toEqual(["guide.flow.result.body", "guide.privacy.periods", "privacy.storage.body", "result.extend.body", "result.kept.body", "std.run.lead", "std.simple.end.note"]);
       // The top page's explanation (#19) states the same periods from the same placeholders.
       expect(placeholders(catalog["guide.privacy.periods"]), name).toEqual(["resultDays", "sessionHours"]);
       expect(catalog["guide.flow.result.body"].replace(/\{\w+\}/g, ""), name).not.toMatch(/\d/);

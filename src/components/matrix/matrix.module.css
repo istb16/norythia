@@ -338,11 +338,18 @@
         "after after";
       grid-template-rows: repeat(4, auto) minmax(0, 1fr) auto;
       column-gap: 24px;
+      /* The matrix's cap and the feedback: on a tall screen the feedback stays near the matrix. */
+      max-height: 40rem;
     }
 
     .practiceLayout .afterArea {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;
+    }
+
+    /* The note before the test wraps above its button instead of squeezing the feedback. */
+    .practiceLayout .afterArea > :last-child {
+      max-width: 18rem;
     }
   }
 

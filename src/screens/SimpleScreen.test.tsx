@@ -13,7 +13,7 @@ import { ja } from "../i18n/messages/ja.ts";
 import { CombinedScreen } from "./CombinedScreen.tsx";
 import { SimpleScreen } from "./SimpleScreen.tsx";
 import { StartScreen } from "./StartScreen.tsx";
-import { finishedSession, preloadScreens, renderScreen, retakeSession, shippedData } from "./testing.tsx";
+import { finishedSession, preloadScreens, renderScreen, retakeSession, savedSession, shippedData } from "./testing.tsx";
 
 beforeAll(() => preloadScreens());
 
@@ -64,6 +64,20 @@ describe("the simple mode (owner's decision 2026-12-25)", () => {
     );
     expect(document.querySelector("[data-simple-start]")).not.toBeNull();
     expect(document.querySelector("[data-run-context]")).toBeNull();
+  });
+
+  it("stopping it is worded for its one task, and says what stays only while answers exist", () => {
+    saveRun(newRun(NOW, true, "simple"));
+    renderScreen(<SimpleScreen />, { path: "/simple" });
+    const note = format(en["std.simple.end.note"], { sessionHours: 24 });
+    expect(screen.getByRole("button", { name: en["std.simple.end"] })).toBeTruthy();
+    expect(screen.queryByText(note)).toBeNull();
+    cleanup();
+    const session = savedSession(shippedData(), 7, "short");
+    saveRun(withBegun(newRun(NOW, true, "simple"), "matrix", session, NOW));
+    renderScreen(<SimpleScreen />, { path: "/simple", session });
+    expect(screen.getByText(note)).toBeTruthy();
+    expect(screen.queryByText(en["run.end.note"])).toBeNull();
   });
 
   it("the finished task leads to the simple mode's result", () => {

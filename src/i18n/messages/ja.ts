@@ -99,6 +99,8 @@ export const ja = {
   "std.simple.meta": "図形の問題だけ {count} 問・約 {minutes} 分",
   "std.simple.lead": "図形の問題に {count} 問答えます。練習も入れて、約 {minutes} 分です。",
   "std.simple.image.title": "図形の問題の結果",
+  "std.simple.end": "シンプルモードをやめる",
+  "std.simple.end.note": "やめても、途中の回答は {sessionHours} 時間残り、トップから続けられます。",
   "std.simple.done": "おつかれさまでした。",
   "std.simple.more.heading": "ほかの課題も受けてみる",
   "std.simple.more.body": "残りの {count} つの課題（約 {minutes} 分）を受けると、全部をまとめた結果になります。図形の問題は受け直しません。",

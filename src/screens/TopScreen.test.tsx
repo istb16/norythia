@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { RESULT_DAYS, RESULT_TTL_MS, SESSION_TTL_MS } from "../config.ts";
 import { correctEstimate } from "../core/irt/correction.ts";
 import { estimateNormed } from "../core/norms/norms.ts";
-import { newRun, saveRun } from "../core/battery/run.ts";
+import { newRun, readRun, saveRun, withBegun } from "../core/battery/run.ts";
 import { formLength, maxFormMinutes } from "../core/session/engine.ts";
 import { formatTheta } from "./format.ts";
 import { SAMPLE_EAP } from "./top/examples.ts";
@@ -442,6 +442,25 @@ describe("TopScreen (#18, owner's decision 2026-12-17)", () => {
         cleanup();
       }
     }
+  });
+
+  it("the simple mode's task in progress: the band goes straight back to it, and discarding it brings the modes back", () => {
+    const session = savedSession(shippedData(), 3, "short");
+    saveRun(withBegun(newRun(Date.now(), true, "simple"), "matrix", session, Date.now()));
+    const { container } = renderScreen(<TopScreen />, { path: "/", session });
+    expect(container.querySelector("[data-top-start]")?.getAttribute("href")).toBe("/test");
+    fireEvent.click(screen.getByRole("button", { name: `${en["top.resume.discard"]} ${en["test.matrix.name"]}` }));
+    expect(readRun()).toBeNull();
+    expect(container.querySelectorAll("[data-top-mode]")).toHaveLength(2);
+  });
+
+  it("the normal mode's task in progress: the band goes to the mode's page, and discarding keeps the run", () => {
+    const session = savedSession(shippedData(), 3, "short");
+    saveRun(withBegun(newRun(Date.now(), true, "combined"), "matrix", session, Date.now()));
+    const { container } = renderScreen(<TopScreen />, { path: "/", session });
+    expect(container.querySelector("[data-top-start]")?.getAttribute("href")).toBe("/combined");
+    fireEvent.click(screen.getByRole("button", { name: `${en["top.resume.discard"]} ${en["test.matrix.name"]}` }));
+    expect(readRun()?.plan).toBe("combined");
   });
 
   it("while a test is in progress: no start, and that test's continue and discard", () => {

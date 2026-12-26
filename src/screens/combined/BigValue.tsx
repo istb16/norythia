@@ -30,7 +30,10 @@ function ValueLine({ score, range, kind }: { readonly score: NormedScore; readon
       {[LINE_PAD, LINE_WIDTH + LINE_PAD].map((end) => (
         <line key={end} className={styles.lineAxis} x1={end} y1={22} x2={end} y2={34} strokeWidth={2} strokeLinecap="round" />
       ))}
-      <rect className={styles.lineBand} x={lo} y={16} width={Math.max(4, hi - lo)} height={24} rx={6} strokeWidth={1.5} data-composite-band />
+      {/* Both ends at the same edge of the scale: there is no span to draw, only the dot. */}
+      {hi > lo && (
+        <rect className={styles.lineBand} x={lo} y={16} width={Math.max(4, hi - lo)} height={24} rx={6} strokeWidth={1.5} data-composite-band />
+      )}
       <circle className={styles.lineDot} cx={x(score.value.value)} cy={28} r={9} strokeWidth={3} data-composite-dot />
       <text className={styles.lineEnd} x={LINE_PAD} y={58} textAnchor="middle">
         {formatScore(range.min)}
