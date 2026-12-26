@@ -2,7 +2,7 @@
 
 同意した人の回答をためる Cloud Firestore の作り方と、運用の手順です。何を送り、何を送らないかは [実装設計](../design/implementation-design.md) の「回答の提供」にあります。
 
-**今は保存先がなく、機能は動いていません。** `src/config.ts` の `CONTRIBUTION_STORE` が `null` の間は、画面に何も出ず、何も送りません。公開するのは、所有者がもう一度決めたときだけです。
+保存先は 2026-12-26 に作り、`src/config.ts` の `CONTRIBUTION_STORE` に設定しました。0.12.0 から、本番のサイトで、選んだ人の回答を集めます。`CONTRIBUTION_STORE` が `null` の間は、画面に何も出ず、何も送りません。
 
 ## 保存先を作る
 
@@ -19,13 +19,13 @@
 4. プロジェクトを開ける人を確かめ、2 段階認証を有効にします。
 5. プランが Spark なら、無料枠を超えても保存が止まるだけで請求はありません。Blaze なら、超えた分が請求されるので、予算のアラートを付けます。
 
-## 公開するときに変えるもの
+## 設定するときに変えるもの
 
-同じ PR で変えます。どれかが残っていると、`tools/contribution/rules.test.ts` か文言の検査が落ちます。
+別の保存先に移すときなど、設定を変えるときの手順です。同じ PR で変えます。どれかが残っていると、`tools/contribution/rules.test.ts` か文言の検査が落ちます。
 
 1. `src/config.ts` の `CONTRIBUTION_STORE` に、プロジェクトの ID と API キーを入れます。カタログの文は自動で替わります。
 2. `index.html` の 2 つの説明文、`README.md`、`README.ja.md` の、回答を送らないという文を、選んだ場合だけ送るという文に直します。
-3. `AGENTS.md`、[実装設計](../design/implementation-design.md)、[ブランド設計](../design/brand-design.md)、[呼称の受け入れ基準](../design/iq-readiness.md)、[技術資料](../reference/technical-report.md) の、まだ動かしていないという文を直します。
+3. `AGENTS.md`、[実装設計](../design/implementation-design.md)、[ブランド設計](../design/brand-design.md)、[呼称の受け入れ基準](../design/iq-readiness.md)、[技術資料](../reference/technical-report.md) の、保存先と集め始めについての文を確かめます。
 4. `CHANGELOG.md` に書きます。
 
 デプロイは GitHub Release を公開したときに行われます。デプロイのあと、本番で一度だけ送り、コンソールで文書を確かめ、画面から消せることを確かめます。

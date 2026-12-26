@@ -46,7 +46,10 @@ export const SIMPLE_GAP_POINTS = 10;
  * with it: docs/development/contribution-store.md.
  */
 export type ContributionStore = { readonly projectId: string; readonly apiKey: string };
-export const CONTRIBUTION_STORE: ContributionStore | null = null;
+export const CONTRIBUTION_STORE: ContributionStore | null = {
+  projectId: "norythia-2453c",
+  apiKey: "AIzaSyCfWk0QWLG8muUS0pHiciNQUwbX_FQaIJE",
+};
 
 /** Unscored candidate items a contributor gets at the end. */
 export const CONTRIBUTION_EXTRA_ITEMS = 8;
