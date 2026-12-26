@@ -55,35 +55,42 @@ describe("the glyph draw", () => {
 
 describe("the review file and H5", () => {
   it("draws with the first salt not rejected", () => {
-    expect(drawSalt({ rejected: [], accepted: null })).toBe("glyphs");
-    expect(drawSalt({ rejected: [entry("glyphs"), entry("glyphs:1")], accepted: null })).toBe("glyphs:2");
+    expect(drawSalt({ rejected: [], accepted: null, extra: [] })).toBe("glyphs");
+    expect(drawSalt({ rejected: [entry("glyphs"), entry("glyphs:1")], accepted: null, extra: [] })).toBe("glyphs:2");
   });
 
   it("passes when the accepted salt is that salt", () => {
-    expect(checkH5({ rejected: [entry("glyphs"), entry("glyphs:1")], accepted: "glyphs:2" })).toBe("glyphs:2");
-    expect(checkH5({ rejected: [], accepted: "glyphs" })).toBe("glyphs");
+    expect(checkH5({ rejected: [entry("glyphs"), entry("glyphs:1")], accepted: "glyphs:2", extra: [] })).toBe("glyphs:2");
+    expect(checkH5({ rejected: [], accepted: "glyphs", extra: [] })).toBe("glyphs");
   });
 
   it("stops on accepted null, an accepted salt that is not the first unrejected one, and a gap in the rejected sequence", () => {
-    expect(() => checkH5({ rejected: [], accepted: null })).toThrow(/^H5: no draw is accepted/);
-    expect(() => checkH5({ rejected: [entry("glyphs")], accepted: "glyphs" })).toThrow(/^H5: the accepted salt glyphs is not glyphs:1/);
-    expect(() => checkH5({ rejected: [entry("glyphs")], accepted: "glyphs:2" })).toThrow(/^H5: the accepted salt/);
-    expect(() => checkH5({ rejected: [entry("glyphs"), entry("glyphs:2")], accepted: "glyphs:3" })).toThrow(/^H5: rejected draw 2 is glyphs:2, not glyphs:1/);
+    expect(() => checkH5({ rejected: [], accepted: null, extra: [] })).toThrow(/^H5: no draw is accepted/);
+    expect(() => checkH5({ rejected: [entry("glyphs")], accepted: "glyphs", extra: [] })).toThrow(/^H5: the accepted salt glyphs is not glyphs:1/);
+    expect(() => checkH5({ rejected: [entry("glyphs")], accepted: "glyphs:2", extra: [] })).toThrow(/^H5: the accepted salt/);
+    expect(() => checkH5({ rejected: [entry("glyphs"), entry("glyphs:2")], accepted: "glyphs:3", extra: [] })).toThrow(/^H5: rejected draw 2 is glyphs:2, not glyphs:1/);
   });
 
   it("stops on a rejected entry that does not hold the glyphs its salt draws", () => {
     const wrong = { ...entry("glyphs"), glyphs: entry("glyphs:1").glyphs };
-    expect(() => drawSalt({ rejected: [wrong], accepted: null })).toThrow(/^H5: rejected draw glyphs does not hold/);
+    expect(() => drawSalt({ rejected: [wrong], accepted: null, extra: [] })).toThrow(/^H5: rejected draw glyphs does not hold/);
+  });
+
+  it("stops on an extra salt that is the accepted one, a rejected one or listed twice", () => {
+    expect(checkH5({ rejected: [], accepted: "glyphs", extra: ["glyphs:2", "glyphs:1"] })).toBe("glyphs");
+    expect(() => checkH5({ rejected: [entry("glyphs")], accepted: "glyphs:1", extra: ["glyphs:1"] })).toThrow(/^H5: the extra salt glyphs:1/);
+    expect(() => checkH5({ rejected: [entry("glyphs"), entry("glyphs:1")], accepted: "glyphs:2", extra: ["glyphs:1"] })).toThrow(/^H5: the extra salt/);
+    expect(() => checkH5({ rejected: [], accepted: "glyphs", extra: ["glyphs:1", "glyphs:1"] })).toThrow(/^H5: the extra salt/);
   });
 
   it("stops after ten rejected draws", () => {
     const ten = Array.from({ length: SEEDS.MAX_REJECTED_DRAWS }, (_, i) => entry(saltAt(i)));
-    expect(() => drawSalt({ rejected: ten, accepted: null })).toThrow(/^H5: 10 draws were rejected/);
-    expect(drawSalt({ rejected: ten.slice(0, 9), accepted: null })).toBe("glyphs:9");
+    expect(() => drawSalt({ rejected: ten, accepted: null, extra: [] })).toThrow(/^H5: 10 draws were rejected/);
+    expect(drawSalt({ rejected: ten.slice(0, 9), accepted: null, extra: [] })).toBe("glyphs:9");
   });
 
   it("reads the committed review file: the first draw accepted by the owner (2026-12-09), nothing rejected", () => {
-    expect(readReview()).toEqual({ rejected: [], accepted: "glyphs" });
+    expect(readReview()).toEqual({ rejected: [], accepted: "glyphs", extra: [1, 2, 3, 4, 5, 6, 7].map(saltAt) });
     expect(checkH5(readReview())).toBe("glyphs");
   });
 
@@ -94,7 +101,7 @@ describe("the review file and H5", () => {
   });
 
   it("writes a review sheet with the salt, the nine glyphs and their eight orientations", () => {
-    const review: Review = { rejected: [], accepted: null };
+    const review: Review = { rejected: [], accepted: null, extra: [] };
     const html = reviewSheet("glyphs", drawGlyphs("glyphs"), review);
     expect(html).toContain("<code>glyphs</code>");
     expect(html.match(/class="card"/g)).toHaveLength(9);

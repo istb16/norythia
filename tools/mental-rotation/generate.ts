@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ACCEPTANCE, conditionMet, MAX_FAILED_REFIT_SHARE } from "../../src/core/mental-rotation/acceptance.ts";
 import { enumerateVectors, shiftMixture } from "../../src/core/mental-rotation/exact.ts";
-import { chooseFigures, enumerateFigures, GENERATOR_VERSION, type Enumerated } from "../../src/core/mental-rotation/figures.ts";
+import { addedFigures, chooseFigures, enumerateFigures, GENERATOR_VERSION, type Enumerated } from "../../src/core/mental-rotation/figures.ts";
 import { allCubesVisible, mirrored, visibleCubes } from "../../src/core/mental-rotation/projection.ts";
 import {
   checkMentalRotationFiles,
@@ -32,7 +32,7 @@ import { biasAt, buildTable, checkH7, correctedAll, coverageAt, marginal, midpoi
 
 /**
  * `npm run gen:mental-rotation` (#13): from `estimates.json` and the
- * committed ds-010 files, the 12 figures, the exact correction table with the
+ * committed ds-010 files, the figures, the exact correction table with the
  * figure margin (H7), the conditions A3 and A4, the status of A1–A4, and the
  * data files under `public/data/mental-rotation/` with the record
  * `tools/mental-rotation/generation-record.json`. The files are deployed but
@@ -41,7 +41,7 @@ import { biasAt, buildTable, checkH7, correctedAll, coverageAt, marginal, midpoi
  */
 
 /** Version of this task's data files; bump it when the items, the figures, the format or the content generator change. */
-export const DATA_VERSION = "2026.12.17-1";
+export const DATA_VERSION = "2026.12.26-1";
 
 export const OUT_DIR = new URL("../../public/data/mental-rotation/", import.meta.url);
 export const RECORD_URL = new URL("./generation-record.json", import.meta.url);
@@ -144,17 +144,23 @@ export function buildModel(checked: Pick<Checked, "designSummary">): MrotModel {
   };
 }
 
-/** The 12 figures: the generator's enumeration and seeded choice, with the frozen constants. */
+/**
+ * The figures: the generator's enumeration and seeded choice of 12, with the
+ * frozen constants, then the figures added outside the pre-registration
+ * (`addedFigures`). A sitting shows 12 of them, so the parameters, the figure
+ * margin and the tables do not change.
+ */
 export function buildFigures(): { file: MrotFigures; enumerated: Enumerated } {
   const spec = { cubes: GENERATOR.CUBES, arms: GENERATOR.ARMS, armMin: GENERATOR.ARM_MIN, armMax: GENERATOR.ARM_MAX, armSum: GENERATOR.ARM_SUM, count: GENERATOR.COUNT };
   const enumerated = enumerateFigures(spec, DESIGN.ANGLES);
-  const chosen = chooseFigures(enumerated.kept, spec, SEEDS.SEED, SEEDS.FIGURES);
+  const drawn = chooseFigures(enumerated.kept, spec, SEEDS.SEED, SEEDS.FIGURES);
+  const figures = [...drawn, ...addedFigures(enumerated.kept, drawn, DESIGN.ANGLES)];
   return {
     file: {
       schemaVersion: MROT_SCHEMA_VERSION,
       dataVersion: DATA_VERSION,
       generator: { version: GENERATOR_VERSION, salt: SEEDS.FIGURES as "figures" },
-      figures: chosen.map((f) => ({ id: f.id, cubes: f.cubes.map((c) => [...c]) })),
+      figures: figures.map((f) => ({ id: f.id, cubes: f.cubes.map((c) => [...c]) })),
     },
     enumerated,
   };
@@ -225,7 +231,10 @@ export interface GenerationRecord {
     achiral: number;
     hidden: number;
     kept: number;
+    /** The 12 figures drawn with the frozen constants. */
     chosen: string[];
+    /** The figures added outside the pre-registration (`addedFigures`). */
+    added: string[];
     mirroredAllVisible: boolean;
     /** The (figure, angle) pairs of `DESIGN.ANGLES` at which the mirrored figure has a cube with no visible face, in figure then angle order. */
     mirroredHidden: { id: string; angle: number }[];
@@ -368,6 +377,7 @@ export function generate(options: GenerateOptions = {}): Generated {
 
   const fe = figures.enumerated;
   const mirroredHidden = mirroredHiddenPairs(figures.file);
+  const figureKeys = figures.file.figures.map((f) => f.cubes.map((c) => c.join(",")).join(";"));
   const record: GenerationRecord = {
     dataVersion: DATA_VERSION,
     methodVersion: METHOD_VERSION,
@@ -387,7 +397,8 @@ export function generate(options: GenerateOptions = {}): Generated {
       achiral: fe.achiral,
       hidden: fe.hidden,
       kept: fe.kept.length,
-      chosen: figures.file.figures.map((f) => f.cubes.map((c) => c.join(",")).join(";")),
+      chosen: figureKeys.slice(0, GENERATOR.COUNT),
+      added: figureKeys.slice(GENERATOR.COUNT),
       mirroredAllVisible: figures.file.figures.every((f) => allCubesVisible(mirrored(f.cubes as [number, number, number][]), DESIGN.ANGLES)),
       mirroredHidden,
     },

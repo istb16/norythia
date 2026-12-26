@@ -1,5 +1,5 @@
 import { rngFor } from "../irt/rng.ts";
-import { allCubesVisible, ANGLES, CAMERA, type Cube } from "./projection.ts";
+import { allCubesVisible, ANGLES, CAMERA, mirrored, type Cube } from "./projection.ts";
 
 /**
  * NORYTHIA's figure generator for the mental rotation task (#13, Q4). No
@@ -235,7 +235,33 @@ export function chooseFigures(kept: readonly { cubes: Cube[]; key: string }[], s
     const tmp = pool[i] as (typeof pool)[number];
     pool[i] = pool[j] as (typeof pool)[number];
     pool[j] = tmp;
-    out.push({ id: `f${String(i + 1).padStart(2, "0")}`, cubes: (pool[i] as (typeof pool)[number]).cubes });
+    out.push({ id: figureId(i), cubes: (pool[i] as (typeof pool)[number]).cubes });
+  }
+  return out;
+}
+
+/** The id of the figure at position `i` (0 first): "f01", "f02", … */
+const figureId = (i: number) => `f${String(i + 1).padStart(2, "0")}`;
+
+/**
+ * The figures added to the chosen ones, outside the pre-registration (the
+ * owner's request of 2026-12-26): every other kept form whose mirror image
+ * also shows every cube at every angle, one form of each mirror pair (the
+ * first in key order), none a chosen figure or its mirror image. No draw and
+ * no choice by hand; in key order, with the ids that follow the chosen ones.
+ */
+export function addedFigures(kept: readonly { cubes: Cube[]; key: string }[], chosen: readonly Figure[], angles: readonly number[] = ANGLES): Figure[] {
+  const taken = new Set<string>();
+  const take = (cubes: readonly Cube[]) => {
+    taken.add(canonical(cubes).key);
+    taken.add(canonical(reflect(cubes)).key);
+  };
+  for (const f of chosen) take(f.cubes);
+  const out: Figure[] = [];
+  for (const k of kept) {
+    if (taken.has(k.key) || !allCubesVisible(mirrored(k.cubes), angles)) continue;
+    take(k.cubes);
+    out.push({ id: figureId(chosen.length + out.length), cubes: k.cubes });
   }
   return out;
 }

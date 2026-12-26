@@ -610,7 +610,7 @@ describe("result", () => {
     );
     expect(container.querySelector("[data-self-timed]")?.textContent).toBe(en["mrot.details.selfTimed"]);
     expect(container.querySelector("[data-device]")?.textContent).toBe(en["mrot.details.device"]);
-    expect(container.querySelector("[data-figures]")?.textContent).toBe(format(en["mrot.details.figures"], { figures: data.figures.figures.length }));
+    expect(container.querySelector("[data-figures]")?.textContent).toBe(format(en["mrot.details.figures"], { figures: data.figures.figures.length, sittingFigures: 12 }));
     expect(container.querySelector("[data-scoring]")?.textContent).toBe(format(en["mrot.details.scoring"], { alternativesLarge: 8, correctLarge: 4 }));
     expect(screen.getByText(en["mrot.details.notComparable"])).toBeTruthy();
     expect(container.textContent).not.toMatch(/\{\w+\}/);

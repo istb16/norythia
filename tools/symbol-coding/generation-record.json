@@ -1,10 +1,10 @@
 {
-  "dataVersion": "2026.12.10-1",
+  "dataVersion": "2026.12.26-1",
   "methodVersion": "symbol-coding-rank-1",
   "prereg": {
     "commit": "89e8933885d23f5bf650f5f95848fe725eb39afe"
   },
-  "codeHash": "15b70629a29de36374c96edcad4a35970314c6a071d408312582c3228a8b9d91",
+  "codeHash": "3f9d294acd8c09ad57b0b1a607ae0fce29855366f916756f81ee4da077d56e1e",
   "inputs": {
     "ds-011/sc-scores.csv": "649d0b786b16f8c2211a232046c48d0a7a31e0d23ddd1e35240fded9aebfd885",
     "ds-011/score-counts.json": "4bab27717d310b0e5fd37bdb4f2cb4e737165eb313d608283c2c9f193bacc5f1",
@@ -13,14 +13,14 @@
     "ds-011/linkage-gate.json": "3994c1e0e54552e4ecdc126d0d5ba84f8f743f98463d891786d95425af902469",
     "ds-011/battery50_norms.csv": "95b81996f054cb064b9b333ee6dc5fd3670ff77044fdd74e774bc5e270535b8e",
     "ds-011/battery39_norms.csv": "c9feac52598cdaead2ea7148f16490eced7d5979794e5ec0ea57e5e55a554821",
-    "tools/symbol-coding/glyph-review.json": "1a139c0f7619eaf861bbd37e5039415a8a6f1617a106ab84e5409151856bb7d8"
+    "tools/symbol-coding/glyph-review.json": "fa150ad7d71b1cec187fc481e06ca5f8b097c5fe113a681f0601299b430b7a0c"
   },
   "outputs": {
-    "manifest.json": "64e4c218f9377f7ddaee280c33000f2a73fe45cee0cfa4e22de79742ec9e3563",
-    "glyphs.v1.json": "a5bda500245844c770b48a902818f024ba9419db0333491518ca3338fbb23434",
-    "model.v1.json": "56cdf3298144196c37e1d5c41c276647d7f8be32984b7fb3f23f694f86bf620a",
-    "scale.v1.json": "d82562e66a6b7363a63bda3e8eb6b306ab9c3fed0152232d6c75f288c228f635",
-    "status.v1.json": "31c5dcf50a0c3e8684cecf5e56141fb1f7434997a62b3adb69c0debf66e3f005"
+    "manifest.json": "8931aadd05f0e721800130874c9568593d03d682266282dcc2e63d752069d20d",
+    "glyphs.v1.json": "4ac922b96d6614946fec72776c1f437245fff2dbdede59f553b58cb4f3e71747",
+    "model.v1.json": "c8ee983faeb1d5765d319411b7a5c704e8e3d84498f45b4d9c541f98541783a0",
+    "scale.v1.json": "406e739cbd203ff61bb69757e58b95c167f8cb8d66eb22f1bb7024c0078f4c9f",
+    "status.v1.json": "c4b9d5444651663df6965f20c70ddbde25609ebc7f234004966151ab2ded14c8"
   },
   "golden": {
     "glyphs": "70ee8aa002324c89d61540150899b20a9b882c139ae6311bdc46f828ab6a9ecc",
@@ -305,7 +305,16 @@
   },
   "review": {
     "rejected": [],
-    "accepted": "glyphs"
+    "accepted": "glyphs",
+    "extra": [
+      "glyphs:1",
+      "glyphs:2",
+      "glyphs:3",
+      "glyphs:4",
+      "glyphs:5",
+      "glyphs:6",
+      "glyphs:7"
+    ]
   },
   "experimental": true,
   "missed": [

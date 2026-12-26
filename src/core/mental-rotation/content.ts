@@ -1,6 +1,6 @@
 import { rngFor, shuffled } from "../irt/rng.ts";
 import type { Rng } from "../irt/types.ts";
-import { formBlockIds, type MrotData, type MrotForm, type MrotModel } from "./schemas.ts";
+import { formBlockIds, MROT_SITTING_FIGURES, type MrotData, type MrotForm, type MrotModel } from "./schemas.ts";
 import { BLOCK_IDS, type BlockId } from "./totals.ts";
 
 /**
@@ -10,6 +10,10 @@ import { BLOCK_IDS, type BlockId } from "./totals.ts";
  * is no content bank. The draws follow the recorded schemes of
  * `model.v1.json` (pooled cells are never drawn):
  *
+ * - the sitting's 12 figures: the first 12 of a shuffle of the figure file
+ *   (`rngFor(seed, "figures")`), the same for every block, both forms and the
+ *   practice, so that a sitting uses as many figures as the figure margin
+ *   assumes and another sitting sees others;
  * - the block order from `orderScheme.orders`, by count (`rngFor(seed, "order")`);
  * - block `i` from `rngFor(seed, "block:" + i)`: the figures by
  *   `figureScheme` (`each-twice`: the 12 figures twice each, shuffled;
@@ -97,6 +101,16 @@ export function blockOrder(data: Pick<ContentData, "model">, seed: number, form:
   return (orders[at] as (typeof orders)[number]).order.filter((id) => ids.includes(id));
 }
 
+/** The sitting's figures, as indexes into the figure file: `MROT_SITTING_FIGURES` drawn without repeats from all of them. */
+export function sittingFigures(data: Pick<ContentData, "figures">, seed: number): number[] {
+  const count = data.figures.figures.length;
+  if (count < MROT_SITTING_FIGURES) throw new RangeError(`only ${count} figures; a sitting needs ${MROT_SITTING_FIGURES}`);
+  return shuffled(
+    Array.from({ length: count }, (_, i) => i),
+    rngFor(seed, "figures"),
+  ).slice(0, MROT_SITTING_FIGURES);
+}
+
 /** The block of the items file with this id. */
 function blockSpec(data: Pick<ContentData, "items">, id: BlockId): ContentData["items"]["blocks"][number] {
   const block = data.items.blocks.find((b) => b.id === id);
@@ -179,8 +193,7 @@ export function blockContent(data: ContentData, seed: number, position: number, 
   if (id === undefined) throw new RangeError(`block ${position} is outside the form`);
   const spec = blockSpec(data, id);
   const rng = rngFor(seed, `block:${position}`);
-  const count = data.figures.figures.length;
-  const all = Array.from({ length: count }, (_, i) => i);
+  const all = sittingFigures(data, seed);
   const scheme = data.model.figureScheme[String(spec.alternatives) as "2" | "8"];
   const figures = scheme === "each-twice" ? shuffled([...all, ...all], rng) : shuffled(all, rng).slice(0, spec.trials);
   if (figures.length !== spec.trials) throw new RangeError(`block ${id}: ${figures.length} figures for ${spec.trials} trials`);
@@ -201,14 +214,15 @@ export function sittingContent(data: ContentData, seed: number, form: MrotForm =
   return formBlockIds(form).map((_, position) => blockContent(data, seed, position, form));
 }
 
-/** The practice: one trial per block condition, in a shuffled order, each with a figure drawn uniformly. */
+/** The practice: one trial per block condition, in a shuffled order, each with one of the sitting's figures drawn uniformly. */
 export function practiceContent(data: ContentData, seed: number, trials: number): BlockContent[] {
   const order = shuffled(BLOCK_IDS, rngFor(seed, "practice:order"));
+  const figures = sittingFigures(data, seed);
   return Array.from({ length: trials }, (_, i) => {
     const id = order[i % order.length] as BlockId;
     const spec = blockSpec(data, id);
     const rng = rngFor(seed, `practice:${i}`);
-    const figure = pick(rng, data.figures.figures.length);
+    const figure = figures[pick(rng, figures.length)] as number;
     const trial = drawTrial(rng, data, id, figure, targetSet(rng, data.model.angleScheme[id]), new Set());
     return { id, alternatives: spec.alternatives, type: spec.type, trials: [trial] };
   });

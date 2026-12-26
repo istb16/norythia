@@ -163,7 +163,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
   - 説明（`src/screens/top/TopGuide.tsx`）は、課題の図を描くコード（`components/matrix`、心的回転課題の立方体、符号置換課題の記号）を使うので、`React.lazy` で必要になったときに読み込み、届くまでは何も出しません（起動時に読み込むコードの境界は変えません）。リンクとボタンは置きません。
   - 説明の 1 つ目の節「課題が測るもの」は、登録した課題ごとに名前と、測る能力を 1 文で示します（`guide.ability.*`）。図形の課題が登録されているときだけ、2 つ目の節「流動性推理とは」で、知っていることを使う問題（結晶性の能力、Gc。図形の課題はこれに頼らないように作っている）と、初めての問題で規則を見つける問題（流動性推理、Gf）を、2 つの絵と文で並べます。
   - 3 つ目の節「どんな問題が出るか」は、登録した課題ごとに例の図を 1 つずつ示します。図形の課題は 3 × 3 の並びと 4 つの選択肢（行に沿って形が、列に沿って大きさが変わる）、対称スパン課題は左右対称な模様、覚える四角、出た順の位置（マスの数と模様の大きさは課題のデータから取ります）、心的回転課題は見本、回したもの、鏡に映したもの、符号置換課題は対応表と出た記号です。
-  - 例の図はこの説明のために作ったもので、練習にも本番にも出ません（`guide.examples.note`）。`src/screens/top/examples.ts` に置き、`examples.test.ts` が、図形の例が本番と練習のどのマスの並びとも違うこと、立方体の例が 12 個の図のどれとも、どの向きでも鏡像でも一致しないこと、記号が課題の 9 つの記号とどの対称でも一致しないことを確かめます。
+  - 例の図はこの説明のために作ったもので、練習にも本番にも出ません（`guide.examples.note`）。`src/screens/top/examples.ts` に置き、`examples.test.ts` が、図形の例が本番と練習のどのマスの並びとも違うこと、立方体の例が課題の図のどれとも、どの向きでも鏡像でも一致しないこと、記号が課題のどの組の記号ともどの対称でも一致しないことを確かめます。
   - 4 つ目の節「測定の進み方」は、登録した課題ごとに、練習、本番、結果の 3 つの段を横に並べます（狭い画面では縦）。図形の課題は練習の問題数、通常版と短縮版の問題数、制限時間と警告の時点、時間切れの扱い、次の問題をそれまでの回答に応じて選ぶこと、回答時間の上限を、ほかの課題は練習のしかたと本番の試行の数や時間を、それぞれのデータから示します。結果の段は、結果の保存期間（`RESULT_TTL_MS`）を示します。心的回転課題の時間の区切りは、`mrot.*` のキーの外なので「区切り」と書きます。
   - 5 つ目の節「結果の見え方」（図形の課題があるときだけ）は、θ と、表示の言語の既定の基準にした推定値の見本を、値と区間の文と、数直線の上の点と帯で示します。見本の値は、作った EAP（`SAMPLE_EAP`、`src/screens/top/examples.ts`）から、コミット済みの補正表（通常版）と基準集団の推定値で、結果の画面と同じ関数（`correctEstimate`、`estimateNormed`）で求めます。数直線の端は、θ が補正表の節点の両端、推定値が表示の上限と下限です。「見本」の印と、どなたの結果でもないことの注記を付け、θ がどの集団とも比べていないこと、推定値が基準集団の分布の中の位置に換算した参考値で保証がなく、百分位を示さないことを添えます。人数の分布は描きません。`norms` が `null` のときは θ の見本だけです。
   - 6 つ目の節「回答と結果の扱い」は、お使いのブラウザ（採点と推定、回答と結果の保存）とこのサイトの配信（問題のデータを配ること、ホスティング事業者が受け取るアクセスログ）を 2 つの枠で示し、問題のデータが届く矢印と、回答と結果を送らない矢印を描きます。保存期間は `SESSION_TTL_MS`・`RESULT_TTL_MS` から求め（`guide.privacy.periods`。`privacy.storage.body` と同じ内容）、`/privacy` へのリンクを置きます。
@@ -426,7 +426,7 @@ Vite のプロジェクトルートはリポジトリのルートです。
 
 | キー | 説明する内容 |
 |---|---|
-| `scode.method.task` | 数字と記号の対応表、NORYTHIA の生成器で作った記号の数、組み合わせと順をシードから引くこと、同じ記号を続けないこと、練習 |
+| `scode.method.task` | 数字と記号の対応表、記号の数、NORYTHIA の生成器で作った組の数、組と組み合わせと順をシードから引くこと、同じ記号を続けないこと、練習 |
 | `scode.method.scoring` | どの回答でも進み本番では正誤を示さないこと、得点は時間内に正しく答えた数で誤りは引かないこと、入力の方法、保存の上限が得点の上限ではないこと |
 | `scode.method.timeCounts` | 本番の制限時間、締め切りより前の回答だけを数えること、時間内の数を採点する理由（元の研究と基準が時間を区切って測ったこと） |
 | `scode.method.interval` | 数の両側に同じ点数をとって整数にし、両端を同じ表で読むこと、点数の幅の式（`{zCrit}`、`{semRaw}`、`{rounding}`）、誤差がどの得点でも同じという仮定、平均の側に寄せないこと、約 95% の性質の範囲 |
@@ -687,7 +687,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 |---|---|
 | `manifest.json` | `dataVersion`、各ファイル名（`items`・`figures`・`model`・`scale`・`correction`・`status`）、`provisional: true` |
 | `items.v1.json` | 4 つのブロック（`2-mixed`・`2-paired`・`8-mixed`・`8-paired`）ごとの GPCM のパラメータ（選択肢の数、並べ方、試行の数、1 試行の満点、ブロックの得点 0..24 からモデルのカテゴリへの対応 `categoryOf`、`a`、閾値 `b`）と、出どころ（`parameterSource`。ds-010、人数、方法の版、ライセンス、引用、変更の説明） |
-| `figures.v1.json` | NORYTHIA の生成器で作った 12 の図（`f01`〜`f12`。10 個の立方体の整数の座標）と、生成器の版と salt。描画は `src/core/mental-rotation/projection.ts` がこの座標から行い、画像は持ちません |
+| `figures.v1.json` | NORYTHIA の生成器で作った 57 の図（10 個の立方体の整数の座標。`f01`〜`f12` は事前に決めた引き、`f13`〜`f57` はあとで足したもの。1 回の受検で使うのは 12 個）と、生成器の版と salt。描画は `src/core/mental-rotation/projection.ts` がこの座標から行い、画像は持ちません |
 | `model.v1.json` | 測定と手順の定数（格子、ブロックの制限時間、集計のセルの最小の人数、ブロックの順と角度の度数（`design-summary.json` から。`minCell` 人に満たずにまとめたものは引かない）、図の使い方、回答の確定、回転の軸、配置、練習、所要時間の見込み、印のしきい値、短縮版のブロックと所要時間の見込み `short`）。値は `tools/mental-rotation/rule.ts` の定数と `design-summary.json` の度数から書きます。短縮版のブロックは `src/core/mental-rotation/schemas.ts` の `MROT_SHORT_BLOCKS`、所要時間の見込みは `generate.ts` の `SHORT_ESTIMATED_MINUTES`（事前の登録の外、#18）です。所要時間の見込み（`estimatedMinutes`）だけは `tools/mental-rotation/generate.ts` の `ESTIMATED_MINUTES`（論文の 15〜20 分の上の端）から取り、凍結したファイルではないので事前の登録の固定の外にあります。画面の時間の許容 `minStepMs`（続けて記録した二つの試行の最短の間隔、300 ミリ秒）と `clockToleranceMs`（端末の時計とページの時計のずれの許容、2,000 ミリ秒）も、`generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS` から取ります。この二つは NORYTHIA が決めた値で、データに基づいてはいません |
 | `scale.v1.json` | 尺度の種類（θ、標準化していない）と、基準集団（`de-online-sample`。ドイツ語圏のオンライン標本で選んだ人。女性と男性の数、年齢の範囲。見込み幅 0）の平均・標準偏差と誤差。表示の上限と下限は図形の課題の `norms.display` を写したもの |
 | `correction.v1.json` | 正確な補正表（`method.exact: true`。真の θ の節点ごとの EAP の平均と、図の見込み幅 `method.figureMargin.sdTheta` で混ぜた下側・上側 2.5% 点。4 ブロック 60 試行の通常版 `standard` と、2 ブロックの短縮版 `short`（#18）） |
@@ -695,7 +695,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 - 検証は `src/core/mental-rotation/schemas.ts` にあります。どの形も厳密なオブジェクトで、数はすべて有限です。`checkMentalRotationFiles` が、ファイルごとの検証に加えて、版がマニフェストとそろうこと、表の形式の試行の数がブロックの試行の和と同じこと、補正表の `inputsHash`（項目、格子、節点、裾の割合、図の見込み幅、表の規則の版から求める）と `tablesHash` が読み込んだファイルから求め直した値と一致すること、曲線が下がらないこと、表の節点が基準集団の表示の境界まで届くことを確かめます。ジェネレーターは書き出す前に同じ関数を呼びます。
 - `status.v1.json` の確かめは対称スパン課題と同じ形で、しきい値と向きは `src/core/mental-rotation/acceptance.ts` の `ACCEPTANCE` から取ります。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
-- 項目は、ブロックがちょうど 4 つこの順にあり、id が選択肢の数と並べ方に合い、試行の数と 1 試行の満点の積が 24 で、`categoryOf` が 0..24 を対応させ、0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。図は、ちょうど 12 で id が重ならず、どれも 10 個の違う立方体が面でつながることを確かめます。あわせて、どの図も回転で自分の鏡像に重ならないこと、12 の図とその鏡像の 24 の形が回転で互いに重ならないことを確かめます（鏡像の選択肢が目標の回転と同じになる試行を作らないため）。
+- 項目は、ブロックがちょうど 4 つこの順にあり、id が選択肢の数と並べ方に合い、試行の数と 1 試行の満点の積が 24 で、`categoryOf` が 0..24 を対応させ、0 から始まり、減らず、1 ずつまでしか増えず、`b` の数で終わることを確かめます。図は、12（`MROT_SITTING_FIGURES`）以上で id が重ならず、どれも 10 個の違う立方体が面でつながることを確かめます。あわせて、どの図も回転で自分の鏡像に重ならないこと、すべての図とその鏡像の形が回転で互いに重ならないことを確かめます（鏡像の選択肢が目標の回転と同じになる試行を作らないため）。
 - `model.v1.json` の順は 4 つのブロックの並べ替えで重ならず、順と角度の度数はどれも `minCell` 以上です。`minStepMs` と `clockToleranceMs` は正の整数です（足したときに `DATA_VERSION` を `2026.12.08-2` に上げ、生成をやり直しました。補正表と生成の記録は版のほかに変わっていません）。
 
 ### 符号置換課題のファイル（`public/data/symbol-coding/`、#13）
@@ -705,7 +705,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | ファイル | 内容 |
 |---|---|
 | `manifest.json` | `dataVersion`、各ファイル名（`glyphs`・`model`・`scale`・`status`）、`provisional: true` |
-| `glyphs.v1.json` | 生成器の版と salt（`generator`）と、9 つの記号（`g1`〜`g9`。3 × 3 の点の格子の上の線分の端の組）。どの 2 つも、すべての対称で 4 本以上違います。描画は `src/screens/symbol-coding/Glyph.tsx` がこの線分から SVG の `line` の属性で行い、画像は持ちません |
+| `glyphs.v1.json` | 生成器の版と salt（`generator`）と、9 つの記号（`g1`〜`g9`。3 × 3 の点の格子の上の線分の端の組）と、あとで足した 7 組（`extraSets`。組ごとに salt と 9 つの記号）。組の中のどの 2 つも、すべての対称で 4 本以上違います。1 回の受検で使うのは 1 組です。描画は `src/screens/symbol-coding/Glyph.tsx` がこの線分から SVG の `line` の属性で行い、画像は持ちません |
 | `model.v1.json` | 手順の定数（ブロックの秒数、練習の試行の数、受け付ける回答の上限、所要時間の見込み）と、所有者が決めた 3 つの値（2026-12-10）: 短すぎる間隔 `minStepMs`（300）、時計のずれの許容 `clockToleranceMs`（2,000）、正答の割合の下限 `conditions.accuracy.min`（0.80）。どれも所有者の範囲（`withinBound`）の内で、検証もこの範囲で確かめます。上限は `tools/symbol-coding/rule.ts` の定数から、3 つの値と所要時間の見込み（`estimatedMinutes`）は `generate.ts` の `MIN_STEP_MS`・`CLOCK_TOLERANCE_MS`・`ACCURACY_MIN`・`ESTIMATED_MINUTES` から書きます（凍結したファイルではありません）。3 つの値を足したときに `DATA_VERSION` を `2026.12.10-1` に上げました |
 | `scale.v1.json` | 方法の版（`method`）、尺度の種類（`rank-z`、標準化していない）と、基準（`norms`）。`norms` は、推定値の尺度（`scores`。平均と標準偏差）、表示の上限と下限（z の ±3）、全体の表（`table`）、誤差（`error`）、全体の信頼性（`reliability`）、基準集団（`reference`。`en-online-sample`。人数、性別と国の人数、年齢の範囲と中央値、見込み幅 0）と、6 つの年齢層（`ageBands`）を持ちます |
 | `status.v1.json` | 受け入れの条件 A1〜A3 の値、しきい値、向き、判定 `met` |
@@ -715,7 +715,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - **信頼性**: 全体と各年齢層に、頑健な標準偏差 `robustSd` と信頼性 `value`（1 − (semRaw / robustSd)²）を持ちます。年齢層は、年齢の範囲、人数、表、信頼性と、選べるかどうか `offered`（信頼性が 0 より大きいとき）を持ちます。
 - 値は丸めずに書き、検証は同じ式で `semRaw`・`halfWidth`・信頼性を求め直して一致を確かめます。あわせて、年齢層が 6 つで、id が順に並び、年齢の範囲が隙間なくつながり、人数の和が基準集団の人数と同じことを確かめます。
 - `status.v1.json` は、A1〜A3 がちょうど一度ずつこの順にあり、しきい値と向きが `src/core/symbol-coding/acceptance.ts` の `ACCEPTANCE` と同じで、`met` が `conditionMet` で求め直した値と同じときだけ通ります。試験的かどうか（`experimental`）はどれかの条件を満たさないことから求め、ファイルには持ちません。
-- 記号を変える、基準の内容を変えるときは、2 つのハッシュ（9 つの記号と、`dataVersion` を除いた `scale.v1.json`）を `tools/symbol-coding/golden.test.ts` が固定しているので、テストが失敗します。手順の定数だけを変えるときは、`DATA_VERSION` を上げ、2 つのハッシュは変わりません。
+- 記号を変える、基準の内容を変えるときは、2 つのハッシュ（はじめの組の 9 つの記号と、`dataVersion` を除いた `scale.v1.json`）を `tools/symbol-coding/golden.test.ts` が固定しているので、テストが失敗します。手順の定数だけを変えるときは、`DATA_VERSION` を上げ、2 つのハッシュは変わりません。
 
 ### 語彙の課題のファイル（`public/data/vocabulary/`、#13）
 
@@ -776,10 +776,11 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 - **内容**（`src/core/mental-rotation/content.ts`）: ブロックの順、図、角度、選択肢はすべてシードと `model.v1.json` の度数から作ります。内容の銀行はありません。引き方:
   - ブロックの順は `orderScheme.orders` から度数に比例して引きます（`rngFor(seed, "order")`）。
-  - 位置 `i` のブロックは `rngFor(seed, "block:" + i)` から引きます。図は `figureScheme` に従い、`each-twice` なら 12 の図を 2 回ずつ並べ替え、`distinct` なら 12 の図の並べ替えの最初の試行の数だけを使います。目標の角度は `targetAngleSets` から度数に比例して組を一つ引き、試行ごとに、その図がそのブロックでまだ使っていない角度から一様に引きます（同じ図を 2 回出すときは別の角度になる）。
+  - その受検の図は、図のファイルのすべてから 12 個を引きます（`sittingFigures`。`rngFor(seed, "figures")`）。すべてのブロックと練習で同じ 12 個を使います。
+  - 位置 `i` のブロックは `rngFor(seed, "block:" + i)` から引きます。図は `figureScheme` に従い、`each-twice` ならその受検の 12 の図を 2 回ずつ並べ替え、`distinct` なら 12 の図の並べ替えの最初の試行の数だけを使います。目標の角度は `targetAngleSets` から度数に比例して組を一つ引き、試行ごとに、その図がそのブロックでまだ使っていない角度から一様に引きます（同じ図を 2 回出すときは別の角度になる）。
   - ばらばらの並べ方では、回転させた図と鏡像を半分ずつ置き、それぞれの目標からの角度の差を `alternativeAngles` のその種類の項目から度数に比例して、試行の中で重ならないように引き、選択肢を並べ替えます。
   - 対の並べ方では、選択肢が 2 個なら `pairs` から対を一つ度数に比例して引きます。8 個なら `pairSets` から左の角度の組を度数に比例して引き、左の角度ごとに、その左の角度を持つ `pairs` の項目から度数に比例して対を引きます。そのとき、同じ試行の前の対が示した絵（角度と鏡像かどうか）を繰り返す項目は外します。対は対のまま並べ替えます。まとめた（`pooled`）セルは引きません。
-  - 練習はブロックの 4 つの条件を 1 問ずつ、シードから並べ替えた順で出し、図は一様に引きます（`rngFor(seed, "practice:order")`、`"practice:" + i`）。
+  - 練習はブロックの 4 つの条件を 1 問ずつ、シードから並べ替えた順で出し、図はその受検の 12 個から一様に引きます（`rngFor(seed, "practice:order")`、`"practice:" + i`）。
   - 作り方を変えたら、見る内容が変わるので `DATA_VERSION` を上げます（`content.test.ts` が出力を固定）。
 - **採点**: 試行の得点は選んだ選択肢のうち正しいものの数で、正しい選択肢の数（選択肢の半分）より多くは選べません。ブロックの得点は記録した試行と、締め切りの時点で答えている途中の試行（`open`）の得点の和で、届かなかった試行は 0 です。
 - **時間**: ブロックの始まりと締め切りは書き換えません。ページは、走っているブロックを最初に見たときの端末の時計（`Date.now()`）とページの時計（`performance.now()`）と経過時間を覚え（`seeBlock`）、経過時間を「端末の時計での始まりからの時間」と「最初に見たときの経過時間 + ページの時計の進み」の大きいほうにします（`blockElapsed`）。経過時間が制限時間に届くと、ブロックを終えて次のブロックを `ready` にします（`endBlock`）。選択と確定は制限時間より前でだけ受け付けます。時計の規則、中断、短すぎる間隔の扱いは [監督のない受検の条件](./administration-conditions.md) の「心的回転課題」です。
@@ -803,7 +804,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `block` | 本番を始めるまでは `null`。始めたあとは `startedAt`・`deadlineAt`（始めたときに一度だけ書く。`deadlineAt` は常に `startedAt` + 制限時間）、`hidden`・`clock`（中断と時計のずれを数えた回数。上限 99）、`responses`（回答ごとの数字 `digit`、始まりからの時間 `atMs`、入力 `via`。`k` はキーボード、`p` は画面の数字のボタン） |
 
 - 年齢と年齢層の項目はありません。厳密なオブジェクトなので、年齢を持つ保存は読み込みのときに拒否します。
-- **内容**（`src/core/symbol-coding/content.ts`）: 数字と記号の組み合わせ（`mapping`。`rngFor(seed, "mapping")` の並べ替えで、数字 d の記号は `glyphs[mapping[d − 1]]`）、出る数字の並び（`sequence`。`rngFor(seed, "sequence")` から一様に引き、同じ数字は続けない）、練習の並び（`practiceDigits`。`rngFor(seed, "practice")` の並べ替え）はすべてシードから作ります。作り方を変えたら、見る内容が変わるので `DATA_VERSION` を上げます（`content.test.ts` が出力を固定）。
+- **内容**（`src/core/symbol-coding/content.ts`）: 使う記号の組（`sittingGlyphs`。`rngFor(seed, "glyphs")` で等しい確率で引く。練習と本番で同じ）、数字と記号の組み合わせ（`mapping`。`rngFor(seed, "mapping")` の並べ替えで、数字 d の記号はその組の `mapping[d − 1]` 番目）、出る数字の並び（`sequence`。`rngFor(seed, "sequence")` から一様に引き、同じ数字は続けない）、練習の並び（`practiceDigits`。`rngFor(seed, "practice")` の並べ替え）はすべてシードから作ります。作り方を変えたら、見る内容が変わるので `DATA_VERSION` を上げます（`content.test.ts` が出力を固定）。
 - **入力**（`digitOfKey`）: `1`〜`9` と全角の数字は `key` で、日本語入力の変換中（`key` が `Process` か `isComposing`）は `code`（`Digit1`〜`Digit9`、`Numpad1`〜`Numpad9`）で読みます。Ctrl・Alt・Meta を押したままのキーとキーの繰り返しは読みません。本番の画面は `keydown` を聞き、読んだ数字のときだけ既定の動作を止めます。画面の数字のボタンは 3 × 3 に並べ、どれもタッチの大きさ（`--touch-target`）以上です。
 - **採点**: どの回答でも次の記号に進みます。得点は、出た数字と同じ数字で答えた回答の数で、保存した回答から求め直します（`correctCount`）。
 - **時間**: 時計の規則は心的回転課題と同じで、`src/core/symbol-coding/clock.ts` にこの課題の写し（`PageClock`、`blockElapsed`）と、保存した回答の最後の時間を下限にする `seeBlock` を持ちます。写しは心的回転課題の関数と同じ結果になることを `clock.test.ts` で確かめます（ほかの課題の `src/core/` は読み込みません）。回答は丸める前の経過時間が制限時間より短いときだけ記録し（`respond`）、経過時間が制限時間に届くと本番を終えます（`endBlock`）。画面は `pagehide` のあとに届く「隠れた」を数えないので、1 回の再読み込みは 1 と数えます。

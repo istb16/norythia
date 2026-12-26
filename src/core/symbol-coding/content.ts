@@ -1,11 +1,13 @@
 import { rngFor, shuffled } from "../irt/rng.ts";
-import { GLYPH_COUNT } from "./schemas.ts";
+import { GLYPH_COUNT, type ScGlyphs } from "./schemas.ts";
 
 /**
  * What the symbol coding task shows (#13), all from the session's seed, so a
  * reload rebuilds it and nothing but the seed is stored:
  *
- * - the mapping: a seeded permutation of the nine glyphs (`rngFor(seed,
+ * - the glyph set: one of the sets of `glyphs.v1.json`, each equally likely
+ *   (`rngFor(seed, "glyphs")`), the same for the practice and the test;
+ * - the mapping: a seeded permutation of the set's nine glyphs (`rngFor(seed,
  *   "mapping")`); digit d (1–9) is paired with glyph `mapping[d − 1]`. The
  *   legend shows the digits 1–9 in order, each over its glyph, throughout;
  * - the sequence of the timed part: the digit whose glyph trial i shows,
@@ -35,6 +37,17 @@ export function mapping(seed: number): number[] {
 /** An integer in 0..n − 1. */
 function pick(rng: () => number, n: number): number {
   return Math.min(n - 1, Math.floor(rng() * n));
+}
+
+/** The number of glyph sets a sitting is drawn from. */
+export function glyphSetCount(file: Pick<ScGlyphs, "extraSets">): number {
+  return 1 + file.extraSets.length;
+}
+
+/** The nine glyphs of a sitting with this seed. */
+export function sittingGlyphs(file: Pick<ScGlyphs, "glyphs" | "extraSets">, seed: number): ScGlyphs["glyphs"] {
+  const sets = [file.glyphs, ...file.extraSets.map((s) => s.glyphs)];
+  return sets[pick(rngFor(seed, "glyphs"), sets.length)] as ScGlyphs["glyphs"];
 }
 
 const sequences = new Map<number, number[]>();

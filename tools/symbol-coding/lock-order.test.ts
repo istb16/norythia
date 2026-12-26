@@ -55,7 +55,7 @@ describe("a failing pre-registration lock stops the generator before it computes
     const dir = tempDir();
     const outDir = pathToFileURL(`${dir}/`);
     const recordUrl = pathToFileURL(join(dir, "generation-record.json"));
-    const accepted = { rejected: [], accepted: "glyphs" };
+    const accepted = { rejected: [], accepted: "glyphs", extra: [] };
     for (const check of [false, true]) {
       expect(() => runGenerate({ check, outDir, recordUrl, review: accepted, log: () => {}, error: () => {} })).toThrow(LOCK);
     }

@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { modalOpen } from "../../components/ui/ConfirmDialog.tsx";
-import { digitOfKey, mapping, practiceDigits } from "../../core/symbol-coding/content.ts";
+import { digitOfKey, mapping, practiceDigits, sittingGlyphs } from "../../core/symbol-coding/content.ts";
 import { SYMBOL_CODING_CORE } from "../../core/symbol-coding/definition.ts";
 import { finishPractice } from "../../core/symbol-coding/engine.ts";
 import { useT } from "../../i18n/index.ts";
@@ -32,6 +32,7 @@ export function ScodePracticeScreen() {
   const { data, session, commitSession } = useTestState(SYMBOL_CODING_CORE);
   const seed = session?.seed ?? 0;
   const order = useMemo(() => mapping(seed), [seed]);
+  const glyphs = useMemo(() => sittingGlyphs(data.glyphs, seed), [data.glyphs, seed]);
   const digits = useMemo(() => practiceDigits(seed).slice(0, data.model.practiceTrials), [seed, data.model.practiceTrials]);
   const [index, setIndex] = useState(0);
   const [last, setLast] = useState<{ readonly asked: number; readonly given: number } | null>(null);
@@ -110,7 +111,7 @@ export function ScodePracticeScreen() {
             {t("scode.practice.progress", { current: index + 1, total: digits.length })}
           </p>
           <CodingView
-            glyphs={data.glyphs.glyphs}
+            glyphs={glyphs}
             order={order}
             asked={digits[index] ?? null}
             askedKey={`practice:${index}`}

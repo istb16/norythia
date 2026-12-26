@@ -227,7 +227,7 @@ npm run sim:symmetry-span:calibration                # ブートストラップ�
 node tools/mental-rotation/prereg-check.ts            # 事前の登録の固定を確かめる
 npm run gen:mental-rotation:estimate                  # tools/mental-rotation/estimates.json を書く（推定、SE、再出発、基準集団、図の見込み幅、A1・A2 のブートストラップ、報告だけの値）
 npm run gen:mental-rotation:estimate -- --check       # 求め直して、コミット済みの estimates.json と比べるだけ
-npm run gen:mental-rotation                           # public/data/mental-rotation/ と tools/mental-rotation/generation-record.json を書く（12 の図、見込み幅で混ぜた正確な補正表、H7、A3・A4、状態）
+npm run gen:mental-rotation                           # public/data/mental-rotation/ と tools/mental-rotation/generation-record.json を書く（図、見込み幅で混ぜた正確な補正表、H7、A3・A4、状態）
 npm run gen:mental-rotation -- --check                # 作り直して、コミット済みのファイルと比べるだけ
 npm run sim:mental-rotation:calibration               # ブートストラップそのものの確認を求め、tools/mental-rotation/calibration-record.json を書く
 npm run sim:mental-rotation:heavy                     # CI に重すぎる 3 つの確認（estimate --check、シードを固定した 1 組、小さな検出力）を求め、tools/mental-rotation/heavy-record.json を書く
@@ -259,6 +259,7 @@ npm run gen:symbol-coding -- --check                        # 作り直して、
   2. 所有者が表を見て、使わない記号があれば、その引きを `rejected` に足し（`salt` と、表にある 9 つの記号の並び）、1 に戻ります。退けた引きの記号が、その salt の引きと違えば H5 で止まります。10 回退けると止まります。
   3. 使うと決めたら、その salt を `accepted` に書き、`npm run gen:symbol-coding` を実行します。
   - 今の記録は、最初の引き（salt `glyphs`）を所有者が 2026-12-09 に受け入れたもので、退けた引きはありません。
+- **記号の組を足す・外す**: `glyph-review.json` の `extra` に salt（`glyphs:8` など）を足すか、使わない組の salt を消し、`DATA_VERSION` を上げて生成し直す。基準の表は変わらない。
 - **固定したハッシュ**: `tools/symbol-coding/golden.test.ts` は、9 つの記号と、`dataVersion` を除いた `scale.v1.json` の基準の内容の 2 つのハッシュを固定しています。手順の定数を足すか変えるときは、`DATA_VERSION` を上げて作り直し、この 2 つが変わらないことを確かめます。画面を作る変更で所有者の 3 つの値（`minStepMs`、`clockToleranceMs`、`conditions.accuracy.min`。`generate.ts` の定数）を足し、`DATA_VERSION` を `2026.12.10-1` に上げました。
 - **CI**: `prereg-check.ts` を毎回実行します。データのファイルの作り直しによる検査（`gen:symbol-coding -- --check`、手元で数秒）は `npm run check:data` に含み、手で実行します。`npm test` の `shipped-data.test.ts` は、書いたファイルが読み込めて記録のハッシュと一致することを確かめます。
 - **作り直す時**: `tools/symbol-coding/` か `src/core/symbol-coding/` の計算のコードを変えたら、`npm run gen:symbol-coding` で作り直し（記録の `codeHash` が変わります）、値が変わったら調査ノートの「結果」と技術資料の値を合わせます（`tools/technical-report.test.ts` が確かめます）。凍結したファイルと条件は、結果を見て変えません。

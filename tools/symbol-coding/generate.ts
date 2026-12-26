@@ -41,7 +41,7 @@ import { A2, ACCEPTANCE, conditionMet, DATASET, GLYPH_EXCLUSIONS, H4, METHOD_VER
  */
 
 /** Version of this task's data files; raise it when the format, the model file or the glyph draw's output changes. */
-export const DATA_VERSION = "2026.12.10-1";
+export const DATA_VERSION = "2026.12.26-1";
 
 /**
  * The three timing and flag constants of the app (Q9), set by the owner on
@@ -350,11 +350,17 @@ export function buildScale(c: Computed): ScScale {
   };
 }
 
-export function buildGlyphs(salt: string, masks: readonly Mask[]): ScGlyphs {
-  return { schemaVersion: SC_SCHEMA_VERSION, dataVersion: DATA_VERSION, generator: { version: GLYPH_GENERATOR_VERSION, salt }, glyphs: glyphEntries(masks) };
+export function buildGlyphs(salt: string, masks: readonly Mask[], extra: readonly string[] = []): ScGlyphs {
+  return {
+    schemaVersion: SC_SCHEMA_VERSION,
+    dataVersion: DATA_VERSION,
+    generator: { version: GLYPH_GENERATOR_VERSION, salt },
+    glyphs: glyphEntries(masks),
+    extraSets: extra.map((s) => ({ salt: s, glyphs: glyphEntries(drawGlyphs(s)) })),
+  };
 }
 
-/** The two hashes PR 3 must leave unchanged: the nine glyphs, and the norm content of the scale file (without `dataVersion`). */
+/** The two hashes PR 3 must leave unchanged: the nine glyphs of the accepted draw, and the norm content of the scale file (without `dataVersion`). */
 export function goldenHashes(files: { glyphs: Pick<ScGlyphs, "glyphs">; scale: ScScale }): { glyphs: string; norms: string } {
   const norms: Partial<ScScale> = { ...files.scale };
   delete norms.dataVersion;
@@ -428,7 +434,7 @@ export function buildRecord(c: Computed, files: Omit<Generated["files"], never>,
       chosen: masks,
       minPairDifference: Math.min(...pairs),
     },
-    review: { rejected: review.rejected, accepted: review.accepted },
+    review: { rejected: review.rejected, accepted: review.accepted, extra: review.extra },
     experimental: experimental(files.status),
     missed: files.status.conditions.filter((s) => !s.met).map((s) => s.id),
     report: report(c),
@@ -440,7 +446,7 @@ export function assemble(c: Computed, salt: string, review: Review, read: Reader
   const masks = drawGlyphs(salt);
   const status = buildStatus(c.values);
   const manifest: ScManifest = { schemaVersion: SC_SCHEMA_VERSION, dataVersion: DATA_VERSION, provisional: true, files: { ...FILE_NAMES } };
-  const files = { manifest, glyphs: buildGlyphs(salt, masks), model: buildModel(), scale: buildScale(c), status };
+  const files = { manifest, glyphs: buildGlyphs(salt, masks, review.extra), model: buildModel(), scale: buildScale(c), status };
   checkSymbolCodingFiles(files);
   return { files, record: buildRecord(c, files, review, read, reviewText) };
 }

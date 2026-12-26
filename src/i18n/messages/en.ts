@@ -814,7 +814,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.section.normsScale": "Scale and interval of the estimate",
   "mrot.section.limits": "Assumptions and limits",
   "mrot.method.task":
-    "You choose, among the alternatives, the turned copies of a model figure. The figures are made of {cubes} joined cubes; NORYTHIA's generator made the {figures} figures used, and they turn about the vertical axis. Half of the alternatives are the model figure turned; the rest are its mirror image turned. Each combination of the number of alternatives ({alternativesSmall} or {alternativesLarge}) and their arrangement (mixed, or in left-right pairs) is one block: {blocks} blocks and {count} trials in all. The block order, the figures and the angles are drawn from each sitting's seed with the frequencies recorded in the source study. Practice has {practice} trials; it is not scored or timed, and shows right and wrong.",
+    "You choose, among the alternatives, the turned copies of a model figure. The figures are made of {cubes} joined cubes; each sitting uses {sittingFigures} of the {figures} figures NORYTHIA's generator made, and they turn about the vertical axis. Half of the alternatives are the model figure turned; the rest are its mirror image turned. Each combination of the number of alternatives ({alternativesSmall} or {alternativesLarge}) and their arrangement (mixed, or in left-right pairs) is one block: {blocks} blocks and {count} trials in all. The block order, the figures and the angles are drawn from each sitting's seed with the frequencies recorded in the source study. Practice has {practice} trials; it is not scored or timed, and shows right and wrong.",
   "mrot.method.short":
     "The Standard form was added after the pre-registration and is outside the method and conditions fixed before any value was computed. It has {shortBlockCount} blocks, {shortBlockNames}, and {shortCount} trials in all. The block order, figures and angles are drawn by the Detailed form's rules, keeping only the Standard form's blocks. θ is estimated with the same item parameters and corrected with an exact table (with the figure margin) built from the Standard form's blocks alone. With fewer trials, the interval is wider than the Detailed form's.",
   "mrot.method.short.block": "the mixed block with {alternatives} alternatives",
@@ -958,7 +958,7 @@ export const en: Record<MessageKey, string> = {
   "mrot.details.device":
     "Only what is answered within the time counts, so screen size, input method and device speed change the value. The devices of the source study were not recorded. A computer with a large screen is recommended.",
   "mrot.details.figures":
-    "The {figures} figures were made by NORYTHIA's own generator; the source study's figures are not used. Nobody has answered NORYTHIA's figures yet, and whether they are as difficult as the source's cannot be known without collecting data.",
+    "The {figures} figures were made by NORYTHIA's own generator, and each sitting shows {sittingFigures} of them; the source study's figures are not used. Nobody has answered NORYTHIA's figures yet, and whether they are as difficult as the source's cannot be known without collecting data.",
   "mrot.details.scoring":
     "Trials with {alternativesLarge} alternatives are scored by the number of correct alternatives selected. The source study credits such a trial only when all {correctLarge} are right, so the scores it reports are not comparable with these. The reference population was rescored with NORYTHIA's scoring.",
   "mrot.details.norm.heading": "About the reference population",
@@ -982,7 +982,7 @@ export const en: Record<MessageKey, string> = {
   "scode.section.ageBands": "Values by age band",
   "scode.section.limits": "Assumptions and limits",
   "scode.method.task":
-    "You look at a key that pairs digits with symbols and type, as fast as you can, the digit that goes with the symbol shown. The key stays on screen throughout the timed part. NORYTHIA's generator made the {digits} symbols, and the pairing of digits and symbols comes from each sitting's seed. The order of the symbols is drawn from the same seed, and no symbol appears twice in a row. Practice has {practice} trials with the same pairing; it is not scored or timed, and shows right and wrong.",
+    "You look at a key that pairs digits with symbols and type, as fast as you can, the digit that goes with the symbol shown. The key stays on screen throughout the timed part. There are {digits} symbols in a sitting: one of the {glyphSets} sets NORYTHIA's generator made. The set and the pairing of digits and symbols come from each sitting's seed. The order of the symbols is drawn from the same seed, and no symbol appears twice in a row. Practice has {practice} trials with the same pairing; it is not scored or timed, and shows right and wrong.",
   "scode.method.scoring":
     "Every answer moves on to the next symbol, and the timed part does not show right or wrong. The score is the number of correct answers before the time limit. Wrong answers do not subtract. You answer with the keyboard's digits or the digit buttons on screen. At most {maxResponses} answers are stored; this is a storage limit, not a limit on the score.",
   "scode.method.timeCounts":

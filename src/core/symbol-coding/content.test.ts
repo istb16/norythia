@@ -1,9 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { DIGITS, digitAt, digitOfKey, mapping, practiceDigits, sequence } from "./content.ts";
+import { DIGITS, digitAt, digitOfKey, glyphSetCount, mapping, practiceDigits, sequence, sittingGlyphs } from "./content.ts";
+import { scodeShippedFiles } from "./testing.ts";
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => (i * 2_654_435_761) >>> 0);
 
 describe("the content of a sitting", () => {
+  it("shows one whole glyph set, the same for the same seed, each set about equally often", () => {
+    const { glyphs } = scodeShippedFiles();
+    const sets = [glyphs.glyphs, ...glyphs.extraSets.map((s) => s.glyphs)];
+    expect(glyphSetCount(glyphs)).toBe(8);
+    const counts = sets.map(() => 0);
+    const n = 4000;
+    for (let seed = 1; seed <= n; seed++) {
+      const at = sets.indexOf(sittingGlyphs(glyphs, seed));
+      counts[at] = (counts[at] ?? 0) + 1;
+      if (seed <= 50) expect(sittingGlyphs(glyphs, seed)).toBe(sets[at]);
+    }
+    const p = 1 / sets.length;
+    for (const c of counts) expect(Math.abs(c - n * p)).toBeLessThan(4 * Math.sqrt(n * p * (1 - p)));
+    // Without further sets every sitting shows the first.
+    for (const seed of SEEDS) expect(sittingGlyphs({ ...glyphs, extraSets: [] }, seed)).toBe(glyphs.glyphs);
+  });
+
   it("maps the nine digits to a permutation of the nine glyphs, for every seed", () => {
     for (const seed of SEEDS) {
       const m = mapping(seed);

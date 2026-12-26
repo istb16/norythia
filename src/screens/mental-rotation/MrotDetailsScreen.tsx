@@ -3,7 +3,7 @@ import { RETAKE_DAYS } from "../../config.ts";
 import { isOutsideClaim, mrotNotes, type MrotNote } from "../../core/mental-rotation/conditions.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult, type MrotResult } from "../../core/mental-rotation/engine.ts";
-import type { MrotData } from "../../core/mental-rotation/schemas.ts";
+import { MROT_SITTING_FIGURES, type MrotData } from "../../core/mental-rotation/schemas.ts";
 import { useT, type Translate } from "../../i18n/index.ts";
 import { useTestState } from "../AppState.tsx";
 import { formatDecimal, formatPercent } from "../format.ts";
@@ -54,7 +54,7 @@ export function MrotDetailsScreen() {
         <p>{t("mrot.details.conditions.body")}</p>
         <p data-self-timed>{t("mrot.details.selfTimed")}</p>
         <p data-device>{t("mrot.details.device")}</p>
-        <p data-figures>{t("mrot.details.figures", { figures: data.figures.figures.length })}</p>
+        <p data-figures>{t("mrot.details.figures", { figures: data.figures.figures.length, sittingFigures: MROT_SITTING_FIGURES })}</p>
         <p data-scoring>{t("mrot.details.scoring", alternativeVars(data))}</p>
       </Section>
 
