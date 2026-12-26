@@ -5,6 +5,7 @@ import { App, startDataLoad, type DataOutcome } from "./App.tsx";
 import type { AnyTestDefinition } from "./battery/context.ts";
 import { TESTS } from "./battery/registry.ts";
 import { startScreensForPath } from "./battery/screens.tsx";
+import { startContribution } from "./contribution/contribution.ts";
 import type { LoadedData } from "./core/data/load.ts";
 import { purgeExpired } from "./core/session/storage.ts";
 import { importCatalog, loadCatalog, type CatalogLoader } from "./i18n/catalogs.ts";
@@ -28,7 +29,8 @@ export type BootHandle = { readonly unmount: () => void };
 /**
  * Starts the app in `root` (#74):
  * 1. removes expired or malformed saved data, before anything loads;
- *    then starts measuring visits if the saved answer allows it;
+ *    then starts measuring visits if the saved answer allows it, and reads
+ *    the contribution record;
  * 2. picks the language and sets `<html lang>`;
  * 3. starts the catalog and the data load together, and, on a direct load of
  *    a test's path, that test's screens;
@@ -42,6 +44,7 @@ export function boot(root: HTMLElement, options: BootOptions = {}): BootHandle {
   );
 
   const stopAnalytics = startAnalytics();
+  const stopContribution = startContribution();
 
   const locale = initialLocale();
   document.documentElement.lang = locale;
@@ -83,6 +86,7 @@ export function boot(root: HTMLElement, options: BootOptions = {}): BootHandle {
     unmount: () => {
       unmounted = true;
       stopAnalytics();
+      stopContribution();
       reactRoot.unmount();
     },
   };

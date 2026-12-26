@@ -1,0 +1,58 @@
+.offer {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: var(--rule-width) dashed var(--color-control-border);
+  border-radius: 4px;
+}
+
+.details {
+  display: grid;
+  gap: 8px;
+}
+
+.details summary {
+  min-height: var(--touch-target);
+  align-content: center;
+  cursor: pointer;
+  color: var(--color-primary);
+}
+
+.fields {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.control {
+  min-height: var(--touch-target);
+  max-width: 100%;
+  padding: 8px 12px;
+  border: var(--rule-width) solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.number {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.numbers {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

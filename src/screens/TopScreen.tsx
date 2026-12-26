@@ -1,6 +1,7 @@
 import { Page } from "../components/layout/Page.tsx";
 import { Button, buttonClass } from "../components/ui/Button.tsx";
 import { useVisibleTests, type AnyTestDefinition } from "../battery/context.ts";
+import { useSendingText } from "../contribution/texts.ts";
 import { defaultReference, showsDeviation } from "../core/norms/norms.ts";
 import { formLength, maxFormMinutes, type SessionMode } from "../core/session/engine.ts";
 import { useLocale, useT, type MessageKey, type Translate } from "../i18n/index.ts";
@@ -298,6 +299,7 @@ const STEPS = [
  */
 export function TopScreen() {
   const t = useT();
+  const sendingText = useSendingText();
   const tests = useVisibleTests();
   const entries = entriesOf(tests, useTestStates());
   const { run, endRun } = useRun();
@@ -377,8 +379,8 @@ export function TopScreen() {
             <svg className={styles.pointIcon} viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <strong>{t(title)}</strong>
-            <span>{t(body)}</span>
+            <strong>{sendingText(title)}</strong>
+            <span>{sendingText(body)}</span>
           </li>
         ))}
       </ul>

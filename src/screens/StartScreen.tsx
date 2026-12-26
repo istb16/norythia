@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
+import { useSendingText } from "../contribution/texts.ts";
 import { formLength, maxFormMinutes, newSeed, startSession, type SessionMode } from "../core/session/engine.ts";
 import { recentCompletion } from "../core/session/storage.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
@@ -33,6 +34,7 @@ function noticesFor(mode: SessionMode, inRun: boolean): readonly MessageKey[] {
 
 export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode }) {
   const t = useT();
+  const sendingText = useSendingText();
   const { data, beginSession } = useAppState();
   const { ready, covered, field } = useStartConsent(MATRIX_CORE.id, "start.consent.unaided");
   // Read once: a test finished in this browser within the retake period.
@@ -65,7 +67,7 @@ export function StartScreen({ mode = "standard" }: { readonly mode?: SessionMode
           <li key={key}>{t(key, noticeVars)}</li>
         ))}
         <li>
-          {t("start.notice.local")}
+          {sendingText("start.notice.local")}
           {t("start.notice.separator")}
           <Link to="/privacy" className={shared.textLink}>
             {t("start.notice.privacyLink")}

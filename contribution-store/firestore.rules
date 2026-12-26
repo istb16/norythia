@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// The store of contributed answers (#11). The site may add one document of a
+// fixed shape and delete one whose number (its id) it knows; it can read,
+// list and change nothing. The patterns are those of
+// src/core/contribution/document.ts (kept equal by tools/contribution/rules.test.ts).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function text(field, longest, pattern) {
+      let value = request.resource.data[field];
+      return value is string && value.size() <= longest && value.matches(pattern);
+    }
+
+    function thisMonth() {
+      let month = request.time.month();
+      return string(request.time.year()) + (month < 10 ? '-0' : '-') + string(month);
+    }
+
+    match /contributions/{number} {
+      allow delete: if number.matches('[0-9A-HJKMNP-TV-Z]{20}');
+      allow create: if number.matches('[0-9A-HJKMNP-TV-Z]{20}')
+        && request.resource.data.keys().hasOnly(['format', 'month', 'language', 'device', 'age', 'sex', 'education', 'matrix', 'extra', 'symmetry_span', 'mental_rotation', 'symbol_coding', 'vocabulary'])
+        && text('format', 1, '1')
+        && text('month', 7, '20[0-9]{2}-(0[1-9]|1[0-2])')
+        && text('language', 2, '(ja|en)')
+        && text('device', 8, '(phone|tablet|computer)')
+        && text('age', 5, '(18-29|30-39|40-49|50-59|60-69|70[+]|na)')
+        && text('sex', 6, '(female|male|other|na)')
+        && text('education', 10, '(school|college|university|na)')
+        && text('matrix', 3000, '(standard|short)[|][0-9a-z.-]{1,64}[|][0-9]{1,10}[|]t[0-9]{2,3}-(md|pd):[0-3x]:[0-9]{1,6}(;t[0-9]{2,3}-(md|pd):[0-3x]:[0-9]{1,6}){15,99}')
+        && text('extra', 300, '([0-9a-z.-]{1,64}[|]t[0-9]{2,3}-(md|pd):[0-3x]:[0-9]{1,6}(;t[0-9]{2,3}-(md|pd):[0-3x]:[0-9]{1,6}){0,7})?')
+        && text('symmetry_span', 4000, '((standard|short)[|][0-9a-z.-]{1,64}[|][0-9]{1,10}[|][0-9a-z@:;,.-]*)?')
+        && text('mental_rotation', 8000, '((standard|short)[|][0-9a-z.-]{1,64}[|][0-9]{1,10}[|][0-9a-z@:;,.-]*)?')
+        && text('symbol_coding', 12000, '((standard|short)[|][0-9a-z.-]{1,64}[|][0-9]{1,10}[|][0-9a-z@:;,.-]*)?')
+        && text('vocabulary', 2000, '((standard|short)[|][0-9a-z.-]{1,64}[|][0-9]{1,10}[|][0-9a-z@:;,.-]*)?')
+        && request.resource.data.month == thisMonth();
+    }
+  }
+}

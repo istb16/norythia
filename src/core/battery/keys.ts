@@ -15,6 +15,8 @@ export const MATRIX_ID = "matrix";
 export const PREFS_KEY = `${STORAGE_PREFIX}prefs.v1`;
 /** Whether visits may be measured: `{choice}`; absent until the question is answered. */
 export const ANALYTICS_KEY = `${STORAGE_PREFIX}analytics.v1`;
+/** The contribution of answers in progress and the numbers that delete the sent ones (`../contribution/record.ts`). */
+export const CONTRIBUTION_KEY = `${STORAGE_PREFIX}contribution.v1`;
 const LEGACY_SESSION_KEY = `${STORAGE_PREFIX}session.v1`;
 const LEGACY_HISTORY_KEY = `${STORAGE_PREFIX}history.v1`;
 

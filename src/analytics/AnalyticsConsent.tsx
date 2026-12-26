@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Button } from "../components/ui/Button.tsx";
+import { useSendingText } from "../contribution/texts.ts";
 import type { AnalyticsChoice } from "../core/battery/keys.ts";
 import { useT } from "../i18n/index.ts";
 import { Link } from "../router/router.tsx";
@@ -17,6 +18,7 @@ export function useAnalyticsChoice(): AnalyticsChoice | null {
  */
 export function AnalyticsConsent({ hidden }: { readonly hidden: boolean }) {
   const t = useT();
+  const sendingText = useSendingText();
   const choice = useAnalyticsChoice();
   if (hidden || choice !== null || !analyticsAvailable()) return null;
 
@@ -30,7 +32,7 @@ export function AnalyticsConsent({ hidden }: { readonly hidden: boolean }) {
     <section className={styles.ask} aria-label={t("analytics.label")} data-analytics-ask>
       <div className={styles.inner}>
         <p>
-          {t("analytics.ask")} <Link to="/privacy">{t("analytics.more")}</Link>
+          {sendingText("analytics.ask")} <Link to="/privacy">{t("analytics.more")}</Link>
         </p>
         <div className={styles.actions}>
           <Button variant="secondary" onClick={() => answer("granted")}>

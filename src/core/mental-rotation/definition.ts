@@ -86,4 +86,11 @@ export const MENTAL_ROTATION_CORE: TestCore<MrotSession, MrotData> = {
     with: (session) => session,
     capMs: () => 0,
   },
+  // Per block: condition, times hidden, clock anomalies, the open trial's selections, the recorded trials as selections@ms.
+  contribution: (session) => ({
+    form: session.form,
+    answers: session.blocks
+      .map((b) => [b.id, b.hidden, b.clock, b.open ?? "", b.trials.map((t) => `${t.selected}@${Math.round(t.atMs)}`).join(",")].join(":"))
+      .join(";"),
+  }),
 };

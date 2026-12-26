@@ -51,6 +51,10 @@ const SIMPLE_TEST_IDS: readonly string[] = ["matrix"];
 /** The frame path that leads on from a task finished in the run: the next task's start, or the run's page. */
 export const RUN_NEXT_PATH = "/combined/next";
 
+/** A contributor's questions before the first task, and the extra items after the last (#11). */
+export const CONTRIBUTE_PATH = "/contribute";
+export const CONTRIBUTE_EXTRA_PATH = "/contribute/extra";
+
 const RunSchema = v.strictObject({
   schemaVersion: v.literal(1),
   plan: v.picklist(RUN_PLANS),

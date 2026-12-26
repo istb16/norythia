@@ -3,6 +3,8 @@ import { AnalyticsSetting } from "../analytics/AnalyticsConsent.tsx";
 import { Page } from "../components/layout/Page.tsx";
 import { DeleteDataButton } from "../components/ui/DeleteDataButton.tsx";
 import { RESULT_DAYS, RETAKE_DAYS, SESSION_TTL_MS } from "../config.ts";
+import { ContributionPrivacy } from "../contribution/ContributionPrivacy.tsx";
+import { useSendingText } from "../contribution/texts.ts";
 import { useT } from "../i18n/index.ts";
 import { useAppState } from "./AppState.tsx";
 import styles from "./PrivacyScreen.module.css";
@@ -12,6 +14,7 @@ const MS_PER_HOUR = 3_600_000;
 
 export function PrivacyScreen() {
   const t = useT();
+  const sendingText = useSendingText();
   const { deleteAll } = useAppState();
   const [deleted, setDeleted] = useState(false);
 
@@ -21,7 +24,7 @@ export function PrivacyScreen() {
         <h2 id="privacy-local" className={shared.sectionTitle}>
           {t("privacy.local.heading")}
         </h2>
-        <p>{t("privacy.local.body")}</p>
+        <p>{sendingText("privacy.local.body")}</p>
       </section>
       <section className={shared.section} aria-labelledby="privacy-storage">
         <h2 id="privacy-storage" className={shared.sectionTitle}>
@@ -35,6 +38,7 @@ export function PrivacyScreen() {
         </p>
         <p data-retake-record>{t("privacy.storage.retake", { retakeDays: RETAKE_DAYS })}</p>
       </section>
+      <ContributionPrivacy />
       <section className={shared.section} aria-labelledby="privacy-logs">
         <h2 id="privacy-logs" className={shared.sectionTitle}>
           {t("privacy.logs.heading")}

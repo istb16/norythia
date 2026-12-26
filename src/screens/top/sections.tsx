@@ -1,5 +1,7 @@
 import { useVisibleTests, type AnyTestDefinition } from "../../battery/context.ts";
 import { RESULT_DAYS, SESSION_TTL_MS } from "../../config.ts";
+import { contributionAvailable } from "../../contribution/contribution.ts";
+import { useSendingText } from "../../contribution/texts.ts";
 import { correctEstimate } from "../../core/irt/correction.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { defaultReference, estimateNormed } from "../../core/norms/norms.ts";
@@ -257,6 +259,7 @@ function Arrow({ toRight, blocked }: { readonly toRight: boolean; readonly block
 /** Where scoring happens and what leaves the browser. */
 export function PrivacySection() {
   const t = useT();
+  const sendingText = useSendingText();
   return (
     <section className={shared.section} aria-labelledby="guide-privacy">
       <h2 id="guide-privacy" className={shared.sectionTitle}>
@@ -276,8 +279,8 @@ export function PrivacySection() {
             <span>{t("guide.privacy.toBrowser")}</span>
           </li>
           <li>
-            <Arrow toRight blocked />
-            <span>{t("guide.privacy.notSent")}</span>
+            <Arrow toRight blocked={!contributionAvailable()} />
+            <span>{sendingText("guide.privacy.notSent")}</span>
           </li>
         </ul>
         <div className={styles.privacyBox}>

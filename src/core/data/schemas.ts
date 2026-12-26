@@ -77,7 +77,7 @@ const FigureLayerSchema = v.strictObject({
 export type FigureLayer = v.InferOutput<typeof FigureLayerSchema>;
 
 /** Every layer is one figure (one element of the item's structure). */
-const LayerSchema = FigureLayerSchema;
+export const LayerSchema = FigureLayerSchema;
 export type Layer = FigureLayer;
 
 export const CellSchema = v.strictObject({
