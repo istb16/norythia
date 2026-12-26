@@ -2,6 +2,8 @@
 .after {
   display: grid;
   gap: 12px;
+  /* Scrolled into view, the button does not touch the bottom of the screen. */
+  scroll-margin-bottom: 12px;
 }
 
 .feedback {

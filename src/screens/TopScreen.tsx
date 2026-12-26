@@ -300,12 +300,29 @@ export function TopScreen() {
   const t = useT();
   const tests = useVisibleTests();
   const entries = entriesOf(tests, useTestStates());
-  const { run } = useRun();
+  const { run, endRun } = useRun();
   const ids = runIds(entries.map(({ test }) => test.core.id), "combined");
   const combined = entries.filter(({ test }) => ids.includes(test.core.id));
   const { data } = useAppState();
   const simple = entries.filter(({ test }) => runTakes(test.core.id, "simple"));
   const running = entries.some(({ state }) => state.session?.status === "in-progress");
+  // The simple mode has one task: while it is in progress, its page would only repeat the same button.
+  const current = run?.plan === "simple" ? simple.find(({ state }) => state.session?.status === "in-progress") : undefined;
+  // Discarding the simple mode's only task ends the mode too, so the choice of modes comes back.
+  const resumable = entries.map((entry) =>
+    entry === current
+      ? {
+          ...entry,
+          state: {
+            ...entry.state,
+            discardSession: () => {
+              entry.state.discardSession();
+              endRun();
+            },
+          },
+        }
+      : entry,
+  );
 
   const hero = (
     <>
@@ -315,7 +332,7 @@ export function TopScreen() {
         <p className={styles.catch}>{t("std.hero.catch")}</p>
         {run !== null ? (
           <div className={styles.heroActions}>
-            <Link to={RUN_PATHS[run.plan]} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
+            <Link to={current?.test.roles.testPath ?? RUN_PATHS[run.plan]} className={`${buttonClass("primary", "large")} ${styles.big}`} data-top-start>
               {t(run.finishedAt !== null ? "std.hero.result" : "std.hero.continue")}
             </Link>
           </div>
@@ -349,7 +366,7 @@ export function TopScreen() {
     <Page title={t("std.hero.title")} documentTitle={t("app.tagline")} className={styles.topPage} lead={hero} leadClassName={styles.hero}>
 
       {running ? (
-        <SeveralTests entries={entries} />
+        <SeveralTests entries={resumable} />
       ) : (
         entries.map(({ test, state }) => <Notices key={test.core.id} state={state} t={t} />)
       )}

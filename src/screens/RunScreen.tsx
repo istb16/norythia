@@ -265,10 +265,14 @@ export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreen
         ))}
       </ol>
       <section className={shared.section}>
-        <p className={shared.muted}>{t("run.end.note")}</p>
+        {plan === "combined" ? (
+          <p className={shared.muted}>{t("run.end.note")}</p>
+        ) : (
+          anyInProgress && <p className={shared.muted}>{t("std.simple.end.note", { sessionHours: SESSION_TTL_MS / MS_PER_HOUR })}</p>
+        )}
         <div className={shared.actions}>
           <Button variant="secondary" onClick={endRun}>
-            {t("run.end")}
+            {t(plan === "combined" ? "run.end" : "std.simple.end")}
           </Button>
         </div>
       </section>

@@ -21,7 +21,7 @@ export function ShareSection({ scores, scale, outside, detailed, title }: { read
       <h3 id="composite-share" className={styles.eachHeading}>
         {t("result.share.heading")}
       </h3>
-      <SharePost text={text} onEdit={(value) => setEdited({ base: share.text, text: value })} rows={5} card={share.card} />
+      <SharePost text={text} onEdit={(value) => setEdited({ base: share.text, text: value })} rows={6} card={share.card} />
     </section>
   );
 }

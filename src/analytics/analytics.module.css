@@ -51,3 +51,8 @@
 :global(html):has(.ask) {
   scroll-padding-bottom: 12rem;
 }
+
+/* The question's own controls are always in view: focusing one does not scroll the page. */
+.ask :is(a, button) {
+  scroll-margin-bottom: -12rem;
+}

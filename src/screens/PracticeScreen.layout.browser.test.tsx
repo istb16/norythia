@@ -97,6 +97,22 @@ describe("matrix practice after an answer", () => {
   }
 });
 
+it("1280×800: the last item's feedback stays near the matrix and is not squeezed by the note beside it", async () => {
+  await page.viewport(1280, 800);
+  const data = renderPractice("ja");
+  for (const [i, item] of data.practice.items.entries()) {
+    await answerWrong("ja", item.answerIndex);
+    if (i < data.practice.items.length - 1) await userEvent.click(screen.getByRole("button", { name: ja["practice.next"] }));
+  }
+  const last = data.practice.items.at(-1);
+  const feedback = (document.querySelector(`[data-feedback="${last?.id}"]`) as HTMLElement).getBoundingClientRect();
+  const matrix = (document.querySelector('[role="img"]') as HTMLElement).getBoundingClientRect();
+  const toTest = screen.getByRole("button", { name: ja["practice.toTest"] });
+  await expect.poll(() => inViewport(toTest)).toBe(true);
+  expect(feedback.width).toBeGreaterThan(toTest.getBoundingClientRect().width * 2);
+  expect(feedback.top - matrix.bottom).toBeLessThan(120);
+});
+
 describe("matrix practice in both schemes", () => {
   for (const scheme of ["light", "dark"] as const) {
     it(`${scheme}: the marked option's border differs from the others'`, async () => {

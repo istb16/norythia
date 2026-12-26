@@ -93,6 +93,8 @@ export const en: Record<MessageKey, string> = {
   "std.simple.meta": "{count} shape puzzles · about {minutes} minutes",
   "std.simple.lead": "You will answer {count} shape puzzles. It takes about {minutes} minutes, practice included.",
   "std.simple.image.title": "Result from the shape puzzles",
+  "std.simple.end": "Stop Simple mode",
+  "std.simple.end.note": "If you stop, your answers so far stay for {sessionHours} hours and you can continue from the top page.",
   "std.simple.done": "Well done.",
   "std.simple.more.heading": "Try the other tasks too",
   "std.simple.more.body": "Take the other {count} tasks (about {minutes} minutes) for a result that combines them all. You will not repeat the shape puzzles.",
