@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ReactNode } from "react";
 import { forgetAnalytics } from "../analytics/analytics.ts";
 import { useVisibleTests } from "../battery/context.ts";
-import { forgetContribution } from "../contribution/contribution.ts";
+import { continueContribution, forgetContribution } from "../contribution/contribution.ts";
 import { sessionKey } from "../core/battery/keys.ts";
 import {
   RUN_KEY,
@@ -363,6 +363,7 @@ class RunHolder {
       return false;
     }
     this.write(asCombined(run, now));
+    continueContribution();
     return true;
   };
 

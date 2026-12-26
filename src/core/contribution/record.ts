@@ -74,6 +74,8 @@ const CurrentSchema = v.strictObject({
   /** True once the extra items are finished, left early or could not be shown. */
   extraDone: v.boolean(),
   state: v.picklist(STATES),
+  /** True once the run went on to the normal mode after a try to send: the next document takes the place of that one. */
+  replaces: v.boolean(),
 });
 export type Contribution = v.InferOutput<typeof CurrentSchema>;
 
@@ -91,7 +93,18 @@ export const EMPTY_RECORD: ContributionRecord = { schemaVersion: 1, current: nul
 
 /** A new contribution for the run that began at `run`. */
 export function newContribution(run: number): Contribution {
-  return { run, number: newNumber(), about: null, extra: null, extraDone: false, state: "open" };
+  return { run, number: newNumber(), about: null, extra: null, extraDone: false, state: "open", replaces: false };
+}
+
+/**
+ * The record after the simple mode's run goes on to the normal mode: what was
+ * sent is sent again with the remaining tasks, under the same number. A
+ * contribution excluded or deleted stays so.
+ */
+export function continued(record: ContributionRecord): ContributionRecord {
+  const { current, numbers } = record;
+  if (current === null || (current.state !== "sent" && current.state !== "open")) return record;
+  return { ...record, current: { ...current, state: "open", replaces: numbers.some((n) => n.number === current.number) } };
 }
 
 /** 100 random bits, five to a character. */
