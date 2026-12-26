@@ -6,7 +6,7 @@ NORYTHIA の MVP の実装設計です。React + TypeScript + Vite で作る、�
 - 項目パラメータは元の問題の較正値を近似として当てはめた暫定値で、NORYTHIA の描画での同等性は確かめておらず、尺度は標準化していません。
 - θ の横に、推定 IQ（参考値）を、基準の名前を添えて区間つきで示します。基準集団は日本の成人と米国の成人で、既定の基準は表示の言語で決まり（日本語は日本の成人、英語は米国の成人）、結果の詳細で切り替えられます。日本語の表示で日本の成人を基準にしたときは、推定偏差値（参考値）も示します。
 - 基準集団ごとの値は、公開データ（較正の回答、米国の人口統計、PIAAC）を `tools/norms/` でつないで推定したものです。計算の結果は `scale.v1.json` に入れて配り、ブラウザでは θ からの換算だけを行います。
-- サーバー側の処理と Service Worker はありません。外部につなぐのは、許可した人の訪問を計測する Google Analytics（「訪問の計測」）と、同意した人の回答の保存先（「回答の提供」。設定するまで動きません）だけです。
+- サーバー側の処理と Service Worker はありません。外部につなぐのは、許可した人の訪問を計測する Google Analytics（「訪問の計測」）と、同意した人の回答の保存先（「回答の提供」）だけです。
 
 ## 1. 構成とレイアウト
 
@@ -1023,7 +1023,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
 - 結果は保存した回答から毎回計算し直します。結果そのものは保存しません。
-- 結果はサーバーに送りません。回答は、提供を選んだ人のものだけを保存先に送ります（「回答の提供」。保存先を設定するまでは、だれの回答も送りません）。
+- 結果はサーバーに送りません。回答は、提供を選んだ人のものだけを保存先に送ります（「回答の提供」）。
 - 結果の画面で選んだ年齢層（`useAppState()` の `ageGroupId`・`setAgeGroupId`）と、結果の詳細で選んだ基準はメモリの中だけに置き、保存も送信もしません。
 - `retake` と `completedDay` はどちらも必須で、`SessionSchema` は厳密です。どちらかのないセッションは、`dataVersion` が今の版でも `invalid` として破棄し、値を補いません。
 - **再受検の印**: `beginSession` だけが立てます。始める前に `recentCompletion(now)` で完了日の記録を読み、呼び出し側が渡した値にかかわらず `retake` をその結果にします。続きを受けても（`extendSession`）変わりません。保存から読み込んだセッション（起動時と `storage` イベント）は、保存されている値をそのまま使います。
@@ -1089,15 +1089,15 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - 受検中でないときのフッターには削除の操作を置きません。
 - データの読み込み中は削除の操作を出しません。この状態は、アプリの表示か読み込みエラーの画面のどちらかで終わります。
 
-### サーバーに送信しないことの表明
+### 送るものについての表明
 
-- 「回答と結果はブラウザ内で処理され、サーバーに送信されない」ことは、トップ（`std.point.private.body`）、`/start`（`start.notice.local`）、`/privacy`（`privacy.local.body`）に書きます。
+- 採点と推定をブラウザ内で行い、回答は選んだ場合だけ送ることは、トップ（`std.point.private.body`）、`/start`（`start.notice.local`）、`/privacy`（`privacy.local.body`）に書きます。
 
 - 保存先（`CONTRIBUTION_STORE`）を設定すると、この 3 か所、`/guide`、計測をたずねる帯の文は、選んだ場合だけ送ることを述べる文（`*.optional` のキー）に替わります（`useSendingText`）。`index.html` と README の文は、設定と同じ変更で手で直します（`tools/contribution/rules.test.ts` が確かめます）。
 
 ### 回答の提供（#11）
 
-所有者の決定（2026-12-26）で、同意した人の回答だけを、問題の難しさ、結果の安定、公平さ、課題どうしの関係を調べるためにためます。集めた回答から基準集団は作らず、呼称の解禁にも使いません。**今は `src/config.ts` の `CONTRIBUTION_STORE` が `null` で、画面には何も出ず、何も送りません。** 公開は、所有者がもう一度決めてから行います。設定の手順は [`contribution-store.md`](../development/contribution-store.md) にあります。
+所有者の決定（2026-12-26）で、同意した人の回答だけを、問題の難しさ、結果の安定、公平さ、課題どうしの関係を調べるためにためます。集めた回答から基準集団は作らず、呼称の解禁にも使いません。保存先は `src/config.ts` の `CONTRIBUTION_STORE` で、`null` にすると画面には何も出ず、何も送りません。0.12.0 から動かします。設定の手順は [`contribution-store.md`](../development/contribution-store.md) にあります。
 
 - **動く場所**: 保存先があり、`SITE_URL` のドメインで開いたときだけです（`contributionAvailable`）。
 - **選び方**: シンプルモードとノーマルモードの始める前の画面に、任意のチェックを一つ置きます。はじめは外れていて、付けなくても受けられる内容と結果は同じです。訪問の計測の許可とは別です。図形の課題が再受検になる人と、課題をひとつずつ受ける人にはたずねません。
@@ -1142,7 +1142,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - `headers` は次の 2 件だけで、この順に並べます。
   1. `source: "**"`: CSP、ほかの 4 つのセキュリティヘッダー、`Cache-Control: no-cache`。すべてのパスに当たるので、`/result` などのディープリンクと `/data/` 配下もすべて対象になります。
   2. `source: "/assets/**"`: `Cache-Control: public, max-age=31536000, immutable` だけ。
-- CSP（`firestore.googleapis.com` は「回答の提供」のためで、保存先を設定するまではつなぎません。ほかの Google の 3 つのホストは「訪問の計測」のため。[Google の CSP の案内](https://developers.google.com/tag-platform/security/guides/csp)から、広告に要るものを除いたもの）: `default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://firestore.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`
+- CSP（`firestore.googleapis.com` は「回答の提供」のためです。ほかの Google の 3 つのホストは「訪問の計測」のため。[Google の CSP の案内](https://developers.google.com/tag-platform/security/guides/csp)から、広告に要るものを除いたもの）: `default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://firestore.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`
 - ほかのヘッダー:
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: no-referrer`
@@ -1210,7 +1210,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 |---|---|---|
 | Firebase Hosting（Spark プラン） | 静的ファイルの配信 | 保存容量 10 GB、転送量 360 MB/日（要確認: 2026-11-30 時点の公式料金ページで未確認） |
 
-| Cloud Firestore（Spark プラン、サイトと同じ Firebase プロジェクト） | 同意した人の回答の保存（#11。まだ作っていない） | 下の「回答の保存先」 |
+| Cloud Firestore（Spark プラン、サイトと同じ Firebase プロジェクト） | 同意した人の回答の保存（#11） | 下の「回答の保存先」 |
 
 - ほかの外部サービス（API、フォント CDN、エラー収集）は使いません。訪問の計測は「訪問の計測（Google Analytics）」にあります。
 
@@ -1422,7 +1422,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 現在のパラメータは、ds-001 の較正値を NORYTHIA の描画に近似として当てはめた暫定値です。NORYTHIA の問題そのものの較正は、次の流れで行います。
 
-1. **収集**: 同意した人の回答だけを、本サービスを通して集めます（所有者の決定 2026-12-26、#11。上の「回答の提供」）。機能は作ってあり、公開は所有者がもう一度決めてから行います。
+1. **収集**: 同意した人の回答だけを、本サービスを通して集めます（所有者の決定 2026-12-26、#11。上の「回答の提供」）。0.12.0 から集めます。
 2. **推定**: オフラインで R の `mirt` を使い、2PL と 3PL を当てはめます。
 3. **確認**: 適合度チェックと、言語・端末などの集団間での DIF（特異項目機能）チェックを行います。基準を満たさない項目は外すか作り直します。
 4. **公開**: 新しいパラメータを新しい `dataVersion` として公開します。古い版のセッションは読み込み時に通知つきで破棄されます。
@@ -1451,7 +1451,7 @@ MVP は Gf だけを測りました。ほかの能力は、同じ「独自の課
 
 ### 次の候補と、進めるのに要るもの
 
-5 つの領域に課題を置いたあとの候補です（2026-12-17 に見直し、#18）。どれも、今の方針（人の回答がまだない #11、利用条件が合いパラメータか基準値が公開されたデータに限る）のままでは進められず、要るものがそろったときに Issue を立てて決めます。
+5 つの領域に課題を置いたあとの候補です（2026-12-17 に見直し、#18）。どれも、今の方針（人の回答は同意した人のものだけ #11、利用条件が合いパラメータか基準値が公開されたデータに限る）のままでは進められず、要るものがそろったときに Issue を立てて決めます。
 
 | 候補 | 進めるのに要るもの | 関係する Issue |
 |---|---|---|

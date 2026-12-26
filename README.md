@@ -2,7 +2,7 @@
 
 [日本語](./README.ja.md)
 
-NORYTHIA is a cognitive measurement service for adults that measures fluid reasoning (Gf) with figural matrix tasks, where you find the rules behind a set of shapes. Your answers and results are processed in your browser and are never sent to a server.
+NORYTHIA is a cognitive measurement service for adults that measures fluid reasoning (Gf) with figural matrix tasks, where you find the rules behind a set of shapes. Scoring runs in your browser, and your answers are sent only if you choose to contribute them.
 
 **Website: [https://norythia.tk3.biz](https://norythia.tk3.biz)**
 
@@ -13,7 +13,7 @@ No sign-up is required. Open the site in a browser and start the test right afte
 - **Now**: The result is shown as θ with an interval, together with an Estimated IQ (reference only), which is always shown with the name of its reference population (US adults by default in English and Japanese adults in Japanese; the result details can switch between them). Each value comes with an interval and a link to how it is calculated (the result details and `/sources`). In Japanese with the Japanese reference, an estimated deviation score is also shown in the same way.
 - **Limits**: The scale has not been standardized and has not been validated. Item parameters are approximate values from a calibration with US adults recruited online, applied to NORYTHIA's own drawings, and their equivalence has not been verified; five units that drifted in a public validation sample were re-estimated from responses to the original pictures, which does not verify equivalence either. The estimates chain public data together, include allowances that are unvalidated judgements, are not values measured by an intelligence test, and are not guaranteed. For these reasons, this service is not an IQ test; the way of taking every task with a combined estimate is named the "Estimated IQ Test" because it shows values estimated from public data (owner's decision, #18).
 - **Goal**: We keep improving the accuracy of the Estimated IQ (reference only, Japanese adults) and of the estimated deviation score shown in Japanese, and aim to become an IQ test (#18). This cannot be guaranteed. Improvements come only from public data and automated processing; no data is entered by people. The criteria for the name are in [`docs/design/iq-readiness.md`](./docs/design/iq-readiness.md).
-- **Unchanged**: It is not intended for medical or clinical use, and it does not provide a diagnosis. The estimates are not clinical, diagnostic or certified values. A result is a rough guide from a single measurement; it says nothing about a person's worth, and it does not rank people. Answers and results are never sent.
+- **Unchanged**: It is not intended for medical or clinical use, and it does not provide a diagnosis. The estimates are not clinical, diagnostic or certified values. A result is a rough guide from a single measurement; it says nothing about a person's worth, and it does not rank people. Results are never sent, and answers only if you choose it.
 
 Evidence so far: an interim technical report ([`docs/reference/technical-report.md`](./docs/reference/technical-report.md), in Japanese) judges every criterion for the name against the evidence available today. None of the criteria that need human responses is met. Reliability is model-based, from simulation; there is no human data from NORYTHIA's own drawings, no retest, no factor analysis, no fairness analysis and no Japanese norm sample.
 
@@ -76,7 +76,8 @@ The documents under `docs/` are written in Japanese.
 ## Privacy
 
 - Visits (the pages opened and what is pressed) are measured with Google Analytics only if you allow it. Answers and results are not included.
-- Answers and results are stored only in the browser's localStorage and are never sent. Progress expires after 24 hours and results after 30 days.
+- Answers and results are stored in the browser's localStorage. Results are never sent. Progress expires after 24 hours and results after 30 days.
+- If you choose it before starting, your answers, the time each took, the kind of device and the age group, sex and education you give are kept for two years in Google's Firebase (Tokyo) to improve the items. No name or contact details are asked for. The number shown after sending deletes them at any time.
 - To note retakes, the browser also keeps a completion date record: the UTC date and version of the last finished test, with no answers or results. It is removed after 90 days (at the first UTC midnight once 90 days have passed), or at once with the delete button.
 - Expired data is deleted when the site is opened.
 - The hosting provider receives ordinary access logs, including IP addresses.
