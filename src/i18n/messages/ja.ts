@@ -721,7 +721,7 @@ export const ja = {
   "sspan.trial.recall.count": "{total} 個のうち {count} 個を選びました。",
   "sspan.trial.recall.hint": "矢印キーでマスを移り、Enter キーかスペースキーで選べます。",
   "sspan.trial.recall.hintBlank":
-    "矢印キーでマスを移り、Enter キーかスペースキーで選べます。覚えていない位置は「空白」で飛ばせます。",
+    "覚えていない位置は「空白」で飛ばせます。",
   "sspan.trial.recall.blank": "空白",
   "sspan.trial.recall.clear": "選び直す",
   "sspan.trial.recall.submit": "回答する",
@@ -1303,8 +1303,8 @@ export const ja = {
 
   "analytics.label": "アクセスの計測の確認",
   "analytics.ask":
-    "サイトの改善のために、開いたページや操作を Google Analytics で計測してもよいですか？回答や結果は送りません。",
-  "analytics.more": "くわしい説明",
+    "Google Analytics で訪問を計測してもよいですか？回答や結果は送りません。",
+  "analytics.more": "くわしく",
   "analytics.allow": "許可する",
   "analytics.deny": "許可しない",
   "analytics.stop": "計測をやめる",

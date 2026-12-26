@@ -148,6 +148,21 @@ describe("matrix test layout at a phone's size", () => {
     for (const option of options()) expect(option.getBoundingClientRect().width).toBeGreaterThanOrEqual(target);
   });
 
+  for (const [width, height] of [
+    [360, 640],
+    [1280, 800],
+  ] as const) {
+    it(`${width}×${height}: the progress in the heading stays on one line beside the time left`, async () => {
+      await page.viewport(width, height);
+      const data = shippedData();
+      renderTest("ja", savedSession(data));
+      await expect.poll(() => matrix().getBoundingClientRect().height).toBeGreaterThan(0);
+      const lineHeight = px(getComputedStyle(heading()).lineHeight);
+      expect(heading().getBoundingClientRect().height).toBeLessThan(lineHeight * 1.5);
+      expectContained("ja");
+    });
+  }
+
   it("375×667: the warning appears without moving the matrix or the options", async () => {
     await page.viewport(375, 667);
     const data = shippedData();

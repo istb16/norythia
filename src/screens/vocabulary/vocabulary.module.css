@@ -105,3 +105,10 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* The keyboard hint: only where a fine pointer with hover suggests a keyboard. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .hint {
+    display: none;
+  }
+}

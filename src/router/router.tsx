@@ -25,13 +25,20 @@ export type NavigateOptions = {
   readonly replace?: boolean;
 };
 
-/** Changes the path through the History API and re-renders the router. */
+/**
+ * Changes the path through the History API and re-renders the router. A new
+ * path starts at the top: without this it would keep the scroll of the page
+ * before, and hide what stands above its heading. Back and forward keep the
+ * browser's own scroll restoration.
+ */
 export function navigate(to: string, options: NavigateOptions = {}): void {
+  const from = currentPath();
   if (options.replace) {
     window.history.replaceState(null, "", to);
   } else {
     window.history.pushState(null, "", to);
   }
+  if (currentPath() !== from) document.documentElement.scrollTop = 0;
   notify();
 }
 
