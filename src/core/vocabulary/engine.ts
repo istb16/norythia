@@ -1,5 +1,5 @@
 import type { BaseSession } from "../battery/types.ts";
-import { correctEstimate, type CorrectedEstimate } from "../irt/correction.ts";
+import { correctEstimate, fnv1a64, type CorrectedEstimate } from "../irt/correction.ts";
 import { fastFlag, interruptedFlag, timeoutFlag, type FastFlag, type InterruptedFlag, type TimeoutFlag } from "./conditions.ts";
 import { answerIndex, formWords, VOCAB_SCHEMA_VERSION, type VocabData, type VocabForm, type VocabModel } from "./schemas.ts";
 
@@ -187,23 +187,10 @@ export function checkVocabSession(session: VocabSession, data: DataPart): boolea
 
 // ------------------------------------------------------- head and progress
 
-/** A 64-bit FNV-1a of a string, as 16 hex digits (two 32-bit halves with different bases). */
-function hash64(text: string): string {
-  let a = 0x811c9dc5;
-  let b = 0x01000193 ^ 0x9e3779b9;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193) >>> 0;
-    b = Math.imul(b ^ c, 0x01000193) >>> 0;
-    b = (b + (a >>> 7)) >>> 0;
-  }
-  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
-}
-
 /** The identity of the history: every response, the shown word and the counts. */
 export function vocabPathKey(session: Pick<VocabSession, "responses" | "shown" | "hidden" | "clock">): string {
   const s = session.shown;
-  return hash64(
+  return fnv1a64(
     JSON.stringify([session.responses.map((r) => [r.choice, r.rtMs]), s === null ? null : [s.index, s.startedAt, s.deadlineAt], session.hidden, session.clock]),
   );
 }

@@ -7,6 +7,7 @@ import { updateContribution, useContribution } from "../contribution/contributio
 import { RUN_NEXT_PATH } from "../core/battery/run.ts";
 import { extrasDue } from "../core/contribution/document.ts";
 import { drawExtra, loadCandidates, type CandidatesFile } from "../core/contribution/extra.ts";
+import { browserFetch } from "../core/data/load.ts";
 import { itemLimitMs, maxMinutes } from "../core/session/engine.ts";
 import { useT } from "../i18n/index.ts";
 import { navigate, Redirect } from "../router/router.tsx";
@@ -33,7 +34,7 @@ export function ContributeExtraScreen() {
   useEffect(() => {
     if (!due || number === undefined) return undefined;
     let live = true;
-    loadCandidates((input, init) => fetch(input, init)).then(
+    loadCandidates(browserFetch).then(
       (loaded) => {
         if (live) setFile(loaded);
       },

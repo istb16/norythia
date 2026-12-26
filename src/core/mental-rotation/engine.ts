@@ -385,8 +385,7 @@ function quickSteps(blocks: readonly Pick<MrotBlockRecord, "trials">[], minStepM
 }
 
 export interface MrotResult {
-  /** The block scores by block id (0 for a block not started). */
-  /** The raw score of each block the form takes. */
+  /** The raw score of each block the form takes, by block id (0 for a block not started). */
   readonly scores: Readonly<Partial<Record<BlockId, number>>>;
   /** The EAP before correction. */
   readonly eap: number;

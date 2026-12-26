@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { CONTRIBUTION_STORE, SITE_URL } from "../config.ts";
 import { CONTRIBUTION_KEY } from "../core/battery/keys.ts";
 import { readRun, type Run } from "../core/battery/run.ts";
+import { browserFetch } from "../core/data/load.ts";
 import { deleteDocument, sendDocument, type DeleteOutcome } from "../core/contribution/client.ts";
 import type { ContributionDocument, Device } from "../core/contribution/document.ts";
 import {
@@ -100,11 +101,10 @@ export function sendContribution(number: string, document: ContributionDocument)
   sending ??= (async () => {
     // Without the number in storage the person could not delete it later.
     if (!write(withNumber(readContribution(), number, Date.now()))) return false;
-    const fetchImpl = (input: string, init?: RequestInit) => fetch(input, init);
     // The store lets nothing be changed, so the earlier document is deleted and the fuller one added under its number.
     const replaces = readContribution().current?.replaces === true;
-    if (replaces && (await deleteDocument(fetchImpl, store, number)) === "failed") return false;
-    const sent = await sendDocument(fetchImpl, store, number, document);
+    if (replaces && (await deleteDocument(browserFetch, store, number)) === "failed") return false;
+    const sent = await sendDocument(browserFetch, store, number, document);
     // Not when the run went on to the normal mode meanwhile: then the rest is still to come.
     if (sent && readContribution().current?.replaces === replaces) updateContribution(number, { state: "sent" });
     return sent;
@@ -118,7 +118,7 @@ export function sendContribution(number: string, document: ContributionDocument)
 export async function deleteContribution(number: string): Promise<DeleteOutcome> {
   const store = CONTRIBUTION_STORE;
   if (store === null) return "failed";
-  const outcome = await deleteDocument((input, init) => fetch(input, init), store, number);
+  const outcome = await deleteDocument(browserFetch, store, number);
   if (outcome !== "failed") {
     write(withoutNumber(readContribution(), number));
     updateContribution(number, { state: "deleted" });
@@ -129,6 +129,11 @@ export async function deleteContribution(number: string): Promise<DeleteOutcome>
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** True when the saved data holds numbers that delete sent answers: deleting it loses them, so its confirmation says so. */
+export function useHoldsNumbers(): boolean {
+  return useContributionRecord().numbers.length > 0 && contributionAvailable();
 }
 
 export function useContributionRecord(): ContributionRecord {
