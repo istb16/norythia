@@ -6,7 +6,7 @@ NORYTHIA の MVP の実装設計です。React + TypeScript + Vite で作る、�
 - 項目パラメータは元の問題の較正値を近似として当てはめた暫定値で、NORYTHIA の描画での同等性は確かめておらず、尺度は標準化していません。
 - θ の横に、推定 IQ（参考値）を、基準の名前を添えて区間つきで示します。基準集団は日本の成人と米国の成人で、既定の基準は表示の言語で決まり（日本語は日本の成人、英語は米国の成人）、結果の詳細で切り替えられます。日本語の表示で日本の成人を基準にしたときは、推定偏差値（参考値）も示します。
 - 基準集団ごとの値は、公開データ（較正の回答、米国の人口統計、PIAAC）を `tools/norms/` でつないで推定したものです。計算の結果は `scale.v1.json` に入れて配り、ブラウザでは θ からの換算だけを行います。
-- サーバー側の処理と Service Worker はありません。外部につなぐのは、許可した人の訪問を計測する Google Analytics だけです（「訪問の計測」）。
+- サーバー側の処理と Service Worker はありません。外部につなぐのは、許可した人の訪問を計測する Google Analytics（「訪問の計測」）と、同意した人の回答の保存先（「回答の提供」。設定するまで動きません）だけです。
 
 ## 1. 構成とレイアウト
 
@@ -103,6 +103,8 @@ Vite のプロジェクトルートはリポジトリのルートです。
 | `/battery` | なくした画面（2026-12-21）。`/tasks` へ移す | なし |
 | `/simple` | シンプルモード（図形の課題の短縮版 24 問だけを受けて、その推定値を示す。所有者の決定 2026-12-25、#18） | なし（記録がノーマルモードのものなら `/combined` へ） |
 | `/combined` | ノーマルモード（表示の言語で見える課題を短縮版で続けて受け、全部を終えたら合成したおおよその値を示す。#18） | なし（記録がシンプルモードのものなら `/simple` へ） |
+| `/contribute` | 回答の提供を選んだ人にだけ、年齢層・性別・学歴をたずねる（#11） | 提供を選んだ記録がある。なければ記録のモードの画面へ |
+| `/contribute/extra` | 提供を選んだ人への、採点しない追加の問題 8 問（#11） | 同上で、送る対象の受検で、まだ終えていない |
 | `/guide` | 説明のページ（課題ごとに何を測るか。今の `TopGuide` を読み込む。#18） | なし |
 | `/combined/next` | どちらかのモードで課題を終えたときの行き先。次の課題の開始の画面（その課題が記録の中で途中なら本番のページ）か、記録のモードの画面（`/simple`・`/combined`）へ、アドレスを置き換えて移る（`RunAdvance`。2026-12-21） | なし |
 | `/tasks` | 課題ごとのページ（課題のカード。#18） | なし |
@@ -1014,13 +1016,14 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `norythia.session.<id>.v1` | あとから足す課題 `<id>` のセッション。今は対称スパン課題の `norythia.session.symmetry-span.v1`（形は「対称スパン課題のセッションと画面」）、心的回転課題の `norythia.session.mental-rotation.v1`（形は「心的回転課題のセッションと画面」）、符号置換課題の `norythia.session.symbol-coding.v1`（形は「符号置換課題のセッションと画面」）、語彙の課題の `norythia.session.vocabulary.v1`（形は「語彙の課題のセッションと画面」） |
 | `norythia.history.<id>.v1` | あとから足す課題 `<id>` の完了日の記録。形は上と同じで、`mode` はその課題の `forms` のどれか |
 | `norythia.run.v1` | シンプルモードとノーマルモードの記録（#18）`{schemaVersion: 1, plan: "combined" か "simple", startedAt, consentedAt?, updatedAt, finishedAt, tests: {<id>: {seed, dataVersion}}}`。始めた時刻、2 つのチェックを全体で受けた時刻（2026-12-21 より前の記録にはない）、最後に動いた時刻、最後の課題を終えた時刻（それまでは `null`）と、続けて受けている間に始めた各課題のセッションの seed と版だけで、回答、結果、課題の時刻は持ちません。課題の順は登録の順で、保存しません（`src/core/battery/run.ts`） |
+| `norythia.contribution.v1` | 回答の提供（#11）`{schemaVersion: 1, current, numbers[{number, month}]}`。`current` は、その受検で選んだこと、削除の番号、年齢層・性別・学歴、追加の問題への答え、送ったかどうかで、シンプルモードとノーマルモードの記録と一緒に消えます。`numbers` は送った回答を消すための番号と送った月で、保存先の回答が消えるころ（2 年と 1 か月）まで残します（`src/core/contribution/record.ts`） |
 
-- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定、計測を許可するかどうか、続けて受ける記録と、登録した課題ごとに 2 つです（今は 13 個）。
+- キーは課題ごとです（`sessionKey(id)`・`historyKey(id)`、`src/core/battery/keys.ts`）。図形の課題（`matrix`）は例外として今の `norythia.session.v1` と `norythia.history.v1` を使い、`norythia.session.matrix.v1` の形は使いません。言語の設定は共通です。知っているキーは、言語の設定、計測を許可するかどうか、続けて受ける記録、回答の提供と、登録した課題ごとに 2 つです（今は 14 個）。
 - **セッションの共通の形**: フレームが `baseSessionEntries(schemaVersion)` として `schemaVersion`（その課題の値）、`dataVersion`（64 文字まで）、`seed`、`consent: true`、`status`、有限の `updatedAt`、`retake`、`completedDay`（`null` か 0 以上の整数）を持ちます。課題は自分の項目を足すだけで、共通の項目を省いたり別のスキーマに替えたりすると `buildRegistry` が例外を投げます。項目の順だけは課題が決めるので、図形の課題は今の順のままで、読み込みと保存のバイト列は変わりません。全体は厳密なオブジェクトにします。
 - **長さの上限**: `peek`・読み込み・起動時の削除では、パースの前に保存された文字列の長さを確かめ、上限（セッションは `MAX_STORED_SESSION_LENGTH` = 1,048,576 文字、完了日の記録は `MAX_STORED_HISTORY_LENGTH` = 1,024 文字）を超えたものは形が合わないもの（`invalid`）として扱います。セッションの上限は、図形の課題のスキーマが受け付ける最大のセッション（1024 件の回答、64 文字の id、`MAX_STORED_DATA_VERSION_LENGTH` = 64 文字の `dataVersion`、すべての数が最長の JSON の形）より上にあり、テストで固定しています。`dataVersion` の上限はフレームの共通の項目にあり、どの課題のセッションにも掛かります。同じ上限（`MAX_DATA_VERSION_LENGTH`、`src/core/data/schemas.ts`）をデータのファイルの読み込みにも掛けるので、読み込めた版のセッションが保存のあとで読めなくなることはありません。配列と文字列の上限は、今までどおり課題のスキーマが決めます。
 
 - 結果は保存した回答から毎回計算し直します。結果そのものは保存しません。
-- 回答も結果もサーバーには送りません。
+- 結果はサーバーに送りません。回答は、提供を選んだ人のものだけを保存先に送ります（「回答の提供」。保存先を設定するまでは、だれの回答も送りません）。
 - 結果の画面で選んだ年齢層（`useAppState()` の `ageGroupId`・`setAgeGroupId`）と、結果の詳細で選んだ基準はメモリの中だけに置き、保存も送信もしません。
 - `retake` と `completedDay` はどちらも必須で、`SessionSchema` は厳密です。どちらかのないセッションは、`dataVersion` が今の版でも `invalid` として破棄し、値を補いません。
 - **再受検の印**: `beginSession` だけが立てます。始める前に `recentCompletion(now)` で完了日の記録を読み、呼び出し側が渡した値にかかわらず `retake` をその結果にします。続きを受けても（`extendSession`）変わりません。保存から読み込んだセッション（起動時と `storage` イベント）は、保存されている値をそのまま使います。
@@ -1090,6 +1093,26 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 - 「回答と結果はブラウザ内で処理され、サーバーに送信されない」ことは、トップ（`std.point.private.body`）、`/start`（`start.notice.local`）、`/privacy`（`privacy.local.body`）に書きます。
 
+- 保存先（`CONTRIBUTION_STORE`）を設定すると、この 3 か所、`/guide`、計測をたずねる帯の文は、選んだ場合だけ送ることを述べる文（`*.optional` のキー）に替わります（`useSendingText`）。`index.html` と README の文は、設定と同じ変更で手で直します（`tools/contribution/rules.test.ts` が確かめます）。
+
+### 回答の提供（#11）
+
+所有者の決定（2026-12-26）で、同意した人の回答だけを、問題の難しさ、結果の安定、公平さ、課題どうしの関係を調べるためにためます。集めた回答から基準集団は作らず、呼称の解禁にも使いません。**今は `src/config.ts` の `CONTRIBUTION_STORE` が `null` で、画面には何も出ず、何も送りません。** 公開は、所有者がもう一度決めてから行います。設定の手順は [`contribution-store.md`](../development/contribution-store.md) にあります。
+
+- **動く場所**: 保存先があり、`SITE_URL` のドメインで開いたときだけです（`contributionAvailable`）。
+- **選び方**: シンプルモードとノーマルモードの始める前の画面に、任意のチェックを一つ置きます。はじめは外れていて、付けなくても受けられる内容と結果は同じです。訪問の計測の許可とは別です。図形の課題が再受検になる人と、課題をひとつずつ受ける人にはたずねません。
+- **たずねること**: 年齢層、性別、学歴（`/contribute`）。どれも「答えない」を選べます。自由に書く欄はありません。
+- **追加の問題**: 最後の課題のあとに、較正していない候補の問題を 8 問出します（`/contribute/extra`）。採点せず、いつでもやめられ、やめたところまでの答えを送ります。同じ構造の MD と PD は、1 人にどちらか 1 問だけです。問題は `public/data/candidates/items.v1.json` から読み、正答と構造の規則は入れません（リポジトリでは公開しています）。
+- **送るもの**: 結果の画面で一度だけ、一人につき一つの文書を送ります。形式の番号、UTC の月、表示の言語、端末の種類、年齢層、性別、学歴、課題ごとの版・データの版・seed・答え・答えるまでの時間、追加の問題への答えです。課題によっては、ページを離れた回数、時計のずれ、中断の印も入ります。どの項目も形の決まった文字列です（`src/core/contribution/document.ts`）。
+- **送らないもの**: 名前、連絡先、生年月日、受けた時刻、端末の機種名、推定した値、計測の番号。
+- **保存先に自動で残るもの**: Firestore は文書を作った時刻を自動で記録します。通信のしくみ上、Google には IP アドレスが届きます。どちらも同意の文に書きます。
+- **外す規則**: [実施条件](./administration-conditions.md) の「提供された回答から外す規則」。
+- **番号と削除**: 文書の id は、ブラウザが作る 100 ビットの乱数の番号で、送ったあとに本人へ示します。番号を知っている人だけが、結果の画面か `/privacy` から消せます。送る前に番号を保存できなければ送りません。「保存データを削除」はブラウザの番号を消すだけで、送った回答は消えないことを、確認のダイアログに書きます。
+- **期間**: 受け取ってから 2 年（`CONTRIBUTION_YEARS`）で消します。自動の削除（TTL）は無料枠の外なので、所有者が手で消します。
+- **送れないとき**: 結果はそのまま示し、「もう一度送る」を出します。同じ番号で送り直すので、二重には残りません。保存先が止まっても、受検と結果には影響しません。
+- **守り方**: 保存先の規則（`contribution-store/firestore.rules`）は、決まった形の文書を足すことと、番号を指定して消すことだけを許し、読むこと、一覧、書き換えは拒否します。月は受け取った時刻の月と同じでなければ拒否します。
+- **限界**: だれでも形の合う文書を送れるので、うその回答や大量の送信を完全には防げません。一日の件数を見て、不自然に増えた日の回答は分析から外します。1 日の無料枠を使い切ると、その間の回答は集まりません。
+
 ### 正直に書いておく制限
 
 - 期限切れの削除は、サイトを開いたときにしか動きません。二度とサイトを開かないブラウザでは、データがディスクに残り続けます。`/privacy` では、期限切れのデータは次にこのサイトを開いたときに削除されることを書き、サイトを再び開かなければデータが残り続けることはこの資料に書きます。
@@ -1118,7 +1141,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - `headers` は次の 2 件だけで、この順に並べます。
   1. `source: "**"`: CSP、ほかの 4 つのセキュリティヘッダー、`Cache-Control: no-cache`。すべてのパスに当たるので、`/result` などのディープリンクと `/data/` 配下もすべて対象になります。
   2. `source: "/assets/**"`: `Cache-Control: public, max-age=31536000, immutable` だけ。
-- CSP（Google の 3 つのホストは「訪問の計測」のため。[Google の CSP の案内](https://developers.google.com/tag-platform/security/guides/csp)から、広告に要るものを除いたもの）: `default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`
+- CSP（`firestore.googleapis.com` は「回答の提供」のためで、保存先を設定するまではつなぎません。ほかの Google の 3 つのホストは「訪問の計測」のため。[Google の CSP の案内](https://developers.google.com/tag-platform/security/guides/csp)から、広告に要るものを除いたもの）: `default-src 'self'; script-src 'self' https://www.googletagmanager.com; style-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://firestore.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'`
 - ほかのヘッダー:
   - `X-Content-Type-Options: nosniff`
   - `Referrer-Policy: no-referrer`
@@ -1186,7 +1209,21 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 |---|---|---|
 | Firebase Hosting（Spark プラン） | 静的ファイルの配信 | 保存容量 10 GB、転送量 360 MB/日（要確認: 2026-11-30 時点の公式料金ページで未確認） |
 
-- ほかの外部サービス（API、解析、フォント CDN、エラー収集）は使いません。
+| Cloud Firestore（Spark プラン、サイトとは別の Firebase プロジェクト） | 同意した人の回答の保存（#11。まだ作っていない） | 下の「回答の保存先」 |
+
+- ほかの外部サービス（API、フォント CDN、エラー収集）は使いません。訪問の計測は「訪問の計測（Google Analytics）」にあります。
+
+#### 回答の保存先（Cloud Firestore）
+
+2026-12-26 に公式の資料で確かめました。
+
+- **無料枠**: 保存 1 GiB、書き込み 1 日 20,000 回、削除 1 日 20,000 回、転送 1 か月 10 GiB で、1 日の枠は太平洋時間の午前 0 時ごろに戻ります（[Usage and limits](https://firebase.google.com/docs/firestore/quotas)）。シンプルモードの 1 件は約 1 KB で、ノーマルモードの 1 件の上限は約 30 KB なので、上限の大きさでも 3 万件ほど入ります。
+- **料金**: Spark プランは支払い方法の登録が要らず、無料枠を超えると使えなくなるだけで、請求はありません（[料金プラン](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)）。自動の削除（TTL）とバックアップは無料枠になく、課金を有効にしないと使えません。
+- **API キー**: Firebase のサービスだけに限ったキーは秘密ではなく、コードに書けます。守るのはキーではなく保存先の規則です（[API キーの説明](https://firebase.google.com/docs/projects/api-keys)）。
+- **CORS**: `firestore.googleapis.com` は、このサイトからの POST と DELETE の事前の確認に許可を返しました（実際に送って確認）。
+- **利用条件**: Google の Firebase の利用条件に従います。プロジェクトを作るときに所有者が読んで同意します。
+- **止まったときの代替**: 用意しません。その間の回答が集まらないだけで、受検、採点、結果はブラウザの中で動き続けます。
+- SDK は使わず、REST の 2 つの要求だけを自前で送ります（`src/core/contribution/client.ts`）。
 
 ### 実行時の依存
 
@@ -1382,9 +1419,9 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 
 ### 項目パラメータの較正
 
-現在のパラメータは、ds-001 の較正値を NORYTHIA の描画に近似として当てはめた暫定値です。NORYTHIA の問題そのものの較正は、将来の別の研究として次の流れで行います。
+現在のパラメータは、ds-001 の較正値を NORYTHIA の描画に近似として当てはめた暫定値です。NORYTHIA の問題そのものの較正は、次の流れで行います。
 
-1. **収集**: 本サービスとは別の研究として、同意した参加者の回答だけを集めます。MVP は回答を送信しないので、収集の仕組みは研究ごとに別途設計し、同意と保存期間を明示します。
+1. **収集**: 同意した人の回答だけを、本サービスを通して集めます（所有者の決定 2026-12-26、#11。上の「回答の提供」）。機能は作ってあり、公開は所有者がもう一度決めてから行います。
 2. **推定**: オフラインで R の `mirt` を使い、2PL と 3PL を当てはめます。
 3. **確認**: 適合度チェックと、言語・端末などの集団間での DIF（特異項目機能）チェックを行います。基準を満たさない項目は外すか作り直します。
 4. **公開**: 新しいパラメータを新しい `dataVersion` として公開します。古い版のセッションは読み込み時に通知つきで破棄されます。
@@ -1392,7 +1429,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 - いまの尺度のファイルの `norms` は、公開データをつないだ推定（`status: "estimated"`）で、`normed` は `false` です。
 - 画面は推定値を、基準の名前を添えて「推定 IQ（参考値・日本の成人基準）」のように、区間、前提と限界、算出方法とともに示すだけです。
 - 標本を明示した研究で標準化（母集団の基準表）を行うまでは、`normed: true` にしません。行う場合は、標本、収集期間、方法を記録できるよう `norms` の形を見直し、新しい `dataVersion` として公開します。
-- この別の研究として集める道は、[呼称の受け入れ基準](./iq-readiness.md) の道筋 A にあたります。どの集め方でも、収集を始める前に #11 を決め直します。
+- 本サービスを通して集める回答は、自分で選んで受けた人のものなので、[呼称の受け入れ基準](./iq-readiness.md) の道筋 A の標本にはなりません。基準表を作るには、母集団を代表する標本を別に集める必要があります。
 - 項目と正答は公開されているため、露出は大きくなります。較正済みの、より大きな項目バンクが必要です。
 
 ## 13. ロードマップ
@@ -1413,7 +1450,7 @@ MVP は Gf だけを測りました。ほかの能力は、同じ「独自の課
 
 ### 次の候補と、進めるのに要るもの
 
-5 つの領域に課題を置いたあとの候補です（2026-12-17 に見直し、#18）。どれも、今の方針（人から回答を集めない #11、利用条件が合いパラメータか基準値が公開されたデータに限る）のままでは進められず、要るものがそろったときに Issue を立てて決めます。
+5 つの領域に課題を置いたあとの候補です（2026-12-17 に見直し、#18）。どれも、今の方針（人の回答がまだない #11、利用条件が合いパラメータか基準値が公開されたデータに限る）のままでは進められず、要るものがそろったときに Issue を立てて決めます。
 
 | 候補 | 進めるのに要るもの | 関係する Issue |
 |---|---|---|

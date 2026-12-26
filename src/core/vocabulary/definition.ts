@@ -79,4 +79,13 @@ export const VOCABULARY_CORE: TestCore<VocabSession, VocabData> = {
     with: (session) => session,
     capMs: () => 0,
   },
+  // Times hidden, clock anomalies, then each word as choice@ms (x for a timeout), in the form's order.
+  contribution: (session) => ({
+    form: session.form,
+    answers: [
+      session.hidden,
+      session.clock,
+      session.responses.map((r) => `${r.choice ?? "x"}@${Math.round(r.rtMs)}`).join(","),
+    ].join(":"),
+  }),
 };

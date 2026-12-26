@@ -87,4 +87,13 @@ export const SYMBOL_CODING_CORE: TestCore<ScodeSession, ScData> = {
     with: (session) => session,
     capMs: () => 0,
   },
+  // Times hidden, clock anomalies, then each response as digit, input and ms.
+  contribution: (session) => ({
+    form: session.form,
+    answers: [
+      session.block?.hidden ?? 0,
+      session.block?.clock ?? 0,
+      (session.block?.responses ?? []).map((r) => `${r.digit}${r.via}${Math.round(r.atMs)}`).join(","),
+    ].join(":"),
+  }),
 };

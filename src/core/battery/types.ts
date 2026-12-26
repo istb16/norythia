@@ -79,6 +79,14 @@ export interface TestCore<S extends BaseSession = BaseSession, D = unknown> {
   /** True when `next` keeps every earlier answer of `current` and does not go back. */
   keepsProgress(current: S, next: S): boolean;
   readonly elapsed: ElapsedClock<S, D>;
+  /**
+   * The answers of a finished session as one line of `[0-9a-z@:;,.-]`, for a
+   * person who chose to contribute them (`../contribution/document.ts`): what
+   * was answered and the time taken, never a time of day. With the seed and
+   * the data version it gives back what was shown. A test without it is never
+   * contributed.
+   */
+  contribution?(session: S): { readonly form: string; readonly answers: string };
 }
 
 /** A test core of any session and data type, as the frame holds them in a list. */

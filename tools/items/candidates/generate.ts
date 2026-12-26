@@ -1,3 +1,4 @@
+import type { CandidatesFile } from "../../../src/core/contribution/extra.ts";
 import {
   type Cell,
   type DistractorType,
@@ -13,6 +14,8 @@ import { CANDIDATE_SPECS, type CandidateRule, type CandidateSpec, type GroupRule
 /** Bump when any candidate item changes: answers belong to the version they were given to. */
 export const CANDIDATE_VERSION = "2026.12.26-1";
 export const CANDIDATE_FILE = new URL("./candidates.v1.json", import.meta.url);
+/** What the app shows contributors after the test (#11): no key, since these answers are not scored. */
+export const SHOWN_CANDIDATE_FILE = new URL("../../../public/data/candidates/items.v1.json", import.meta.url);
 
 export interface CandidateItem {
   id: string;
@@ -120,5 +123,14 @@ export function generateCandidates(): CandidateFile {
     candidateVersion: CANDIDATE_VERSION,
     status: "uncalibrated",
     items: CANDIDATE_SPECS.flatMap((spec, i) => candidatePair(spec, { md: md[i] as number, pd: pd[i] as number })),
+  };
+}
+
+/** The candidates as the app draws them, without the key, the rule and the seed. */
+export function shownCandidates(file: CandidateFile): CandidatesFile {
+  return {
+    schemaVersion: 1,
+    candidateVersion: file.candidateVersion,
+    items: file.items.map(({ id, structure, cells, options }) => ({ id, structure, cells, options })),
   };
 }

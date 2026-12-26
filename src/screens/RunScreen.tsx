@@ -6,10 +6,16 @@ import { Checkbox } from "../components/ui/Checkbox.tsx";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog.tsx";
 import { Progress } from "../components/ui/Progress.tsx";
 import { SESSION_TTL_MS } from "../config.ts";
-import { newRun, nextInRun, RUN_PATHS, runIds, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
+import { beginContribution, contributionAvailable, useContribution } from "../contribution/contribution.ts";
+import { ContributionOffer } from "../contribution/ContributionOffer.tsx";
+import { ContributionResult } from "../contribution/ContributionResult.tsx";
+import { useSendingText } from "../contribution/texts.ts";
+import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH, newRun, nextInRun, RUN_PATHS, runIds, stepOf, type Run, type RunPlan, type RunStep } from "../core/battery/run.ts";
+import { extrasDue } from "../core/contribution/document.ts";
+import { recentCompletion } from "../core/session/storage.ts";
 import { useT, type MessageKey, type Translate } from "../i18n/index.ts";
 import { Link, navigate, Redirect } from "../router/router.tsx";
-import { useRun, useTestStates } from "./AppState.tsx";
+import { useAppState, useRun, useTestStates } from "./AppState.tsx";
 import { aboutMinutes, runMinutes } from "./run/RunMinutes.tsx";
 import styles from "./RunScreen.module.css";
 import shared from "./screen.module.css";
@@ -109,13 +115,18 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
   const { startRun } = useRun();
   const [checked, setChecked] = useState<ReadonlySet<MessageKey>>(new Set());
   const ready = CONSENTS.every((key) => checked.has(key));
+  const sendingText = useSendingText();
+  // Answers of a retake are never sent, so it is not asked then.
+  const [offered] = useState(() => contributionAvailable() && recentCompletion(Date.now()) === null);
+  const [contribute, setContribute] = useState(false);
   if (busy) return <p className={shared.muted}>{t("run.top.busy")}</p>;
 
   function begin() {
     if (!ready || first === undefined) return;
     startRun(true, plan);
     // Replaced, so the stack does not hold this page twice once the run comes back to it.
-    navigate(runStartPath(first), { replace: true });
+    const contributing = offered && contribute && beginContribution();
+    navigate(contributing ? CONTRIBUTE_PATH : runStartPath(first), { replace: true });
   }
 
   return (
@@ -140,13 +151,14 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
           />
         ))}
       </fieldset>
+      {offered && <ContributionOffer checked={contribute} onChange={setContribute} />}
       <div className={shared.actions}>
         <Button size="large" disabled={!ready} onClick={begin} data-run-begin-button>
           {t("std.run.begin")}
         </Button>
       </div>
       <p className={shared.muted}>
-        {t("start.notice.local")}
+        {sendingText("start.notice.local")}
         {t("start.notice.separator")}
         <Link to="/privacy" className={shared.textLink}>
           {t("start.notice.privacyLink")}
@@ -213,6 +225,8 @@ export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreen
   const tests = useVisibleTests();
   const states = useTestStates();
   const { run, endRun } = useRun();
+  const { data, session } = useAppState();
+  const contribution = useContribution(run);
   const rows = rowsOf(tests, states, plan);
   // Before its record exists, the rows show as a run not yet begun.
   const shown = run ?? newRun(0, false, plan);
@@ -224,6 +238,8 @@ export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreen
 
   if (run !== null && run.plan !== plan) return <Redirect to={RUN_PATHS[run.plan]} />;
 
+  if (done && extrasDue(contribution, session, data)) return <Redirect to={CONTRIBUTE_EXTRA_PATH} />;
+
   if (done) {
     return (
       <Page title={t("std.run.doneTitle")}>
@@ -231,6 +247,7 @@ export function RunScreen({ plan, lead, doneText, done: doneContent }: RunScreen
           {doneText ?? t("std.run.done")}
         </p>
         {doneContent}
+        <ContributionResult />
         <TakeAgain />
       </Page>
     );

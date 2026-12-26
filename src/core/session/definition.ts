@@ -3,6 +3,7 @@ import type { BaseSessionEntries } from "../battery/schema.ts";
 import type { TestCore } from "../battery/types.ts";
 import { loadAllData, type LoadedData } from "../data/load.ts";
 import { SCHEMA_VERSION } from "../data/schemas.ts";
+import { matrixAnswers } from "../contribution/answers.ts";
 import { checkAgainstBank, pathKey } from "./check.ts";
 import { SESSION_MODES, itemLimitMs, type Session } from "./engine.ts";
 
@@ -81,4 +82,5 @@ export const MATRIX_CORE: TestCore<Session, LoadedData> = {
     with: (session, ms) => ({ ...session, currentElapsedMs: ms }),
     capMs: (data) => itemLimitMs(data),
   },
+  contribution: (session) => ({ form: session.mode, answers: matrixAnswers(session.responses) }),
 };

@@ -6,7 +6,7 @@ import { templates } from "../dataset.ts";
 import { TONE_BY_FILL, generateBank, toJson } from "../generate.ts";
 import { PRACTICE_SPECS } from "../specs.ts";
 import { forecast, median } from "./forecast.ts";
-import { CANDIDATE_FILE, generateCandidates, patternCount } from "./generate.ts";
+import { CANDIDATE_FILE, generateCandidates, patternCount, SHOWN_CANDIDATE_FILE, shownCandidates } from "./generate.ts";
 import { MAX_COUNT } from "./group.ts";
 import { numberReadings, onlyAnswer, placeReadings, valueReadings } from "./solve.ts";
 import { CANDIDATE_SPECS, FIRST_STRUCTURE, parseStructure, structureKey } from "./specs.ts";
@@ -56,13 +56,15 @@ describe("candidate items", () => {
     }
   });
 
-  it("stay out of the test: not in public/data and not imported by the app", () => {
+  it("stay out of the test: not among its data files, and shown only to contributors, without a key (#11)", () => {
+    expect(readFileSync(SHOWN_CANDIDATE_FILE, "utf8")).toBe(`${JSON.stringify(shownCandidates(file))}\n`);
+    expect(readFileSync(SHOWN_CANDIDATE_FILE, "utf8")).not.toMatch(/answerIndex|rule|seed/);
     const ids = new Set(generateBank().items.items.map((i) => i.id));
     expect(items.filter((i) => ids.has(i.id))).toEqual([]);
     const root = new URL("../../../", import.meta.url);
     const list = (dir: string) => readdirSync(new URL(dir, root), { recursive: true, encoding: "utf8" });
-    const shipped = list("public/").filter((f) => f.endsWith(".json")).map((f) => `public/${f}`);
-    const source = list("src/").filter((f) => /\.tsx?$/.test(f)).map((f) => `src/${f}`);
+    const shipped = list("public/").filter((f) => f.endsWith(".json") && !f.endsWith("candidates/items.v1.json")).map((f) => `public/${f}`);
+    const source = list("src/").filter((f) => /\.tsx?$/.test(f) && !/^core\/contribution\/.*\.test\.ts$/.test(f)).map((f) => `src/${f}`);
     expect(shipped.length).toBeGreaterThan(0);
     expect(source.length).toBeGreaterThan(0);
     for (const path of [...shipped, ...source]) {

@@ -21,6 +21,8 @@ export const ja = {
   "common.deleteConfirm.title": "保存データを削除しますか",
   "common.deleteConfirm.body":
     "このブラウザに保存されている NORYTHIA の進行状況、結果、完了日の記録をすべて削除します。この操作は取り消せません。",
+  "common.deleteConfirm.body.contributed":
+    "このブラウザに保存されている NORYTHIA の進行状況、結果、完了日の記録をすべて削除します。提供した回答を消すための番号もなくなります。提供した回答も消したいときは、先に「提供した回答を消す」を押してください。この操作は取り消せません。",
   "common.deleteConfirm.confirm": "削除する",
   "common.deleted": "保存データを削除しました。",
   "common.newTab": "（新しいタブで開きます）",
@@ -71,6 +73,8 @@ export const ja = {
   "std.point.quick.body": "終わったら、その場で結果が出ます。",
   "std.point.private.title": "答えは送られない",
   "std.point.private.body": "答えも結果も、このブラウザの中だけで扱います。",
+  "std.point.private.title.optional": "送るかは自分で選べる",
+  "std.point.private.body.optional": "何も選ばなければ、答えも結果もこのブラウザの中だけで扱います。",
   "std.point.free.title": "登録はいらない",
   "std.point.free.body": "名前もメールアドレスもいりません。",
   "std.tasks.heading": "こんな課題に挑戦します",
@@ -259,6 +263,7 @@ export const ja = {
   "guide.privacy.site.logs": "ホスティング事業者が、通常のアクセスログ（IP アドレスなど）を受け取ります",
   "guide.privacy.toBrowser": "問題のデータ",
   "guide.privacy.notSent": "回答と結果は送りません",
+  "guide.privacy.notSent.optional": "協力を選んだ場合だけ、回答を保存先に送ります",
   "guide.privacy.periods": "途中の進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultDays} 日で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。課題を続けて受けている間は、その記録（始めた時刻と、どの課題を受けたか）も、最後に課題を始めたか終えたときから進行状況と同じ期間だけ保存します。全部を終えたら、記録と課題ごとの結果は、いっしょに結果と同じ期間だけ残ります。",
   "top.end.sources": "参照資料",
   "test.matrix.name": "図形の推理課題",
@@ -417,6 +422,8 @@ export const ja = {
     "このブラウザには、最近この測定を終えた記録があります。今回の結果には、受け直しであることを添えます。",
   "start.notice.local":
     "回答と結果はお使いのブラウザ内で処理され、サーバーには送信されません。受け直しを見分けるため、完了日の記録をこのブラウザに残します。",
+  "start.notice.local.optional":
+    "採点と推定はお使いのブラウザ内で行います。協力を選んだ場合だけ、回答を保存先に送ります。受け直しを見分けるため、完了日の記録をこのブラウザに残します。",
   "start.notice.separator": "",
   "start.notice.privacyLink": "プライバシーと利用条件",
   "start.consent.legend": "確認事項",
@@ -1306,6 +1313,8 @@ export const ja = {
   "analytics.label": "アクセスの計測の確認",
   "analytics.ask":
     "Google Analytics で訪問を計測してもよいですか？回答や結果は送りません。",
+  "analytics.ask.optional":
+    "Google Analytics で訪問を計測してもよいですか？Google Analytics に、回答や結果は送りません。",
   "analytics.more": "くわしく",
   "analytics.allow": "許可する",
   "analytics.deny": "許可しない",
@@ -1317,6 +1326,8 @@ export const ja = {
   "privacy.local.heading": "処理の場所",
   "privacy.local.body":
     "回答と結果はお使いのブラウザ内で処理され、サーバーに送信されることはありません。",
+  "privacy.local.body.optional":
+    "採点と推定はお使いのブラウザ内で行います。「問題をよくするために、答えを提供する」を選んだ場合だけ、回答を保存先に送ります。",
   "privacy.storage.heading": "保存されるデータ",
   "privacy.storage.body":
     "途中の進行状況、終了後の結果、表示言語の設定、アクセスの計測を許可するかどうか、完了日の記録は、このブラウザの localStorage に保存されます。進行状況は最終更新から {sessionHours} 時間、結果は終了から {resultDays} 日で期限切れになり、期限切れのデータは次にこのサイトを開いたときに削除されます。",
@@ -1338,6 +1349,63 @@ export const ja = {
     "結果は暫定的な目安です。進学・就職・人事などの判断材料として使うことは想定していません。",
   "privacy.delete.heading": "保存データの削除",
   "privacy.delete.body": "このブラウザに保存された NORYTHIA のデータをすべて削除します。",
+
+  // Contributing answers (#11): shown only where they can be contributed.
+  "contribute.offer.label": "（任意）問題をよくするために、答えを提供する",
+  "contribute.offer.body":
+    "答えと答えるまでの時間、年齢層などを送ります。名前や連絡先は聞きません。最後に、採点しない問題が {count} 問増えます。あとから消せます。",
+  "contribute.offer.more": "くわしく",
+  "contribute.info.sent":
+    "送るもの: 出た問題、選んだ答え、答えるまでの時間、ページを離れた回数、問題の版と出題を決めた番号、受けた月、端末の種類（スマートフォン、タブレット、パソコン）、表示言語、答えていただいた年齢層・性別・学歴です。",
+  "contribute.info.notSent":
+    "送らないもの: 名前、連絡先、生年月日、端末の機種名、推定した値、アクセスの計測の番号です。図形の課題で、速すぎる回答や答えなかった問題が多いとき、同じ位置ばかり選んだとき、受け直しのときは、回答を送りません。",
+  "contribute.info.use":
+    "使いみち: 問題の難しさ、結果の安定、公平さ、課題どうしの関係を調べることだけに使います。一人ひとりの回答は公開せず、公開するのは集計した値だけです。",
+  "contribute.info.store":
+    "保存先: Google の Firebase（東京）です。通信のしくみ上、Google には IP アドレスが届きます。保存先には、受け取った時刻が自動で残ります。",
+  "contribute.info.keep": "期間: 一人ひとりの回答は、受け取ってから {years} 年で消します。それまでに求めた集計の値は残ります。",
+  "contribute.info.delete":
+    "消し方: 送ったあとに示す番号で、いつでも消せます。このブラウザでは、プライバシーのページのボタンで消せます。番号がなくなると、どの回答か分からないため消せません。",
+  "contribute.about.title": "あなたについて",
+  "contribute.about.body": "問題がだれにとっても公平かを調べるために使います。どれも「答えない」を選べます。",
+  "contribute.about.choose": "えらんでください",
+  "contribute.about.none": "答えない",
+  "contribute.about.age": "年齢",
+  "contribute.about.age.option": "{lo}〜{hi} 歳",
+  "contribute.about.age.last": "70 歳以上",
+  "contribute.about.sex": "性別",
+  "contribute.about.sex.female": "女性",
+  "contribute.about.sex.male": "男性",
+  "contribute.about.sex.other": "その他",
+  "contribute.about.education": "最後に卒業した学校（在学中の人は、今の学校）",
+  "contribute.about.education.school": "中学校・高校",
+  "contribute.about.education.college": "専門学校・短大・高専",
+  "contribute.about.education.university": "大学・大学院",
+  "contribute.extra.title": "追加の問題",
+  "contribute.extra.body":
+    "ここからは、これから使う予定の新しい問題です。{count} 問で、長くて {minutes} 分です。結果には入りません。途中でやめて、結果に進むこともできます。",
+  "contribute.extra.begin": "答える",
+  "contribute.extra.leave": "結果に進む",
+  "contribute.extra.progress": "追加の {current} 問目（全 {max} 問）",
+  "contribute.result.heading": "回答の提供",
+  "contribute.result.sending": "回答を送っています。",
+  "contribute.result.sent": "回答を受け取りました。ご協力ありがとうございました。",
+  "contribute.result.failed": "回答を送れませんでした。結果には影響しません。",
+  "contribute.result.retry": "もう一度送る",
+  "contribute.result.excluded":
+    "今回の回答は送っていません。速すぎる回答や答えなかった問題が多いとき、同じ位置ばかり選んだとき、受け直しのときは、問題を調べる材料にしない決まりのためです。結果には影響しません。",
+  "contribute.number.label": "回答を消すための番号:",
+  "contribute.number.note": "別の端末から消すときや、保存データを削除したあとに消すときに使います。必要なら控えてください。",
+  "contribute.delete": "提供した回答を消す",
+  "contribute.delete.title": "提供した回答を消しますか",
+  "contribute.delete.body": "保存先から、この回答を消します。すでに求めた集計の値は変わりません。この操作は取り消せません。",
+  "contribute.delete.done": "提供した回答を消しました。",
+  "contribute.delete.missing": "この番号の回答は、保存先にありませんでした。",
+  "contribute.delete.failed": "回答を消せませんでした。通信状況を確認して、もう一度試してください。",
+  "contribute.privacy.heading": "回答の提供",
+  "contribute.privacy.body":
+    "始める前に選んだ場合だけ、終えたあとに回答を 1 回送ります。選ばなくても、受けられる内容と結果は変わりません。アクセスの計測の許可とは別のものです。このブラウザには、選んだことと追加の問題への答え、送った回答を消すための番号を保存します。",
+  "contribute.privacy.input": "番号を入れて消す",
 
   "notFound.title": "ページが見つかりません",
   "notFound.body": "お探しのページは存在しないか、移動した可能性があります。",

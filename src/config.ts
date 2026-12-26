@@ -37,3 +37,19 @@ export const RESULT_TTL_MS = RESULT_DAYS * DAY_MS;
 
 /** About how many points the two modes' estimated IQ differ on average, by simulation (`tools/simple-mode/comparison-record.json`; a test keeps them equal). */
 export const SIMPLE_GAP_POINTS = 10;
+
+/**
+ * The Firestore database that keeps the answers people chose to contribute
+ * (#11, owner's decision 2026-12-26), in a Firebase project of its own.
+ * Both values are public ids, not secrets. While it is null, contributing is
+ * offered nowhere and nothing is sent; how to set it up and what has to change
+ * with it: docs/development/contribution-store.md.
+ */
+export type ContributionStore = { readonly projectId: string; readonly apiKey: string };
+export const CONTRIBUTION_STORE: ContributionStore | null = null;
+
+/** Unscored candidate items a contributor gets at the end. */
+export const CONTRIBUTION_EXTRA_ITEMS = 8;
+
+/** One person's contributed answers are deleted this many years after they were received. */
+export const CONTRIBUTION_YEARS = 2;

@@ -15,6 +15,8 @@ export const en: Record<MessageKey, string> = {
   "common.deleteConfirm.title": "Delete saved data?",
   "common.deleteConfirm.body":
     "This removes all NORYTHIA progress, results and the completion date record saved in this browser. This cannot be undone.",
+  "common.deleteConfirm.body.contributed":
+    "This removes all NORYTHIA progress, results and the completion date record saved in this browser, and the numbers that delete the answers you contributed. To delete those answers too, use \"Delete my contributed answers\" first. This cannot be undone.",
   "common.deleteConfirm.confirm": "Delete",
   "common.deleted": "Saved data has been deleted.",
   "common.newTab": "(opens in a new tab)",
@@ -65,6 +67,8 @@ export const en: Record<MessageKey, string> = {
   "std.point.quick.body": "Your result appears as soon as you finish.",
   "std.point.private.title": "Nothing is sent",
   "std.point.private.body": "Your answers and results stay in this browser.",
+  "std.point.private.title.optional": "Sending is up to you",
+  "std.point.private.body.optional": "Unless you choose otherwise, your answers and results stay in this browser.",
   "std.point.free.title": "No sign-up",
   "std.point.free.body": "No name or email address needed.",
   "std.tasks.heading": "What you will do",
@@ -254,6 +258,7 @@ export const en: Record<MessageKey, string> = {
   "guide.privacy.site.logs": "The hosting provider receives standard access logs (such as IP addresses)",
   "guide.privacy.toBrowser": "Item data",
   "guide.privacy.notSent": "Answers and results are not sent",
+  "guide.privacy.notSent.optional": "Answers are sent to a store only if you choose to contribute them",
   "guide.privacy.periods": "Progress expires {sessionHours} hours after its last update and results {resultDays} days after you finish; expired data is deleted the next time you open this site.",
   "top.end.sources": "References",
   "test.matrix.name": "Figural reasoning tasks",
@@ -415,6 +420,8 @@ export const en: Record<MessageKey, string> = {
     "This browser holds a record of a recently finished test. This result will carry a note that it is a repeat.",
   "start.notice.local":
     "Your answers and results are processed in your browser and are not sent to a server. A completion date record is kept in this browser to recognise repeats.",
+  "start.notice.local.optional":
+    "Scoring and estimation run in your browser. Your answers are sent to a store only if you choose to contribute them. A completion date record is kept in this browser to recognise repeats.",
   "start.notice.separator": " ",
   "start.notice.privacyLink": "Privacy and terms",
   "start.consent.legend": "Please confirm",
@@ -1319,6 +1326,8 @@ export const en: Record<MessageKey, string> = {
   "analytics.label": "Visit measurement",
   "analytics.ask":
     "May we measure your visit with Google Analytics? Your answers and results are not sent.",
+  "analytics.ask.optional":
+    "May we measure your visit with Google Analytics? Your answers and results are not sent to Google Analytics.",
   "analytics.more": "Details",
   "analytics.allow": "Allow",
   "analytics.deny": "Don't allow",
@@ -1329,6 +1338,8 @@ export const en: Record<MessageKey, string> = {
   "privacy.title": "Privacy and terms",
   "privacy.local.heading": "Where processing happens",
   "privacy.local.body": "Your answers and results are processed in your browser and are never sent to any server.",
+  "privacy.local.body.optional":
+    "Scoring and estimation run in your browser. Your answers are sent to a store only if you choose \"Contribute my answers to improve the items\".",
   "privacy.storage.heading": "What is stored",
   "privacy.storage.body":
     "Unfinished progress, a finished result, your language setting, whether you allow visit measurement and the completion date record are stored in this browser's localStorage. Progress expires {sessionHours} hours after its last update and a result {resultDays} days after the test ends; expired data is removed the next time you open this site. While you take the tasks in a row, that record (when it began and which tasks were taken) is stored too, for the same period as progress, counted from when you last began or finished a task. Once all are finished, the record and the results stay together for the same period as a result.",
@@ -1350,6 +1361,63 @@ export const en: Record<MessageKey, string> = {
     "The result is a provisional guide. It is not intended for decisions about admission, hiring or personnel.",
   "privacy.delete.heading": "Delete saved data",
   "privacy.delete.body": "This removes all NORYTHIA data saved in this browser.",
+
+  // Contributing answers (#11): shown only where they can be contributed.
+  "contribute.offer.label": "(Optional) Contribute my answers to improve the items",
+  "contribute.offer.body":
+    "We receive your answers, the time each took, your age group and the like. We do not ask for your name or contact details. {count} unscored items are added at the end. You can delete your answers later.",
+  "contribute.offer.more": "Details",
+  "contribute.info.sent":
+    "Sent: the items shown, your answers, the time each took, how often you left the page, the version of the items and the number that decided which were shown, the month, the kind of device (phone, tablet or computer), the display language, and the age group, sex and education you give.",
+  "contribute.info.notSent":
+    "Not sent: your name, contact details, date of birth, device model, estimated values and the analytics number. Nothing is sent when, in the figural task, many answers were too fast or missing or one position was chosen again and again, or when it was a repeat.",
+  "contribute.info.use":
+    "Use: only to study how hard the items are, how stable results are, whether the items are fair, and how the tasks relate. One person's answers are never published; only combined figures are.",
+  "contribute.info.store":
+    "Store: Google's Firebase, in Tokyo. As with any connection, Google receives your IP address. The store records the time of receipt by itself.",
+  "contribute.info.keep": "Period: one person's answers are deleted {years} years after they are received. Combined figures computed before then stay.",
+  "contribute.info.delete":
+    "Deletion: the number shown after sending deletes your answers at any time. In this browser, a button on the privacy page does so. Without the number we cannot tell which answers are yours, so they cannot be deleted.",
+  "contribute.about.title": "About you",
+  "contribute.about.body": "We use this to check whether the items are fair to everyone. You can choose \"Prefer not to say\" for each.",
+  "contribute.about.choose": "Please choose",
+  "contribute.about.none": "Prefer not to say",
+  "contribute.about.age": "Age",
+  "contribute.about.age.option": "{lo}–{hi}",
+  "contribute.about.age.last": "70 or older",
+  "contribute.about.sex": "Sex",
+  "contribute.about.sex.female": "Female",
+  "contribute.about.sex.male": "Male",
+  "contribute.about.sex.other": "Other",
+  "contribute.about.education": "Last school you finished (or attend now)",
+  "contribute.about.education.school": "High school or below",
+  "contribute.about.education.college": "Vocational school or two-year college",
+  "contribute.about.education.university": "University or graduate school",
+  "contribute.extra.title": "Extra items",
+  "contribute.extra.body":
+    "These are new items we plan to use later: {count} items, {minutes} minutes at most. They do not count toward your result. You can stop and go to your result at any time.",
+  "contribute.extra.begin": "Answer them",
+  "contribute.extra.leave": "Go to my result",
+  "contribute.extra.progress": "Extra item {current} of {max}",
+  "contribute.result.heading": "Your contribution",
+  "contribute.result.sending": "Sending your answers.",
+  "contribute.result.sent": "Your answers were received. Thank you for contributing.",
+  "contribute.result.failed": "Your answers could not be sent. Your result is not affected.",
+  "contribute.result.retry": "Send again",
+  "contribute.result.excluded":
+    "Your answers were not sent this time. By rule, we do not study a sitting with many answers that were too fast or missing, with one position chosen again and again, or that was a repeat. Your result is not affected.",
+  "contribute.number.label": "Number that deletes your answers:",
+  "contribute.number.note": "You need it to delete them from another device, or after deleting the data saved in this browser. Write it down if you may want to.",
+  "contribute.delete": "Delete my contributed answers",
+  "contribute.delete.title": "Delete your contributed answers?",
+  "contribute.delete.body": "This removes these answers from the store. Combined figures already computed do not change. This cannot be undone.",
+  "contribute.delete.done": "Your contributed answers were deleted.",
+  "contribute.delete.missing": "The store has no answers with this number.",
+  "contribute.delete.failed": "The answers could not be deleted. Please check your connection and try again.",
+  "contribute.privacy.heading": "Contributing answers",
+  "contribute.privacy.body":
+    "Only if you choose it before starting, your answers are sent once after you finish. Without it, what you take and your result stay the same. It is separate from allowing visit measurement. This browser keeps your choice, your answers to the extra items and the numbers that delete what was sent.",
+  "contribute.privacy.input": "Delete by number",
 
   "notFound.title": "Page not found",
   "notFound.body": "The page you are looking for does not exist or may have moved.",

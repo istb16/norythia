@@ -85,4 +85,14 @@ export const SYMMETRY_SPAN_CORE: TestCore<SspanSession, SspanData> = {
     with: (session) => session,
     capMs: () => 0,
   },
+  // The limit; then per trial: attempt, forfeited, recalled cells, judgments correct and timed out.
+  contribution: (session) => ({
+    form: session.form,
+    answers: [
+      String(Math.round(session.processingLimitMs ?? 0)),
+      ...session.trials.map((t) =>
+        [t.attempt, t.forfeited ? 1 : 0, t.recalled.join(","), t.processing.correct, t.processing.timedOut].join(":"),
+      ),
+    ].join(";"),
+  }),
 };

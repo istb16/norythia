@@ -1,4 +1,5 @@
 import { TEST_ID_PATTERN } from "../core/battery/keys.ts";
+import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH } from "../core/battery/run.ts";
 import { historySchemaOf, sessionSchemaOf } from "../core/battery/schema.ts";
 import type { AnyTestDefinition } from "./context.ts";
 import { MATRIX } from "./matrix.tsx";
@@ -8,7 +9,7 @@ import { SYMMETRY_SPAN } from "./symmetry-span.tsx";
 import { VOCABULARY } from "./vocabulary.tsx";
 
 /** Paths the frame owns; never guarded. */
-const FRAME_PATHS = ["/", "/about", "/sources", "/privacy", "/battery", "/simple", "/combined", "/guide", "/tasks"] as const;
+const FRAME_PATHS = ["/", "/about", "/sources", "/privacy", "/battery", "/simple", "/combined", "/guide", "/tasks", CONTRIBUTE_PATH, CONTRIBUTE_EXTRA_PATH] as const;
 
 /** Static directories of the site that a test id must not shadow. */
 const STATIC_DIRECTORIES = ["data", "assets"] as const;

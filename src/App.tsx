@@ -4,15 +4,17 @@ import { runStartPath, shownIn, TestsContext, useTests, useVisibleTests, type An
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { ScreenFallback, TestRoute } from "./battery/screens.tsx";
+import { contributionAvailable, useContribution, useContributionRecord } from "./contribution/contribution.ts";
 import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
 import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
 import { FallbackBoundary } from "./components/ui/FallbackBoundary.tsx";
 import { RESULT_DAYS } from "./config.ts";
-import { inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, RUN_PATHS, runIds, runTakes, stepOf } from "./core/battery/run.ts";
+import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH, inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, RUN_PATHS, runIds, runTakes, stepOf } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
+import { extrasDue } from "./core/contribution/document.ts";
 import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
 import type { Session } from "./core/session/engine.ts";
 import { loadSession } from "./core/session/storage.ts";
@@ -38,6 +40,8 @@ const GuideScreen = lazy(() => import("./screens/GuideScreen.tsx").then((module)
 const TasksScreen = lazy(() => import("./screens/TasksScreen.tsx").then((module) => ({ default: module.TasksScreen })));
 const SimpleScreen = lazy(() => import("./screens/SimpleScreen.tsx").then((module) => ({ default: module.SimpleScreen })));
 const CombinedScreen = lazy(() => import("./screens/CombinedScreen.tsx").then((module) => ({ default: module.CombinedScreen })));
+const ContributeAboutScreen = lazy(() => import("./screens/ContributeAboutScreen.tsx").then((module) => ({ default: module.ContributeAboutScreen })));
+const ContributeExtraScreen = lazy(() => import("./screens/ContributeExtraScreen.tsx").then((module) => ({ default: module.ContributeExtraScreen })));
 
 /** The frame's own screens; never guarded, and never load a test's screens. */
 const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
@@ -50,6 +54,8 @@ const FRAME_ROUTES: Readonly<Record<string, ComponentType>> = {
   [RUN_NEXT_PATH]: RunAdvance,
   "/guide": GuideScreen,
   "/tasks": TasksScreen,
+  [CONTRIBUTE_PATH]: ContributeAboutScreen,
+  [CONTRIBUTE_EXTRA_PATH]: ContributeExtraScreen,
 };
 
 /** Retired frame addresses and where they now lead: the run of every test went with `/battery` (2026-12-21). */
@@ -147,13 +153,25 @@ function useNextInRun(): { readonly test: AnyTestDefinition; readonly path: stri
  * Where a task finished in the run leads (owner's decision 2026-12-21):
  * straight to the next task's start page (its test page while it is in
  * progress in the run), or to the run's page (its result) once every task
- * is finished, or when there is no run. Its own address is replaced, so Back
- * does not return to it.
+ * is finished, or when there is no run; a contributor's extra items come
+ * before that result (#11). Its own address is replaced, so Back does not
+ * return to it.
  */
 export function RunAdvance() {
   const next = useNextInRun();
   const { run } = useRun();
+  const { data, session } = useAppState();
+  const contribution = useContribution(run);
+  if (next === null && extrasDue(contribution, session, data)) return <Redirect to={CONTRIBUTE_EXTRA_PATH} />;
   return <Redirect to={next ? next.path : run ? RUN_PATHS[run.plan] : RUN_PATH} />;
+}
+
+/** True on the page of a contributor's extra items, which counts as a sitting too. */
+function useExtraShown(): boolean {
+  const { path } = useRoute();
+  const { run } = useRun();
+  const { data, session } = useAppState();
+  return extrasDue(useContribution(run), session, data) && path === CONTRIBUTE_EXTRA_PATH;
 }
 
 /**
@@ -257,7 +275,9 @@ export function Frame({ children }: FrameProps) {
   const tests = useTests();
   const states = useTestStates();
   const { deleteAll } = useAppState();
-  const sitting = isSitting(tests, states, path);
+  const extraShown = useExtraShown();
+  const sitting = isSitting(tests, states, path) || extraShown;
+  const contributed = useContributionRecord().numbers.length > 0 && contributionAvailable();
   const inRunStart = useRunPlace() !== null;
   const resultShown = useResultShown();
   const [open, setOpen] = useState(false);
@@ -304,7 +324,7 @@ export function Frame({ children }: FrameProps) {
       <ConfirmDialog
         open={open}
         title={t("common.deleteConfirm.title")}
-        body={t("common.deleteConfirm.body")}
+        body={t(contributed ? "common.deleteConfirm.body.contributed" : "common.deleteConfirm.body")}
         confirmLabel={t("common.deleteConfirm.confirm")}
         onCancel={cancel}
         onConfirm={confirm}
@@ -324,7 +344,7 @@ export function Frame({ children }: FrameProps) {
     </button>
   );
   return (
-    <Shell sitting={sitting} hideStart={inRunStart} footerAction={action} status={status} dialog={dialog}>
+    <Shell sitting={sitting} hideStart={inRunStart || path === CONTRIBUTE_PATH} footerAction={action} status={status} dialog={dialog}>
       <RunNext />
       <RunContext />
       {children}
@@ -344,7 +364,8 @@ export function Frame({ children }: FrameProps) {
 /** The analytics question, below the frame and never during a sitting. */
 function Consent() {
   const { path } = useRoute();
-  return <AnalyticsConsent hidden={isSitting(useTests(), useTestStates(), path)} />;
+  const extraShown = useExtraShown();
+  return <AnalyticsConsent hidden={isSitting(useTests(), useTestStates(), path) || extraShown} />;
 }
 
 function Loading() {
