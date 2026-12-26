@@ -80,12 +80,12 @@ export const DISTRACTOR_ORDER: readonly DistractorType[] = ["md", "pd"];
  * Answer positions for the items of one distractor type: each position
  * 0..OPTION_COUNT-1 equally often, in a seeded order.
  */
-export function answerDeck(type: DistractorType, length: number): number[] {
+export function answerDeck(type: DistractorType, length: number, seed = DECK_SEED[type]): number[] {
   if (length % OPTION_COUNT !== 0) {
     throw new Error(`${length} items cannot balance ${OPTION_COUNT} answer positions`);
   }
   const deck = Array.from({ length }, (_, i) => i % OPTION_COUNT);
-  return shuffle(deck, mulberry32(DECK_SEED[type]));
+  return shuffle(deck, mulberry32(seed));
 }
 
 function toLayer(value: ElementValue): FigureLayer {
