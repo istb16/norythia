@@ -29,6 +29,18 @@
   gap: 8px;
 }
 
+/* A phone's screen is short: less space around the question leaves more of the page in view. */
+@media (max-width: 30rem) {
+  .inner {
+    gap: 6px 16px;
+    padding: 8px 16px;
+  }
+
+  .inner p {
+    line-height: 1.4;
+  }
+}
+
 .setting {
   display: grid;
   justify-items: start;

@@ -1316,7 +1316,7 @@ export const en: Record<MessageKey, string> = {
 
   "analytics.label": "Visit measurement",
   "analytics.ask":
-    "May we measure the pages you open and what you press with Google Analytics, to improve this site? Your answers and results are not sent.",
+    "May we measure your visit with Google Analytics? Your answers and results are not sent.",
   "analytics.more": "Details",
   "analytics.allow": "Allow",
   "analytics.deny": "Don't allow",

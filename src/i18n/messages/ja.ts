@@ -1303,8 +1303,8 @@ export const ja = {
 
   "analytics.label": "アクセスの計測の確認",
   "analytics.ask":
-    "サイトの改善のために、開いたページや操作を Google Analytics で計測してもよいですか？回答や結果は送りません。",
-  "analytics.more": "くわしい説明",
+    "Google Analytics で訪問を計測してもよいですか？回答や結果は送りません。",
+  "analytics.more": "くわしく",
   "analytics.allow": "許可する",
   "analytics.deny": "許可しない",
   "analytics.stop": "計測をやめる",
