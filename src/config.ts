@@ -34,3 +34,6 @@ export const DAY_MS = 86_400_000;
 /** A finished session (the result) expires this many days after its `updatedAt` (owner's decision 2026-12-25; one hour before). */
 export const RESULT_DAYS = 30;
 export const RESULT_TTL_MS = RESULT_DAYS * DAY_MS;
+
+/** About how many points the two modes' estimated IQ differ on average, by simulation (`tools/simple-mode/comparison-record.json`; a test keeps them equal). */
+export const SIMPLE_GAP_POINTS = 10;

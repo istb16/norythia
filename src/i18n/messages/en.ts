@@ -97,7 +97,7 @@ export const en: Record<MessageKey, string> = {
   "std.simple.more.heading": "Try the other tasks too",
   "std.simple.more.body": "Take the other {count} tasks (about {minutes} minutes) for a result that combines them all. You will not repeat the shape puzzles.",
   "std.simple.more.start": "Go on to Normal mode",
-  "std.simple.scope": "This value is estimated from the shape puzzles alone. Normal mode combines the other tasks too, so the value may change.",
+  "std.simple.scope": "This value is estimated from the shape puzzles alone. Normal mode combines the other tasks too, so the value may change. In simulations, the two values typically differ by about {points} points on the scale with a mean of {mean}.",
   "std.run.doneTitle": "Your result",
   "std.run.lead":
     "You will do {count} tasks in about {minutes} minutes, practice included. If you stop partway, you can pick up where you left off within {sessionHours} hours.",

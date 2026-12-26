@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { countAt, dataVersions, makeWorld, positions, quantile, scenarios, simulate, taskReliability } from "./compare.ts";
+import { SIMPLE_GAP_POINTS } from "../../src/config.ts";
 import { mulberry32 } from "../../src/core/irt/rng.ts";
 
 const json = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -45,6 +46,11 @@ describe("the simple mode against the normal mode (#18)", () => {
     for (const [id, r] of Object.entries(recorded)) {
       expect(Math.abs(taskReliability(people, id) - (1 - (1 - r) / (sds[id] as number) ** 2)), id).toBeLessThan(0.05);
     }
+  });
+
+  it("backs the average the simple mode's result states", () => {
+    const { results } = json("./comparison-record.json") as { results: { scenario: { id: string }; gap: { meanAbs: number } }[] };
+    for (const id of ["main", "english"]) expect(Math.round(results.find((r) => r.scenario.id === id)?.gap.meanAbs ?? NaN), id).toBe(SIMPLE_GAP_POINTS);
   });
 
   it("keeps a record of the shipped data", () => {
