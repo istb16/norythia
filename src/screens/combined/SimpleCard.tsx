@@ -6,6 +6,7 @@ import { claimNotes } from "../../core/session/conditions.ts";
 import { defaultReference, estimateNormed, showsDeviation } from "../../core/norms/norms.ts";
 import { MATRIX_CORE } from "../../core/session/definition.ts";
 import { computeResult, isOutsideClaim } from "../../core/session/engine.ts";
+import { SIMPLE_GAP_POINTS } from "../../config.ts";
 import { useLocale, useT } from "../../i18n/index.ts";
 import { Link, navigate } from "../../router/router.tsx";
 import { useAppState, useRun, useTestStates } from "../AppState.tsx";
@@ -77,7 +78,7 @@ export function SimpleCard() {
         <summary>{t("std.result.more")}</summary>
         <p>{t("norm.result.iq", { reference: name })}</p>
         {withDeviation && <p>{t("norm.result.deviation", { reference: name })}</p>}
-        <p className={shared.muted}>{t("std.simple.scope")}</p>
+        <p className={shared.muted}>{t("std.simple.scope", { mean: norms.scores.iq.mean, points: SIMPLE_GAP_POINTS })}</p>
         <p className={shared.muted}>{t("norm.result.note")}</p>
         <p>
           <Link to="/result" className={shared.textLink}>
