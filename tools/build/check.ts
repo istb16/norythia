@@ -40,9 +40,13 @@ export const CHUNK_LIMIT = 500_000;
  * the top page was drawn with pictures (#18, owner's decision 2026-12-18: the
  * band, its pattern, the tasks' and the steps' pictures and their words load
  * with the top page, which brought the first load to 565.17 kB) to that value
- * plus about 3%. Raise it only with a reason recorded in the commit.
+ * plus about 3%. Raised again when contributing answers was turned on (#11):
+ * its words are in the catalog and its record is read at startup, which
+ * brought the first load to 582.99 kB; loading the sending on demand saved
+ * nothing. Set to that value plus about 3%. Raise it only with a reason
+ * recorded in the commit.
  */
-export const FIRST_LOAD_BUDGET = 582_000;
+export const FIRST_LOAD_BUDGET = 600_000;
 
 /** Number of tests whose screens load on demand. */
 export const SCREEN_CHUNKS = 5;
