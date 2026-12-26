@@ -7,13 +7,17 @@ export type Figure = ElementValue[];
 
 export type ChangeAttr = "color" | "shape" | "size" | "posRow" | "posCol" | "posTri";
 
-/** An (element, attribute) pair a distractor may change, with its replacement values. */
-export interface Pair {
+/** A part of a figure (by default an element) and the values a distractor may put in its place. */
+export interface Change<V extends object = ElementValue> {
   element: number;
+  alternatives: ReadonlyArray<Partial<V>>;
+}
+
+/** An (element, attribute) pair a distractor may change, with its replacement values. */
+export interface Pair extends Change {
   attr: ChangeAttr;
   /** The attribute follows a rule (code 1 or 2). */
   governed: boolean;
-  alternatives: ReadonlyArray<Partial<ElementValue>>;
 }
 
 const samePoint = (p: Point, x: number, y: number) => p[0] === x && p[1] === y;
@@ -66,20 +70,20 @@ export function changePairs(elements: readonly BuiltElement[], target: Figure, r
   return [...governed, ...free];
 }
 
-function apply(target: Figure, pair: Pair, alternative: Partial<ElementValue>): Figure {
+function apply<V extends object>(target: readonly V[], pair: Change<V>, alternative: Partial<V>): V[] {
   return target.map((value, e) => (e === pair.element ? { ...value, ...alternative } : value));
 }
 
-const keyOf = (figure: Figure) => JSON.stringify(figure);
+const keyOf = (figure: readonly object[]) => JSON.stringify(figure);
 
 /**
  * MD: three distractors that each differ from the target in exactly one
  * pair, using different pairs while there are enough of them.
  */
-export function makeMd(target: Figure, pairs: readonly Pair[], rand: () => number): Figure[] {
+export function makeMd<V extends object>(target: readonly V[], pairs: readonly Change<V>[], rand: () => number): V[][] {
   const candidates = pairs.map((pair) => ({ pair, alternatives: shuffle(pair.alternatives, rand) }));
   const seen = new Set([keyOf(target)]);
-  const out: Figure[] = [];
+  const out: V[][] = [];
   // First one change per pair in order, then further values of the same pairs.
   const rounds = Math.max(0, ...candidates.map((c) => c.alternatives.length));
   for (let round = 0; round < rounds && out.length < OPTION_COUNT - 1; round += 1) {
@@ -101,7 +105,7 @@ export function makeMd(target: Figure, pairs: readonly Pair[], rand: () => numbe
  * B then appears in exactly two of the four options, so the target is not
  * the most common combination.
  */
-export function makePd(target: Figure, pairs: readonly Pair[], rand: () => number): Figure[] {
+export function makePd<V extends object>(target: readonly V[], pairs: readonly Change<V>[], rand: () => number): V[][] {
   const [first, second] = pairs;
   if (!first || !second) throw new Error("PD needs two pairs");
   const a = shuffle(first.alternatives, rand)[0];
@@ -119,13 +123,23 @@ export function makeOptions(
   elements: readonly BuiltElement[],
   rand: () => number,
 ): Figure[] {
+  return arrangeOptions(type, answerIndex, target, changePairs(elements, target, rand), rand);
+}
+
+/** `makeOptions` for any figure whose changes are already listed, in order of preference. */
+export function arrangeOptions<V extends object>(
+  type: DistractorType,
+  answerIndex: number,
+  target: readonly V[],
+  pairs: readonly Change<V>[],
+  rand: () => number,
+): V[][] {
   if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= OPTION_COUNT) {
     throw new Error(`answer index ${answerIndex} out of range`);
   }
-  const pairs = changePairs(elements, target, rand);
   const distractors = shuffle(type === "md" ? makeMd(target, pairs, rand) : makePd(target, pairs, rand), rand);
-  const options = [...distractors];
-  options.splice(answerIndex, 0, target);
+  const options: V[][] = [...distractors];
+  options.splice(answerIndex, 0, [...target]);
   if (new Set(options.map(keyOf)).size !== OPTION_COUNT) throw new Error("options are not distinct");
   return options;
 }

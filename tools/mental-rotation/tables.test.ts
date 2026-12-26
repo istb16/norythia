@@ -96,7 +96,8 @@ describe("the exact table of the mental rotation task (#13)", () => {
     const doubled = buildTable(en, twice, nodes);
     expect(doubled.table.lower).not.toEqual(wide.table.lower);
     expect(doubled.table.upper).not.toEqual(wide.table.upper);
-  });
+    // About 2 s alone; a busy runner can pass the default 5 s.
+  }, 30_000);
 
   it("the margin alone changes the H7 result of a table without it", () => {
     const corrected = correctedAll(en, plain.table);

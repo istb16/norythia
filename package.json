@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "gen:items": "node tools/items/cli.ts",
+    "gen:candidates": "node tools/items/candidates/cli.ts",
     "gen:correction": "node tools/correction/cli.ts",
     "sim:correction": "node tools/correction/validate-cli.ts",
     "gen:norms": "node tools/norms/cli.ts",
