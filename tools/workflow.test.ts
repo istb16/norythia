@@ -46,6 +46,20 @@ describe("workflow", () => {
     expect(grepWholeLine(decoy, guardLine(other))).toBe(false);
   });
 
+  it("deploys when a release is published, not on a push to main", () => {
+    const triggers = workflow.slice(workflow.indexOf("\non:"), workflow.indexOf("\npermissions:"));
+    expect(triggers).toMatch(/^ {2}release:\n {4}types: \[published\]$/m);
+    // A release creates its tag: without the branch filter the tag push would run the checks twice.
+    expect(triggers).toMatch(/^ {2}push:\n {4}branches: \["\*\*"\]$/m);
+
+    const deploy = workflow.slice(workflow.indexOf("  deploy:"));
+    const condition = /^ {4}if: (.+)$/m.exec(deploy)?.[1];
+    expect(condition).toBe(
+      "github.event_name == 'release' && github.event.release.prerelease == false && github.event.repository.fork == false",
+    );
+    expect(deploy).toMatch(/^ {4}needs: verify$/m);
+  });
+
   it("fetches the whole history: the pre-registration locks compare frozen files with their merge commits", () => {
     const verify = workflow.slice(workflow.indexOf("  verify:"), workflow.indexOf("  deploy:"));
     expect(verify).toMatch(/^\s*fetch-depth: 0\s*$/m);

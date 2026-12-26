@@ -145,7 +145,7 @@ npm run sim:vocabulary:calibration  # 語彙の課題のブートストラップ
 4. マージコミットにタグを付けて push する: `git tag vX.Y.Z <マージコミット>` → `git push origin vX.Y.Z`
 5. GitHub Release を作る: `gh release create vX.Y.Z --title vX.Y.Z --notes-file <ノート>`。ノートは日本語で、最初に版の要約の段落、続けて「足したこと」「変えたこと」「直したこと」などの節に、CHANGELOG の項目を利用者向けに書き直して並べる。
 
-デプロイは `main` への push で `deploy` ジョブが行うので、リリースのタグとは独立している（タグは「どの時点を版として出したか」の記録）。
+デプロイは、GitHub Release を公開したときに `deploy` ジョブが、そのタグのコミットに対して行う（所有者の決定 2026-12-26）。`main` への push、タグの push、下書き、プレリリースではデプロイしない。本番に出したい変更は、版を出して届ける。
 
 ## ライセンスと外部データ
 

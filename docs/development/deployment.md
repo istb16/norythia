@@ -18,13 +18,13 @@ NORYTHIA のデプロイの設定、サイトの URL、ワークフローのア�
 1. Firebase コンソールの Hosting で「カスタムドメインを追加」を選び、`norythia.tk3.biz` を登録します。
 2. 表示された DNS レコードを `tk3.biz` の DNS に追加し、Firebase 側で証明書が発行されて「接続済み」になるまで待ちます（`https://norythia.tk3.biz` が開けることを確かめる）。
 3. 環境 `production` に変数を設定します: `gh variable set SITE_URL --env production --repo istb16/norythia --body https://norythia.tk3.biz`
-4. ブランチを切り、`src/config.ts` の `SITE_URL` と `index.html` の `og:url` を `https://norythia.tk3.biz` に変えて PR を作り、マージします。
-   - 手順 3 と 4 の間に `main` へ push すると、ガードでデプロイが止まります（変数と `SITE_URL` が食い違うため）。続けて行ってください。
+4. ブランチを切り、`src/config.ts` の `SITE_URL` と `index.html` の `og:url` を `https://norythia.tk3.biz` に変えて PR を作り、マージして、版を出します（デプロイはリリースの公開で動きます）。
+   - 手順 3 のあと、手順 4 の変更を含まない版を公開すると、ガードでデプロイが止まります（変数と `SITE_URL` が食い違うため）。続けて行ってください。
 5. 移したあとも `https://norythia-2453c.web.app` は同じ内容を配信し続けます。
 
 ## デプロイの設定
 
-デプロイは `.github/workflows/ci.yml` の `deploy` ジョブが行います。`verify`（型検査、Lint、テスト、ビルド）が成功し、`main` への push で、かつフォークでない場合だけ動きます。
+デプロイは `.github/workflows/ci.yml` の `deploy` ジョブが行います。`verify`（型検査、Lint、テスト、ビルド）が成功し、GitHub Release の公開（`release` の `published`）で、かつプレリリースでもフォークでもない場合だけ動き、リリースのタグのコミットをデプロイします（所有者の決定 2026-12-26。それまでは `main` への push でデプロイしていました）。`main` への push、タグの push、下書きの保存ではデプロイしません。版の出し方は [`AGENTS.md`](../../AGENTS.md#リリース) にあります。
 
 1. Firebase プロジェクトを作り、Hosting を有効にします。`.firebaserc` はリポジトリに含めず、プロジェクト ID はシークレットで渡します。
 2. Google Cloud でデプロイ用のサービスアカウントを作り、次の 3 つのロールだけを付けます。JSON キーを発行します。
@@ -33,7 +33,7 @@ NORYTHIA のデプロイの設定、サイトの URL、ワークフローのア�
    - **Service Usage ユーザー**（`roles/serviceusage.serviceUsageConsumer`）: Firebase CLI がプロジェクトを指定して API を呼ぶのに必要（`serviceusage.services.use`）。上の資料には載っていないが、付けないと「Caller does not have required permission to use project」の 403 でデプロイが失敗する
    - 同じ資料にある Firebase Authentication 管理者と Cloud Run 閲覧者は、プレビューチャネルや Cloud Run へのリライトを使わないので付けません。
 3. GitHub のリポジトリ設定で、環境 `production` を作ります。
-   - 必須のレビュー担当者を設定するか、デプロイできるブランチを `main` に限定して、環境を保護してください。設定しないまま最初のデプロイが走ると、環境は保護なしで作られます。
+   - デプロイできるブランチとタグ（Deployment branches and tags）を、タグの規則 `v*` に限定して、環境を保護してください。リリースのワークフローはタグの ref で動くので、`main` だけを許可していると `deploy` ジョブは始まらずに失敗します。設定しないまま最初のデプロイが走ると、環境は保護なしで作られます。
 4. 環境 `production` に、次の 2 つのシークレットを登録します（リポジトリ全体のシークレットではなく、環境のシークレットにします）。
 
    | シークレット | 値 |
@@ -41,11 +41,12 @@ NORYTHIA のデプロイの設定、サイトの URL、ワークフローのア�
    | `FIREBASE_PROJECT_ID` | Firebase のプロジェクト ID |
    | `FIREBASE_SERVICE_ACCOUNT` | 手順 2 のサービスアカウントの JSON キー（全文） |
 
-5. `SITE_URL` と `og:url` がプロジェクトのホストと一致していることを確かめてから `main` に push します。
+5. `SITE_URL` と `og:url` がプロジェクトのホストと一致していることを確かめてから、GitHub Release を公開します。
 
 ### 設定の状況
 
 - 2026-11-30 に、環境 `production`（デプロイできるブランチは `main` だけ）と、2 つのシークレットを設定しました。
+- 2026-12-26 に、デプロイのきっかけを GitHub Release の公開に変えました。この変更のあとの最初のリリースの前に、環境 `production` にタグの規則 `v*` を足す必要があります。
 - それより前の `main` への push では、シークレットが未登録だったため `deploy` ジョブが失敗しています。`verify` ジョブはシークレットなしで成功します。
 
 ### アクションの固定
