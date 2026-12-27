@@ -13,10 +13,10 @@ import type { BaseSession } from "./types.ts";
  * The order of the tests is the registry's and is not stored. `plan` is the
  * mode: `"combined"`, the normal mode, takes the composite's tasks;
  * `"simple"`, the simple mode, takes the figural task alone (owner's decision
- * 2026-12-25). The run of every registered test (absent `plan`) was retired
- * (2026-12-21); such a record no longer parses and is removed on load. `consentedAt` is when the
- * two checks were given once for the whole run, before its first task; a
- * task's start page within the run then asks for them no more.
+ * 2026-12-25). A record without a `plan`, of the run of every registered test
+ * retired on 2026-12-21, does not parse and is removed on load. `consentedAt`
+ * is when the two checks were given once for the whole run, before its first
+ * task; a task's start page within the run then asks for them no more.
  */
 export const RUN_KEY = `${STORAGE_PREFIX}run.v1`;
 

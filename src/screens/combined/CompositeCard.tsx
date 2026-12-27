@@ -5,6 +5,7 @@ import { scodeComponent, thetaComponent } from "../../core/composite/components.
 import { compositeOf, type WeightedComponent } from "../../core/composite/compute.ts";
 import { loadCompositeData } from "../../core/composite/load.ts";
 import type { CompositeData, CompositeModel } from "../../core/composite/schemas.ts";
+import { browserFetch } from "../../core/data/load.ts";
 import { mrotNotes } from "../../core/mental-rotation/conditions.ts";
 import { MENTAL_ROTATION_CORE } from "../../core/mental-rotation/definition.ts";
 import { computeMrotResult } from "../../core/mental-rotation/engine.ts";
@@ -35,7 +36,7 @@ let dataPromise: Promise<CompositeData> | null = null;
 
 /** The composite's data, fetched once; a failed fetch is dropped so the next visit tries again. */
 function compositeData(): Promise<CompositeData> {
-  dataPromise ??= loadCompositeData((input, init) => fetch(input, init)).catch((error: unknown) => {
+  dataPromise ??= loadCompositeData(browserFetch).catch((error: unknown) => {
     dataPromise = null;
     throw error;
   });

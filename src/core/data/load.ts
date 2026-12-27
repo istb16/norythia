@@ -35,6 +35,9 @@ export class DataLoadError extends Error {
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** The page's `fetch`, looked up at each call. */
+export const browserFetch: FetchLike = (input, init) => fetch(input, init);
+
 /**
  * Fetches and parses one JSON file of `directory` (the matrix test's is
  * `/data/`, a later test's `/data/<id>/`). Throws `DataLoadError`.

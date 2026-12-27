@@ -6,6 +6,16 @@ export const SAVE_INTERVAL_MS = 2000;
 /** How often the display is refreshed. */
 const TICK_MS = 250;
 
+/** When the clock was started: the device clock and the page's own, which only runs forward. */
+type Start = { readonly wall: number; readonly mono: number };
+
+const startNow = (): Start => ({ wall: Date.now(), mono: performance.now() });
+
+/** Milliseconds since `start`, by whichever clock says more: a device clock set back neither stops nor gives back time. */
+function since(start: Start): number {
+  return Math.max(Date.now() - start.wall, Math.floor(performance.now() - start.mono));
+}
+
 export type ItemTimerOptions = {
   readonly limitMs: number;
   /**
@@ -41,7 +51,7 @@ export type ItemTimer = {
 export function useItemTimer({ limitMs, savedElapsedMs, onSave, onExpire }: ItemTimerOptions): ItemTimer {
   const baseMs = useRef(savedElapsedMs);
   const [elapsedMs, setElapsedMs] = useState(Math.min(savedElapsedMs, limitMs));
-  const startedAt = useRef<number | null>(null);
+  const startedAt = useRef<Start | null>(null);
   const finished = useRef(false);
   const onSaveRef = useRef(onSave);
   const onExpireRef = useRef(onExpire);
@@ -53,7 +63,7 @@ export function useItemTimer({ limitMs, savedElapsedMs, onSave, onExpire }: Item
 
   const getElapsed = useCallback(() => {
     const at = startedAt.current;
-    const running = at === null ? 0 : Date.now() - at;
+    const running = at === null ? 0 : since(at);
     return Math.min(limitMs, baseMs.current + running);
   }, [limitMs]);
 
@@ -64,7 +74,7 @@ export function useItemTimer({ limitMs, savedElapsedMs, onSave, onExpire }: Item
   }, [getElapsed]);
 
   useEffect(() => {
-    startedAt.current = Date.now();
+    startedAt.current = startNow();
 
     const tick = () => {
       if (finished.current) return;
@@ -97,7 +107,7 @@ export function useItemTimer({ limitMs, savedElapsedMs, onSave, onExpire }: Item
   useEffect(() => {
     if (finished.current || savedElapsedMs <= getElapsed()) return;
     baseMs.current = savedElapsedMs;
-    startedAt.current = Date.now();
+    startedAt.current = startNow();
     setElapsedMs(Math.min(savedElapsedMs, limitMs));
   }, [savedElapsedMs, getElapsed, limitMs]);
 

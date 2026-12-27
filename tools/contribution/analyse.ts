@@ -3,12 +3,13 @@ import * as v from "valibot";
 import { CONTRIBUTION_YEARS } from "../../src/config.ts";
 import { ItemsFileSchema, ModelSchema } from "../../src/core/data/schemas.ts";
 import { DOCUMENT_FIELDS, invalidFields, isExcluded, type ContributionDocument, type DocumentField } from "../../src/core/contribution/document.ts";
+import { monthNumber } from "../../src/core/contribution/record.ts";
 import { makeCatBank, replayCat, type CatBank } from "../../src/core/irt/cat.ts";
 import { makeGrid, posterior } from "../../src/core/irt/eap.ts";
 import { probability } from "../../src/core/irt/model.ts";
 import type { ScoredResponse } from "../../src/core/irt/types.ts";
 import type { SessionResponse } from "../../src/core/session/options.ts";
-import { catSettings, type Session, type SessionData } from "../../src/core/session/engine.ts";
+import { catSettings, type SessionData } from "../../src/core/session/engine.ts";
 import { answerIndex, formWords, VocabItemsSchema, VocabModelSchema, type VocabItems } from "../../src/core/vocabulary/schemas.ts";
 import { median } from "../items/candidates/forecast.ts";
 import { CANDIDATE_FILE } from "../items/candidates/generate.ts";
@@ -92,7 +93,7 @@ function readMatrix(document: ContributionDocument, { matrix, cat }: Bank): Scor
   } catch {
     return "wrongOrder";
   }
-  if (isExcluded({ mode, seed, responses, retake: false } as unknown as Session, matrix)) return "pattern";
+  if (isExcluded({ mode, seed, responses, retake: false }, matrix)) return "pattern";
   return responses.flatMap((r) => {
     const item = items.get(r.itemId);
     return item ? [{ id: r.itemId, correct: r.correct, rtMs: r.rtMs, params: item }] : [];
@@ -197,8 +198,7 @@ function readVocabulary(document: ContributionDocument, { vocabulary: { items } 
 
 /** True when the month the document was sent in is past the promised time (CONTRIBUTION_YEARS). */
 function isOverdue(month: string, today: string): boolean {
-  const number = (text: string) => Number(text.slice(0, 4)) * 12 + Number(text.slice(5, 7));
-  return number(today) - number(month) >= CONTRIBUTION_YEARS * 12;
+  return monthNumber(today) - monthNumber(month) >= CONTRIBUTION_YEARS * 12;
 }
 
 const GROUPS = ["month", "language", "device", "age", "sex", "education"] as const satisfies readonly DocumentField[];

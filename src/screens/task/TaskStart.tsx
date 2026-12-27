@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
-import { useSendingText } from "../../contribution/texts.ts";
+import { LocalNotice } from "../LocalNotice.tsx";
 import { recentCompletionOf } from "../../core/battery/store.ts";
 import type { AnyTestCore } from "../../core/battery/types.ts";
 import { useT, type FormatVars, type MessageKey } from "../../i18n/index.ts";
-import { Link } from "../../router/router.tsx";
 import { SimpleStart, type SimpleStartProps } from "../run/SimpleStart.tsx";
 import shared from "../screen.module.css";
 import { useStartConsent } from "../StartConsent.tsx";
@@ -32,7 +31,6 @@ export type TaskStartProps = {
 /** The start page of a later task: its notices, the two checks and the start button, or the short page within the run. */
 export function TaskStart({ core, prefix, title, notices, simple, shortForm = false, vars, experimental, example, onBegin }: TaskStartProps) {
   const t = useT();
-  const sendingText = useSendingText();
   const { ready, covered, field } = useStartConsent(core.id, `${prefix}.start.consent.unaided`);
   // Read once: this task finished in this browser within the retake period.
   const [repeat] = useState(() => recentCompletionOf(core, Date.now()) !== null);
@@ -60,11 +58,7 @@ export function TaskStart({ core, prefix, title, notices, simple, shortForm = fa
           </li>
         ))}
         <li>
-          {sendingText("start.notice.local")}
-          {t("start.notice.separator")}
-          <Link to="/privacy" className={shared.textLink}>
-            {t("start.notice.privacyLink")}
-          </Link>
+          <LocalNotice />
         </li>
       </ul>
     </>

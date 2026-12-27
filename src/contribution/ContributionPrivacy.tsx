@@ -1,11 +1,11 @@
 import { useId, useState } from "react";
-import { CONTRIBUTION_EXTRA_ITEMS, CONTRIBUTION_YEARS } from "../config.ts";
 import type { DeleteOutcome } from "../core/contribution/client.ts";
 import { readNumber, showNumber } from "../core/contribution/record.ts";
 import { useT, type MessageKey } from "../i18n/index.ts";
 import shared from "../screens/screen.module.css";
 import { contributionAvailable, useContributionRecord } from "./contribution.ts";
 import styles from "./contribution.module.css";
+import { ContributionInfo } from "./ContributionInfo.tsx";
 import { DeleteContribution } from "./DeleteContribution.tsx";
 
 const OUTCOMES = {
@@ -22,21 +22,13 @@ export function ContributionPrivacy() {
   const [outcome, setOutcome] = useState<DeleteOutcome | null>(null);
   const inputId = useId();
   if (!contributionAvailable()) return null;
-  const vars = { count: CONTRIBUTION_EXTRA_ITEMS, years: CONTRIBUTION_YEARS };
   return (
     <section className={shared.section} aria-labelledby="privacy-contribution" data-contribution-privacy>
       <h2 id="privacy-contribution" className={shared.sectionTitle}>
         {t("contribute.privacy.heading")}
       </h2>
       <p>{t("contribute.privacy.body")}</p>
-      <ul className={shared.list}>
-        <li>{t("contribute.info.sent")}</li>
-        <li>{t("contribute.info.notSent")}</li>
-        <li>{t("contribute.info.use")}</li>
-        <li>{t("contribute.info.store")}</li>
-        <li>{t("contribute.info.keep", vars)}</li>
-        <li>{t("contribute.info.delete")}</li>
-      </ul>
+      <ContributionInfo />
       {numbers.length > 0 && (
         <ul className={styles.numbers}>
           {numbers.map(({ number, month }) => (

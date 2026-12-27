@@ -4,7 +4,7 @@ import { runStartPath, shownIn, TestsContext, useTests, useVisibleTests, type An
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { ScreenFallback, TestRoute } from "./battery/screens.tsx";
-import { contributionAvailable, useContribution, useContributionRecord } from "./contribution/contribution.ts";
+import { useContribution, useHoldsNumbers } from "./contribution/contribution.ts";
 import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
 import { buttonClass } from "./components/ui/Button.tsx";
@@ -15,7 +15,7 @@ import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH, inRun, nextInRun, RUN_NEXT_PATH
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
 import { extrasDue } from "./core/contribution/document.ts";
-import { loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
+import { browserFetch, loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
 import type { Session } from "./core/session/engine.ts";
 import { loadSession } from "./core/session/storage.ts";
 import type { CatalogLoader } from "./i18n/catalogs.ts";
@@ -277,7 +277,7 @@ export function Frame({ children }: FrameProps) {
   const { deleteAll } = useAppState();
   const extraShown = useExtraShown();
   const sitting = isSitting(tests, states, path) || extraShown;
-  const contributed = useContributionRecord().numbers.length > 0 && contributionAvailable();
+  const contributed = useHoldsNumbers();
   const inRunStart = useRunPlace() !== null;
   const resultShown = useResultShown();
   const [open, setOpen] = useState(false);
@@ -379,7 +379,7 @@ export type DataOutcome =
   | { readonly ok: false };
 
 function defaultLoadData(): Promise<LoadedData> {
-  return loadAllData((input, init) => fetch(input, init));
+  return loadAllData(browserFetch);
 }
 
 /**

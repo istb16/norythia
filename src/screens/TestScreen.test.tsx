@@ -79,6 +79,17 @@ describe("TestScreen", () => {
     expect(screen.getAllByRole("radio").some((r) => (r as HTMLInputElement).checked)).toBe(false);
   });
 
+  it("a device clock set back does not stop or give back the item's time", () => {
+    const data = shippedData();
+    renderScreen(<TestScreen />, { path: "/test", data, session: savedSession(data) });
+    advance(10_000);
+    vi.setSystemTime(Date.now() - 3_600_000);
+    advance(5_000);
+    expect(remainingShown()).toBe(15);
+    advance(15_000);
+    expect(heading().textContent).toBe("Item 2 of 64");
+  });
+
   it("timer", () => {
     const data = shippedData();
     const session = savedSession(data);
