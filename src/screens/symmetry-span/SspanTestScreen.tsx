@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Page } from "../../components/layout/Page.tsx";
 import { Button } from "../../components/ui/Button.tsx";
 import { Progress } from "../../components/ui/Progress.tsx";
@@ -11,6 +11,7 @@ import { useTestState, type CommitResult } from "../AppState.tsx";
 import { formatSeconds } from "../format.ts";
 import shared from "../screen.module.css";
 import { SaveFailed } from "../task/SaveFailed.tsx";
+import { watchHidden } from "../task/watchHidden.ts";
 import { sspanPaths } from "./paths.ts";
 import { TrialRun, type Judgment } from "./TrialRun.tsx";
 import { useFinish } from "../run/finish.ts";
@@ -27,9 +28,10 @@ const attemptKey = (session: SspanSession | null): string | null =>
   session?.current ? `${session.seed}:${session.current.index}:${session.current.attempt}` : null;
 
 /**
- * The test trials. On mount, and only then, an attempt that storage shows
- * past `ready` is restarted (attempt + 1, fresh content) unless this screen
- * instance started it; at the attempt cap the trial is forfeited instead.
+ * The test trials. An attempt is restarted (attempt + 1, fresh content; at
+ * the attempt cap the trial is forfeited instead) in two cases: on mount, when
+ * storage shows it past `ready`, and when the page is hidden while this screen
+ * runs it, since its timers go on unseen. Another tab's attempt is left alone.
  * A stale commit adopts the stored session and does not restart again. The
  * first trial, and one after an interruption, begins on a button; the next
  * ones follow by themselves, written in one commit with the trial before. The
@@ -53,7 +55,7 @@ export function SspanTestScreen() {
     return result;
   }
 
-  // The restart rule: once per mount, never from any other place.
+  // An attempt left by an earlier page: once per mount.
   useEffect(() => {
     if (mountChecked.current) return;
     mountChecked.current = true;
@@ -68,6 +70,19 @@ export function SspanTestScreen() {
 
   const current = session?.current ?? null;
   const key = attemptKey(session);
+  // The attempt running on this screen, or null.
+  const running = current !== null && current.phase !== "ready" && started === key ? key : null;
+
+  const interrupt = useRef(() => {});
+  useLayoutEffect(() => {
+    interrupt.current = () => {
+      if (session) save(restartTrial(session, data));
+    };
+  });
+  // Set while the page unloads (`watchHidden`): the next page's mount restarts the attempt then.
+  const unloading = useRef(false);
+  useEffect(() => (running === null ? undefined : watchHidden(unloading, () => interrupt.current())), [running]);
+
   const seed = session?.seed;
   const index = current?.index;
   const attempt = current?.attempt;
@@ -87,8 +102,7 @@ export function SspanTestScreen() {
   const limitMs = session.processingLimitMs;
   const total = trialCount(data, session.form);
   const number = current.index + 1;
-  const mine = started !== null && started === key;
-  // A later attempt waiting to begin was restarted, here on mount or in another tab.
+  // A later attempt waiting to begin was restarted, here or in another tab.
   const restarted = current.phase === "ready" && current.attempt > 0;
 
   function begin() {
@@ -143,7 +157,7 @@ export function SspanTestScreen() {
         </div>
       </section>
     );
-  } else if (mine) {
+  } else if (running !== null) {
     body = (
       <TrialRun
         key={key}

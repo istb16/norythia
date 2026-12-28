@@ -9,7 +9,7 @@ import { MATRIX_CORE } from "../core/session/definition.ts";
 import { useLocale, useT } from "../i18n/index.ts";
 import { useAppState, useRun, useTestStates } from "../screens/AppState.tsx";
 import shared from "../screens/screen.module.css";
-import { deviceKind, sendContribution, updateContribution, useContribution } from "./contribution.ts";
+import { deviceKind, sendContribution, updateContribution, useContribution, useContributionRecord } from "./contribution.ts";
 import styles from "./contribution.module.css";
 import { DeleteContribution } from "./DeleteContribution.tsx";
 
@@ -26,6 +26,7 @@ export function ContributionResult() {
   const states = useTestStates();
   const tests = useVisibleTests();
   const contribution = useContribution(run);
+  const { numbers } = useContributionRecord();
   const [failed, setFailed] = useState(false);
   const [outcome, setOutcome] = useState<DeleteOutcome | null>(null);
   const tried = useRef(false);
@@ -67,6 +68,9 @@ export function ContributionResult() {
 
   if (contribution === null) return null;
   const { state, number } = contribution;
+  // What was sent after the simple mode stays when the sitting carried on from it is excluded.
+  const kept = state === "excluded" && numbers.some((n) => n.number === number);
+  const deletable = state === "sent" || kept;
   return (
     <section className={shared.section} aria-labelledby="contribution-heading" data-contribution={state}>
       <h2 id="contribution-heading" className={shared.sectionTitle}>
@@ -74,11 +78,12 @@ export function ContributionResult() {
       </h2>
       <p role="status">
         {state === "sent" && outcome !== "failed" && t("contribute.result.sent")}
-        {state === "sent" && outcome === "failed" && t("contribute.delete.failed")}
-        {state === "excluded" && t("contribute.result.excluded")}
+        {deletable && outcome === "failed" && t("contribute.delete.failed")}
+        {state === "excluded" && !(kept && outcome === "failed") && t("contribute.result.excluded")}
         {state === "deleted" && t(outcome === "missing" ? "contribute.delete.missing" : "contribute.delete.done")}
         {due && t(failed ? "contribute.result.failed" : "contribute.result.sending")}
       </p>
+      {kept && <p>{t("contribute.result.kept")}</p>}
       {due && failed && (
         <div className={shared.actions}>
           <Button variant="secondary" onClick={() => void send()}>
@@ -86,7 +91,7 @@ export function ContributionResult() {
           </Button>
         </div>
       )}
-      {state === "sent" && (
+      {deletable && (
         <>
           <p>
             {t("contribute.number.label")} <span className={styles.number}>{showNumber(number)}</span>

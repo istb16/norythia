@@ -33,7 +33,8 @@ import {
   vocabShippedData,
   vocabSlot,
 } from "../screens/testing.tsx";
-import { beginContribution, startContribution, updateContribution } from "./contribution.ts";
+import { ContributionResult } from "./ContributionResult.tsx";
+import { beginContribution, continueContribution, deleteContribution, startContribution, updateContribution } from "./contribution.ts";
 
 vi.mock(import("../config.ts"), async (original) => ({ ...(await original()), CONTRIBUTION_STORE: { projectId: "p", apiKey: "k" } }));
 
@@ -43,6 +44,9 @@ type Call = { readonly url: string; readonly method: string; readonly body: stri
 let calls: Call[] = [];
 let storeStatus = 200;
 let candidates: unknown = candidatesJson;
+/** What the store and the candidate items wait for before they answer. */
+let storeGate: Promise<void> = Promise.resolve();
+let candidatesGate: Promise<void> = Promise.resolve();
 let stop: (() => void) | null = null;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -53,12 +57,14 @@ beforeEach(() => {
   calls = [];
   storeStatus = 200;
   candidates = candidatesJson;
+  storeGate = Promise.resolve();
+  candidatesGate = Promise.resolve();
   vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
     if (input.startsWith("https://firestore.googleapis.com/")) {
       calls.push({ url: input, method: init?.method ?? "GET", body: String(init?.body ?? "") });
-      return Promise.resolve(json({}, storeStatus));
+      return storeGate.then(() => json({}, storeStatus));
     }
-    if (input === "/data/candidates/items.v1.json") return Promise.resolve(json(candidates, candidates === null ? 500 : 200));
+    if (input === "/data/candidates/items.v1.json") return candidatesGate.then(() => json(candidates, candidates === null ? 500 : 200));
     return sspanFetch(input);
   });
 });
@@ -132,7 +138,7 @@ describe("after the last task", () => {
     open("/combined/next");
     await heading(en["contribute.extra.title"]);
     expect(window.location.pathname).toBe("/contribute/extra");
-    fireEvent.click(button(en["contribute.extra.begin"]));
+    fireEvent.click(await screen.findByRole("button", { name: en["contribute.extra.begin"] }));
     for (let i = 1; i <= 8; i++) {
       await heading(`Extra item ${i} of 8`);
       expect(calls).toEqual([]);
@@ -223,7 +229,7 @@ describe("after the last task", () => {
     finishRun(finishedSession(shippedData(), 7, "short"));
     open("/simple");
     await heading(en["contribute.extra.title"]);
-    fireEvent.click(button(en["contribute.extra.begin"]));
+    fireEvent.click(await screen.findByRole("button", { name: en["contribute.extra.begin"] }));
     await heading("Extra item 1 of 8");
     fireEvent.click(screen.getByRole("radio", { name: "Option 2" }));
     fireEvent.click(button(en["test.submit"]));
@@ -237,7 +243,7 @@ describe("after the last task", () => {
     finishRun(finishedSession(shippedData(), 7, "short"));
     open("/simple");
     await heading(en["contribute.extra.title"]);
-    fireEvent.click(button(en["contribute.extra.begin"]));
+    fireEvent.click(await screen.findByRole("button", { name: en["contribute.extra.begin"] }));
     await heading("Extra item 1 of 8");
     const real = Date.now();
     const clock = vi.spyOn(Date, "now").mockReturnValue(real - 3_600_000);
@@ -267,6 +273,52 @@ describe("after the last task", () => {
     await screen.findByText(en["contribute.result.sent"]);
   });
 
+  it("while the items load, the result can be reached", async () => {
+    candidatesGate = new Promise(() => {});
+    finishRun(finishedSession(shippedData(), 7, "short"));
+    open("/combined/next");
+    await heading(en["contribute.extra.title"]);
+    expect(screen.getByText(en["app.loading"])).toBeTruthy();
+    fireEvent.click(button(en["contribute.extra.leave"]));
+    await screen.findByText(en["contribute.result.sent"]);
+  });
+
+  it("a deletion asked for while the answers are being sent waits for them", async () => {
+    let arrive = () => {};
+    storeGate = new Promise((resolve) => (arrive = resolve));
+    finishRun(finishedSession(shippedData(), 7, "short"));
+    const number = record()?.current?.number ?? "";
+    updateContribution(number, { extraDone: true });
+    open("/simple");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const deleting = deleteContribution(number);
+    await act(async () => Promise.resolve());
+    expect(calls.map((call) => call.method)).toEqual(["POST"]);
+    arrive();
+    await act(async () => void (await deleting));
+    expect(calls.map((call) => call.method)).toEqual(["POST", "DELETE"]);
+    expect(record()).toMatchObject({ numbers: [], current: { state: "deleted" } });
+  });
+
+  it("answers sent after the simple mode are shown as kept, with their number, when the sitting carried on is excluded", async () => {
+    const session = finishedSession(shippedData(), 7, "short");
+    finishRun(session);
+    const number = record()?.current?.number ?? "";
+    updateContribution(number, { extraDone: true });
+    open("/simple");
+    await screen.findByText(en["contribute.result.sent"]);
+    cleanup();
+    continueContribution();
+    renderScreen(<ContributionResult />, { path: "/combined", session: { ...session, retake: true }, locale: "en" });
+    await screen.findByText(en["contribute.result.excluded"]);
+    expect(screen.getByText(en["contribute.result.kept"])).toBeTruthy();
+    expect(screen.getByText(showNumber(number))).toBeTruthy();
+    fireEvent.click(button(en["contribute.delete"]));
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", { name: en["common.deleteConfirm.confirm"] }));
+    await screen.findByText(en["contribute.delete.done"]);
+    expect(calls.map((call) => call.method)).toEqual(["POST", "DELETE"]);
+  });
+
   it("a failed sending leaves the result, says so, keeps the number and can be tried again", async () => {
     storeStatus = 503;
     finishRun(finishedSession(shippedData(), 7, "short"));
@@ -285,6 +337,7 @@ describe("after the last task", () => {
     finishRun(rapidSession(shippedData(), 7, "short"));
     open("/combined/next");
     await screen.findByText(en["contribute.result.excluded"]);
+    expect(screen.queryByText(en["contribute.result.kept"])).toBeNull();
     expect(calls).toEqual([]);
   });
 

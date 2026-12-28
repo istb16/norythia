@@ -34,9 +34,13 @@ export const CandidatesFileSchema = v.strictObject({
 });
 export type CandidatesFile = v.InferOutput<typeof CandidatesFileSchema>;
 
-/** Throws `DataLoadError`. */
+/** The result waits for these items, so a load that stalls is given up. Not from data. */
+const TIMEOUT_MS = 15_000;
+
+/** Throws when the items cannot be loaded, also after `TIMEOUT_MS`. */
 export async function loadCandidates(fetchImpl: FetchLike): Promise<CandidatesFile> {
-  return parse(CandidatesFileSchema, CANDIDATES_FILE, await fetchJson(fetchImpl, CANDIDATES_FILE, CANDIDATES_DIRECTORY));
+  const limited: FetchLike = (input, init) => fetchImpl(input, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  return parse(CandidatesFileSchema, CANDIDATES_FILE, await fetchJson(limited, CANDIDATES_FILE, CANDIDATES_DIRECTORY));
 }
 
 /**

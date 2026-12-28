@@ -118,7 +118,8 @@ describe("exact enumeration", () => {
       expect(inside / N).toBeGreaterThanOrEqual(0.95 - 3 * Math.sqrt((0.95 * 0.05) / N));
       expect(coverageAt(en, corrected, theta)).toBeGreaterThanOrEqual(0.95);
     }
-  });
+    // About 2 s alone; a busy runner can pass the default 5 s.
+  }, 30_000);
 
   it("A4 can fail: an identity table gives a bias above 0.10", () => {
     const en = enumerate(UNMERGED, Q, 3);
