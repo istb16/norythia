@@ -9,10 +9,12 @@ import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { useAutoAdvance } from "../practiceAdvance.ts";
 import shared from "../screen.module.css";
+import { SaveFailed } from "../task/SaveFailed.tsx";
 import { PatternFigure } from "./figures.tsx";
 import { sspanPaths, taskVars } from "./paths.ts";
 import styles from "./symmetry-span.module.css";
-import { ANSWER_SELECTOR, TrialRun, useFocusOnShow, type Judgment } from "./TrialRun.tsx";
+import { useFocusOnShow } from "../task/useFocusOnShow.ts";
+import { ANSWER_SELECTOR, TrialRun, type Judgment } from "./TrialRun.tsx";
 
 type Part = "squares" | "judgments" | "combined";
 
@@ -211,11 +213,7 @@ export function SspanPracticeScreen() {
         {!started && <p>{t(headings[part][1], { ...vars, trials: total, judgments: model.practice.judgments })}</p>}
       </section>
       {started && <p className={shared.muted}>{t("sspan.practice.progress", { current: index + 1, total })}</p>}
-      {saveFailed && (
-        <p className={shared.notice} role="alert">
-          {t("test.saveFailed")}
-        </p>
-      )}
+      <SaveFailed failed={saveFailed} />
       {body}
     </Page>
   );

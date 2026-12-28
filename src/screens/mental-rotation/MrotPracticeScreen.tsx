@@ -9,7 +9,7 @@ import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { useAutoAdvance } from "../practiceAdvance.ts";
 import shared from "../screen.module.css";
-import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
+import { useFocusOnShow } from "../task/useFocusOnShow.ts";
 import styles from "./mental-rotation.module.css";
 import { mrotPaths, taskVars } from "./paths.ts";
 import { TrialView } from "./TrialView.tsx";

@@ -10,6 +10,7 @@ import { Redirect } from "../../router/router.tsx";
 import { useTestState, type CommitResult } from "../AppState.tsx";
 import { formatSeconds } from "../format.ts";
 import shared from "../screen.module.css";
+import { SaveFailed } from "../task/SaveFailed.tsx";
 import { sspanPaths } from "./paths.ts";
 import { TrialRun, type Judgment } from "./TrialRun.tsx";
 import { useFinish } from "../run/finish.ts";
@@ -175,11 +176,7 @@ export function SspanTestScreen() {
         value={current.index}
         max={total}
       />
-      {saveFailed && (
-        <p className={shared.notice} role="alert">
-          {t("test.saveFailed")}
-        </p>
-      )}
+      <SaveFailed failed={saveFailed} />
       {body}
     </Page>
   );
