@@ -13,6 +13,7 @@ import { useT } from "../i18n/index.ts";
 import { useAppState, type CommitResult } from "./AppState.tsx";
 import { MatrixItem } from "./MatrixItem.tsx";
 import shared from "./screen.module.css";
+import { SaveFailed } from "./task/SaveFailed.tsx";
 import { MATRIX_CORE } from "../core/session/definition.ts";
 import { useFinish } from "./run/finish.ts";
 
@@ -96,11 +97,7 @@ export function TestScreen() {
       />
       {(saveFailed || timedOut) && (
         <div className={matrix.notes}>
-          {saveFailed && (
-            <p className={shared.notice} role="alert">
-              {t("test.saveFailed")}
-            </p>
-          )}
+          <SaveFailed failed={saveFailed} />
           {timedOut && (
             <p className={shared.notice} role="status">
               {t("test.timedOut")}

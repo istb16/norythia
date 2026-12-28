@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { commands, page } from "vitest/browser";
 import "../styles/tokens.css";
 import "../styles/global.css";
-import { Frame } from "../App.tsx";
+import { Frame } from "../Frame.tsx";
 import { en } from "../i18n/messages/en.ts";
 import { GuideScreen } from "./GuideScreen.tsx";
 import { renderScreen } from "./testing.tsx";

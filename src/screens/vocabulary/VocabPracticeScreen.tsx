@@ -9,7 +9,7 @@ import { navigate, Redirect } from "../../router/router.tsx";
 import { useTestState } from "../AppState.tsx";
 import { useAutoAdvance } from "../practiceAdvance.ts";
 import shared from "../screen.module.css";
-import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
+import { useFocusOnShow } from "../task/useFocusOnShow.ts";
 import { taskVars, vocabPaths } from "./paths.ts";
 import styles from "./vocabulary.module.css";
 import { WordView } from "./WordView.tsx";

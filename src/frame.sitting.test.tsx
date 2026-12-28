@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { App, AppRoutes, Frame } from "./App.tsx";
+import { App, AppRoutes } from "./App.tsx";
+import { Frame } from "./Frame.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { sessionKey } from "./core/battery/keys.ts";
 import { saveStoredSession } from "./core/battery/store.ts";

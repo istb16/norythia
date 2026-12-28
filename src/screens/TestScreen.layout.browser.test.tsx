@@ -3,7 +3,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { commands, page, userEvent } from "vitest/browser";
 import "../styles/tokens.css";
 import "../styles/global.css";
-import { AppRoutes, Frame } from "../App.tsx";
+import { AppRoutes } from "../App.tsx";
+import { Frame } from "../Frame.tsx";
 import type { Session } from "../core/session/engine.ts";
 import { saveSession } from "../core/session/storage.ts";
 import { format, type Locale } from "../i18n/index.ts";

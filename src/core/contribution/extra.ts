@@ -9,8 +9,8 @@ import { rngFor, shuffled } from "../irt/rng.ts";
  * gen:candidates` from the candidate bank; it holds what is drawn and
  * no key, since nothing here is scored.
  */
-export const CANDIDATES_DIRECTORY = "/data/candidates/";
-export const CANDIDATES_FILE = "items.v1.json";
+const CANDIDATES_DIRECTORY = "/data/candidates/";
+const CANDIDATES_FILE = "items.v1.json";
 
 /** Candidate cells hold up to this many figures (the count and overlay rules), more than the test's items. */
 const MAX_LAYERS = 7;

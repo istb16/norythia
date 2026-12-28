@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { RunNext } from "../App.tsx";
+import { RunNext } from "../screens/run/RunFrame.tsx";
 import { RUN_KEY, newRun, readRun, saveRun, withBegun } from "../core/battery/run.ts";
 import { FIXTURE_CORE, finishedFixture, startFixture } from "../core/battery/testing.ts";
 import type { Session } from "../core/session/engine.ts";

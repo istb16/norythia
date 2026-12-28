@@ -1,36 +1,28 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { AnalyticsConsent } from "./analytics/AnalyticsConsent.tsx";
-import { runStartPath, shownIn, TestsContext, useTests, useVisibleTests, type AnyTestDefinition } from "./battery/context.ts";
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from "react";
+import { shownIn, TestsContext, useTests, type AnyTestDefinition } from "./battery/context.ts";
 import { MATRIX } from "./battery/matrix.tsx";
 import { TESTS } from "./battery/registry.ts";
 import { ScreenFallback, TestRoute } from "./battery/screens.tsx";
-import { useContribution, useHoldsNumbers } from "./contribution/contribution.ts";
-import layout from "./components/layout/layout.module.css";
 import { Shell } from "./components/layout/Shell.tsx";
-import { buttonClass } from "./components/ui/Button.tsx";
-import { ConfirmDialog } from "./components/ui/ConfirmDialog.tsx";
 import { FallbackBoundary } from "./components/ui/FallbackBoundary.tsx";
-import { RESULT_DAYS } from "./config.ts";
-import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH, inRun, nextInRun, RUN_NEXT_PATH, RUN_PATH, RUN_PATHS, runIds, runTakes, stepOf } from "./core/battery/run.ts";
+import { CONTRIBUTE_EXTRA_PATH, CONTRIBUTE_PATH, RUN_NEXT_PATH } from "./core/battery/run.ts";
 import { loadStoredSession } from "./core/battery/store.ts";
 import type { BaseSession } from "./core/battery/types.ts";
-import { extrasDue } from "./core/contribution/document.ts";
 import { browserFetch, loadAllData, loadTests, type LoadedData } from "./core/data/load.ts";
 import type { Session } from "./core/session/engine.ts";
 import { loadSession } from "./core/session/storage.ts";
+import { Consent, Frame, onConsentPath } from "./Frame.tsx";
 import type { CatalogLoader } from "./i18n/catalogs.ts";
 import { I18nProvider, useLocale, useT, type Locale } from "./i18n/index.ts";
 import { testRedirect } from "./router/guards.ts";
-import { Link, navigate, Redirect, RouterProvider, useRoute } from "./router/router.tsx";
+import { Redirect, RouterProvider, useRoute } from "./router/router.tsx";
 import { AboutScreen } from "./screens/AboutScreen.tsx";
-import { AppStateProvider, useAppState, useRun, useTestStates, type SlotInit } from "./screens/AppState.tsx";
-import runStyles from "./screens/RunScreen.module.css";
-import { aboutMinutes, runMinutes } from "./screens/run/RunMinutes.tsx";
-import shared from "./screens/screen.module.css";
+import { AppStateProvider, useTestStates, type SlotInit } from "./screens/AppState.tsx";
 import { LoadErrorScreen } from "./screens/LoadErrorScreen.tsx";
 import { LocaleOnlyScreen } from "./screens/LocaleOnlyScreen.tsx";
 import { NotFoundScreen } from "./screens/NotFoundScreen.tsx";
 import { PrivacyScreen } from "./screens/PrivacyScreen.tsx";
+import { RunAdvance } from "./screens/run/RunFrame.tsx";
 import { ScreenLoadErrorScreen } from "./screens/ScreenLoadErrorScreen.tsx";
 import { SourcesScreen } from "./screens/SourcesScreen.tsx";
 import { TopScreen } from "./screens/TopScreen.tsx";
@@ -108,264 +100,6 @@ function retiredTarget(tests: readonly AnyTestDefinition[], path: string): strin
     if (Object.hasOwn(retired, path)) return retired[path] ?? null;
   }
   return null;
-}
-
-/** True when `path` is practice or the test of some registered test (whatever the session). */
-function onConsentPath(tests: readonly AnyTestDefinition[], path: string): boolean {
-  return tests.some((test) => test.roles.consentPaths.includes(path));
-}
-
-/**
- * True during a sitting: `path` is practice or the test of its owner and the
- * guard lets it through (a short form continued on the test path included).
- */
-function isSitting(
-  tests: readonly AnyTestDefinition[],
-  states: ReturnType<typeof useTestStates>,
-  path: string,
-): boolean {
-  const owner = tests.find((test) => test.paths.includes(path));
-  if (!owner || !owner.roles.consentPaths.includes(path)) return false;
-  const own = states.find((s) => s.id === owner.core.id);
-  return testRedirect(owner.roles, path, own?.session ?? null, own?.otherInProgress ?? false) === null;
-}
-
-/**
- * The next task of the run, in registry order among the visible tests, with
- * where it is taken up: its test page while it is in progress in the run (as
- * the run's row continues it), so its start page cannot begin it again, or
- * its start page otherwise. Null once every one is finished.
- */
-function useNextInRun(): { readonly test: AnyTestDefinition; readonly path: string } | null | undefined {
-  const tests = useVisibleTests();
-  const states = useTestStates();
-  const { run } = useRun();
-  if (run === null) return undefined;
-  const sessionOf = (id: string) => states.find((s) => s.id === id)?.session ?? null;
-  const next = nextInRun(run, tests.map((test) => ({ id: test.core.id, session: sessionOf(test.core.id) })));
-  const test = tests.find((t) => t.core.id === next);
-  if (!test) return null;
-  const continued = stepOf(run, test.core.id, sessionOf(test.core.id)) === "in-progress";
-  return { test, path: continued ? test.roles.testPath : runStartPath(test) };
-}
-
-/**
- * Where a task finished in the run leads (owner's decision 2026-12-21):
- * straight to the next task's start page (its test page while it is in
- * progress in the run), or to the run's page (its result) once every task
- * is finished, or when there is no run; a contributor's extra items come
- * before that result (#11). Its own address is replaced, so Back does not
- * return to it.
- */
-export function RunAdvance() {
-  const next = useNextInRun();
-  const { run } = useRun();
-  const { data, session } = useAppState();
-  const contribution = useContribution(run);
-  if (next === null && extrasDue(contribution, session, data)) return <Redirect to={CONTRIBUTE_EXTRA_PATH} />;
-  return <Redirect to={next ? next.path : run ? RUN_PATHS[run.plan] : RUN_PATH} />;
-}
-
-/** True on the page of a contributor's extra items, which counts as a sitting too. */
-function useExtraShown(): boolean {
-  const { path } = useRoute();
-  const { run } = useRun();
-  const { data, session } = useAppState();
-  return extrasDue(useContribution(run), session, data) && path === CONTRIBUTE_EXTRA_PATH;
-}
-
-/**
- * On the result page of a task finished in the run (opened from the run's
- * page): the way on, to the next task or to the composite. Nothing elsewhere,
- * or outside a run.
- */
-export function RunNext() {
-  const t = useT();
-  const { path } = useRoute();
-  const tests = useVisibleTests();
-  const states = useTestStates();
-  const { run } = useRun();
-  const next = useNextInRun();
-  const nextTest = next?.test;
-  if (run === null) return null;
-  const owner = tests.find((test) => test.roles.resultPath === path);
-  const own = owner ? states.find((s) => s.id === owner.core.id) : undefined;
-  if (!owner || own?.session?.status !== "finished" || !runTakes(owner.core.id, run.plan) || !inRun(run, owner.core.id, own.session)) return null;
-  return (
-    <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-next={nextTest?.core.id ?? "done"}>
-      <p>{nextTest ? t("std.next.body", { name: nextTest.name(t) }) : t("run.next.done")}</p>
-      <Link to={next ? next.path : RUN_PATHS[run.plan]} className={buttonClass("primary", "large")}>
-        {t(nextTest ? "std.next.link" : "std.next.summary")}
-      </Link>
-    </nav>
-  );
-}
-
-/** On a task's start page while the run takes it: the task, its place among the run's, and what is left; null elsewhere. */
-function useRunPlace(): { readonly id: string; readonly index: number; readonly total: number; readonly done: number; readonly minutes: number } | null {
-  const { path } = useRoute();
-  const tests = useVisibleTests();
-  const states = useTestStates();
-  const { run } = useRun();
-  if (run === null) return null;
-  const owner = tests.find((test) => test.roles.startPaths.includes(path));
-  if (!owner || !runTakes(owner.core.id, run.plan)) return null;
-  const own = states.find((s) => s.id === owner.core.id);
-  if (own?.session?.status === "finished" && inRun(run, owner.core.id, own.session)) return null;
-  const ids = runIds(tests.map((test) => test.core.id), run.plan);
-  const index = ids.indexOf(owner.core.id);
-  if (index < 0) return null;
-  const left = tests.flatMap((test) => {
-    const state = states.find((s) => s.id === test.core.id);
-    return state && ids.includes(test.core.id) && stepOf(run, test.core.id, state.session) !== "finished" ? [{ test, state }] : [];
-  });
-  return { id: owner.core.id, index: index + 1, total: ids.length, done: ids.length - left.length, minutes: aboutMinutes(runMinutes(left)[0]) };
-}
-
-/**
- * On a task's start page while the run takes it: which of the run's tasks
- * this is (from the second on, how many are done and the time left), and the
- * way back to the run's list, so the start does not feel like a page of its
- * own (#18). A run of one task has no list to go back to.
- */
-export function RunContext() {
-  const t = useT();
-  const place = useRunPlace();
-  if (place === null || place.total < 2) return null;
-  return (
-    <nav aria-label={t("std.next.label")} className={runStyles.next} data-run-context={place.id}>
-      <p>
-        {place.done === 0
-          ? t("std.context.body", { index: place.index, total: place.total })
-          : t("std.context.left", { done: place.done, total: place.total, minutes: place.minutes })}
-      </p>
-      <Link to={RUN_PATH} className={runStyles.nextLink}>
-        {t("std.context.back")}
-      </Link>
-    </nav>
-  );
-}
-
-/** True while the page shows a result kept in this browser: a finished task's, or the finished run's. */
-function useResultShown(): boolean {
-  const { path } = useRoute();
-  const tests = useTests();
-  const states = useTestStates();
-  const { run } = useRun();
-  const next = useNextInRun();
-  if (run !== null && path === RUN_PATHS[run.plan]) return next === null;
-  const owner = tests.find((test) => test.roles.resultPath === path);
-  return owner !== undefined && states.find((s) => s.id === owner.core.id)?.session?.status === "finished";
-}
-
-export type FrameProps = {
-  readonly children?: ReactNode;
-};
-
-/**
- * The shell once data has loaded. During a sitting the header and footer are
- * reduced, so practice or the test is not left by accident, and the footer
- * holds only "delete saved data", confirmed in a dialog. Under a result it
- * says how long the result stays, with the same button. Deleting goes to
- * the top page, which says so until the path next leaves it.
- */
-export function Frame({ children }: FrameProps) {
-  const t = useT();
-  const { path } = useRoute();
-  const tests = useTests();
-  const states = useTestStates();
-  const { deleteAll } = useAppState();
-  const extraShown = useExtraShown();
-  const sitting = isSitting(tests, states, path) || extraShown;
-  const contributed = useHoldsNumbers();
-  const inRunStart = useRunPlace() !== null;
-  const resultShown = useResultShown();
-  const [open, setOpen] = useState(false);
-  const [deleted, setDeleted] = useState(false);
-  const [shownPath, setShownPath] = useState(path);
-  if (path !== shownPath) {
-    setShownPath(path);
-    if (path !== "/") setDeleted(false);
-  }
-  const opener = useRef<HTMLButtonElement | null>(null);
-  const restoreFocus = useRef(false);
-
-  // After a cancel, once the dialog has closed: back to the opener, or to the
-  // page's heading when the sitting ended meanwhile and took the opener away.
-  useEffect(() => {
-    if (open || !restoreFocus.current) return;
-    restoreFocus.current = false;
-    const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>("#main h1");
-    target?.focus();
-  }, [open]);
-
-  function cancel() {
-    restoreFocus.current = true;
-    setOpen(false);
-  }
-
-  function confirm() {
-    deleteAll();
-    setDeleted(true);
-    setOpen(false);
-    navigate("/", { replace: true });
-  }
-
-  // Mounted (empty) for as long as a deletion can follow, so its text is announced.
-  const status =
-    sitting || resultShown || open || deleted ? (
-      <p role="status" className={layout.frameStatus}>
-        {deleted ? t("common.deleted") : ""}
-      </p>
-    ) : undefined;
-  // Kept open if the sitting ends meanwhile (time running out), until the user answers it.
-  const dialog =
-    sitting || resultShown || open ? (
-      <ConfirmDialog
-        open={open}
-        title={t("common.deleteConfirm.title")}
-        body={t(contributed ? "common.deleteConfirm.body.contributed" : "common.deleteConfirm.body")}
-        confirmLabel={t("common.deleteConfirm.confirm")}
-        onCancel={cancel}
-        onConfirm={confirm}
-      />
-    ) : undefined;
-  const action = (
-    <button
-      type="button"
-      className={buttonClass("secondary")}
-      onClick={(event) => {
-        // The very button pressed: the one under a result is not the footer's.
-        opener.current = event.currentTarget;
-        setOpen(true);
-      }}
-    >
-      {t("common.deleteData")}
-    </button>
-  );
-  return (
-    <Shell sitting={sitting} hideStart={inRunStart || path === CONTRIBUTE_PATH} footerAction={action} status={status} dialog={dialog}>
-      <RunNext />
-      <RunContext />
-      {children}
-      {resultShown && (
-        <section className={`${shared.section} ${layout.resultKept}`} aria-labelledby="result-kept" data-result-kept>
-          <h2 id="result-kept" className={shared.sectionTitle}>
-            {t("result.kept.heading")}
-          </h2>
-          <p>{t("result.kept.body", { resultDays: RESULT_DAYS })}</p>
-          <div className={shared.actions}>{action}</div>
-        </section>
-      )}
-    </Shell>
-  );
-}
-
-/** The analytics question, below the frame and never during a sitting. */
-function Consent() {
-  const { path } = useRoute();
-  const extraShown = useExtraShown();
-  return <AnalyticsConsent hidden={isSitting(useTests(), useTestStates(), path) || extraShown} />;
 }
 
 function Loading() {

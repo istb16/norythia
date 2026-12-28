@@ -3,7 +3,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { userEvent } from "vitest/browser";
 import "./styles/tokens.css";
 import "./styles/global.css";
-import { AppRoutes, Frame } from "./App.tsx";
+import { AppRoutes } from "./App.tsx";
+import { Frame } from "./Frame.tsx";
 import { saveStoredSession } from "./core/battery/store.ts";
 import { MENTAL_ROTATION_CORE } from "./core/mental-rotation/definition.ts";
 import { blockLimitMs as mrotLimitMs, startBlock as mrotStartBlock, startMrotSession } from "./core/mental-rotation/engine.ts";

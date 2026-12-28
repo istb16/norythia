@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import type { VocabQuestion } from "../../core/vocabulary/schemas.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
-import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
+import { useFocusOnShow } from "../task/useFocusOnShow.ts";
 import styles from "./vocabulary.module.css";
 
 export type WordViewProps = {

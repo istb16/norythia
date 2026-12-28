@@ -2,7 +2,7 @@ import { useId, useRef } from "react";
 import { Button } from "../../components/ui/Button.tsx";
 import { correctCount, selectedOf, selectionCount, type TrialContent } from "../../core/mental-rotation/content.ts";
 import { useT, type MessageKey } from "../../i18n/index.ts";
-import { useFocusOnShow } from "../symmetry-span/TrialRun.tsx";
+import { useFocusOnShow } from "../task/useFocusOnShow.ts";
 import { CubeFigure } from "./figures.tsx";
 import styles from "./mental-rotation.module.css";
 
