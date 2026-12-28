@@ -11,7 +11,7 @@ export const FIXTURE_ID = "fixture";
 export const FIXTURE_FORMS = ["standard", "sprint"] as const;
 export type FixtureForm = (typeof FIXTURE_FORMS)[number];
 /** Steps of a fixture sitting. */
-export const FIXTURE_LENGTH = 3;
+const FIXTURE_LENGTH = 3;
 /** The overall time cap of a sitting. */
 export const FIXTURE_CAP_MS = 600_000;
 

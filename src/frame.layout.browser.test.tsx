@@ -3,7 +3,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import "./styles/tokens.css";
 import "./styles/global.css";
-import { AppRoutes, Frame } from "./App.tsx";
+import { AppRoutes } from "./App.tsx";
+import { Frame } from "./Frame.tsx";
 import { SYMMETRY_SPAN_CORE } from "./core/symmetry-span/definition.ts";
 import { SITTING_CASES, preloadScreens, renderScreen } from "./screens/testing.tsx";
 

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppRoutes, RunAdvance, RunContext } from "../App.tsx";
+import { AppRoutes } from "../App.tsx";
+import { RunAdvance, RunContext } from "./run/RunFrame.tsx";
 import { newRun, readRun, saveRun, withBegun } from "../core/battery/run.ts";
 import { RESULT_TTL_MS } from "../config.ts";
 import { defaultReference, estimateNormed } from "../core/norms/norms.ts";
