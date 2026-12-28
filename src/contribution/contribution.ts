@@ -114,10 +114,15 @@ export function sendContribution(number: string, document: ContributionDocument)
   return sending;
 }
 
-/** Deletes sent answers by their number, from this browser or typed in. */
+/**
+ * Deletes sent answers by their number, from this browser or typed in. A
+ * sending under way ends first: its number is already kept, and answers that
+ * arrived after the deletion would stay in the store.
+ */
 export async function deleteContribution(number: string): Promise<DeleteOutcome> {
   const store = CONTRIBUTION_STORE;
   if (store === null) return "failed";
+  await sending;
   const outcome = await deleteDocument(browserFetch, store, number);
   if (outcome !== "failed") {
     write(withoutNumber(readContribution(), number));

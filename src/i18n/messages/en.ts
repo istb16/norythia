@@ -1406,6 +1406,7 @@ export const en: Record<MessageKey, string> = {
   "contribute.result.retry": "Send again",
   "contribute.result.excluded":
     "Your answers were not sent this time. By rule, we do not study a sitting with many answers that were too fast or missing, with one position chosen again and again, or that was a repeat. Your result is not affected.",
+  "contribute.result.kept": "The answers you sent after the simple mode are still in the store. You can delete them with the button below.",
   "contribute.number.label": "Number that deletes your answers:",
   "contribute.number.note": "You need it to delete them from another device, or after deleting the data saved in this browser. Write it down if you may want to.",
   "contribute.delete": "Delete my contributed answers",

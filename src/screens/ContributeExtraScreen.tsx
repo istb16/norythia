@@ -18,7 +18,7 @@ import shared from "./screen.module.css";
 /**
  * For a contributor, after the last task and before the result: the candidate
  * items, which are not scored. They can be left at any time; what was answered
- * so far is kept. If they cannot be loaded, only the result follows.
+ * so far is kept. If they cannot be loaded in time, only the result follows.
  */
 export function ContributeExtraScreen() {
   const t = useT();
@@ -63,7 +63,14 @@ export function ContributeExtraScreen() {
     </Button>
   );
 
-  if (file === null) return <p role="status">{t("app.loading")}</p>;
+  if (file === null) {
+    return (
+      <Page title={t("contribute.extra.title")}>
+        <p role="status">{t("app.loading")}</p>
+        <div className={shared.actions}>{leaveButton}</div>
+      </Page>
+    );
+  }
 
   if (extra === null || (!begun && extra.answers.length === 0 && extra.elapsedMs === 0)) {
     const start = () => {

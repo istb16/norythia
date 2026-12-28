@@ -1394,6 +1394,7 @@ export const ja = {
   "contribute.result.retry": "もう一度送る",
   "contribute.result.excluded":
     "今回の回答は送っていません。速すぎる回答や答えなかった問題が多いとき、同じ位置ばかり選んだとき、受け直しのときは、問題を調べる材料にしない決まりのためです。結果には影響しません。",
+  "contribute.result.kept": "シンプルモードのあとに送った回答は、保存先に残っています。下のボタンで消せます。",
   "contribute.number.label": "回答を消すための番号:",
   "contribute.number.note": "別の端末から消すときや、保存データを削除したあとに消すときに使います。必要なら控えてください。",
   "contribute.delete": "提供した回答を消す",

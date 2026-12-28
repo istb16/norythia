@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import candidatesJson from "../../../public/data/candidates/items.v1.json";
 import { CONTRIBUTION_EXTRA_ITEMS } from "../../config.ts";
 import { drawExtra, loadCandidates } from "./extra.ts";
@@ -23,6 +23,17 @@ describe("a contributor's extra items (#11, #18)", () => {
     }
     const expected = (n * CONTRIBUTION_EXTRA_ITEMS) / file.items.length;
     for (const [id, count] of counts) expect(Math.abs(count / expected - 1), id).toBeLessThan(0.25);
+  });
+
+  it("a load that stalls is given up", async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+    const loading = loadCandidates(
+      (_input, init) => new Promise((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))),
+    );
+    limit.abort();
+    await expect(loading).rejects.toThrow();
+    timeout.mockRestore();
   });
 
   it("a malformed file is refused", async () => {

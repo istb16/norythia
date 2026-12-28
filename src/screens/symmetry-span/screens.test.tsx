@@ -436,6 +436,51 @@ describe("test screen", () => {
     expect(screen.getByText(en["sspan.test.restarted"])).toBeTruthy();
   });
 
+  describe("the page is hidden", () => {
+    const setVisibility = (value: "hidden" | "visible") => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value });
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    const leaveAndReturn = () => {
+      setVisibility("hidden");
+      advance(60_000);
+      setVisibility("visible");
+    };
+    afterEach(() => void Reflect.deleteProperty(document, "visibilityState"));
+
+    it("right after a recall is submitted: the trial that follows waits, with other content, instead of running unseen", () => {
+      renderAt(sspanPaths.test, ready());
+      click(en["sspan.test.begin"]);
+      const first = trialContent(model, SEED, 0, 0, targetsFor(data, SEED, 0, 0).length);
+      runCombined(first, 3000);
+      recall(first.squares);
+      expect(document.querySelector('[data-stage="lead"]')).not.toBeNull();
+      leaveAndReturn();
+      expect(stored()?.current).toEqual({ index: 1, attempt: 1, phase: "ready" });
+      expect(stored()?.trials).toHaveLength(1);
+      expect(screen.getByText(en["sspan.test.restarted"])).toBeTruthy();
+      // It runs again from the button, and leaving it again restarts it again.
+      click(en["sspan.test.begin"]);
+      leaveAndReturn();
+      expect(stored()?.current).toEqual({ index: 1, attempt: 2, phase: "ready" });
+    });
+
+    it("during recall, the attempt is restarted too", () => {
+      renderAt(sspanPaths.test, ready());
+      click(en["sspan.test.begin"]);
+      runCombined(trialContent(model, SEED, 0, 0, targetsFor(data, SEED, 0, 0).length), 3000);
+      expect(stored()?.current?.phase).toBe("recall");
+      leaveAndReturn();
+      expect(stored()?.current).toEqual({ index: 0, attempt: 1, phase: "ready" });
+    });
+
+    it("before a trial begins, nothing is restarted", () => {
+      renderAt(sspanPaths.test, ready());
+      leaveAndReturn();
+      expect(stored()?.current).toEqual({ index: 0, attempt: 0, phase: "ready" });
+    });
+  });
+
   it("does not restart an attempt stored as ready", () => {
     renderAt(sspanPaths.test, ready());
     expect(stored()?.current).toEqual({ index: 0, attempt: 0, phase: "ready" });
