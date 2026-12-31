@@ -1375,7 +1375,7 @@ export const en: Record<MessageKey, string> = {
     "Use: only to study how hard the items are, how stable results are, whether the items are fair, and how the tasks relate. One person's answers are never published; only combined figures are.",
   "contribute.info.store":
     "Store: Google's Firebase, in Tokyo. As with any connection, Google receives your IP address. The store records the time of receipt by itself.",
-  "contribute.info.keep": "Period: one person's answers are deleted {years} years after they are received. Combined figures computed before then stay.",
+  "contribute.info.keep": "Period: one person's answers are kept for {years} years after they are received, then deleted within one month. Combined figures computed before then stay.",
   "contribute.info.delete":
     "Deletion: the number shown after sending deletes your answers at any time. In this browser, a button on the privacy page does so. Without the number we cannot tell which answers are yours, so they cannot be deleted.",
   "contribute.about.title": "About you",

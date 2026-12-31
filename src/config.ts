@@ -54,5 +54,5 @@ export const CONTRIBUTION_STORE: ContributionStore | null = {
 /** Unscored candidate items a contributor gets at the end. */
 export const CONTRIBUTION_EXTRA_ITEMS = 8;
 
-/** One person's contributed answers are deleted this many years after they were received. */
+/** One person's contributed answers are kept this many years after they were received, then deleted by hand within one month. */
 export const CONTRIBUTION_YEARS = 2;
