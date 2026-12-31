@@ -1,9 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as v from "valibot";
-import { CONTRIBUTION_YEARS } from "../../src/config.ts";
 import { ItemsFileSchema, ModelSchema } from "../../src/core/data/schemas.ts";
 import { DOCUMENT_FIELDS, invalidFields, isExcluded, type ContributionDocument, type DocumentField } from "../../src/core/contribution/document.ts";
-import { monthNumber } from "../../src/core/contribution/record.ts";
 import { makeCatBank, replayCat, type CatBank } from "../../src/core/irt/cat.ts";
 import { makeGrid, posterior } from "../../src/core/irt/eap.ts";
 import { probability } from "../../src/core/irt/model.ts";
@@ -13,6 +11,7 @@ import { catSettings, type SessionData } from "../../src/core/session/engine.ts"
 import { answerIndex, formWords, VocabItemsSchema, VocabModelSchema, type VocabItems } from "../../src/core/vocabulary/schemas.ts";
 import { median } from "../items/candidates/forecast.ts";
 import { CANDIDATE_FILE } from "../items/candidates/generate.ts";
+import { isExpired } from "./expired.ts";
 import type { Received } from "./fetch.ts";
 
 /**
@@ -196,11 +195,6 @@ function readVocabulary(document: ContributionDocument, { vocabulary: { items } 
   });
 }
 
-/** True when the month the document was sent in is past the promised time (CONTRIBUTION_YEARS). */
-function isOverdue(month: string, today: string): boolean {
-  return monthNumber(today) - monthNumber(month) >= CONTRIBUTION_YEARS * 12;
-}
-
 const GROUPS = ["month", "language", "device", "age", "sex", "education"] as const satisfies readonly DocumentField[];
 const TASKS = ["matrix", "extra", "symmetry_span", "mental_rotation", "symbol_coding", "vocabulary"] as const satisfies readonly DocumentField[];
 export type Counts = Readonly<Record<string, number>>;
@@ -209,6 +203,7 @@ export type Report = {
   readonly received: number;
   readonly used: number;
   readonly leftOut: Readonly<Record<LeftOut, number>>;
+  /** Kept longer than promised: `npm run expire:contributions` deletes them. */
   readonly overdue: number;
   /** Everything received, by UTC day. */
   readonly days: Counts;
@@ -228,7 +223,9 @@ function count(values: readonly string[]): Counts {
   return counts;
 }
 
-export function analyse(received: readonly Received[], bank: Bank, today: string, skipDays: readonly string[] = []): Report {
+const utcDay = (time: string) => time.slice(0, 10);
+
+export function analyse(received: readonly Received[], bank: Bank, now: number, skipDays: readonly string[] = []): Report {
   const leftOut: Record<LeftOut, number> = { skippedDay: 0, malformed: 0, otherVersion: 0, wrongOrder: 0, pattern: 0 };
   const grid = makeGrid(bank.matrix.model.quadrature);
   const matrix = new ItemTable(grid);
@@ -236,8 +233,8 @@ export function analyse(received: readonly Received[], bank: Bank, today: string
   const vocabulary = new ItemTable(bank.vocabulary.grid);
   const used: ContributionDocument[] = [];
 
-  for (const { day, document } of received) {
-    const answers = skipDays.includes(day)
+  for (const { receivedAt, document } of received) {
+    const answers = skipDays.includes(utcDay(receivedAt))
       ? "skippedDay"
       : (Object.keys(DOCUMENT_FIELDS) as DocumentField[]).some((field) => typeof document[field] !== "string") || invalidFields(document).length > 0
         ? "malformed"
@@ -267,8 +264,8 @@ export function analyse(received: readonly Received[], bank: Bank, today: string
     received: received.length,
     used: used.length,
     leftOut,
-    overdue: received.filter((r) => isOverdue(r.day, today)).length,
-    days: count(received.map((r) => r.day)),
+    overdue: received.filter((r) => isExpired(r.receivedAt, now)).length,
+    days: count(received.map((r) => utcDay(r.receivedAt))),
     groups: perField(GROUPS, (text) => text),
     tasks: perField(TASKS, (text) => text.split("|")[0] ?? ""),
     matrix: matrix.report(),
