@@ -151,7 +151,7 @@ export function pruneContribution(record: ContributionRecord, run: Run | null, n
   return {
     ...record,
     current: run !== null && record.current?.run === run.startedAt ? record.current : null,
-    // One month over: the month is the one sent in, and the deletion follows its last day.
+    // One month over: the month is the one sent in, and the answers are deleted within one month after the period ends.
     numbers: record.numbers.filter((n) => month - monthNumber(n.month) <= CONTRIBUTION_YEARS * 12 + 1),
   };
 }
