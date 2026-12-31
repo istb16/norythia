@@ -75,7 +75,7 @@ export function reportText(r: Report, today: string): string {
     "",
     `受け取った回答は ${r.received} 人分で、集計に使ったのは ${r.used} 人分です。`,
     ...left.map(([key, n]) => `- 外した回答: ${LEFT_OUT_TEXT[key]} ${n} 人分`),
-    ...(r.overdue > 0 ? ["", `**保存の期限（${CONTRIBUTION_YEARS} 年）を過ぎたか、今月で過ぎる回答が ${r.overdue} 人分あります。消してください。**`] : []),
+    ...(r.overdue > 0 ? ["", `**保存の期限（${CONTRIBUTION_YEARS} 年）を過ぎた回答が ${r.overdue} 人分あります。\`npm run expire:contributions\` で消してください。**`] : []),
     "",
     `新しい問題は、${r.candidateCount} 問のうち ${enough} 問が目標の ${TARGET} 回答に届きました。いちばん少ない問題は ${fewest} 回答です。`,
     "",

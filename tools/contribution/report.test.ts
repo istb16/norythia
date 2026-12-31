@@ -11,6 +11,8 @@ import { reportText } from "./text.ts";
 
 const bank = loadBank();
 const TODAY = "2027-01-15";
+const NOW = Date.parse(TODAY);
+const STORE = { projectId: "p", token: "t", host: "https://store.test" };
 const EASY = "t101-md";
 const HARD = "t102-pd";
 const TRUE_B: Readonly<Record<string, number>> = { [EASY]: -1, [HARD]: 1 };
@@ -51,12 +53,12 @@ function person(seed: number): ContributionDocument {
   };
 }
 
-const received = (document: ContributionDocument, day = "2026-12-27"): Received => ({ day, document });
+const received = (document: ContributionDocument, day = "2026-12-27"): Received => ({ receivedAt: `${day}T00:00:00Z`, document });
 
 describe("the report of the contributed answers (#11)", () => {
   it("recovers the difficulties of new items and of the items in use from adaptive sittings", () => {
     const people = Array.from({ length: 250 }, (_, i) => received(person(i + 1)));
-    const report = analyse(people, bank, TODAY);
+    const report = analyse(people, bank, NOW);
     expect(report.used).toBe(250);
     for (const item of report.candidates) {
       expect(item.n).toBe(250);
@@ -68,12 +70,12 @@ describe("the report of the contributed answers (#11)", () => {
   }, 30_000);
 
   it("works with one person, and with none", () => {
-    const one = analyse([received(person(1))], bank, TODAY);
+    const one = analyse([received(person(1))], bank, NOW);
     expect(one).toMatchObject({ received: 1, used: 1, overdue: 0, groups: { age: { "30-39": 1 } }, tasks: { matrix: { short: 1 }, symmetry_span: {} } });
     expect(one.vocabulary).toHaveLength(bank.vocabulary.items.items.length);
     expect(one.vocabulary.every((word) => word.correct === 1)).toBe(true);
     expect(reportText(one, TODAY)).toContain("受け取った回答は 1 人分で、集計に使ったのは 1 人分です");
-    expect(reportText(analyse([], bank, TODAY), TODAY)).toContain("まだ回答がありません");
+    expect(reportText(analyse([], bank, NOW), TODAY)).toContain("まだ回答がありません");
   });
 
   it("leaves out, with the reason, what cannot be used", () => {
@@ -89,7 +91,7 @@ describe("the report of the contributed answers (#11)", () => {
       received(matrix(version, answers.split(";").slice(1).join(";"))),
       received(matrix(version, answers.replaceAll(":9000", ":500"))),
     ];
-    expect(analyse([received(good), ...bad], bank, TODAY, ["2026-12-30"])).toMatchObject({
+    expect(analyse([received(good), ...bad], bank, NOW, ["2026-12-30"])).toMatchObject({
       received: 8,
       used: 1,
       leftOut: { skippedDay: 1, malformed: 2, otherVersion: 1, wrongOrder: 2, pattern: 1 },
@@ -97,8 +99,10 @@ describe("the report of the contributed answers (#11)", () => {
   });
 
   it("tells when answers reach the end of the time they may be kept", () => {
-    const people = [received(person(1), "2024-12-31"), received(person(2), "2025-01-31"), received(person(3), "2025-02-01")];
-    expect(analyse(people, bank, TODAY).overdue).toBe(2);
+    const people = [received(person(1), "2024-12-31"), received(person(2), "2025-01-15"), received(person(3), "2025-01-16")];
+    const report = analyse(people, bank, NOW);
+    expect(report.overdue).toBe(2);
+    expect(reportText(report, TODAY)).toContain("過ぎた回答が 2 人分あります");
   });
 
   it("reads every page with the token and drops the deletion numbers", async () => {
@@ -107,7 +111,7 @@ describe("the report of the contributed answers (#11)", () => {
     expect(Object.keys(document).sort()).toEqual(Object.keys(DOCUMENT_FIELDS).sort());
     const stored = {
       name: "projects/p/databases/(default)/documents/contributions/SECRETNUMBER",
-      createTime: "2026-12-27T01:02:03.4Z",
+      createTime: "2026-12-27T00:00:00Z",
       fields: Object.fromEntries(Object.entries(document).map(([key, value]) => [key, { stringValue: value }])),
     };
     const calls: { url: string; token: string | null }[] = [];
@@ -116,11 +120,11 @@ describe("the report of the contributed answers (#11)", () => {
       calls.push({ url: url as string, token: new Headers(init?.headers).get("Authorization") });
       return Promise.resolve(Response.json(pages[calls.length - 1]));
     };
-    const result = await fetchReceived(fake, "p", "t");
+    const result = await fetchReceived(fake, STORE);
     expect(result).toEqual([received(document), received(document)]);
     expect(calls.map((c) => c.token)).toEqual(["Bearer t", "Bearer t"]);
     expect(calls[1]?.url).toContain("pageToken=a+b");
     expect(JSON.stringify(result)).not.toContain("SECRETNUMBER");
-    await expect(fetchReceived(() => Promise.resolve(new Response("", { status: 403 })), "p", "t")).rejects.toThrow("403");
+    await expect(fetchReceived(() => Promise.resolve(new Response("", { status: 403 })), STORE)).rejects.toThrow("403");
   });
 });

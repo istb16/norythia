@@ -1,11 +1,14 @@
 /**
  * Checks `contribution-store/firestore.rules` against the Firestore emulator
  * with the app's own client. Run by hand after a change of the rules or of
- * the document (docs/development/contribution-store.md); it needs Java.
+ * the document (docs/development/contribution-store.md); it needs Java. It
+ * ends by deleting every document of the emulator as expired.
  */
 import { deleteDocument, sendDocument } from "../../src/core/contribution/client.ts";
 import type { ContributionDocument } from "../../src/core/contribution/document.ts";
 import { newNumber, utcMonth } from "../../src/core/contribution/record.ts";
+import { deleteExpired, findExpired } from "./expired.ts";
+import { listStored } from "./fetch.ts";
 
 const HOST = `http://${process.env.FIRESTORE_EMULATOR_HOST ?? "127.0.0.1:8787"}`;
 const STORE = { projectId: process.env.GCLOUD_PROJECT ?? "demo-contribution", apiKey: "none" };
@@ -65,5 +68,19 @@ check("changing is refused", patched.status === 403);
 check("the number deletes the document", (await deleteDocument(fetch, STORE, number, HOST)) === "deleted");
 check("deleting it again finds nothing", (await deleteDocument(fetch, STORE, number, HOST)) === "missing");
 check("the document can no longer be read or listed", (await fetch(`${COLLECTION}/${number}`)).status === 403);
+
+// The owner's deletion of expired answers (`npm run expire:contributions`), with the clock moved on.
+const owner = { projectId: STORE.projectId, token: "owner", host: HOST };
+const kept = (await listStored(fetch, owner)).length;
+check("no answer is expired today", kept > 0 && (await findExpired(fetch, owner, Date.now())).length === 0);
+const later = new Date();
+later.setUTCFullYear(later.getUTCFullYear() + 3);
+const expired = await findExpired(fetch, owner, later.getTime());
+check("every answer is expired three years later", expired.length === kept);
+const changed = expired.slice(0, 1).map((x) => ({ ...x, updateTime: "2020-01-01T00:00:00Z" }));
+check("a document that is not as it was found stays", (await deleteExpired(fetch, owner, changed)) === 0);
+check("the owner deletes the expired answers", (await deleteExpired(fetch, owner, expired)) === kept);
+check("deleting them again deletes nothing", (await deleteExpired(fetch, owner, expired)) === 0);
+check("none is left", (await listStored(fetch, owner)).length === 0);
 
 process.exitCode = failed === 0 ? 0 : 1;
