@@ -47,6 +47,16 @@
   gap: 8px;
 }
 
+/*
+ * Before a mode's run on a phone, the start holds the bottom of the window
+ * (RunScreen.module.css, the same condition): the question waits at the end of the page.
+ */
+@media (max-width: 30rem) and (min-height: 30rem) {
+  :global(html):has([data-run-begin]) .ask {
+    position: static;
+  }
+}
+
 /* A focused control is scrolled clear of the question. */
 :global(html):has(.ask) {
   scroll-padding-bottom: 12rem;

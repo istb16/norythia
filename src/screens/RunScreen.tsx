@@ -129,7 +129,7 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
   }
 
   return (
-    <section className={shared.section} aria-label={t("std.consent.heading")} data-run-begin>
+    <section className={`${shared.section} ${styles.begin}`} aria-label={t("std.consent.heading")} data-run-begin>
       <p data-run-conditions>{t("std.run.conditions")}</p>
       <fieldset className={start.consent}>
         <legend className={start.legend}>{t("std.consent.heading")}</legend>
@@ -151,7 +151,7 @@ function RunBegin({ plan, first, busy }: { readonly plan: RunPlan; readonly firs
         ))}
       </fieldset>
       {offered && <ContributionOffer checked={contribute} onChange={setContribute} />}
-      <div className={shared.actions}>
+      <div className={`${shared.actions} ${styles.beginActions}`}>
         <Button size="large" disabled={!ready} onClick={begin} data-run-begin-button>
           {t("std.run.begin")}
         </Button>

@@ -68,3 +68,48 @@
   display: inline-flex;
   align-items: center;
 }
+
+/*
+ * Before the run on a phone: the start stays at the bottom of the window, so
+ * the two checks and the button are in view without scrolling. The optional
+ * offer scrolls under it. Not on a very short window, where the bar would
+ * take too much of it.
+ */
+@media (max-width: 30rem) and (min-height: 30rem) {
+  /* Not a grid: a sticky grid item cannot leave its own row. */
+  .begin {
+    display: flex;
+    flex-direction: column;
+    padding-top: 12px;
+  }
+
+  .begin > [data-run-conditions] {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .begin fieldset {
+    padding: 4px 12px;
+  }
+
+  .beginActions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-inline: -16px;
+    padding: 8px 16px;
+    border-top: var(--rule-width) solid var(--color-control-border);
+    background: var(--color-bg);
+  }
+
+  /* A focused control is scrolled clear of the bar. */
+  :global(html):has(.begin) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  /* The bar's own button fills it, and is always in view: focusing it does not scroll the page. */
+  .beginActions > button {
+    flex: 1;
+    scroll-margin-bottom: -6rem;
+  }
+}
