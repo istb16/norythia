@@ -46,6 +46,16 @@ describe("deleting the answers kept longer than promised (#11)", () => {
     ]);
   });
 
+  it("tells how many are gone when the connection or the reply breaks off", async () => {
+    const many = Array.from({ length: 700 }, (_, i) => found(String(i)));
+    const first = () => Response.json({ status: Array.from({ length: 300 }, () => ({})) });
+    let calls = 0;
+    const cut: typeof fetch = () => (++calls === 1 ? Promise.resolve(first()) : Promise.reject(new TypeError("fetch failed")));
+    await expect(deleteExpired(cut, STORE, many)).rejects.toThrow(/少なくとも 300 人分を消した.*fetch failed/);
+    const { fake } = fakeStore([first(), new Response("{")]);
+    await expect(deleteExpired(fake, STORE, many)).rejects.toThrow(/少なくとも 300 人分を消した/);
+  });
+
   it("stops at a failure and tells how many are gone", async () => {
     const many = Array.from({ length: 700 }, (_, i) => found(String(i)));
     const first = () => Response.json({ status: Array.from({ length: 300 }, () => ({})) });

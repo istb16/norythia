@@ -129,7 +129,7 @@ export function utcMonth(now: number): string {
   return new Date(now).toISOString().slice(0, 7);
 }
 
-/** A month as a count, so that two can be subtracted; also of a day such as `2026-12-31`. */
+/** A month as a count, so that two can be subtracted. */
 export function monthNumber(month: string): number {
   return Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
 }
