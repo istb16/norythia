@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 欧文の書体 Inter を新しい版（@fontsource-variable/inter 6）に上げた。「≤」と「≥」も Inter で表示する。
+
 ## [0.12.4] - 2027-01-01
 
 ### Changed
