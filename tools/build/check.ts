@@ -117,7 +117,7 @@ async function main(): Promise<void> {
   // The artifact: same names and sizes as this build.
   for (const chunk of chunks) {
     const size = Buffer.byteLength(chunk.code);
-    let onDisk: number | null = null;
+    let onDisk: number | null;
     try {
       onDisk = statSync(`${DIST}${chunk.fileName}`).size;
     } catch {

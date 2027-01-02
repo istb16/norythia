@@ -128,7 +128,7 @@ npm run sim:vocabulary:calibration  # 語彙の課題のブートストラップ
 
 ## 依存関係の注意
 
-- ESLint は 9 系に固定し、Dependabot でも `eslint`・`@eslint/js` の `>=10` を除外している。`eslint-plugin-jsx-a11y` の peer が `eslint <=9` のため。対応したら上げる（確認方法: `npm view eslint-plugin-jsx-a11y peerDependencies`）。
+- JSX のアクセシビリティの検査は `eslint-plugin-jsx-a11y-x`（eslint-community のフォーク）で行う。元の `eslint-plugin-jsx-a11y` は peer が `eslint <=9` で、ESLint 10 に対応していないため。規則の名前は `jsx-a11y-x/` で始まる（`eslint-disable` のコメントも同じ）。
 - 型チェックは TypeScript 7（`@typescript/native` という別名で入れている）で行う。`typescript` は ESLint 用に 6.0 系（`~6.0.3`）を残し、Dependabot でも `>=6.1` を除外している。`typescript-eslint` の peer が `<6.1.0` のため（`docs/development/guide.md` の「TypeScript 6 を残している理由」）。
 - GitHub Actions はコミット SHA で固定し、`docs/development/deployment.md` の表と一致させる（`tools/workflow.test.ts` で検査）。`firebase-tools` は `firebaseToolsVersion` で固定している。
 - 改行は `.gitattributes` で LF にそろえている。deploy ジョブの `SITE_URL` の確認は行全体の一致を見るので、`src/config.ts` が CRLF だと失敗する。

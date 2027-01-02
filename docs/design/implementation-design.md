@@ -1244,7 +1244,7 @@ Form = { items, mean: number[], lower: number[], upper: number[] }   // 小数 4
 | `vite`, `@vitejs/plugin-react` | 開発サーバーとビルド |
 | `typescript`, `@types/react`, `@types/react-dom`, `@types/node` | 型検査 |
 | `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` | テスト |
-| `eslint`, `@eslint/js`, `globals`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` | Lint（アクセシビリティの検査を含む） |
+| `eslint`, `@eslint/js`, `globals`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y-x` | Lint（アクセシビリティの検査を含む） |
 | `minimatch` | `firebase.json` の glob をテストで評価する（Hosting のオープンソースのサーバーが使う照合。#74） |
 
 - Prettier は入れません。
